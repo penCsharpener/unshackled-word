@@ -1,3 +1,4 @@
+using System.Data;
 using Dapper;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.AiKeys;
@@ -61,6 +62,13 @@ public sealed class AiKeyRepository : IAiKeyRepository
         transaction.Commit();
         return true;
     }
+
+    /// <summary>
+    /// Deletes every key of a user inside the caller's transaction (deactivation, loss of the last write role) and returns the profile
+    /// names, so the caller can log them. Writes no admin log row itself. Static so the user administration needs no extra dependency.
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> DeleteForUserAsync(IDbTransaction transaction, int userId, CancellationToken token = default) =>
+        (await transaction.Connection!.QueryAsync<string>(new CommandDefinition(AiKeySql.DeleteForUser, new { UserId = userId }, transaction, cancellationToken: token))).ToList();
 }
 
 public static class AiKeySql
@@ -125,4 +133,11 @@ public static class AiKeySql
                                      AND "UserId" = @UserId
                                      AND "Profile" = @Profile
                                  """;
+
+    public const string DeleteForUser = """
+                                        DELETE FROM "unshackled-word"."UserAiKeys"
+                                        WHERE 1=1
+                                            AND "UserId" = @UserId
+                                        RETURNING "Profile"
+                                        """;
 }

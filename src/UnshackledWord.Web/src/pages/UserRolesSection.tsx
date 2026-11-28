@@ -35,6 +35,12 @@ export function UserRolesSection({ user, readOnly, onSaved }: UserRolesSectionPr
     return null;
   };
 
+  // Personal AI keys belong to Admin/Maintainer: saving without both deletes them (roadmap 0032.4).
+  const losesAiKeys =
+    user.aiKeyProfiles.length > 0 &&
+    !selected.includes("admin") &&
+    !selected.includes("maintainer");
+
   const toggle = (role: AssignableRole, checked: boolean) => {
     setSelected((current) => (checked ? [...current, role] : current.filter((r) => r !== role)));
   };
@@ -102,6 +108,11 @@ export function UserRolesSection({ user, readOnly, onSaved }: UserRolesSectionPr
           );
         })}
       </ul>
+      {losesAiKeys && (
+        <p role="note" className="text-sm font-medium">
+          {t("admin.users.aiKeysDeleteWarning", { count: user.aiKeyProfiles.length })}
+        </p>
+      )}
       <FormError message={error} />
       {!readOnly && (
         <div className="flex items-center gap-3">

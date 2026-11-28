@@ -45,6 +45,7 @@ const created = {
   passkeyCount: 0,
   isSelf: false,
   isLastActiveAdmin: false,
+  aiKeyProfiles: [],
 };
 
 async function fill() {

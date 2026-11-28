@@ -2270,6 +2270,9 @@ export const de = {
           "Vorgesehen für den geplanten Prüf-Workflow. Gewährt derzeit keine zusätzlichen Rechte: kann keine Daten schreiben oder ändern und sieht keine Maintainer- oder Admin-Seiten.",
       },
       statusLabel: { active: "aktiv", deactivated: "deaktiviert", ai: "AI" },
+      aiKeys: "KI-Schlüssel: {{profiles}}",
+      aiKeysDeleteWarning:
+        "Löscht {{count}} KI-Schlüssel. Ein Reaktivieren oder erneutes Vergeben der Rolle stellt sie nicht wieder her.",
       aiReadOnly: "Dies ist ein AI-Benutzer. Die Seite ist schreibgeschützt.",
       signOutNotice:
         "Das Speichern von Rollen, E-Mail oder Status meldet den betroffenen Benutzer ab; er muss sich neu anmelden.",

@@ -50,6 +50,12 @@ public static class AiKeyAudit
 
     public static string RemoveDetails(string profile) =>
         JsonSerializer.Serialize(new { profile });
+
+    /// <summary>Removal by the system (roadmap 0032.4), e.g. <c>role_revoked</c>.</summary>
+    public static string RemoveDetails(string profile, string reason) =>
+        JsonSerializer.Serialize(new { profile, reason });
+
+    public const string ReasonRoleRevoked = "role_revoked";
 }
 
 public enum AiKeySetStatus

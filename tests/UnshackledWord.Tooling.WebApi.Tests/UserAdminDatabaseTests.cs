@@ -409,4 +409,94 @@ public class UserAdminDatabaseTests
         (await repository.FindResetTargetAsync(gone))!.HasPassword.ShouldBeFalse();
         (await repository.FindResetTargetAsync(int.MaxValue)).ShouldBeNull();
     }
+
+    private static async Task AddAiKeyAsync(TestFactory factory, int userId, string profile)
+    {
+        using var connection = await factory.CreateDbConnectionAsync();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO "unshackled-word"."UserAiKeys" ("UserId", "Profile", "Kind", "Host", "MasterKeyId", "Nonce", "Ciphertext", "Tag", "Last4")
+            VALUES (@userId, @profile, 'ollama', 'ollama.com', 'k1', decode('000000000000000000000000', 'hex'), decode('00', 'hex'), decode('00000000000000000000000000000000', 'hex'), 'abcd')
+            """,
+            new { userId, profile });
+    }
+
+    private static async Task<int> AiKeyCountAsync(TestFactory factory, int userId)
+    {
+        using var connection = await factory.CreateDbConnectionAsync();
+        return await connection.ExecuteScalarAsync<int>("""SELECT count(*)::int4 FROM "unshackled-word"."UserAiKeys" WHERE "UserId" = @userId""", new { userId });
+    }
+
+    [Fact]
+    public async Task GetDetail_ListsAiKeyProfileNamesOnly()
+    {
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(ConnectionString), $"{EnvVar} is not set.");
+        var factory = new TestFactory(ConnectionString!);
+        var repository = NewRepository(factory);
+        var admin = await CreateUserAsync(factory, ["user", "admin"]);
+        var target = await CreateUserAsync(factory, ["user", "maintainer"]);
+        await AddAiKeyAsync(factory, target, "ollama");
+        await AddAiKeyAsync(factory, target, "anthropic");
+
+        (await repository.GetDetailAsync(target, admin))!.AiKeyProfiles.ShouldBe(["anthropic", "ollama"]);
+        (await repository.GetDetailAsync(admin, admin))!.AiKeyProfiles.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Deactivate_DeletesTheAiKeys_LogsTheCount_AndReactivationDoesNotBringThemBack()
+    {
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(ConnectionString), $"{EnvVar} is not set.");
+        var factory = new TestFactory(ConnectionString!);
+        var repository = NewRepository(factory);
+        var actor = await CreateUserAsync(factory, ["user", "admin"]);
+        var target = await CreateUserAsync(factory, ["user", "maintainer"]);
+        await AddAiKeyAsync(factory, target, "ollama");
+
+        var outcome = await repository.DeactivateAsync(actor, target, "Projekt verlassen");
+
+        outcome.Error.ShouldBeNull();
+        outcome.Detail!.AiKeyProfiles.ShouldBeEmpty();
+        (await AiKeyCountAsync(factory, target)).ShouldBe(0);
+        var log = (await new AdminLogRepository(factory).QueryAsync(new AdminLogQuery(TargetUserId: target))).Single(l => l.Action == AdminLogActions.UserDeactivated);
+        log.DetailsJson.ShouldContain("\"aiKeysDeleted\":1");
+
+        await repository.ReactivateAsync(actor, target);
+        (await AiKeyCountAsync(factory, target)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Deactivate_WithoutKeys_KeepsTheDetailsFreeOfAiKeysDeleted()
+    {
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(ConnectionString), $"{EnvVar} is not set.");
+        var factory = new TestFactory(ConnectionString!);
+        var actor = await CreateUserAsync(factory, ["user", "admin"]);
+        var target = await CreateUserAsync(factory, ["user", "reviewer"]);
+
+        (await NewRepository(factory).DeactivateAsync(actor, target, null)).Error.ShouldBeNull();
+
+        var log = (await new AdminLogRepository(factory).QueryAsync(new AdminLogQuery(TargetUserId: target))).Single();
+        log.DetailsJson.ShouldNotContain("aiKeysDeleted");
+    }
+
+    [Fact]
+    public async Task SetRoles_RevokingTheLastWriteRole_DeletesTheKeys_ButKeepingOneRoleKeepsThem()
+    {
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(ConnectionString), $"{EnvVar} is not set.");
+        var factory = new TestFactory(ConnectionString!);
+        var repository = NewRepository(factory);
+        var actor = await CreateUserAsync(factory, ["user", "admin"]);
+        var target = await CreateUserAsync(factory, ["user", "maintainer", "admin"]);
+        await AddAiKeyAsync(factory, target, "ollama");
+
+        (await repository.SetRolesAsync(actor, target, ["maintainer"])).Error.ShouldBeNull();
+        (await AiKeyCountAsync(factory, target)).ShouldBe(1);
+
+        (await repository.SetRolesAsync(actor, target, ["reviewer"])).Error.ShouldBeNull();
+        (await AiKeyCountAsync(factory, target)).ShouldBe(0);
+
+        var removed = (await new AdminLogRepository(factory).QueryAsync(new AdminLogQuery(TargetUserId: target))).Single(l => l.Action == AdminLogActions.AiKeyRemoved);
+        removed.ActorUserId.ShouldBe(actor);
+        removed.DetailsJson.ShouldContain("\"profile\":\"ollama\"");
+        removed.DetailsJson.ShouldContain("\"reason\":\"role_revoked\"");
+    }
 }

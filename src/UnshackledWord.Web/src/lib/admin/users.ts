@@ -36,6 +36,8 @@ export interface UserDetail extends UserListItem {
   deactivation?: DeactivationInfo | null;
   isSelf: boolean;
   isLastActiveAdmin: boolean;
+  /** Profile names the user holds a personal AI key for (never key material). */
+  aiKeyProfiles: string[];
 }
 
 export interface UserListQuery {

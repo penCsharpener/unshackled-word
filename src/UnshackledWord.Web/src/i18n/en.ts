@@ -2248,6 +2248,9 @@ export const en: Translation = {
           "Reserved for the planned review workflow. Currently grants no extra permissions: cannot write or change data, and sees no maintainer or admin pages.",
       },
       statusLabel: { active: "Active", deactivated: "Deactivated", ai: "AI" },
+      aiKeys: "AI keys: {{profiles}}",
+      aiKeysDeleteWarning:
+        "Deletes {{count}} AI key(s). Reactivating or granting the role again does not bring them back.",
       aiReadOnly: "This is an AI user. Its page is read-only.",
       signOutNotice:
         "Saving roles, email or status signs the affected user out; they have to sign in again.",

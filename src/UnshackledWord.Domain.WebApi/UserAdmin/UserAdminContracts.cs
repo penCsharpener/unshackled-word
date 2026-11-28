@@ -24,7 +24,7 @@ public sealed record UserListResponse(UserListItem[] Items, int Total, int Page,
 
 public sealed record DeactivationInfo(DateTimeOffset At, int ByUserId, string ByDisplayName, string? Reason);
 
-/// <summary><c>IsSelf</c> and <c>IsLastActiveAdmin</c> only drive disabled controls in the UI; the backend guards are authoritative.</summary>
+/// <summary><c>AiKeyProfiles</c> are the profile names the user holds a personal AI key for (never key material). <c>IsSelf</c> and <c>IsLastActiveAdmin</c> only drive disabled controls in the UI; the backend guards are authoritative.</summary>
 public sealed record UserDetail(
     int Id,
     string Email,
@@ -38,7 +38,8 @@ public sealed record UserDetail(
     int PasskeyCount,
     DeactivationInfo? Deactivation,
     bool IsSelf,
-    bool IsLastActiveAdmin);
+    bool IsLastActiveAdmin,
+    string[] AiKeyProfiles);
 
 public sealed class ListUsersRequest
 {

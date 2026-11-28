@@ -21,6 +21,7 @@ const detail = (over: Partial<UserDetail> = {}): UserDetail => ({
   passkeyCount: 0,
   isSelf: false,
   isLastActiveAdmin: false,
+  aiKeyProfiles: [],
   ...over,
 });
 
@@ -246,5 +247,27 @@ describe("AdminUserDetailPage protocol", () => {
       "href",
       "/admin/log?userId=2",
     );
+  });
+});
+
+describe("AdminUserDetailPage personal AI keys", () => {
+  it("lists the profile names and warns before deactivating", async () => {
+    setup(detail({ aiKeyProfiles: ["anthropic", "ollama"] }));
+    expect(await screen.findByText("AI keys: anthropic, ollama")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    expect(await screen.findByText(/Deletes 2 AI key/)).toBeInTheDocument();
+  });
+
+  it("warns on the roles section when the last write role would go", async () => {
+    setup(detail({ aiKeyProfiles: ["ollama"] }));
+    expect(screen.queryByText(/Deletes 1 AI key/)).toBeNull();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Maintainer" }));
+    expect(screen.getByText(/Deletes 1 AI key/)).toBeInTheDocument();
+  });
+
+  it("shows nothing about keys without a key", async () => {
+    setup(detail());
+    await screen.findByText("Maria");
+    expect(screen.queryByText(/AI keys:/)).toBeNull();
   });
 });

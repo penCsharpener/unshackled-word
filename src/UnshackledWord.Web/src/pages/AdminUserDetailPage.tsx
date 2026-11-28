@@ -61,6 +61,11 @@ function UserDetailView() {
                 {t(`admin.users.statusLabel.${user.status}`)}
               </StatusBadge>
             </p>
+            {user.aiKeyProfiles.length > 0 && (
+              <p className="text-sm text-fg-muted">
+                {t("admin.users.aiKeys", { profiles: user.aiKeyProfiles.join(", ") })}
+              </p>
+            )}
             <p className="text-sm text-fg-muted">
               {t("admin.users.created")}:{" "}
               {new Date(user.createdAt).toLocaleDateString(i18n.language)}

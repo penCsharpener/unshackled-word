@@ -1,9 +1,11 @@
 using System.Data;
 using Dapper;
 using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.UserAdmin;
 using UnshackledWord.Domain.WebApi.UserAdmin;
+using UnshackledWord.Infrastructure.AiKeys;
 
 namespace UnshackledWord.Infrastructure.Repositories;
 
@@ -228,6 +230,16 @@ public sealed class UserAdminRepository : IUserAdminRepository
             await _adminLog.AppendAsync(new AdminLogEntry(actorId, AdminLogActions.RoleRevoked, targetId, null, RoleDetails(role)), transaction, token);
         }
 
+        // Roadmap 0032.4: personal AI keys belong to Admin/Maintainer; losing the last of the two deletes them.
+        if (!requested.Contains("admin") && !requested.Contains("maintainer"))
+        {
+            foreach (var profile in await AiKeyRepository.DeleteForUserAsync(transaction, targetId, token))
+            {
+                await _adminLog.AppendAsync(
+                    new AdminLogEntry(actorId, AdminLogActions.AiKeyRemoved, targetId, null, AiKeyAudit.RemoveDetails(profile, AiKeyAudit.ReasonRoleRevoked)), transaction, token);
+            }
+        }
+
         transaction.Commit();
         return new SetRolesOutcome(false, null, await GetDetailAsync(targetId, actorId, token));
     }
@@ -260,9 +272,9 @@ public sealed class UserAdminRepository : IUserAdminRepository
         // Open emailed links (reset, magic link, verification, welcome) die with the account.
         await connection.ExecuteAsync(new CommandDefinition(UserAdminSql.ConsumeOpenTokens, new { targetId }, transaction, cancellationToken: token));
 
-        var details = cleanReason is null
-            ? "{}"
-            : System.Text.Json.JsonSerializer.Serialize(new { reason = cleanReason });
+        var aiKeysDeleted = (await AiKeyRepository.DeleteForUserAsync(transaction, targetId, token)).Count;
+        var details = System.Text.Json.JsonSerializer.Serialize(new { reason = cleanReason, aiKeysDeleted = aiKeysDeleted > 0 ? aiKeysDeleted : (int?)null },
+            new System.Text.Json.JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
         await _adminLog.AppendAsync(new AdminLogEntry(actorId, AdminLogActions.UserDeactivated, targetId, null, details), transaction, token);
 
         transaction.Commit();
@@ -330,7 +342,8 @@ public sealed class UserAdminRepository : IUserAdminRepository
             row.Id, row.Email, row.DisplayName, roles, row.Status, row.CreatedAt, row.LastSignInAt,
             row.EmailVerified, row.HasPassword, row.PasskeyCount, deactivation,
             row.Id == actorId,
-            row.IsActiveAdmin && row.ActiveAdminCount <= 1);
+            row.IsActiveAdmin && row.ActiveAdminCount <= 1,
+            row.AiKeyProfiles ?? []);
     }
 
     /// <summary>Escapes LIKE wildcards (backslash is Postgres' default escape character).</summary>
@@ -366,6 +379,7 @@ public sealed class UserAdminRepository : IUserAdminRepository
         public string? DeactivationReason { get; init; }
         public bool IsActiveAdmin { get; init; }
         public int ActiveAdminCount { get; init; }
+        public string[]? AiKeyProfiles { get; init; }
     }
 
     private sealed class EditRow
@@ -458,7 +472,10 @@ internal static class UserAdminSql
                 FROM "unshackled-word"."UserRoles" r
                 JOIN "unshackled-word"."Users" a ON a."Id" = r."UserId"
                 WHERE r."Role" = 'admin'
-                  AND a."DeactivatedAt" IS NULL)::int4                                                           AS "ActiveAdminCount"
+                  AND a."DeactivatedAt" IS NULL)::int4                                                           AS "ActiveAdminCount",
+               (SELECT array_agg(k."Profile" ORDER BY k."Profile")
+                FROM "unshackled-word"."UserAiKeys" k
+                WHERE k."UserId" = u."Id")                                                                       AS "AiKeyProfiles"
         FROM "unshackled-word"."Users" u
         LEFT JOIN "unshackled-word"."Users" d ON d."Id" = u."DeactivatedByUserId"
         WHERE u."Id" = @id

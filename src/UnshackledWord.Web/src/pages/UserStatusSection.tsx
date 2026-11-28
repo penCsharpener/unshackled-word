@@ -126,6 +126,11 @@ export function UserStatusSection({ user, readOnly, onSaved }: UserStatusSection
         }
       >
         <div className="flex flex-col gap-3">
+          {user.aiKeyProfiles.length > 0 && (
+            <p role="note" className="text-sm font-medium">
+              {t("admin.users.aiKeysDeleteWarning", { count: user.aiKeyProfiles.length })}
+            </p>
+          )}
           <TextField
             multiline
             rows={3}
