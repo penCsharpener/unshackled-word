@@ -1,0 +1,27 @@
+meta {
+  name: SetAiKey
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{url}}auth/ai-keys/ollama
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "apiKey": "{{aiKey}}"
+  }
+}
+
+docs {
+  Stores or replaces the caller's own key for the profile (Admin/Maintainer). Define the variable aiKey locally
+  (Bruno "Collection > Variables" in a private environment or a .env override); never commit a real key.
+  400 unknown profile / profile needs no key / length not 16-512 / whitespace; 409 key storage disabled.
+}
+
+settings {
+  encodeUrl: true
+}

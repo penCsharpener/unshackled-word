@@ -1,3 +1,4 @@
+using System.Text.Json;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Domain.WebApi.Auth;
 
@@ -25,7 +26,46 @@ public interface IAiKeyRepository
 {
     /// <summary>The caller's rows, metadata only.</summary>
     Task<IReadOnlyList<AiKeyRecord>> ListForUserAsync(int userId, CancellationToken token = default);
+
+    /// <summary>
+    /// Inserts or replaces the caller's key of one profile (new nonce and ciphertext, failure state and cached account
+    /// models reset) and appends <c>ai_key_set</c> to the admin log in the same transaction.
+    /// </summary>
+    Task<AiKeyUpsertResult> UpsertAsync(AiKeyUpsert upsert, CancellationToken token = default);
+
+    /// <summary>Deletes the caller's key of one profile and appends <c>ai_key_removed</c> in the same transaction; false (and no log entry) when there was none.</summary>
+    Task<bool> DeleteAsync(int userId, string profile, CancellationToken token = default);
 }
+
+/// <summary>What <see cref="IAiKeyRepository.UpsertAsync"/> stores: the sealed key plus the binding and the last four characters.</summary>
+public sealed record AiKeyUpsert(int UserId, string Profile, string Kind, string Host, SealedAiKey Sealed, string Last4);
+
+public sealed record AiKeyUpsertResult(AiKeyRecord Record, bool Replaced);
+
+/// <summary>The details JSON of the admin log entries; profile names and flags only, never the key.</summary>
+public static class AiKeyAudit
+{
+    public static string SetDetails(string profile, bool replaced) =>
+        JsonSerializer.Serialize(new { profile, replaced });
+
+    public static string RemoveDetails(string profile) =>
+        JsonSerializer.Serialize(new { profile });
+}
+
+public enum AiKeySetStatus
+{
+    Ok,
+
+    /// <summary>No master key configured (<c>AiKeys:MasterKeys</c>).</summary>
+    StorageDisabled,
+
+    UnknownProfile,
+
+    /// <summary>A keyless local profile.</summary>
+    KeyNotRequired,
+}
+
+public sealed record AiKeySetResult(AiKeySetStatus Status, AiKeyItem? Item = null);
 
 /// <summary>The caller's own keys per configured profile (<c>api/auth/ai-keys</c>).</summary>
 public sealed class AiKeyService
@@ -33,12 +73,14 @@ public sealed class AiKeyService
     private readonly IAiKeyRepository _repository;
     private readonly AiKeyOptions _options;
     private readonly AgentProfiles _profiles;
+    private readonly AiKeyCipher _cipher;
 
-    public AiKeyService(IAiKeyRepository repository, AiKeyOptions options, AgentProfiles profiles)
+    public AiKeyService(IAiKeyRepository repository, AiKeyOptions options, AgentProfiles profiles, AiKeyCipher cipher)
     {
         _repository = repository;
         _options = options;
         _profiles = profiles;
+        _cipher = cipher;
     }
 
     /// <summary>One item per configured profile, joined with the caller's row of that profile (if any).</summary>
@@ -48,27 +90,68 @@ public sealed class AiKeyService
         var byProfile = rows.ToDictionary(r => r.Profile, StringComparer.OrdinalIgnoreCase);
         var items = _profiles.Items
             .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(p =>
-            {
-                var row = byProfile.GetValueOrDefault(p.Name);
-                return new AiKeyItem
-                {
-                    Profile = ProfileKey(p.Name),
-                    Kind = p.Kind,
-                    Host = HostOf(p.BaseUrl),
-                    KeyRequired = p.RequiresApiKey,
-                    HasKey = row is not null,
-                    Last4 = row?.Last4,
-                    CreatedAt = row?.CreatedAt,
-                    UpdatedAt = row?.UpdatedAt,
-                    LastUsedAt = row?.LastUsedAt,
-                    LastFailure = row?.LastFailure,
-                    LastFailedAt = row?.LastFailedAt,
-                };
-            })
+            .Select(p => ToItem(p, byProfile.GetValueOrDefault(p.Name)))
             .ToList();
         return new ListAiKeysResponse { StorageEnabled = _options.StorageEnabled, Items = items };
     }
+
+    /// <summary>
+    /// Encrypts and stores the caller's key for a profile (replacing an existing one). The plain key lives only in the
+    /// <see cref="AiSecret"/> and the cipher; the admin log gets profile and replaced flag only.
+    /// </summary>
+    public async Task<AiKeySetResult> SetAsync(int userId, string profile, AiSecret apiKey, CancellationToken token = default)
+    {
+        var problem = Check(profile, out var configured);
+
+        if (problem is not null)
+        {
+            return new AiKeySetResult(problem.Value);
+        }
+
+        var key = ProfileKey(configured!.Name);
+        var host = HostOf(configured.BaseUrl);
+        var sealedKey = _cipher.Encrypt(apiKey, new AiKeyContext(userId, key, configured.Kind, host));
+        var last4 = apiKey.Use(v => v[^4..]);
+        var result = await _repository.UpsertAsync(new AiKeyUpsert(userId, key, configured.Kind, host, sealedKey, last4), token);
+        return new AiKeySetResult(AiKeySetStatus.Ok, ToItem(configured, result.Record));
+    }
+
+    /// <summary>Removes the caller's key of a profile; false when there was none. Also works for a profile no longer configured.</summary>
+    public Task<bool> RemoveAsync(int userId, string profile, CancellationToken token = default) =>
+        _repository.DeleteAsync(userId, ProfileKey(profile), token);
+
+    /// <summary>The reason a key cannot be saved for this profile now, or null.</summary>
+    public AiKeySetStatus? Check(string profile, out AgentProfile? configured)
+    {
+        configured = _profiles.Items.FirstOrDefault(p => string.Equals(p.Name, profile.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (configured is null)
+        {
+            return AiKeySetStatus.UnknownProfile;
+        }
+
+        if (!configured.RequiresApiKey)
+        {
+            return AiKeySetStatus.KeyNotRequired;
+        }
+
+        return _options.StorageEnabled ? null : AiKeySetStatus.StorageDisabled;
+    }
+
+    private static AiKeyItem ToItem(AgentProfile p, AiKeyRecord? row) => new()
+    {
+        Profile = ProfileKey(p.Name),
+        Kind = p.Kind,
+        Host = HostOf(p.BaseUrl),
+        KeyRequired = p.RequiresApiKey,
+        HasKey = row is not null,
+        Last4 = row?.Last4,
+        CreatedAt = row?.CreatedAt,
+        UpdatedAt = row?.UpdatedAt,
+        LastUsedAt = row?.LastUsedAt,
+        LastFailure = row?.LastFailure,
+        LastFailedAt = row?.LastFailedAt,
+    };
 
     /// <summary>Profile names are stored lower-case (<c>UserAiKeys.Profile</c>, part of the AAD).</summary>
     public static string ProfileKey(string profile) => profile.Trim().ToLowerInvariant();
@@ -76,4 +159,13 @@ public sealed class AiKeyService
     /// <summary>The host the key is bound to: only the host, not scheme or port.</summary>
     public static string HostOf(string baseUrl) =>
         Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ? uri.Host.ToLowerInvariant() : string.Empty;
+}
+
+/// <summary>Length and character rules of a personal AI key; shared by the validator.</summary>
+public static class AiKeyLimits
+{
+    public const int MinLength = 16;
+    public const int MaxLength = 512;
+
+    public static bool HasNoWhitespace(string? value) => value is null || !value.Any(char.IsWhiteSpace);
 }

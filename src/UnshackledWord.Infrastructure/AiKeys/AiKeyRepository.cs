@@ -1,6 +1,7 @@
 using Dapper;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.AiKeys;
+using UnshackledWord.Application.Features.UserAdmin;
 
 namespace UnshackledWord.Infrastructure.AiKeys;
 
@@ -8,16 +9,57 @@ namespace UnshackledWord.Infrastructure.AiKeys;
 public sealed class AiKeyRepository : IAiKeyRepository
 {
     private readonly IDbConnectionFactory _factory;
+    private readonly IAdminLogRepository _adminLog;
 
-    public AiKeyRepository(IDbConnectionFactory factory)
+    public AiKeyRepository(IDbConnectionFactory factory, IAdminLogRepository adminLog)
     {
         _factory = factory;
+        _adminLog = adminLog;
     }
 
     public async Task<IReadOnlyList<AiKeyRecord>> ListForUserAsync(int userId, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
         return (await connection.QueryAsync<AiKeyRecord>(new CommandDefinition(AiKeySql.ListForUser, new { UserId = userId }, cancellationToken: token))).ToList();
+    }
+
+    public async Task<AiKeyUpsertResult> UpsertAsync(AiKeyUpsert upsert, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        var replaced = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(AiKeySql.Upsert, new
+        {
+            upsert.UserId,
+            upsert.Profile,
+            upsert.Kind,
+            upsert.Host,
+            MasterKeyId = upsert.Sealed.KeyId,
+            upsert.Sealed.Nonce,
+            upsert.Sealed.Ciphertext,
+            upsert.Sealed.Tag,
+            upsert.Last4,
+        }, transaction, cancellationToken: token));
+        var record = await connection.QuerySingleAsync<AiKeyRecord>(new CommandDefinition(AiKeySql.GetOne, new { upsert.UserId, upsert.Profile }, transaction, cancellationToken: token));
+        await _adminLog.AppendAsync(new AdminLogEntry(upsert.UserId, AdminLogActions.AiKeySet, upsert.UserId, null, AiKeyAudit.SetDetails(upsert.Profile, replaced)), transaction, token);
+        transaction.Commit();
+        return new AiKeyUpsertResult(record, replaced);
+    }
+
+    public async Task<bool> DeleteAsync(int userId, string profile, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        var deleted = await connection.ExecuteAsync(new CommandDefinition(AiKeySql.Delete, new { UserId = userId, Profile = profile }, transaction, cancellationToken: token));
+
+        if (deleted == 0)
+        {
+            transaction.Rollback();
+            return false;
+        }
+
+        await _adminLog.AppendAsync(new AdminLogEntry(userId, AdminLogActions.AiKeyRemoved, userId, null, AiKeyAudit.RemoveDetails(profile)), transaction, token);
+        transaction.Commit();
+        return true;
     }
 }
 
@@ -46,4 +88,41 @@ public static class AiKeySql
                                            AND k."UserId" = @UserId
                                        ORDER BY k."Profile"
                                        """;
+
+    /// <summary>Returns true when an existing row was replaced (<c>xmax</c> is set on an updated row only).</summary>
+    public const string Upsert = """
+                                 INSERT INTO "unshackled-word"."UserAiKeys"
+                                 ("UserId", "Profile", "Kind", "Host", "MasterKeyId", "Nonce", "Ciphertext", "Tag", "Last4")
+                                 VALUES (@UserId, @Profile, @Kind, @Host, @MasterKeyId, @Nonce, @Ciphertext, @Tag, @Last4)
+                                 ON CONFLICT ("UserId", "Profile") DO UPDATE
+                                     SET "Kind"            = EXCLUDED."Kind"
+                                         , "Host"            = EXCLUDED."Host"
+                                         , "MasterKeyId"     = EXCLUDED."MasterKeyId"
+                                         , "Nonce"           = EXCLUDED."Nonce"
+                                         , "Ciphertext"      = EXCLUDED."Ciphertext"
+                                         , "Tag"             = EXCLUDED."Tag"
+                                         , "Last4"           = EXCLUDED."Last4"
+                                         , "UpdatedAt"       = now()
+                                         , "LastUsedAt"      = NULL
+                                         , "LastFailedAt"    = NULL
+                                         , "LastFailure"     = NULL
+                                         , "AccountModels"   = NULL
+                                         , "ModelsCheckedAt" = NULL
+                                 RETURNING (xmax <> 0)
+                                 """;
+
+    public const string GetOne = $"""
+                                  SELECT {MetadataColumns}
+                                  FROM "unshackled-word"."UserAiKeys" k
+                                  WHERE 1=1
+                                      AND k."UserId" = @UserId
+                                      AND k."Profile" = @Profile
+                                  """;
+
+    public const string Delete = """
+                                 DELETE FROM "unshackled-word"."UserAiKeys"
+                                 WHERE 1=1
+                                     AND "UserId" = @UserId
+                                     AND "Profile" = @Profile
+                                 """;
 }

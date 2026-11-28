@@ -1,0 +1,19 @@
+meta {
+  name: RemoveAiKey
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{url}}auth/ai-keys/ollama
+  body: none
+  auth: inherit
+}
+
+docs {
+  Deletes the caller's own key of the profile. 204, or 404 when there is none.
+}
+
+settings {
+  encodeUrl: true
+}

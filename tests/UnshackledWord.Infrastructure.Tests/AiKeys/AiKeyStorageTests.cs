@@ -66,7 +66,7 @@ public class AiKeyStorageTests
         Assert.SkipWhen(string.IsNullOrWhiteSpace(ConnectionString), $"{EnvVar} is not set.");
         var token = TestContext.Current.CancellationToken;
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:PostgresConnection"] = ConnectionString }).Build();
-        var repository = new AiKeyRepository(new PostgresDbConnectionFactory(configuration, NullLogger<PostgresDbConnectionFactory>.Instance));
+        var repository = NewRepository(configuration);
         await using var connection = new NpgsqlConnection(ConnectionString);
         var userId = await connection.QueryFirstAsync<int>("""SELECT "Id" FROM "unshackled-word"."Users" ORDER BY "Id" LIMIT 1""");
         const string profile = "uwtest-profile";
@@ -85,6 +85,50 @@ public class AiKeyStorageTests
             row.MasterKeyId.ShouldBe("k1");
             row.Host.ShouldBe("ollama.com");
             row.LastFailure.ShouldBeNull();
+        }
+        finally
+        {
+            await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."UserAiKeys" WHERE "UserId" = @UserId AND "Profile" = @Profile""", new { UserId = userId, Profile = profile });
+        }
+    }
+
+    private static AiKeyRepository NewRepository(IConfiguration configuration)
+    {
+        var factory = new PostgresDbConnectionFactory(configuration, NullLogger<PostgresDbConnectionFactory>.Instance);
+        return new AiKeyRepository(factory, new UnshackledWord.Infrastructure.Repositories.AdminLogRepository(factory));
+    }
+
+    [Fact]
+    public async Task UpsertAndDelete_ReplaceNonceAndCiphertext_AndWriteTheAdminLogWithoutTheKey()
+    {
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(ConnectionString), $"{EnvVar} is not set.");
+        var token = TestContext.Current.CancellationToken;
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:PostgresConnection"] = ConnectionString }).Build();
+        var repository = NewRepository(configuration);
+        await using var connection = new NpgsqlConnection(ConnectionString);
+        var userId = await connection.QueryFirstAsync<int>("""SELECT "Id" FROM "unshackled-word"."Users" ORDER BY "Id" LIMIT 1""");
+        const string profile = "uwtest-upsert";
+        var cipher = new AiKeyCipher(AiKeyOptions.FromKeys("k1", new Dictionary<string, byte[]> { ["k1"] = RandomNumberGenerator.GetBytes(32) }));
+        var context = new AiKeyContext(userId, profile, "ollama", "ollama.com");
+        var plain = "uwtest-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        try
+        {
+            var first = await repository.UpsertAsync(new AiKeyUpsert(userId, profile, "ollama", "ollama.com", cipher.Encrypt(AiSecret.From(plain), context), plain[^4..]), token);
+            var firstRow = await connection.QuerySingleAsync<(byte[] Nonce, byte[] Ciphertext)>("""SELECT "Nonce", "Ciphertext" FROM "unshackled-word"."UserAiKeys" WHERE "UserId" = @userId AND "Profile" = @profile""", new { userId, profile });
+            var second = await repository.UpsertAsync(new AiKeyUpsert(userId, profile, "ollama", "ollama.com", cipher.Encrypt(AiSecret.From(plain), context), plain[^4..]), token);
+            var secondRow = await connection.QuerySingleAsync<(byte[] Nonce, byte[] Ciphertext)>("""SELECT "Nonce", "Ciphertext" FROM "unshackled-word"."UserAiKeys" WHERE "UserId" = @userId AND "Profile" = @profile""", new { userId, profile });
+
+            first.Replaced.ShouldBeFalse();
+            second.Replaced.ShouldBeTrue();
+            secondRow.Nonce.ShouldNotBe(firstRow.Nonce);
+            secondRow.Ciphertext.ShouldNotBe(firstRow.Ciphertext);
+
+            (await repository.DeleteAsync(userId, profile, token)).ShouldBeTrue();
+            (await repository.DeleteAsync(userId, profile, token)).ShouldBeFalse();
+
+            var details = (await connection.QueryAsync<string>("""SELECT "Details"::text FROM "unshackled-word"."AdminLog" WHERE "TargetUserId" = @userId AND "Action" LIKE 'ai_key_%' AND "Details"->>'profile' = @profile""", new { userId, profile })).ToList();
+            details.Count.ShouldBe(3);
+            details.ShouldAllBe(d => !d.Contains(plain));
         }
         finally
         {

@@ -32,3 +32,15 @@ public sealed class ListAiKeysResponse
 
     public IReadOnlyList<AiKeyItem> Items { get; set; } = [];
 }
+
+/// <summary><c>PUT api/auth/ai-keys/{profile}</c>; <see cref="ApiKey"/> is the only place a key enters the API and is never logged or echoed.</summary>
+public sealed class SetAiKeyRequest
+{
+    public string Profile { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
+}
+
+public sealed class DeleteAiKeyRequest
+{
+    public string Profile { get; set; } = string.Empty;
+}
