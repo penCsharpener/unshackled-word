@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Serilog;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Domain.WebApi.Maintainer;
+using UnshackledWord.Infrastructure.AiKeys;
 using UnshackledWord.Infrastructure.Extensions;
 using UnshackledWord.Infrastructure.Observability;
 using UnshackledWord.Infrastructure.Repositories;
@@ -32,7 +33,7 @@ public partial class Program
         var builder = Host.CreateApplicationBuilder(args);
         builder.Configuration.AddEnvironmentVariables("UNSHACKLEDWORD_");
         AddLocalSecrets(builder.Configuration);
-        builder.Services.AddSerilog((_, logger) => logger.ReadFrom.Configuration(builder.Configuration).WriteToTelemetry(builder.Configuration, ServiceName));
+        builder.Services.AddSerilog((_, logger) => logger.ReadFrom.Configuration(builder.Configuration).WriteToTelemetry(builder.Configuration, ServiceName).ProtectAiSecrets());
         builder.AddUnshackledTelemetry(ServiceName);
         builder.Services.AddPostgresPersistence();
         builder.Services.AddInfrastructureServices();

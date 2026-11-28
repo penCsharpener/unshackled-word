@@ -2,6 +2,8 @@ using System.Text.Json;
 using FastEndpoints;
 using FastEndpoints.Swagger;
 using Serilog;
+using UnshackledWord.Application.Features.AiKeys;
+using UnshackledWord.Infrastructure.AiKeys;
 using UnshackledWord.Infrastructure.ObjectStorage;
 using UnshackledWord.Infrastructure.Observability;
 using UnshackledWord.Tooling.WebApi.Auth;
@@ -18,7 +20,7 @@ public partial class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        builder.Services.AddSerilog((_, logger) => logger.ReadFrom.Configuration(builder.Configuration).WriteToTelemetry(builder.Configuration, ServiceName));
+        builder.Services.AddSerilog((_, logger) => logger.ReadFrom.Configuration(builder.Configuration).WriteToTelemetry(builder.Configuration, ServiceName).ProtectAiSecrets());
         builder.Services.AddFastEndpoints()
             .SwaggerDocument();
         builder.Configuration.AddEnvironmentVariables("UNSHACKLEDWORD_");
@@ -29,11 +31,23 @@ public partial class Program
         builder.AddUnshackledTelemetry(ServiceName);
         builder.Services.AddUnshackledHealthChecks();
         builder.Services.AddObjectStorageIfConfigured(builder.Configuration);
+        // Personal AI keys (roadmap 0032): an invalid master key configuration stops the API here; none = storage disabled.
+        builder.Services.AddAiKeys(builder.Configuration);
 
         builder.Services.AddOpenApi();
         builder.Services.AddCors();
 
         var app = builder.Build();
+
+        var aiKeys = app.Services.GetRequiredService<AiKeyOptions>();
+        if (aiKeys.StorageEnabled)
+        {
+            app.Logger.LogInformation("AI key storage enabled ({ActiveKeyId})", aiKeys.ActiveKeyId);
+        }
+        else
+        {
+            app.Logger.LogInformation("AI key storage disabled (no AiKeys:MasterKeys configured)");
+        }
 
         var rateLimiting = app.Configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>() ?? new RateLimitingOptions();
         var reverseProxy = app.Configuration.GetSection(ReverseProxyOptions.SectionName).Get<ReverseProxyOptions>() ?? new ReverseProxyOptions();

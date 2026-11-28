@@ -14,6 +14,6 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | [08-tasks.md](08-tasks.md) | Task table (backend and frontend woven) |
 | [09-risks.md](09-risks.md) | Risks worth naming before starting |
 
-## Status (2026-11-28)
-
-Rows 0032.1 and 0032.1f done (0.17.0): models in both appsettings, `AgentProfileDto.models`, model `Select` in `AgentRunDialog` and `VocabAgentRunCard`; the tags `deepseek-v4.1-flash`, `glm-5.3-flash`, `kimi-k3.1-pro`, `mistral-large-4`, `deepseek-v4-pro` are unverified (only to be checked against `/api/tags` with 0032.7). Otherwise plan only. Revised after the maintainer interview (operator key as Admin-only fallback, resumer pays, curated + account models). Next step: 0032.1 (verify the Ollama tags with the maintainer's key).
+## Status (2026-11-29)
+Rows 0032.1 and 0032.1f done (0.17.0): models in both appsettings, `AgentProfileDto.models`, model `Select` in `AgentRunDialog` and `VocabAgentRunCard`; the tags `deepseek-v4.1-flash`, `glm-5.3-flash`, `kimi-k3.1-pro`, `mistral-large-4`, `deepseek-v4-pro` are unverified (only to be checked against `/api/tags` with 0032.7).
+Row 0032.2 backend done (0.17.1): `AiKeyOptions` (env, secrets JSON, `MasterKeysFile`, startup validation; a single configured key is active without `ActiveKeyId`), `AiKeyCipher`, `AiSecret` + `AiSecretDestructuringPolicy` (WebApi and AgentWorker), `SecretRedactor`, migration `0060_UserAiKeys.sql`, `AiKeyRepository.ListForUserAsync`, `GET api/auth/ai-keys`. The admin log actions `ai_key_set`, `ai_key_removed`, `ai_keys_rewrapped` exist in the backend; the frontend (`lib/admin/log.ts`, i18n) follows with 0032.2f. Next step: 0032.2f (key page, read-only).
