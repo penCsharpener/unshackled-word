@@ -11,9 +11,9 @@
 
 - Each Admin/Maintainer stores their own key per profile under "Konto › KI-Schlüssel" (`/account/ai-keys`). The key is encrypted in Postgres (AES-GCM, master key outside the database), write-only in the UI (last 4 characters, created, last used, last rejection).
 - A run uses the key of the user who started (or resumed) it, resolved inside the executor when the job runs. Without an own key, a profile that needs one is shown as unusable for that user, with a link to the key page.
-- No server-wide key: `ApiKey` is gone from `AgentProfile`, `appsettings*.json`, `compose.yml`, `.env` examples and `docs/deployment.md`. Profiles keep connection, models, prices and caps only.
+- The `.env` key stays only as an Admin-only fallback (the "operator key"): an Admin without own key may run on it, a Maintainer never. Runs record which key paid (`KeySource` `own` | `operator`).
 - Deactivating a user, or revoking their last write role, deletes their keys. Admins see who has a key for which profile, never the key.
-- The `ollama` profile lists five more Ollama Cloud models, and both run dialogs pick the model from a dropdown fed by the profiles endpoint ([06-ollama-models.md](06-ollama-models.md)).
+- The `ollama` profile lists five more Ollama Cloud models, and both run dialogs pick the model from a dropdown fed by the profiles endpoint: curated models first, then the models of the caller's own account ([06-ollama-models.md](06-ollama-models.md)).
 
 ## Out of scope
 

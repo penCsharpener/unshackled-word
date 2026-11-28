@@ -29,6 +29,14 @@ Independent of the key work; the first slice (0032.1).
 - The model `Select` in `AgentRunDialog` and `VocabAgentRunCard` replaces the free-text override.
 - Once 0032.7 exists, "Testen" on the key page lists the account's models and flags configured tags the account does not have; that is the lasting check against tag typos.
 
+## Account models (0032.7, maintainer decision "curated + own list")
+
+- Profile setting `AllowAccountModels` (bool, default false; `true` for `ollama`). Priced providers stay curated-only, because an unlisted model has no price and `MaxCostPerRun` would never trigger.
+- The key test (and every key save) stores the account's tags in `UserAiKeys.AccountModels` (jsonb array of tags, max 500) and `ModelsCheckedAt`. No provider call while opening a dialog.
+- `AgentProfileDto` per caller: `models` (curated, unchanged) plus `accountModels` (tags of the caller's own key that are not curated; empty for operator key or when the profile does not allow it).
+- Dropdown: group "Kuratiert" (default first, "Standard") then group "Aus deinem Konto" with "Preis unbekannt · Profil-Limits"; a hint "Liste vom {ModelsCheckedAt}, Testen aktualisiert".
+- Account-model runs use the profile's caps and schema mode; per-model caps exist only for curated models. Promoting a good account model to curated is a config change (separate commit), not a UI action.
+
 ## Not decided here
 
 Which model becomes the default for which mode. That is a scoring question (roadmap 0018, `AgentRunScorePanel`): run Mk 1 with each model, compare scores, then change `Model` in a separate commit.

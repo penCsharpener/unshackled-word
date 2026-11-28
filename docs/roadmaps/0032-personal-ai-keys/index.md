@@ -16,4 +16,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-11-28)
 
-Plan only; nothing implemented. Next step: 0032.1 (verify the Ollama tags with the maintainer's key).
+Plan only; nothing implemented. Revised after the maintainer interview (operator key as Admin-only fallback, resumer pays, curated + account models). Next step: 0032.1 (verify the Ollama tags with the maintainer's key).
