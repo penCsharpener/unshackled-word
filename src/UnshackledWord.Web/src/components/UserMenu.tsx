@@ -25,6 +25,9 @@ export function UserMenu() {
   const items: HeaderMenuItem[] = [
     { key: "notes", to: "/notes", label: t("notes.mine.nav") },
     { key: "passkeys", to: "/account/passkeys", label: t("auth.passkeys.title") },
+    ...(hasWriteRole(user)
+      ? [{ key: "aiKeys", to: "/account/ai-keys", label: t("account.aiKeys.title") }]
+      : []),
     { key: "lemmas", to: "/edit/lemmas", label: t("lemmas.menu") },
   ];
   if (hasWriteRole(user)) {

@@ -107,6 +107,42 @@ export const de = {
       removeFailed: "Der Passkey konnte nicht gelöscht werden.",
     },
   },
+  account: {
+    aiKeys: {
+      title: "KI-Schlüssel",
+      intro:
+        "Deine eigenen API-Schlüssel für die KI-Läufe, je Profil. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt, nur seine letzten vier Zeichen.",
+      roleNotice: "Eigene KI-Schlüssel können nur Maintainer und Admins hinterlegen.",
+      disabledTitle: "Schlüsselspeicher nicht eingerichtet",
+      disabledBody:
+        "Auf diesem Server ist kein Hauptschlüssel konfiguriert, daher können keine KI-Schlüssel gespeichert werden. Ein Admin muss ihn zuerst einrichten.",
+      empty: "Es ist kein KI-Profil konfiguriert.",
+      loadFailed: "Die KI-Schlüssel konnten nicht geladen werden.",
+      saveFailed: "Der Schlüssel konnte nicht gespeichert werden.",
+      removeFailed: "Der Schlüssel konnte nicht entfernt werden.",
+      status: {
+        notRequired: "nicht nötig",
+        missing: "kein Schlüssel",
+        stored: "hinterlegt",
+        rejected: "abgelehnt",
+        unreadable: "unlesbar",
+        hostChanged: "Host geändert",
+      },
+      today: "heute",
+      created: "angelegt {{date}}",
+      lastUsed: "zuletzt genutzt {{date}}",
+      store: "Hinterlegen",
+      replace: "Ersetzen",
+      remove: "Entfernen",
+      keyLabel: "API-Schlüssel für {{profile}}",
+      save: "Speichern",
+      saving: "Speichere …",
+      cancel: "Abbrechen",
+      confirmTitle: "Schlüssel entfernen?",
+      confirmBody:
+        "Der Schlüssel für {{profile}} wird gelöscht. KI-Läufe mit diesem Profil brauchen danach einen neuen Schlüssel.",
+    },
+  },
   about: {
     title: "Das freie Wort",
     lead: "Bibelstudium in Deutsch, Griechisch und Hebräisch, frei von Urheberrechten und Lizenzen.",
@@ -2364,6 +2400,9 @@ export const de = {
         note_unhidden: "Notiz wieder eingeblendet",
         tsk_proposal_accepted: "TSK-Vorschlag angenommen",
         tsk_proposal_rejected: "TSK-Vorschlag abgelehnt",
+        ai_key_set: "KI-Schlüssel hinterlegt",
+        ai_key_removed: "KI-Schlüssel entfernt",
+        ai_keys_rewrapped: "KI-Schlüssel neu verschlüsselt",
       },
       section: {
         title: "Protokoll",

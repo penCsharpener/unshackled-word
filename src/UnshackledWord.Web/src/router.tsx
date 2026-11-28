@@ -6,6 +6,7 @@ import { AdminLogPage } from "@/pages/AdminLogPage";
 import { AdminUserCreatePage } from "@/pages/AdminUserCreatePage";
 import { AdminUserDetailPage } from "@/pages/AdminUserDetailPage";
 import { AdminUsersPage } from "@/pages/AdminUsersPage";
+import { AiKeysPage } from "@/pages/AiKeysPage";
 import { AgentProposalsPage } from "@/pages/agent/AgentProposalsPage";
 import { BiblePage } from "@/pages/BiblePage";
 import { BulkReplacePage } from "@/pages/BulkReplacePage";
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
       { path: "magic-link-login", element: <MagicLinkLoginPage /> },
       { path: "verify-email", element: <VerifyEmailPage /> },
       { path: "account/passkeys", element: <PasskeysPage /> },
+      { path: "account/ai-keys", element: <AiKeysPage /> },
       { path: "notes", element: <MyNotesPage /> },
       { path: "edit/lemmas", element: <LemmaEditorPage />, handle: { layout: "fill" } },
       {

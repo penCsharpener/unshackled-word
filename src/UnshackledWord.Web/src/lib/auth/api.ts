@@ -67,3 +67,32 @@ export const passkeysApi = {
   login: (flowId: string, credential: PasskeyCredentialJson) =>
     api.post<AuthUser>("/auth/passkeys/login/verify", { flowId, credential }),
 };
+
+/** Mirrors `Domain.WebApi.Auth.AiKeyItem` (roadmap 0032): metadata of the caller's own key, never the key. */
+export interface AiKeyItem {
+  profile: string;
+  kind: string;
+  host: string;
+  keyRequired: boolean;
+  hasKey: boolean;
+  last4?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  lastUsedAt?: string;
+  /** `rejected` | `unreadable` | `host_changed`. */
+  lastFailure?: string;
+  lastFailedAt?: string;
+}
+
+export interface AiKeyList {
+  storageEnabled: boolean;
+  items: AiKeyItem[];
+}
+
+/** Typed wrappers for `/api/auth/ai-keys` (Admin/Maintainer); the key only travels in `set`'s body. */
+export const aiKeysApi = {
+  list: () => api.get<AiKeyList>("/auth/ai-keys"),
+  set: (profile: string, apiKey: string) =>
+    api.put<AiKeyItem>(`/auth/ai-keys/${encodeURIComponent(profile)}`, { apiKey }),
+  remove: (profile: string) => api.delete<void>(`/auth/ai-keys/${encodeURIComponent(profile)}`),
+};

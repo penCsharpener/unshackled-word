@@ -105,6 +105,42 @@ export const en: Translation = {
       removeFailed: "The passkey could not be deleted.",
     },
   },
+  account: {
+    aiKeys: {
+      title: "AI keys",
+      intro:
+        "Your own API keys for AI runs, one per profile. The key is stored encrypted and never shown again, only its last four characters.",
+      roleNotice: "Only maintainers and admins can store their own AI keys.",
+      disabledTitle: "Key storage not set up",
+      disabledBody:
+        "This server has no master key configured, so AI keys cannot be stored. An admin has to set it up first.",
+      empty: "No AI profile is configured.",
+      loadFailed: "The AI keys could not be loaded.",
+      saveFailed: "The key could not be saved.",
+      removeFailed: "The key could not be removed.",
+      status: {
+        notRequired: "not needed",
+        missing: "no key",
+        stored: "stored",
+        rejected: "rejected",
+        unreadable: "unreadable",
+        hostChanged: "host changed",
+      },
+      today: "today",
+      created: "created {{date}}",
+      lastUsed: "last used {{date}}",
+      store: "Store",
+      replace: "Replace",
+      remove: "Remove",
+      keyLabel: "API key for {{profile}}",
+      save: "Save",
+      saving: "Saving …",
+      cancel: "Cancel",
+      confirmTitle: "Remove key?",
+      confirmBody:
+        "The key for {{profile}} will be deleted. AI runs with this profile then need a new key.",
+    },
+  },
   about: {
     title: "The free word",
     lead: "Bible study in German, Greek and Hebrew, free of copyright and licence strings.",
@@ -2340,6 +2376,9 @@ export const en: Translation = {
         note_unhidden: "Note unhidden",
         tsk_proposal_accepted: "TSK suggestion accepted",
         tsk_proposal_rejected: "TSK suggestion rejected",
+        ai_key_set: "AI key stored",
+        ai_key_removed: "AI key removed",
+        ai_keys_rewrapped: "AI keys re-encrypted",
       },
       section: {
         title: "Log",

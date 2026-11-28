@@ -153,6 +153,31 @@ describe("AdminLogPage", () => {
     expect(screen.getByRole("option", { name: "TSK-Vorschlag angenommen" })).toBeInTheDocument();
   });
 
+  it("labels the AI key actions (roadmap 0032.3f) with profile details only, de and en", async () => {
+    const items = [
+      entry({ id: 7, action: "ai_key_set", details: { profile: "ollama", replaced: false } }),
+      entry({ id: 8, action: "ai_key_removed", details: { profile: "ollama" } }),
+      entry({ id: 9, action: "ai_keys_rewrapped", details: { rewrapped: 3, failed: 0 } }),
+    ];
+    stubApi({
+      "GET /auth/me": () => json(admin),
+      "GET /admin/users?page=1&pageSize=200": () => json(userList),
+      "GET /admin/log?page=1&pageSize=50": () => json(log(items)),
+    });
+    renderWithAuth(<AdminLogPage />);
+    const table = await screen.findByRole("table");
+    expect(table).toHaveTextContent("AI key stored");
+    expect(table).toHaveTextContent("profile: ollama; replaced: false");
+    expect(table).toHaveTextContent("AI key removed");
+    expect(table).toHaveTextContent("AI keys re-encrypted");
+    expect(screen.getByRole("option", { name: "AI key stored" })).toHaveValue("ai_key_set");
+    await i18n.changeLanguage("de");
+    await vi.waitFor(() =>
+      expect(screen.getByRole("table")).toHaveTextContent("KI-Schlüssel hinterlegt"),
+    );
+    expect(screen.getByRole("table")).toHaveTextContent("KI-Schlüssel entfernt");
+  });
+
   it("shows the forbidden note to non-admins without calling the log API", async () => {
     const fetchMock = stubApi({
       "GET /auth/me": () => json({ ...me, roles: ["user", "maintainer"] }),
