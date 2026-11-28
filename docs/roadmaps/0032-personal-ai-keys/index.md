@@ -16,4 +16,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-11-28)
 
-Plan only; nothing implemented. Revised after the maintainer interview (operator key as Admin-only fallback, resumer pays, curated + account models). Next step: 0032.1 (verify the Ollama tags with the maintainer's key).
+Rows 0032.1 and 0032.1f done (0.17.0): models in both appsettings, `AgentProfileDto.models`, model `Select` in `AgentRunDialog` and `VocabAgentRunCard`; the tags `deepseek-v4.1-flash`, `glm-5.3-flash`, `kimi-k3.1-pro`, `mistral-large-4`, `deepseek-v4-pro` are unverified (only to be checked against `/api/tags` with 0032.7). Otherwise plan only. Revised after the maintainer interview (operator key as Admin-only fallback, resumer pays, curated + account models). Next step: 0032.1 (verify the Ollama tags with the maintainer's key).

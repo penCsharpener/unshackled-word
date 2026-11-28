@@ -157,7 +157,7 @@ describe("AgentRunDialog", () => {
     await screen.findByRole("region", { name: "Schätzung" }, { timeout: 2000 });
     await userEvent.selectOptions(screen.getByLabelText(/Modus/), "fill-open");
     await userEvent.click(screen.getByText("Erweitert"));
-    await userEvent.type(screen.getByLabelText(/Modell/), "gemma4:12b");
+    await userEvent.selectOptions(screen.getByLabelText(/Modell/), "deepseek-v4.1-flash");
     await userEvent.type(screen.getByLabelText(/Obergrenze Tokens/), "500000");
     await userEvent.type(screen.getByLabelText(/Obergrenze Kosten/), "1.5");
     const start = screen.getByRole("button", { name: "Lauf starten" });
@@ -171,7 +171,7 @@ describe("AgentRunDialog", () => {
     expect(bodiesOf(fetchMock, "POST /maintainer/agent-runs")[0]).toMatchObject({
       book: 41,
       profile: "ollama-cloud",
-      model: "gemma4:12b",
+      model: "deepseek-v4.1-flash",
       mode: "fill-open",
       maxTokens: 500000,
       maxCostUsd: 1.5,

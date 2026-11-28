@@ -21,6 +21,20 @@ export const profiles: AgentProfile[] = [
     maxTokensPerRun: 2_000_000,
     maxCostPerRun: 5,
     maxParallel: 2,
+    models: [
+      {
+        tag: "gemma4:31b",
+        inputPricePerMillion: 0,
+        cachedInputPricePerMillion: 0,
+        outputPricePerMillion: 0,
+      },
+      {
+        tag: "deepseek-v4.1-flash",
+        inputPricePerMillion: 0,
+        cachedInputPricePerMillion: 0,
+        outputPricePerMillion: 0,
+      },
+    ],
   },
   {
     name: "claude",
@@ -29,6 +43,14 @@ export const profiles: AgentProfile[] = [
     usable: false,
     unusableReason: "kein API-Schlüssel",
     maxParallel: 1,
+    models: [
+      {
+        tag: "claude-sonnet",
+        inputPricePerMillion: 3,
+        cachedInputPricePerMillion: 0.3,
+        outputPricePerMillion: 15,
+      },
+    ],
   },
 ];
 

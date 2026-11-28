@@ -27,6 +27,17 @@ export const isRunActive = (status: string): boolean =>
 export const canResumeRun = (status: string): boolean =>
   status === "failed" || status === "cancelled" || status === "budget-exceeded";
 
+/** One curated model of a profile (`AgentModelDto`); prices are USD per 1M tokens, 0 = flat rate or unknown. */
+export interface AgentModel {
+  tag: string;
+  inputPricePerMillion: number;
+  cachedInputPricePerMillion: number;
+  outputPricePerMillion: number;
+  maxTokensPerRun?: number;
+  maxCostPerRun?: number;
+  maxVersesPerPackage?: number;
+}
+
 export interface AgentProfile {
   name: string;
   kind: string;
@@ -37,6 +48,8 @@ export interface AgentProfile {
   maxCostPerRun?: number;
   maxVersesPerPackage?: number;
   maxParallel: number;
+  /** Curated models, the default model first. */
+  models: AgentModel[];
 }
 
 /** Range and settings shared by estimate and start; `toChapter` / `toVerse` default on the server. */

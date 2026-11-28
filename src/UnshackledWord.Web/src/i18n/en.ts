@@ -3151,7 +3151,9 @@ export const en: Translation = {
           "Stopped after run {{done}} of {{count}} because that run did not end normally. The remaining blocks were not started.",
       },
       advanced: "Advanced",
-      model: "Model (overrides the profile)",
+      model: "Model",
+      modelDefault: "Default",
+      modelFlatRate: "flat rate",
       maxTokens: "Token cap",
       maxCost: "Cost cap (USD)",
       capsHint:

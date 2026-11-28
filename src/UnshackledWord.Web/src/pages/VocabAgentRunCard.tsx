@@ -10,6 +10,7 @@ import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { Switch } from "@/components/Switch";
 import { TextField } from "@/components/TextField";
 import { formatCost } from "@/lib/agent/format";
+import { DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
 import {
   agentKeys,
   useAgentProfiles,
@@ -173,6 +174,7 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
 
   const [scope, setScope] = useState<RunScope>("nt");
   const [profile, setProfile] = useState<string>();
+  const [model, setModel] = useState(DEFAULT_MODEL);
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState(String(RUN_TO_RANK));
   const [batch, setBatch] = useState(String(DEFAULT_BATCH_SIZE));
@@ -199,6 +201,7 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
           toRank,
           batchSize,
           profile: profileName,
+          ...(model !== DEFAULT_MODEL ? { model } : {}),
           ...(kind === "root" && checkPrefill ? { checkPrefill: true } : {}),
         }
       : null;
@@ -295,7 +298,10 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
         <Select
           label={t("vocab.jobs.forms.profile")}
           value={profileName}
-          onChange={setProfile}
+          onChange={(value) => {
+            setProfile(value);
+            setModel(DEFAULT_MODEL);
+          }}
           disabled={profileList.length === 0 || busy}
           options={profileList.map((p) => ({
             value: p.name,
@@ -305,6 +311,16 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
             disabled: !p.usable,
             title: p.unusableReason,
           }))}
+        />
+        <Select
+          label={t("agent.dialog.model")}
+          value={model}
+          onChange={setModel}
+          disabled={!profileUsable || busy}
+          options={modelOptions(
+            profileList.find((p) => p.name === profileName),
+            t,
+          )}
         />
         {kind === "root" ? (
           <Switch

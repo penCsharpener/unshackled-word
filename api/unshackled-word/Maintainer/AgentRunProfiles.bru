@@ -1,0 +1,19 @@
+meta {
+  name: AgentRunProfiles
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}maintainer/agent-runs/profiles
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs admin or maintainer. The configured provider profiles (AgentMapping:Profiles) with default model, caps, usable flag and the curated models (tag, prices, caps; the default model first). Never returns a key.
+}
+
+settings {
+  encodeUrl: true
+}

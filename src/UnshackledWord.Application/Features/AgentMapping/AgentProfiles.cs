@@ -205,6 +205,16 @@ public sealed class AgentProfiles
                 {
                     errors.Add($"{at}:Models:'{m.Tag}' has a negative price or a non-positive cap.");
                 }
+
+                if (m.Tag.EndsWith("cloud", StringComparison.OrdinalIgnoreCase))
+                {
+                    errors.Add($"{at}:Models:'{m.Tag}' ends in 'cloud' (the profile talks to the cloud directly, use the bare tag).");
+                }
+            }
+
+            foreach (var duplicate in p.Models.GroupBy(m => Normalize(m.Tag)).Where(g => g.Count() > 1))
+            {
+                errors.Add($"{at}:Models: tag '{duplicate.First().Tag}' is listed more than once.");
             }
         }
 

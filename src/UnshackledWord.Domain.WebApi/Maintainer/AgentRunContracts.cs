@@ -155,4 +155,19 @@ public sealed class AgentProfileDto
     public decimal? MaxCostPerRun { get; set; }
     public int? MaxVersesPerPackage { get; set; }
     public int MaxParallel { get; set; }
+
+    /// <summary>Curated models of the profile, the default model first (always present).</summary>
+    public List<AgentModelDto> Models { get; set; } = [];
+}
+
+/// <summary>One curated model of a profile: tag, prices (USD per 1M tokens, 0 = free or flat rate) and caps.</summary>
+public sealed class AgentModelDto
+{
+    public string Tag { get; set; } = string.Empty;
+    public decimal InputPricePerMillion { get; set; }
+    public decimal CachedInputPricePerMillion { get; set; }
+    public decimal OutputPricePerMillion { get; set; }
+    public long? MaxTokensPerRun { get; set; }
+    public decimal? MaxCostPerRun { get; set; }
+    public int? MaxVersesPerPackage { get; set; }
 }

@@ -177,7 +177,21 @@ describe("VocabJobsSection meaning derivation", () => {
   });
 });
 
-const profile = { name: "ollama", kind: "ollama", model: "qwen3", usable: true, maxParallel: 1 };
+const profile = {
+  name: "ollama",
+  kind: "ollama",
+  model: "qwen3",
+  usable: true,
+  maxParallel: 1,
+  models: [
+    {
+      tag: "qwen3",
+      inputPricePerMillion: 0,
+      cachedInputPricePerMillion: 0,
+      outputPricePerMillion: 0,
+    },
+  ],
+};
 
 const formEstimate = {
   course: "nt-greek",

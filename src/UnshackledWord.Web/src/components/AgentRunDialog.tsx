@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { sumEstimates } from "@/lib/agent/estimate";
 import { formatCost, formatTokens, skippedVersesFromNote } from "@/lib/agent/format";
+import { DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
 import {
   useAgentEstimate,
   useAgentEstimates,
@@ -258,7 +259,7 @@ function AgentRunDialogBody({
   const [toVerse, setToVerse] = useState(initial.toVerse ? String(initial.toVerse) : "");
   const [chosenProfile, setChosenProfile] = useState<string>();
   const [mode, setMode] = useState<AgentMode>(modes[0] ?? "redo");
-  const [model, setModel] = useState("");
+  const [model, setModel] = useState(DEFAULT_MODEL);
   const [maxTokens, setMaxTokens] = useState("");
   const [maxCost, setMaxCost] = useState("");
   const [runIds, setRunIds] = useState<number[]>([]);
@@ -534,7 +535,10 @@ function AgentRunDialogBody({
             <Select
               label={t("agent.dialog.profile")}
               value={profile}
-              onChange={setChosenProfile}
+              onChange={(value) => {
+                setChosenProfile(value);
+                setModel(DEFAULT_MODEL);
+              }}
               disabled={profileList.length === 0}
               options={profileList.map((p) => ({
                 value: p.name,
@@ -571,13 +575,12 @@ function AgentRunDialogBody({
           <details className="rounded-md border border-border p-3">
             <summary className="cursor-pointer font-medium">{t("agent.dialog.advanced")}</summary>
             <div className="mt-3 flex flex-col gap-3">
-              <TextField
+              <Select
                 label={t("agent.dialog.model")}
                 size="sm"
-                required={false}
-                placeholder={selected?.model}
                 value={model}
                 onChange={setModel}
+                options={modelOptions(selected, t)}
               />
               <div className="flex flex-wrap items-end gap-3">
                 <TextField

@@ -3183,7 +3183,9 @@ export const de = {
           "Nach Lauf {{done}} von {{count}} gestoppt, weil der Lauf nicht regulär endete. Die übrigen Blöcke wurden nicht gestartet.",
       },
       advanced: "Erweitert",
-      model: "Modell (überschreibt das Profil)",
+      model: "Modell",
+      modelDefault: "Standard",
+      modelFlatRate: "im Abo",
       maxTokens: "Obergrenze Tokens",
       maxCost: "Obergrenze Kosten (USD)",
       capsHint:

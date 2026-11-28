@@ -32,6 +32,23 @@ public class AgentProfilesTests
     }
 
     [Fact]
+    public void Models_WithSameTagOrCloudSuffix_AreRejected()
+    {
+        var profiles = Parse(
+            ("o:Kind", "ollama"),
+            ("o:Model", "a"),
+            ("o:Models:a:Tag", "a:1b"),
+            ("o:Models:b:Tag", "a:1b"),
+            ("o:Models:c:Tag", "glm-5.3-cloud"));
+
+        var errors = profiles.Validate();
+
+        errors.Count.ShouldBe(2);
+        errors.ShouldContain(e => e.Contains("more than once"));
+        errors.ShouldContain(e => e.Contains("ends in 'cloud'"));
+    }
+
+    [Fact]
     public void Cost_UsesCachedPriceForCachedTokens()
     {
         var p = Parse(("a:Kind", "openai"), ("a:Model", "m"), ("a:Models:m:InputPricePerMillion", "2"), ("a:Models:m:CachedInputPricePerMillion", "0.5"), ("a:Models:m:OutputPricePerMillion", "8")).Find("a")!;

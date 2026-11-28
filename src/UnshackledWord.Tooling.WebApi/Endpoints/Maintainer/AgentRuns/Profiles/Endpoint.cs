@@ -37,8 +37,29 @@ public sealed class Endpoint : EndpointWithoutRequest<List<AgentProfileDto>>
             MaxCostPerRun = p.MaxCostPerRun,
             MaxVersesPerPackage = p.MaxVersesPerPackage,
             MaxParallel = p.MaxParallel,
+            Models = ModelList(p),
         }).ToList();
 
         await Send.OkAsync(profiles, ct);
     }
+
+    /// <summary>The default model first (added with zero prices when it is not configured), then the other curated models.</summary>
+    private static List<AgentModelDto> ModelList(AgentProfile p)
+    {
+        var models = new List<AgentModelDto> { ToDto(p.ModelSettings(p.Model), p.Model) };
+        models.AddRange(p.Models.Where(m => !AgentProfiles.SameTag(m.Tag, p.Model)).Select(m => ToDto(m, m.Tag)));
+
+        return models;
+    }
+
+    private static AgentModelDto ToDto(AgentModelSettings m, string tag) => new()
+    {
+        Tag = tag,
+        InputPricePerMillion = m.InputPricePerMillion,
+        CachedInputPricePerMillion = m.CachedInputPricePerMillion,
+        OutputPricePerMillion = m.OutputPricePerMillion,
+        MaxTokensPerRun = m.MaxTokensPerRun,
+        MaxCostPerRun = m.MaxCostPerRun,
+        MaxVersesPerPackage = m.MaxVersesPerPackage,
+    };
 }
