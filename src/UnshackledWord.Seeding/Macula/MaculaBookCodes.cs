@@ -15,5 +15,8 @@ public static class MaculaBookCodes
     private static readonly Dictionary<string, int> Lookup =
         Codes.Select((code, index) => (code, id: index + 1)).ToDictionary(x => x.code, x => x.id, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The three-letter code of a book id (1 to 66).</summary>
+    public static string GetCode(int bibleBookId) => Codes[bibleBookId - 1];
+
     public static bool TryGetId(string code, out int bibleBookId) => Lookup.TryGetValue(code, out bibleBookId);
 }

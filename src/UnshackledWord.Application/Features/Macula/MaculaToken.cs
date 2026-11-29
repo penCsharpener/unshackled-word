@@ -9,7 +9,9 @@ public static class MaculaLanguages
 
 /// <summary>
 /// One row of a MACULA TSV: a Greek word or a Hebrew morpheme (roadmap 0033.3). <see cref="Id"/> is the <c>xml:id</c>; the referent ids are normalized to
-/// <c>xml:id</c> (the Hebrew <c>participantref</c> drops the <c>o</c> prefix in the source). Head, label and STEP word are filled later (0033.4).
+/// <c>xml:id</c> (the Hebrew <c>participantref</c> drops the <c>o</c> prefix in the source). <see cref="HeadId"/>, <see cref="Relation"/> and
+/// <see cref="HeadElided"/> are derived from the syntax trees (roadmap 0033.4, <c>MaculaHeadResolver</c>); the STEP word follows from the alignment, which
+/// writes the column directly.
 /// </summary>
 public sealed record MaculaToken(
     string Id,
@@ -21,4 +23,35 @@ public sealed record MaculaToken(
     string Text,
     string Class,
     IReadOnlyList<string> ReferentIds,
-    IReadOnlyList<string> SubjectRefIds);
+    IReadOnlyList<string> SubjectRefIds,
+    string? HeadId = null,
+    string Relation = MaculaRelations.Rel,
+    bool HeadElided = false);
+
+/// <summary>The derived label codes of <c>Relation</c> (roadmap 0033, 03-import-and-model.md).</summary>
+public static class MaculaRelations
+{
+    public const string Subject = "s";
+    public const string Object = "o";
+    public const string IndirectObject = "io";
+    public const string SecondObject = "o2";
+    public const string Predicate = "p";
+    public const string Adverbial = "adv";
+    public const string Verb = "v";
+    public const string VerbComplement = "vc";
+    public const string Determiner = "det";
+    public const string Attribute = "attr";
+    public const string Apposition = "appos";
+    public const string Genitive = "gen";
+    public const string Preposition = "prep";
+    public const string Conjunction = "conj";
+
+    /// <summary>Anything else; also the label of a sentence root.</summary>
+    public const string Rel = "rel";
+}
+
+/// <summary>One row for the alignment of a language: a MACULA token, grouped to words by (chapter, verse, word number).</summary>
+public sealed record MaculaAlignToken(string Id, int Chapter, int Verse, int WordNo, string Text);
+
+/// <summary>One STEP word of a book for the alignment; chapter and verse are in the counting of the language (Hebrew: AltChapter/AltVerse where STEP has them).</summary>
+public sealed record StepAlignWord(int Id, int Chapter, int Verse, string Text);

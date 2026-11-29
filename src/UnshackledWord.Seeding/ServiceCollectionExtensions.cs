@@ -74,6 +74,7 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromMinutes(30);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
         });
+        services.AddScoped<MaculaAlignmentService>();
         services.AddScoped<MaculaImporter>();
         services.AddScoped<RevisionSeedRunner>();
         return services;

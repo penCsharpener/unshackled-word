@@ -2,6 +2,7 @@ using UnshackledWord.Application.Abstractions.Step;
 using UnshackledWord.Domain.Models.Dbo.Step;
 using UnshackledWord.Domain.Models.Extensions;
 using UnshackledWord.Seeding.Abstractions;
+using UnshackledWord.Seeding.Macula;
 using Microsoft.Extensions.Logging;
 using UnshackledWord.Seeding.StepBible.Models;
 
@@ -15,6 +16,7 @@ public sealed class StepDataBibleTextImporter : IRunner
     private readonly IStepGreekWordsRepository _stepGreekWordsRepository;
     private readonly IStepHebrewWordsRepository _stepHebrewWordsRepository;
     private readonly StepImportResult _importResult;
+    private readonly MaculaAlignmentService? _maculaAlignment;
     private readonly ILogger<StepDataBibleTextImporter> _logger;
 
     public StepDataBibleTextImporter(StepGithubDownloader githubDownloader,
@@ -23,8 +25,10 @@ public sealed class StepDataBibleTextImporter : IRunner
         IStepGreekWordsRepository stepGreekWordsRepository,
         IStepHebrewWordsRepository stepHebrewWordsRepository,
         StepImportResult importResult,
-        ILogger<StepDataBibleTextImporter> logger)
+        ILogger<StepDataBibleTextImporter> logger,
+        MaculaAlignmentService? maculaAlignment = null)
     {
+        _maculaAlignment = maculaAlignment;
         _githubDownloader = githubDownloader;
         _greekFileStrategy = greekFileStrategy;
         _hebrewFileStrategy = hebrewFileStrategy;
@@ -64,6 +68,12 @@ public sealed class StepDataBibleTextImporter : IRunner
         var hebrewWords = totalHebrewEntries.ToDbo().SortByBibleOrder().EnumerateWithIds().ToList();
         // Read by VerseSimilarityRunner (roadmap 0027.2), which rebuilds after the Hebrew normalization only when words were inserted.
         _importResult.InsertedHebrewWords = await _stepHebrewWordsRepository.BulkInsertAsync(hebrewWords, token);
+
+        // The MACULA tokens point at STEP word ids (roadmap 0033.4): new STEP rows mean a new alignment. A no-op while no MACULA token is imported.
+        if (_importResult.WordsInserted && _maculaAlignment is not null)
+        {
+            await _maculaAlignment.AlignAllAsync(token);
+        }
     }
 
     /// <summary>
