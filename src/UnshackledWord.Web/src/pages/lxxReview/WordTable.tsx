@@ -148,7 +148,7 @@ export function WordTable(props: WordTableProps) {
             <li
               key={word.id}
               aria-current={active ? "true" : undefined}
-              className={`flex flex-col gap-2 rounded-md border border-l-4 p-2 ${active ? "border-accent" : "border-border"}`}
+              className={`flex flex-col gap-2 rounded-md border border-l-4 p-2 ${active ? "border-accent bg-surface-muted" : "border-border"}`}
             >
               <p className="flex items-baseline gap-2">
                 <span className="text-sm text-fg-muted">{word.position}</span>
@@ -221,6 +221,7 @@ export function WordTable(props: WordTableProps) {
                 id={`lxx-word-${word.id}`}
                 tabIndex={0}
                 aria-current={active ? "true" : undefined}
+                className={active ? "bg-surface-muted" : undefined}
                 onFocus={() => onActivate(word.id)}
                 onClick={() => onActivate(word.id)}
                 onMouseEnter={() => props.onHoverWord?.(word.id)}
