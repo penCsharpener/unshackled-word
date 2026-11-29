@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { AgentKeyHint } from "@/components/AgentKeyHint";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import { Select } from "@/components/Select";
@@ -312,6 +313,7 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
             title: p.unusableReason,
           }))}
         />
+        <AgentKeyHint profile={profileList.find((p) => p.name === profileName) ?? profileList[0]} />
         <Select
           label={t("agent.dialog.model")}
           value={model}

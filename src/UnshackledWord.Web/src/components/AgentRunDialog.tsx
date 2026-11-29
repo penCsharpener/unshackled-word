@@ -22,6 +22,7 @@ import {
 } from "@/lib/agent/types";
 import { describeApiErrors } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { AgentKeyHint } from "./AgentKeyHint";
 import { Button, buttonClasses } from "./Button";
 import { Dialog } from "./Dialog";
 import { FormError } from "./FormError";
@@ -549,6 +550,7 @@ function AgentRunDialogBody({
                 title: p.unusableReason,
               }))}
             />
+            <AgentKeyHint profile={profileList.find((p) => p.name === profile) ?? profileList[0]} />
             {profiles.isError ? <FormError message={t("agent.dialog.profilesFailed")} /> : null}
             {profiles.isSuccess && !firstUsable ? (
               <FormError message={t("agent.dialog.noUsableProfile")} />

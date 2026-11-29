@@ -44,6 +44,10 @@ export interface AgentProfile {
   model: string;
   usable: boolean;
   unusableReason?: string;
+  /** False for a keyless local profile. */
+  keyRequired: boolean;
+  /** The caller's key state (`ok`, `operator`, `missing`, `rejected`, `unreadable`, `host_changed`, `storage_disabled`, `not_required`). */
+  keyStatus: string;
   maxTokensPerRun?: number;
   maxCostPerRun?: number;
   maxVersesPerPackage?: number;
@@ -135,6 +139,10 @@ export interface AgentRun {
   mode: string;
   status: AgentRunStatus;
   statusNote?: string;
+  /** User whose key the run uses; absent for a keyless local profile. */
+  keyUserId?: number;
+  /** `own` | `operator`. */
+  keySource?: string;
   inputTokens: number;
   cachedInputTokens: number;
   outputTokens: number;

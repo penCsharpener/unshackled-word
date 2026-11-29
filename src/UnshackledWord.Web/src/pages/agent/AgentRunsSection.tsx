@@ -11,6 +11,7 @@ import { formatCost, formatRunRange, formatTokens } from "@/lib/agent/format";
 import { useAgentRuns, useCancelAgentRun, useResumeAgentRun } from "@/lib/agent/queries";
 import { type AgentRun, canResumeRun, isRunActive, runTone } from "@/lib/agent/types";
 import { describeApiErrors } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { formatStamp } from "@/lib/format";
@@ -156,6 +157,13 @@ function RunActions({
 /** "KI-Läufe" section of the maintenance page: the agent runs with progress, tokens, cost and open proposals; polls while one runs. */
 export function AgentRunsSection() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  /** Operator runs and runs on another user's key; the DTO has no creator, so "other" means other than the viewer. */
+  const keyLabel = (run: AgentRun) => {
+    if (run.keySource === "operator") return t("agent.key.operatorRun");
+    if (run.keyUserId == null || run.keyUserId === user?.userId) return null;
+    return t("agent.key.owner", { name: t("agent.key.ownerUser", { id: run.keyUserId }) });
+  };
   const runs = useAgentRuns();
   const structure = useBibleStructure();
   const books = structure.data;
@@ -215,6 +223,9 @@ export function AgentRunsSection() {
                     <td className="px-2 py-2">
                       {run.profile}
                       <p className="text-xs text-fg-muted">{run.model}</p>
+                      {keyLabel(run) ? (
+                        <p className="text-xs text-fg-muted">{keyLabel(run)}</p>
+                      ) : null}
                     </td>
                     <td className="px-2 py-2">
                       <StatusBadge tone={runTone(run.status)}>

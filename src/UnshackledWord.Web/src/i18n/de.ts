@@ -3175,6 +3175,13 @@ export const de = {
     },
   },
   agent: {
+    key: {
+      link: "Schlüssel hinterlegen",
+      operator: "Dieses Profil läuft über den Betreiberschlüssel.",
+      operatorRun: "Betreiberschlüssel",
+      owner: "Schlüssel: {{name}}",
+      ownerUser: "Nutzer {{id}}",
+    },
     status: {
       queued: "In der Warteschlange",
       running: "Läuft",

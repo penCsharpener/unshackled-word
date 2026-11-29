@@ -18,6 +18,8 @@ export const profiles: AgentProfile[] = [
     kind: "openai",
     model: "gemma4:31b",
     usable: true,
+    keyRequired: false,
+    keyStatus: "not_required",
     maxTokensPerRun: 2_000_000,
     maxCostPerRun: 5,
     maxParallel: 2,
@@ -42,6 +44,8 @@ export const profiles: AgentProfile[] = [
     model: "claude-sonnet",
     usable: false,
     unusableReason: "kein API-Schlüssel",
+    keyRequired: true,
+    keyStatus: "missing",
     maxParallel: 1,
     models: [
       {

@@ -146,6 +146,36 @@ describe("AgentRunDialog", () => {
     expect(screen.getByRole("button", { name: "Lauf starten" })).toBeDisabled();
   });
 
+  it("names the reason and links to the key page when the profile is unusable", async () => {
+    stubFetch({ ...base, "GET /maintainer/agent-runs/profiles": () => json([profiles[1]]) });
+    setup();
+    expect(await screen.findByRole("link", { name: "Schlüssel hinterlegen" })).toHaveAttribute(
+      "href",
+      "/account/ai-keys",
+    );
+    expect(screen.getAllByText(/kein API-Schlüssel/).length).toBeGreaterThan(0);
+  });
+
+  it("says an Admin without own key runs on the operator key", async () => {
+    const operator = {
+      ...profiles[1],
+      usable: true,
+      unusableReason: undefined,
+      keyStatus: "operator",
+    };
+    stubFetch({ ...base, "GET /maintainer/agent-runs/profiles": () => json([operator]) });
+    setup();
+    expect(await screen.findByText(/läuft über den Betreiberschlüssel/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Schlüssel hinterlegen" })).toBeInTheDocument();
+  });
+
+  it("shows no key hint for a usable profile with an own key", async () => {
+    stubFetch({ ...base });
+    setup();
+    await screen.findByText(/ollama-cloud/);
+    expect(screen.queryByRole("link", { name: "Schlüssel hinterlegen" })).not.toBeInTheDocument();
+  });
+
   it("starts the run with mode, model and caps and then shows the progress", async () => {
     let status = "running";
     const fetchMock = stubFetch({

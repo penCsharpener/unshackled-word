@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import type { AgentRun } from "@/lib/agent/types";
+import { AuthProvider } from "@/lib/auth/AuthContext";
 import { bodiesOf, run, stubFetch, testQueryClient } from "@/test/agentFixtures";
 import { json } from "@/test/authHelpers";
 import { AgentRunsSection } from "./AgentRunsSection";
@@ -38,7 +39,9 @@ function renderSection() {
   render(
     <QueryClientProvider client={testQueryClient()}>
       <MemoryRouter>
-        <AgentRunsSection />
+        <AuthProvider>
+          <AgentRunsSection />
+        </AuthProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -54,6 +57,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe("AgentRunsSection", () => {
   it("lists the runs with range, status, tokens, cost and the review link", async () => {
     stubFetch({
+      "GET /auth/me": () =>
+        json({ userId: 1, email: "a@b.de", displayName: "Ada", roles: ["Admin"] }),
       "GET /meta-bible/structure": () => json(books),
       "GET /maintainer/agent-runs?limit=50": () => json({ runs: [run, stopped] }),
     });
@@ -173,5 +178,26 @@ describe("AgentRunsSection", () => {
     await waitFor(() =>
       expect(bodiesOf(fetchMock, "POST /maintainer/agent-runs/9/resume")).toEqual([{}]),
     );
+  });
+
+  it("labels operator runs and runs on another user's key, not the viewer's own", async () => {
+    stubFetch({
+      "GET /auth/me": () =>
+        json({ userId: 1, email: "a@b.de", displayName: "Ada", roles: ["Admin"] }),
+      "GET /meta-bible/structure": () => json(books),
+      "GET /maintainer/agent-runs?limit=50": () =>
+        json({
+          runs: [
+            { ...run, id: 21, keyUserId: 1, keySource: "own" },
+            { ...run, id: 22, keyUserId: 1, keySource: "operator" },
+            { ...run, id: 23, keyUserId: 5, keySource: "own" },
+          ],
+        }),
+    });
+    renderSection();
+    await screen.findByText("#21");
+    expect(within(rowOf(21)).queryByText(/Schlüssel/)).not.toBeInTheDocument();
+    expect(within(rowOf(22)).getByText("Betreiberschlüssel")).toBeInTheDocument();
+    expect(within(rowOf(23)).getByText("Schlüssel: Nutzer 5")).toBeInTheDocument();
   });
 });

@@ -3145,6 +3145,13 @@ export const en: Translation = {
     },
   },
   agent: {
+    key: {
+      link: "Add key",
+      operator: "This profile runs on the operator key.",
+      operatorRun: "Operator key",
+      owner: "Key: {{name}}",
+      ownerUser: "User {{id}}",
+    },
     status: {
       queued: "Queued",
       running: "Running",
