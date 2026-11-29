@@ -63,12 +63,61 @@ public sealed class AiKeyRepository : IAiKeyRepository
         return true;
     }
 
+    public async Task<StoredAiKey?> GetSealedAsync(int userId, string profile, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var row = await connection.QuerySingleOrDefaultAsync<SealedRow>(new CommandDefinition(AiKeySql.GetSealed, new { UserId = userId, Profile = profile }, cancellationToken: token));
+
+        return row is null ? null : new StoredAiKey(row.ToRecord(), new SealedAiKey(row.MasterKeyId, row.Nonce, row.Ciphertext, row.Tag));
+    }
+
+    public async Task<AiKeyOwner?> GetOwnerAsync(int userId, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return await connection.QuerySingleOrDefaultAsync<AiKeyOwner>(new CommandDefinition(AiKeySql.GetOwner, new { UserId = userId }, cancellationToken: token));
+    }
+
     /// <summary>
     /// Deletes every key of a user inside the caller's transaction (deactivation, loss of the last write role) and returns the profile
     /// names, so the caller can log them. Writes no admin log row itself. Static so the user administration needs no extra dependency.
     /// </summary>
     public static async Task<IReadOnlyList<string>> DeleteForUserAsync(IDbTransaction transaction, int userId, CancellationToken token = default) =>
         (await transaction.Connection!.QueryAsync<string>(new CommandDefinition(AiKeySql.DeleteForUser, new { UserId = userId }, transaction, cancellationToken: token))).ToList();
+
+    private sealed class SealedRow
+    {
+        public int Id { get; init; }
+        public int UserId { get; init; }
+        public string Profile { get; init; } = string.Empty;
+        public string Kind { get; init; } = string.Empty;
+        public string Host { get; init; } = string.Empty;
+        public string MasterKeyId { get; init; } = string.Empty;
+        public string Last4 { get; init; } = string.Empty;
+        public DateTime CreatedAt { get; init; }
+        public DateTime UpdatedAt { get; init; }
+        public DateTime? LastUsedAt { get; init; }
+        public DateTime? LastFailedAt { get; init; }
+        public string? LastFailure { get; init; }
+        public byte[] Nonce { get; init; } = [];
+        public byte[] Ciphertext { get; init; } = [];
+        public byte[] Tag { get; init; } = [];
+
+        public AiKeyRecord ToRecord() => new()
+        {
+            Id = Id,
+            UserId = UserId,
+            Profile = Profile,
+            Kind = Kind,
+            Host = Host,
+            MasterKeyId = MasterKeyId,
+            Last4 = Last4,
+            CreatedAt = CreatedAt,
+            UpdatedAt = UpdatedAt,
+            LastUsedAt = LastUsedAt,
+            LastFailedAt = LastFailedAt,
+            LastFailure = LastFailure,
+        };
+    }
 }
 
 public static class AiKeySql
@@ -126,6 +175,32 @@ public static class AiKeySql
                                       AND k."UserId" = @UserId
                                       AND k."Profile" = @Profile
                                   """;
+
+    /// <summary>The only query that selects nonce, ciphertext and tag (the run executor's key resolver).</summary>
+    public const string GetSealed = $"""
+                                     SELECT {MetadataColumns}
+                                          , k."Nonce"
+                                          , k."Ciphertext"
+                                          , k."Tag"
+                                     FROM "unshackled-word"."UserAiKeys" k
+                                     WHERE 1=1
+                                         AND k."UserId" = @UserId
+                                         AND k."Profile" = @Profile
+                                     """;
+
+    public const string GetOwner = """
+                                   SELECT u."Id" AS "UserId"
+                                        , u."DisplayName"
+                                        , (u."DeactivatedAt" IS NULL
+                                           AND EXISTS (SELECT 1
+                                                       FROM "unshackled-word"."UserRoles" r
+                                                       WHERE 1=1
+                                                           AND r."UserId" = u."Id"
+                                                           AND r."Role" = 'admin')) AS "IsActiveAdmin"
+                                   FROM "unshackled-word"."Users" u
+                                   WHERE 1=1
+                                       AND u."Id" = @UserId
+                                   """;
 
     public const string Delete = """
                                  DELETE FROM "unshackled-word"."UserAiKeys"

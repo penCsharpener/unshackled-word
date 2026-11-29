@@ -1,4 +1,5 @@
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Infrastructure.AgentModels;
 
@@ -16,12 +17,12 @@ public sealed class AgentModelClientFactory : IAgentModelClientFactory
         _retry = retry;
     }
 
-    public IAgentModelClient Create(AgentProfile profile) => profile.Kind switch
+    public IAgentModelClient Create(AgentProfile profile, AiCredential credential) => profile.Kind switch
     {
-        AgentProviderKinds.Anthropic => new AnthropicAgentClient(_http, profile, _retry),
-        AgentProviderKinds.Gemini => new GeminiAgentClient(_http, profile, _retry),
-        AgentProviderKinds.OpenAi => new OpenAiAgentClient(_http, profile, _retry),
-        AgentProviderKinds.Ollama => new OllamaAgentClient(_http, profile, _retry),
+        AgentProviderKinds.Anthropic => new AnthropicAgentClient(_http, profile, credential, _retry),
+        AgentProviderKinds.Gemini => new GeminiAgentClient(_http, profile, credential, _retry),
+        AgentProviderKinds.OpenAi => new OpenAiAgentClient(_http, profile, credential, _retry),
+        AgentProviderKinds.Ollama => new OllamaAgentClient(_http, profile, credential, _retry),
         _ => throw new NotSupportedException($"Unknown provider kind '{profile.Kind}' (profile '{profile.Name}')."),
     };
 }

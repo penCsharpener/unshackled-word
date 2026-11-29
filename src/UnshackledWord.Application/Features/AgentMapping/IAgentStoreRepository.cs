@@ -7,6 +7,12 @@ public sealed class AgentRunInsert
     /// <summary>The AI user the proposals are attributed to; until AI users exist (0016.6) the caller's own id.</summary>
     public int AiUserId { get; init; }
 
+    /// <summary>User whose key the run uses (roadmap 0032.5); null for a keyless local profile and the debug endpoint.</summary>
+    public int? KeyUserId { get; init; }
+
+    /// <summary><c>own</c> | <c>operator</c>; null with <see cref="KeyUserId"/>.</summary>
+    public string? KeySource { get; init; }
+
     public string Profile { get; init; } = "manual";
     public string Model { get; init; } = "manual";
     public string PromptVersion { get; init; } = "0";

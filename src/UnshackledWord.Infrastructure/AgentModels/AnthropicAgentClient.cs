@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Infrastructure.AgentModels;
 
@@ -12,7 +13,7 @@ public sealed class AnthropicAgentClient : AgentHttpAdapter
 {
     public const string ApiVersion = "2023-06-01";
 
-    public AnthropicAgentClient(HttpClient http, AgentProfile profile, AgentRetryPolicy? retry = null) : base(http, profile, retry)
+    public AnthropicAgentClient(HttpClient http, AgentProfile profile, AiCredential credential, AgentRetryPolicy? retry = null) : base(http, profile, credential, retry)
     {
     }
 
@@ -20,7 +21,7 @@ public sealed class AnthropicAgentClient : AgentHttpAdapter
 
     protected override void Authorize(HttpRequestMessage message)
     {
-        message.Headers.Add("x-api-key", Profile.ApiKey);
+        Credential.Secret?.Use(key => message.Headers.Add("x-api-key", key));
         message.Headers.Add("anthropic-version", ApiVersion);
     }
 

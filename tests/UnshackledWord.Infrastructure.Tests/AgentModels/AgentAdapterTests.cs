@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Infrastructure.AgentModels;
 using static UnshackledWord.Infrastructure.Tests.AgentModels.AgentModelTestData;
 
@@ -17,7 +18,7 @@ public class AgentAdapterTests
     public async Task Anthropic_SendsCachedSystemPrefix_Schema_AndAuthHeaders()
     {
         var http = new FakeHttp().Ok($$$"""{"id":"msg_1","model":"claude-x","stop_reason":"end_turn","content":[{"type":"text","text":{{{Escaped(Answer)}}} }],"usage":{"input_tokens":20,"cache_read_input_tokens":1000,"cache_creation_input_tokens":0,"output_tokens":55}}""");
-        var client = new AnthropicAgentClient(http.Client(), Profile("anthropic", "https://api.anthropic.com"), AgentRetryPolicy.Immediate);
+        var client = new AnthropicAgentClient(http.Client(), Profile("anthropic", "https://api.anthropic.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var result = await client.CompleteAsync(Request([new AgentModelTurn("assistant", "A1"), new AgentModelTurn("user", "U1")]), CancellationToken.None);
 
@@ -49,7 +50,7 @@ public class AgentAdapterTests
     public async Task Anthropic_MaxTokensStop_IsASchemaFailureWithTokens()
     {
         var http = new FakeHttp().Ok("""{"id":"m","stop_reason":"max_tokens","content":[{"type":"text","text":"{\"packageId\":\"p1\",\"verses\":[{\"v\":"}],"usage":{"input_tokens":10,"output_tokens":99}}""");
-        var client = new AnthropicAgentClient(http.Client(), Profile("anthropic", "https://api.anthropic.com"), AgentRetryPolicy.Immediate);
+        var client = new AnthropicAgentClient(http.Client(), Profile("anthropic", "https://api.anthropic.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var error = await Should.ThrowAsync<AgentModelException>(() => client.CompleteAsync(Request(), CancellationToken.None));
 
@@ -63,7 +64,7 @@ public class AgentAdapterTests
     public async Task Gemini_SendsSystemInstruction_ResponseJsonSchema_AndReadsCachedAndThoughtTokens()
     {
         var http = new FakeHttp().Ok($$$"""{"candidates":[{"content":{"parts":[{"text":"thinking...","thought":true},{"text":{{{Escaped(Answer)}}} }]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":3000,"cachedContentTokenCount":2500,"candidatesTokenCount":70,"thoughtsTokenCount":30},"modelVersion":"gemini-x","responseId":"r1"}""");
-        var client = new GeminiAgentClient(http.Client(), Profile("gemini", "https://generativelanguage.googleapis.com"), AgentRetryPolicy.Immediate);
+        var client = new GeminiAgentClient(http.Client(), Profile("gemini", "https://generativelanguage.googleapis.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var result = await client.CompleteAsync(Request([new AgentModelTurn("assistant", "A1"), new AgentModelTurn("user", "U1")]), CancellationToken.None);
 
@@ -90,7 +91,7 @@ public class AgentAdapterTests
     public async Task Gemini_SchemaModeJson_SendsMimeTypeWithoutSchema()
     {
         var http = new FakeHttp().Ok($$$"""{"candidates":[{"content":{"parts":[{"text":{{{Escaped(Answer)}}} }]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}""");
-        var client = new GeminiAgentClient(http.Client(), Profile("gemini", "https://g.example", schemaMode: AgentSchemaModes.Json), AgentRetryPolicy.Immediate);
+        var client = new GeminiAgentClient(http.Client(), Profile("gemini", "https://g.example", schemaMode: AgentSchemaModes.Json), Credential(), AgentRetryPolicy.Immediate);
 
         await client.CompleteAsync(Request(), CancellationToken.None);
 
@@ -105,7 +106,7 @@ public class AgentAdapterTests
     public async Task OpenAi_SendsChatCompletionsWithJsonSchema_AndReadsCachedTokens()
     {
         var http = new FakeHttp().Ok($$$"""{"id":"chatcmpl-1","model":"gpt-x","choices":[{"message":{"role":"assistant","content":{{{Escaped(Answer)}}} },"finish_reason":"stop"}],"usage":{"prompt_tokens":2048,"completion_tokens":80,"prompt_tokens_details":{"cached_tokens":1920} } }""");
-        var client = new OpenAiAgentClient(http.Client(), Profile("openai", "https://api.openai.com/v1"), AgentRetryPolicy.Immediate);
+        var client = new OpenAiAgentClient(http.Client(), Profile("openai", "https://api.openai.com/v1"), Credential(), AgentRetryPolicy.Immediate);
 
         var result = await client.CompleteAsync(Request(), CancellationToken.None);
 
@@ -130,12 +131,12 @@ public class AgentAdapterTests
     public async Task OpenAi_LocalServerWithoutKey_SendsNoAuthorizationAndMaxTokens()
     {
         var http = new FakeHttp().Ok($$$"""{"choices":[{"message":{"content":{{{Escaped(Answer)}}} },"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":6}}""");
-        var profile = Profile("openai", "http://localhost:8080/v1", key: null);
-        var client = new OpenAiAgentClient(http.Client(), profile, AgentRetryPolicy.Immediate);
+        var profile = Profile("openai", "http://localhost:8080/v1");
+        var client = new OpenAiAgentClient(http.Client(), profile, AiCredential.None, AgentRetryPolicy.Immediate);
 
         var result = await client.CompleteAsync(Request(), CancellationToken.None);
 
-        profile.IsUsable.ShouldBeTrue("a local server needs no key");
+        profile.RequiresApiKey.ShouldBeFalse("a local server needs no key");
         http.Requests.Single().Headers.ContainsKey("Authorization").ShouldBeFalse();
         http.Requests.Single().Body!["max_tokens"]!.GetValue<int>().ShouldBe(1234);
         result.CachedInputTokens.ShouldBe(0);
@@ -145,7 +146,7 @@ public class AgentAdapterTests
     public async Task OpenAi_LengthFinish_IsASchemaFailure()
     {
         var http = new FakeHttp().Ok("""{"choices":[{"message":{"content":"{\"packageId\":"},"finish_reason":"length"}],"usage":{"prompt_tokens":5,"completion_tokens":6}}""");
-        var client = new OpenAiAgentClient(http.Client(), Profile("openai", "https://x.example/v1"), AgentRetryPolicy.Immediate);
+        var client = new OpenAiAgentClient(http.Client(), Profile("openai", "https://x.example/v1"), Credential(), AgentRetryPolicy.Immediate);
 
         var error = await Should.ThrowAsync<AgentModelException>(() => client.CompleteAsync(Request(), CancellationToken.None));
 
@@ -159,7 +160,7 @@ public class AgentAdapterTests
     public async Task Ollama_TrailingJunkAfterACompleteObject_KeepsTheObject()
     {
         var http = new FakeHttp().Ok($$$"""{"model":"gemma4:31b","message":{"role":"assistant","content":{{{Escaped(Answer + "\"")}}} },"done":true,"done_reason":"stop","prompt_eval_count":9,"eval_count":12}""");
-        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), AgentRetryPolicy.Immediate);
+        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var result = await client.CompleteAsync(Request(), CancellationToken.None);
 
@@ -192,7 +193,7 @@ public class AgentAdapterTests
     {
         const string broken = """{"packageId":"p1","verses":[{"v":"v1","words":[[1,"καί","G2532","CONJ",[1],"high"]]},"note":"Νωεμεὶν"}]}""";
         var http = new FakeHttp().Ok($$$"""{"model":"gemma4:31b","message":{"role":"assistant","content":{{{Escaped(broken)}}} },"done":true,"done_reason":"stop","prompt_eval_count":9,"eval_count":12}""");
-        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), AgentRetryPolicy.Immediate);
+        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var error = await Should.ThrowAsync<AgentModelException>(() => client.CompleteAsync(Request(), CancellationToken.None));
 
@@ -208,7 +209,7 @@ public class AgentAdapterTests
     public async Task Ollama_SendsFormatSchema_ThinkFalse_AndReadsCachedCount()
     {
         var http = new FakeHttp().Ok($$$"""{"model":"gemma4:31b","message":{"role":"assistant","content":{{{Escaped(Answer)}}} },"done":true,"done_reason":"stop","prompt_eval_count":900,"prompt_eval_cached_count":700,"eval_count":120}""");
-        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), AgentRetryPolicy.Immediate);
+        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var result = await client.CompleteAsync(Request(), CancellationToken.None);
 
@@ -232,7 +233,7 @@ public class AgentAdapterTests
     public async Task Ollama_SchemaModeJson_SendsFormatJsonString()
     {
         var http = new FakeHttp().Ok($$$"""{"message":{"content":{{{Escaped(Answer)}}} },"done_reason":"stop","prompt_eval_count":1,"eval_count":1}""");
-        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com", schemaMode: AgentSchemaModes.Json), AgentRetryPolicy.Immediate);
+        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com", schemaMode: AgentSchemaModes.Json), Credential(), AgentRetryPolicy.Immediate);
 
         await client.CompleteAsync(Request(), CancellationToken.None);
 
@@ -243,7 +244,7 @@ public class AgentAdapterTests
     public async Task Ollama_DoneReasonLength_IsASchemaFailure()
     {
         var http = new FakeHttp().Ok("""{"message":{"content":"{\"packageId\":\"p1\",\"verses\":[{"},"done":true,"done_reason":"length","prompt_eval_count":900,"eval_count":8192}""");
-        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), AgentRetryPolicy.Immediate);
+        var client = new OllamaAgentClient(http.Client(), Profile("ollama", "https://ollama.com"), Credential(), AgentRetryPolicy.Immediate);
 
         var error = await Should.ThrowAsync<AgentModelException>(() => client.CompleteAsync(Request(), CancellationToken.None));
 
@@ -254,7 +255,7 @@ public class AgentAdapterTests
     // ---- shared behaviour (OpenAI adapter as the example) ---------------------------------------------------------------------
 
     private static OpenAiAgentClient OpenAi(FakeHttp http, int maxRetries = 3) =>
-        new(http.Client(), Profile("openai", "https://x.example/v1"), new AgentRetryPolicy { MaxRetries = maxRetries, Delay = _ => TimeSpan.Zero });
+        new(http.Client(), Profile("openai", "https://x.example/v1"), Credential(), new AgentRetryPolicy { MaxRetries = maxRetries, Delay = _ => TimeSpan.Zero });
 
     private static string Good => $$$"""{"choices":[{"message":{"content":{{{Escaped(Answer)}}} },"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1}}""";
 
@@ -357,11 +358,76 @@ public class AgentAdapterTests
     {
         var factory = new AgentModelClientFactory(new HttpClient(), AgentRetryPolicy.Immediate);
 
-        factory.Create(Profile("anthropic", "https://a.example")).ShouldBeOfType<AnthropicAgentClient>();
-        factory.Create(Profile("gemini", "https://a.example")).ShouldBeOfType<GeminiAgentClient>();
-        factory.Create(Profile("openai", "https://a.example")).ShouldBeOfType<OpenAiAgentClient>();
-        factory.Create(Profile("ollama", "https://a.example")).ShouldBeOfType<OllamaAgentClient>();
-        Should.Throw<NotSupportedException>(() => factory.Create(Profile("nope", "https://a.example")));
+        factory.Create(Profile("anthropic", "https://a.example"), Credential()).ShouldBeOfType<AnthropicAgentClient>();
+        factory.Create(Profile("gemini", "https://a.example"), Credential()).ShouldBeOfType<GeminiAgentClient>();
+        factory.Create(Profile("openai", "https://a.example"), Credential()).ShouldBeOfType<OpenAiAgentClient>();
+        factory.Create(Profile("ollama", "https://a.example"), Credential()).ShouldBeOfType<OllamaAgentClient>();
+        Should.Throw<NotSupportedException>(() => factory.Create(Profile("nope", "https://a.example"), Credential()));
+    }
+
+    // ---- credentials (roadmap 0032.5) -----------------------------------------------------------------------------------------
+
+    private static string OkBody(string kind) => kind switch
+    {
+        AgentProviderKinds.Anthropic => $$$"""{"id":"m","stop_reason":"end_turn","content":[{"type":"text","text":{{{Escaped(Answer)}}} }],"usage":{"input_tokens":1,"output_tokens":1}}""",
+        AgentProviderKinds.Gemini => $$$"""{"candidates":[{"content":{"parts":[{"text":{{{Escaped(Answer)}}} }]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1}}""",
+        AgentProviderKinds.Ollama => $$$"""{"model":"m1","message":{"role":"assistant","content":{{{Escaped(Answer)}}} },"done":true,"done_reason":"stop","prompt_eval_count":1,"eval_count":1}""",
+        _ => Good,
+    };
+
+    [Theory]
+    [InlineData(AgentProviderKinds.Anthropic, "x-api-key", "")]
+    [InlineData(AgentProviderKinds.Gemini, "x-goog-api-key", "")]
+    [InlineData(AgentProviderKinds.OpenAi, "Authorization", "Bearer ")]
+    [InlineData(AgentProviderKinds.Ollama, "Authorization", "Bearer ")]
+    public async Task EveryKind_SendsTheRunCredential_NotTheOperatorKeyOfTheProfile(string kind, string header, string prefix)
+    {
+        var http = new FakeHttp().Ok(OkBody(kind));
+        var client = new AgentModelClientFactory(http.Client(), AgentRetryPolicy.Immediate).Create(Profile(kind, "https://p.example/v1"), Credential("own-key-of-user-7-abcdef"));
+
+        await client.CompleteAsync(Request(), CancellationToken.None);
+
+        var headers = http.Requests.Single().Headers;
+        headers[header].ShouldBe(prefix + "own-key-of-user-7-abcdef");
+        string.Join("|", headers.Values).ShouldNotContain("operator-key-not-for-this-run");
+    }
+
+    [Theory]
+    [InlineData(AgentProviderKinds.OpenAi)]
+    [InlineData(AgentProviderKinds.Ollama)]
+    public async Task BearerKinds_WithoutCredential_SendNoAuthorization(string kind)
+    {
+        var http = new FakeHttp().Ok(OkBody(kind));
+        var client = new AgentModelClientFactory(http.Client(), AgentRetryPolicy.Immediate).Create(Profile(kind, "http://localhost:11434"), AiCredential.None);
+
+        await client.CompleteAsync(Request(), CancellationToken.None);
+
+        http.Requests.Single().Headers.ContainsKey("Authorization").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ProviderEchoingTheKey_IsRedactedInTheMessage()
+    {
+        const string key = Key + "/+";
+        var http = new FakeHttp().Add(HttpStatusCode.Unauthorized, $$"""{"error":"key {{key}} is invalid","encoded":"{{Uri.EscapeDataString(key)}}","header":"Bearer {{key}}"}""");
+        var client = new OpenAiAgentClient(http.Client(), Profile("openai", "https://x.example/v1"), Credential(key), AgentRetryPolicy.Immediate);
+
+        var error = await Should.ThrowAsync<AgentModelException>(() => client.CompleteAsync(Request(), CancellationToken.None));
+
+        error.Kind.ShouldBe(AgentModelErrorKind.Auth);
+        error.Message.ShouldNotContain(Key);
+        error.Message.ShouldContain(SecretRedactor.Mask);
+    }
+
+    [Fact]
+    public async Task TransientFailureEchoingTheKey_IsRedactedInTheMessage()
+    {
+        var http = new FakeHttp().Add(HttpStatusCode.ServiceUnavailable, $"upstream rejected x-api-key: {Key}");
+
+        var error = await Should.ThrowAsync<AgentModelException>(() => OpenAi(http, maxRetries: 0).CompleteAsync(Request(), CancellationToken.None));
+
+        error.Kind.ShouldBe(AgentModelErrorKind.Transient);
+        error.Message.ShouldNotContain(Key);
     }
 
     [Fact]

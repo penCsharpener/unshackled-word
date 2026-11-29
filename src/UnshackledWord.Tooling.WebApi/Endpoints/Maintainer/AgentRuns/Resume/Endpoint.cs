@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FluentValidation;
 using FastEndpoints;
 using UnshackledWord.Application.Features.AgentMapping;
@@ -26,12 +27,13 @@ public sealed class Endpoint : Endpoint<ResumeAgentRunRequest, AgentRunDto>
         Post("agent-runs/{runId}/resume");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Continues a failed, cancelled or budget-exceeded run, optionally with a raised maxTokens/maxCostUsd (must exceed what is spent). Verses that already have a proposal in the run are not asked again. 409 for a run that is active or completed.");
+        Summary(s => s.Summary = "Continues a failed, cancelled or budget-exceeded run, optionally with a raised maxTokens/maxCostUsd (must exceed what is spent). Verses that already have a proposal in the run are not asked again. The resumer's key pays for the rest (KeyUserId/KeySource are set to the caller); 400 when the caller has no usable key. 409 for a run that is active or completed.");
     }
 
     public override async Task HandleAsync(ResumeAgentRunRequest req, CancellationToken ct)
     {
-        var result = await _service.PrepareResumeAsync(req, _manager.IsActive(req.RunId), ct);
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var result = await _service.PrepareResumeAsync(req, userId, _manager.IsActive(req.RunId), ct);
         if (result.Outcome != AgentRunPrepareOutcome.Ok)
         {
             AddError(result.Error ?? "Could not resume the run.");

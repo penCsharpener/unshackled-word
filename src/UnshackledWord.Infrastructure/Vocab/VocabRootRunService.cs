@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Application.Features.Vocab.Roots;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -30,9 +31,11 @@ public sealed class VocabRootRunService
     private readonly IAgentStoreRepository _store;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAiKeyResolver _keys;
 
-    public VocabRootRunService(VocabFormRepository forms, VocabRootRunRepository roots, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IConfiguration configuration)
+    public VocabRootRunService(VocabFormRepository forms, VocabRootRunRepository roots, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IConfiguration configuration)
     {
+        _keys = keys;
         _forms = forms;
         _roots = roots;
         _runs = runs;
@@ -41,7 +44,7 @@ public sealed class VocabRootRunService
         _profiles = AgentProfiles.From(configuration);
     }
 
-    public async Task<VocabRootRunEstimateResult> EstimateAsync(VocabRootRunRangeRequest request, long? maxTokens = null, decimal? maxCost = null, CancellationToken token = default)
+    public async Task<VocabRootRunEstimateResult> EstimateAsync(VocabRootRunRangeRequest request, long? maxTokens = null, decimal? maxCost = null, int? userId = null, CancellationToken token = default)
     {
         var plan = await PlanAsync(request, token);
 
@@ -50,7 +53,15 @@ public sealed class VocabRootRunService
             return new VocabRootRunEstimateResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        return new VocabRootRunEstimateResult { Outcome = AgentRunPrepareOutcome.Ok, Estimate = plan.ToEstimate(maxTokens, maxCost) };
+        var estimate = plan.ToEstimate(maxTokens, maxCost);
+
+        // Roadmap 0032.5: a missing or broken key of the caller is a warning here, an error on start.
+        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, token)).Error is { } keyProblem)
+        {
+            estimate.Warnings.Add(keyProblem);
+        }
+
+        return new VocabRootRunEstimateResult { Outcome = AgentRunPrepareOutcome.Ok, Estimate = estimate };
     }
 
     public async Task<AgentRunPrepareResult> CreateRunAsync(StartVocabRootRunRequest request, int userId, CancellationToken token = default)
@@ -62,9 +73,11 @@ public sealed class VocabRootRunService
             return new AgentRunPrepareResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        if (!plan.Profile!.IsUsable)
+        var key = await _keys.CheckAsync(userId, plan.Profile!, token);
+
+        if (!key.CanRun)
         {
-            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = plan.Profile.UnusableReason };
+            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = key.Error };
         }
 
         if (request.MaxTokens is <= 0 || request.MaxCostUsd is <= 0)
@@ -81,6 +94,8 @@ public sealed class VocabRootRunService
         {
             CreatedByUserId = userId,
             AiUserId = aiUserId,
+            KeyUserId = key.KeyUserId,
+            KeySource = key.KeySource,
             Profile = plan.Profile.Name,
             Model = plan.Model!,
             PromptVersion = plan.Prompt!.Version,
@@ -211,11 +226,6 @@ public sealed class VocabRootRunService
             if ((maxTokens is { } t && input + output > t) || (maxCost is { } c && response.EstimatedCostUsd > c))
             {
                 response.Warnings.Add("The estimate is above a cap: the run stops with budget-exceeded before the batch that would pass it; raise the cap and resume to continue.");
-            }
-
-            if (!Profile.IsUsable)
-            {
-                response.Warnings.Add(Profile.UnusableReason!);
             }
 
             var settings = Profile.ModelSettings(Model!);

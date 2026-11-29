@@ -5,8 +5,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Application.Features.Vocab.Roots;
 using UnshackledWord.Domain.WebApi.Maintainer;
+using UnshackledWord.Infrastructure.AiKeys;
 using UnshackledWord.Infrastructure.Repositories;
 using UnshackledWord.Infrastructure.Vocab;
 using UnshackledWord.Persistence.Postgres.Services;
@@ -154,7 +156,7 @@ public class VocabRootRunDatabaseTests
     {
         public int Calls { get; private set; }
 
-        public IAgentModelClient Create(AgentProfile profile) => this;
+        public IAgentModelClient Create(AgentProfile profile, AiCredential credential) => this;
 
         public Task<AgentModelResult> CompleteAsync(AgentModelRequest request, CancellationToken token)
         {
@@ -199,9 +201,9 @@ public class VocabRootRunDatabaseTests
         var runs = new AgentRunRepository(factory);
         var store = new AgentStoreRepository(factory);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration));
-        var service = new VocabRootRunService(forms, roots, runs, store, prompts, configuration);
+        var service = new VocabRootRunService(forms, roots, runs, store, prompts, KeylessResolver(), configuration);
         var stub = new StubClient();
-        var executor = new VocabRootRunExecutor(forms, roots, factory, runs, stub, prompts, configuration, NullLogger<VocabRootRunExecutor>.Instance);
+        var executor = new VocabRootRunExecutor(forms, roots, factory, runs, stub, prompts, KeylessResolver(), configuration, NullLogger<VocabRootRunExecutor>.Instance);
 
         using var connection = new NpgsqlConnection(ConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
@@ -258,7 +260,7 @@ public class VocabRootRunDatabaseTests
             report.Items.Single().Lemma.ShouldNotBeNullOrEmpty();
 
             // a second pass has nothing left to ask
-            (await service.EstimateAsync(new VocabRootRunRangeRequest { Course = "nt-greek", FromRank = ranks["G3056"], ToRank = ranks["G3056"], Profile = "stub" }, null, null, TestContext.Current.CancellationToken))
+            (await service.EstimateAsync(new VocabRootRunRangeRequest { Course = "nt-greek", FromRank = ranks["G3056"], ToRank = ranks["G3056"], Profile = "stub" }, null, null, token: TestContext.Current.CancellationToken))
                 .Outcome.ShouldBe(AgentRunPrepareOutcome.NotFound);
         }
         finally
@@ -281,4 +283,7 @@ public class VocabRootRunDatabaseTests
             }
         }
     }
+
+    /// <summary>The stub profiles are local (keyless), so the resolver never touches the key table.</summary>
+    private static AiKeyResolver KeylessResolver() => new(Substitute.For<IAiKeyRepository>(), AiKeyOptions.Disabled, new AiKeyCipher(AiKeyOptions.Disabled));
 }

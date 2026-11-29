@@ -1,3 +1,5 @@
+using UnshackledWord.Application.Features.AiKeys;
+
 namespace UnshackledWord.Application.Features.AgentMapping;
 
 /// <summary>An extra conversation turn after the package (the retry loop appends the answer and the validator messages).</summary>
@@ -92,5 +94,6 @@ public interface IAgentModelClient
 /// <summary>Builds the adapter of a provider profile (<c>anthropic</c>, <c>gemini</c>, <c>openai</c>, <c>ollama</c>).</summary>
 public interface IAgentModelClientFactory
 {
-    IAgentModelClient Create(AgentProfile profile);
+    /// <summary>The adapter of the profile's kind, authorised with <paramref name="credential"/> (<see cref="AiCredential.None"/> for a keyless local profile).</summary>
+    IAgentModelClient Create(AgentProfile profile, AiCredential credential);
 }

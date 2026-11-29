@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FastEndpoints;
 using FluentValidation;
 using UnshackledWord.Application.Features.AgentMapping;
@@ -30,7 +31,7 @@ public sealed class Endpoint : Endpoint<VocabRootRunRangeRequest, VocabRootRunEs
 
     public override async Task HandleAsync(VocabRootRunRangeRequest req, CancellationToken ct)
     {
-        var result = await _service.EstimateAsync(req, token: ct);
+        var result = await _service.EstimateAsync(req, userId: int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), token: ct);
 
         if (result.Estimate is null)
         {

@@ -1,4 +1,5 @@
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Tests.Features.AgentMapping;
@@ -23,6 +24,40 @@ public class AgentRunExecutorTests
         h.Runs.Usage.Select(u => u.PackageId).Distinct().Count().ShouldBe(3, "tokens are stored per package");
         h.Client.Requests.ShouldAllBe(r => r.StaticPrefix.Length == 400, "the static prefix is the same for every package");
         h.Builder.Requests[0].ExistingRunId.ShouldBe(runId, "packages belong to the run, no new run is created");
+    }
+
+    [Fact]
+    public async Task RunWithoutAResolvableKey_FailsWithTheResolverNote_AndNeverCallsTheModel()
+    {
+        var h = new AgentRunHarness();
+        var runId = h.NewRun();
+        h.Runs.Get(runId).KeyUserId = 4;
+        h.Runs.Get(runId).KeySource = AiKeySources.Operator;
+        h.Keys.ResolveAsync(4, AiKeySources.Operator, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyResolution.Fail("Betreiberschlüssel nur für Admins."));
+
+        await h.Executor().RunAsync(runId);
+
+        var run = h.Runs.Get(runId);
+        run.Status.ShouldBe(AgentRunStatuses.Failed);
+        run.StatusNote.ShouldBe("Betreiberschlüssel nur für Admins.");
+        h.Client.Calls.ShouldBe(0);
+        h.Clients.DidNotReceive().Create(Arg.Any<AgentProfile>(), Arg.Any<AiCredential>());
+    }
+
+    [Fact]
+    public async Task TheResolvedCredential_IsHandedToTheClientFactory()
+    {
+        var h = new AgentRunHarness();
+        var runId = h.NewRun();
+        h.Runs.Get(runId).KeyUserId = 3;
+        h.Runs.Get(runId).KeySource = AiKeySources.Own;
+        var credential = AiCredential.Own(AiSecret.From("own-key-of-user-3-abcdef"), 3, 9, DateTime.UtcNow);
+        h.Keys.ResolveAsync(3, AiKeySources.Own, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(new AiKeyResolution(credential, null));
+
+        await h.Executor().RunAsync(runId);
+
+        h.Clients.Received(1).Create(Arg.Is<AgentProfile>(p => p.Name == "p"), credential);
+        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Completed);
     }
 
     [Fact]
@@ -86,7 +121,7 @@ public class AgentRunExecutorTests
         h.Proposals.Proposed.Distinct().Count().ShouldBe(2);
         run.StatusNote.ShouldContain("MaxTokens 500");
 
-        var prepared = await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId, MaxTokens = 5000 }, activeInProcess: false);
+        var prepared = await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId, MaxTokens = 5000 }, 1, activeInProcess: false);
         prepared.Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
         run.Status.ShouldBe(AgentRunStatuses.Queued);
 
@@ -227,19 +262,6 @@ public class AgentRunExecutorTests
         h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Completed);
         h.Client.MaxConcurrent.ShouldBe(3);
         h.Proposals.Proposed.Distinct().Count().ShouldBe(8);
-    }
-
-    [Fact]
-    public async Task ProfileWithoutKey_FailsTheRunWithoutCallingTheModel()
-    {
-        var h = new AgentRunHarness(verses: 2, profileSettings: "BaseUrl=https://api.example.com/v1");
-        var runId = h.NewRun();
-
-        await h.Executor().RunAsync(runId);
-
-        h.Client.Calls.ShouldBe(0);
-        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Failed);
-        h.Runs.Get(runId).StatusNote.ShouldContain("no API key");
     }
 
     [Fact]

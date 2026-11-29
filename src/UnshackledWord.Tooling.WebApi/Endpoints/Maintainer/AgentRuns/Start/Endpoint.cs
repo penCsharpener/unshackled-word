@@ -29,7 +29,7 @@ public sealed class Endpoint : Endpoint<StartAgentRunRequest, AgentRunDto>
         Post("agent-runs");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Starts an agent run in the background (range, profile, model, mode; optional maxTokens/maxCostUsd override the profile caps) and returns it with status 202; poll GET maintainer/agent-runs/{runId}. Proposals only, no live data is written. 400 for an unusable profile (no API key) or bad range, 404 when the range has no German words.");
+        Summary(s => s.Summary = "Starts an agent run in the background (range, profile, model, mode; optional maxTokens/maxCostUsd override the profile caps) and returns it with status 202; poll GET maintainer/agent-runs/{runId}. Proposals only, no live data is written. 400 when the caller has no usable key for the profile (own key; Admins without one fall back to the operator key) or for a bad range, 404 when the range has no German words.");
     }
 
     public override async Task HandleAsync(StartAgentRunRequest req, CancellationToken ct)

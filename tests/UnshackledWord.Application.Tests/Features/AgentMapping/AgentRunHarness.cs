@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Tests.Features.AgentMapping;
@@ -25,7 +26,10 @@ public sealed class AgentRunHarness
         Prompts.GetVersion(Arg.Any<string>(), Arg.Any<string>()).Returns(new AgentPrompt("greek-v1", "greek", new string('p', 400)));
         Prompts.Get(Arg.Any<string>()).Returns(new AgentPrompt("greek-v1", "greek", new string('p', 400)));
         Clients = Substitute.For<IAgentModelClientFactory>();
-        Clients.Create(Arg.Any<AgentProfile>()).Returns(Client);
+        Clients.Create(Arg.Any<AgentProfile>(), Arg.Any<AiCredential>()).Returns(Client);
+        Keys = Substitute.For<IAiKeyResolver>();
+        Keys.StatusAsync(Arg.Any<int>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.NotRequired);
+        Keys.ResolveAsync(Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(new AiKeyResolution(AiCredential.None, null));
 
         var settings = new Dictionary<string, string?>
         {
@@ -55,11 +59,14 @@ public sealed class AgentRunHarness
     public IAgentPromptProvider Prompts { get; }
     public IAgentModelClientFactory Clients { get; }
 
+    /// <summary>Key resolver; by default every profile is keyless (<c>not_required</c>, <see cref="AiCredential.None"/>).</summary>
+    public IAiKeyResolver Keys { get; }
+
     public static int RefOf(int verse) => AgentRange.RefId(Book, 1, verse);
 
-    public AgentRunExecutor Executor() => new(Builder, Proposals, Runs, Store, Clients, Prompts, Configuration, NullLogger<AgentRunExecutor>.Instance);
+    public AgentRunExecutor Executor() => new(Builder, Proposals, Runs, Store, Clients, Prompts, Keys, Configuration, NullLogger<AgentRunExecutor>.Instance);
 
-    public AgentRunService Service() => new(Builder, Runs, Store, Prompts, Configuration);
+    public AgentRunService Service() => new(Builder, Runs, Store, Prompts, Keys, Configuration);
 
     /// <summary>A run over all verses in the store, <c>queued</c>, with the given caps.</summary>
     public int NewRun(long? maxTokens = null, decimal? maxCost = null)
@@ -282,6 +289,17 @@ public sealed class AgentRunHarness
                 run.OutputTokens += outputTokens;
                 run.CostUsd += costUsd;
                 Usage.Add((runId, packageId, inputTokens, cachedInputTokens, outputTokens, costUsd));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task SetRunKeyAsync(int runId, int? keyUserId, string? keySource, CancellationToken token = default)
+        {
+            lock (_gate)
+            {
+                _runs[runId].KeyUserId = keyUserId;
+                _runs[runId].KeySource = keySource;
             }
 
             return Task.CompletedTask;

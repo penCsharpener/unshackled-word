@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Features.AgentMapping;
@@ -31,13 +32,17 @@ public interface IAgentRunService
 {
     IReadOnlyList<AgentProfile> Profiles { get; }
 
-    Task<AgentRunEstimateResult> EstimateAsync(AgentRunRangeRequest request, CancellationToken token = default);
+    /// <summary>Estimates a run; with <paramref name="userId"/> a missing or broken key of the caller is a warning, not an error.</summary>
+    Task<AgentRunEstimateResult> EstimateAsync(AgentRunRangeRequest request, int? userId = null, CancellationToken token = default);
 
     /// <summary>Validates, creates the run (<c>queued</c>) and the AI user of the model; the caller starts <see cref="AgentRunExecutor"/> for the returned id.</summary>
     Task<AgentRunPrepareResult> CreateRunAsync(StartAgentRunRequest request, int userId, CancellationToken token = default);
 
-    /// <summary>Checks that a run can continue, stores a raised cap and sets it <c>queued</c>; the caller starts the executor.</summary>
-    Task<AgentRunPrepareResult> PrepareResumeAsync(ResumeAgentRunRequest request, bool activeInProcess, CancellationToken token = default);
+    /// <summary>
+    /// Checks that a run can continue with the key of <paramref name="userId"/> (the resumer's key pays for the rest), stores a raised cap,
+    /// <c>KeyUserId</c>/<c>KeySource</c> and sets it <c>queued</c>; the caller starts the executor.
+    /// </summary>
+    Task<AgentRunPrepareResult> PrepareResumeAsync(ResumeAgentRunRequest request, int userId, bool activeInProcess, CancellationToken token = default);
 
     /// <summary>Sets a run <c>cancelled</c>; a running worker notices before its next package and stops after the package in flight.</summary>
     Task<AgentRunPrepareResult> CancelAsync(int runId, CancellationToken token = default);
@@ -53,9 +58,11 @@ public sealed class AgentRunService : IAgentRunService
     private readonly IAgentStoreRepository _store;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAiKeyResolver _keys;
 
-    public AgentRunService(IAgentPackageBuilder builder, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IConfiguration configuration)
+    public AgentRunService(IAgentPackageBuilder builder, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IConfiguration configuration)
     {
+        _keys = keys;
         _builder = builder;
         _runs = runs;
         _store = store;
@@ -65,7 +72,7 @@ public sealed class AgentRunService : IAgentRunService
 
     public IReadOnlyList<AgentProfile> Profiles => _profiles.Items;
 
-    public async Task<AgentRunEstimateResult> EstimateAsync(AgentRunRangeRequest request, CancellationToken token = default)
+    public async Task<AgentRunEstimateResult> EstimateAsync(AgentRunRangeRequest request, int? userId = null, CancellationToken token = default)
     {
         var plan = await PlanAsync(request, token);
         if (plan.Error is not null)
@@ -76,7 +83,13 @@ public sealed class AgentRunService : IAgentRunService
         var maxTokens = (request as StartAgentRunRequest)?.MaxTokens ?? plan.Profile!.EffectiveMaxTokens(plan.Model!);
         var maxCost = (request as StartAgentRunRequest)?.MaxCostUsd ?? plan.Profile!.EffectiveMaxCost(plan.Model!);
 
-        return new AgentRunEstimateResult { Outcome = AgentRunPrepareOutcome.Ok, Estimate = plan.ToEstimate(maxTokens, maxCost) };
+        var estimate = plan.ToEstimate(maxTokens, maxCost);
+        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, token)).Error is { } keyProblem)
+        {
+            estimate.Warnings.Add(keyProblem);
+        }
+
+        return new AgentRunEstimateResult { Outcome = AgentRunPrepareOutcome.Ok, Estimate = estimate };
     }
 
     public async Task<AgentRunPrepareResult> CreateRunAsync(StartAgentRunRequest request, int userId, CancellationToken token = default)
@@ -87,9 +100,10 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunPrepareResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        if (!plan.Profile!.IsUsable)
+        var key = await _keys.CheckAsync(userId, plan.Profile!, token);
+        if (!key.CanRun)
         {
-            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = plan.Profile.UnusableReason };
+            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = key.Error };
         }
 
         if (request.MaxTokens is <= 0 || request.MaxCostUsd is <= 0)
@@ -106,6 +120,8 @@ public sealed class AgentRunService : IAgentRunService
         {
             CreatedByUserId = userId,
             AiUserId = aiUserId,
+            KeyUserId = key.KeyUserId,
+            KeySource = key.KeySource,
             Profile = plan.Profile.Name,
             Model = plan.Model!,
             PromptVersion = plan.Prompt!.Version,
@@ -125,7 +141,7 @@ public sealed class AgentRunService : IAgentRunService
         return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Ok, RunId = runId };
     }
 
-    public async Task<AgentRunPrepareResult> PrepareResumeAsync(ResumeAgentRunRequest request, bool activeInProcess, CancellationToken token = default)
+    public async Task<AgentRunPrepareResult> PrepareResumeAsync(ResumeAgentRunRequest request, int userId, bool activeInProcess, CancellationToken token = default)
     {
         var run = await _runs.GetRunAsync(request.RunId, token);
         if (run is null)
@@ -154,9 +170,15 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = $"maxCostUsd {newCost} must exceed the {run.CostUsd} USD already spent." };
         }
 
-        if (_profiles.Find(run.Profile) is not { IsUsable: true })
+        if (_profiles.Find(run.Profile) is not { } profile)
         {
-            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = $"Profile '{run.Profile}' is unknown or has no API key." };
+            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = $"Profile '{run.Profile}' is not configured (AgentMapping:Profiles)." };
+        }
+
+        var key = await _keys.CheckAsync(userId, profile, token);
+        if (!key.CanRun)
+        {
+            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = key.Error };
         }
 
         if (request.MaxTokens is not null || request.MaxCostUsd is not null)
@@ -164,7 +186,8 @@ public sealed class AgentRunService : IAgentRunService
             await _runs.SetCapsAsync(run.Id, request.MaxTokens ?? run.MaxTokens, request.MaxCostUsd ?? run.MaxCostUsd, token);
         }
 
-        await _runs.SetRunStatusAsync(run.Id, AgentRunStatuses.Queued, "Resumed.", token);
+        await _runs.SetRunKeyAsync(run.Id, key.KeyUserId, key.KeySource, token);
+        await _runs.SetRunStatusAsync(run.Id, AgentRunStatuses.Queued, ResumeNote(key.KeySource), token);
 
         return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Ok, RunId = run.Id };
     }
@@ -186,6 +209,13 @@ public sealed class AgentRunService : IAgentRunService
 
         return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Ok, RunId = runId };
     }
+
+    private static string ResumeNote(string? keySource) => keySource switch
+    {
+        AiKeySources.Own => "Resumed (own key).",
+        AiKeySources.Operator => "Resumed (operator key).",
+        _ => "Resumed.",
+    };
 
     private async Task<Plan> PlanAsync(AgentRunRangeRequest request, CancellationToken token)
     {
@@ -320,11 +350,6 @@ public sealed class AgentRunService : IAgentRunService
             if (response.ExceedsCap)
             {
                 response.Warnings.Add("The estimate is above a cap: the run stops with budget-exceeded before the package that would pass it; raise the cap and resume to continue.");
-            }
-
-            if (!Profile.IsUsable)
-            {
-                response.Warnings.Add(Profile.UnusableReason!);
             }
 
             if (Profile.ModelSettings(Model!).InputPricePerMillion == 0 && Profile.ModelSettings(Model!).OutputPricePerMillion == 0)

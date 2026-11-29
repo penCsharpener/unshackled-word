@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Features.AgentMapping;
@@ -31,6 +32,7 @@ public sealed class AgentRunExecutor
     private readonly IAgentModelClientFactory _clients;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAiKeyResolver _keys;
     private readonly ILogger<AgentRunExecutor> _logger;
 
     public AgentRunExecutor(
@@ -40,6 +42,7 @@ public sealed class AgentRunExecutor
         IAgentStoreRepository store,
         IAgentModelClientFactory clients,
         IAgentPromptProvider prompts,
+        IAiKeyResolver keys,
         IConfiguration configuration,
         ILogger<AgentRunExecutor> logger)
     {
@@ -49,6 +52,7 @@ public sealed class AgentRunExecutor
         _store = store;
         _clients = clients;
         _prompts = prompts;
+        _keys = keys;
         _profiles = AgentProfiles.From(configuration);
         _logger = logger;
     }
@@ -87,9 +91,17 @@ public sealed class AgentRunExecutor
 
     private async Task ExecuteAsync(AgentRunRecord run, RunState state, CancellationToken stop)
     {
-        if (_profiles.Find(run.Profile) is not { } profile || !profile.IsUsable)
+        if (_profiles.Find(run.Profile) is not { } profile)
         {
-            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, $"Profile '{run.Profile}' is unknown or has no API key.", CancellationToken.None);
+            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, $"Profile '{run.Profile}' is not configured (AgentMapping:Profiles).", CancellationToken.None);
+            return;
+        }
+
+        // Roadmap 0032.5: the key of run.KeyUserId (own or, for an Admin, the operator key), decrypted only here.
+        var key = await _keys.ResolveAsync(run.KeyUserId, run.KeySource, profile, CancellationToken.None);
+        if (key.Credential is not { } credential)
+        {
+            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, key.Error, CancellationToken.None);
             return;
         }
 
@@ -97,7 +109,7 @@ public sealed class AgentRunExecutor
         var language = AgentPromptProvider.LanguageFor(run.BibleBookId, mode);
         var prompt = _prompts.GetVersion(language, run.PromptVersion);
         var prefixTokens = _builder.EstimateTokens(prompt.StaticPrefix);
-        var client = _clients.Create(profile);
+        var client = _clients.Create(profile, credential);
         var maxVerses = profile.EffectiveMaxVerses(run.Model);
 
         if (!await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Running, null, CancellationToken.None))

@@ -23,6 +23,12 @@ public sealed class AgentRunRecord
     public int CreatedByUserId { get; set; }
     public int AiUserId { get; set; }
 
+    /// <summary>User whose key the run uses (set on start and every resume); null before roadmap 0032 or for a keyless local profile.</summary>
+    public int? KeyUserId { get; set; }
+
+    /// <summary><c>own</c> | <c>operator</c> (<c>AiKeySources</c>); null with <see cref="KeyUserId"/>.</summary>
+    public string? KeySource { get; set; }
+
     /// <summary>MCP token that built the packages of the run; null for worker and debug runs.</summary>
     public int? ApiTokenId { get; set; }
 
@@ -89,6 +95,9 @@ public interface IAgentRunRepository
     Task AddRunUsageAsync(int runId, long inputTokens, long cachedInputTokens, long outputTokens, decimal costUsd, CancellationToken token = default);
 
     Task SetCapsAsync(int runId, long? maxTokens, decimal? maxCostUsd, CancellationToken token = default);
+
+    /// <summary>Sets whose key the run uses (start and resume, roadmap 0032.5); both null for a keyless local profile.</summary>
+    Task SetRunKeyAsync(int runId, int? keyUserId, string? keySource, CancellationToken token = default);
 
     /// <summary>Verses (BBCCCVVV) the run already has a proposal for (any status): resume does not ask for them again.</summary>
     Task<IReadOnlySet<int>> GetProposedRefIdsAsync(int runId, CancellationToken token = default);

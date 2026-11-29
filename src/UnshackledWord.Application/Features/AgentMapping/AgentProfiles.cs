@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Configuration;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Application.Features.AgentMapping;
 
@@ -55,8 +56,11 @@ public sealed class AgentProfile
     public string Kind { get; init; } = string.Empty;
     public string BaseUrl { get; init; } = string.Empty;
 
-    /// <summary>Only from secrets or environment, never from appsettings.json; never returned by an endpoint or logged.</summary>
-    public string? ApiKey { get; init; }
+    /// <summary>
+    /// The operator key (setting <c>ApiKey</c>, only from secrets or environment): the Admin-only fallback when an Admin has no own key
+    /// for the profile (roadmap 0032.5). Never returned by an endpoint or logged; null when not configured.
+    /// </summary>
+    public AiSecret? OperatorKey { get; init; }
 
     public string Model { get; init; } = string.Empty;
     public string SchemaMode { get; init; } = AgentSchemaModes.Schema;
@@ -72,12 +76,8 @@ public sealed class AgentProfile
 
     public bool RequiresApiKey => Kind is AgentProviderKinds.Anthropic or AgentProviderKinds.Gemini || !IsLocalHost(BaseUrl);
 
-    public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);
-
-    /// <summary>A profile without a key is usable only when its kind allows it (a local server).</summary>
-    public bool IsUsable => HasApiKey || !RequiresApiKey;
-
-    public string? UnusableReason => IsUsable ? null : $"profile '{Name}' has no API key (set AgentMapping:Profiles:{Name}:ApiKey in the secrets file or UNSHACKLEDWORD_AgentMapping__Profiles__{Name}__ApiKey).";
+    /// <summary>Whether a user can run the profile is <c>IAiKeyResolver.StatusAsync</c>, not a property of the profile.</summary>
+    public bool HasOperatorKey => OperatorKey is not null;
 
     /// <summary>The settings of a model tag; unknown tags get zero prices and the profile caps.</summary>
     public AgentModelSettings ModelSettings(string tag) =>
@@ -141,7 +141,7 @@ public sealed class AgentProfiles
                 Name = section.Key,
                 Kind = kind,
                 BaseUrl = (section["BaseUrl"] ?? DefaultBaseUrl(kind)).Trim().TrimEnd('/'),
-                ApiKey = section["ApiKey"],
+                OperatorKey = string.IsNullOrWhiteSpace(section["ApiKey"]) ? null : AiSecret.From(section["ApiKey"]!.Trim()),
                 Model = (section["Model"] ?? string.Empty).Trim(),
                 SchemaMode = (section["SchemaMode"] ?? AgentSchemaModes.Schema).Trim().ToLowerInvariant(),
                 MaxParallel = Int(section["MaxParallel"]) ?? 1,
@@ -156,7 +156,7 @@ public sealed class AgentProfiles
         return new AgentProfiles { Items = items };
     }
 
-    /// <summary>Structural problems that make the configuration wrong (not a missing key: see <see cref="AgentProfile.IsUsable"/>).</summary>
+    /// <summary>Structural problems that make the configuration wrong (not a missing key: that is <c>IAiKeyResolver.StatusAsync</c> per user).</summary>
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();

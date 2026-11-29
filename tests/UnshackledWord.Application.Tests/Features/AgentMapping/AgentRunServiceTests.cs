@@ -1,4 +1,5 @@
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Tests.Features.AgentMapping;
@@ -48,15 +49,65 @@ public class AgentRunServiceTests
     }
 
     [Fact]
-    public async Task Start_WithoutApiKey_IsRefused_AndCreatesNoRun()
+    public async Task Start_ByAMaintainerWithoutOwnKey_IsRefused_AndCreatesNoRun()
     {
         var h = new AgentRunHarness(profileSettings: "BaseUrl=https://api.example.com/v1");
+        h.Keys.StatusAsync(3, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Missing);
 
         var result = await h.Service().CreateRunAsync(Request(), userId: 3);
 
         result.Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
-        result.Error.ShouldContain("no API key");
+        result.Error.ShouldContain("Kein eigener Schlüssel");
         await h.Store.DidNotReceive().CreateRunAsync(Arg.Any<AgentRunInsert>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(AiKeyStatus.Ok, AiKeySources.Own)]
+    [InlineData(AiKeyStatus.Operator, AiKeySources.Operator)]
+    public async Task Start_StoresWhoseKeyTheRunUses(AiKeyStatus status, string source)
+    {
+        var h = new AgentRunHarness(profileSettings: "BaseUrl=https://api.example.com/v1");
+        h.Keys.StatusAsync(3, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(status);
+        AgentRunInsert? inserted = null;
+        h.Store.CreateRunAsync(Arg.Do<AgentRunInsert>(r => inserted = r), Arg.Any<CancellationToken>()).Returns(11);
+
+        (await h.Service().CreateRunAsync(Request(), userId: 3)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+
+        inserted!.KeyUserId.ShouldBe(3);
+        inserted.KeySource.ShouldBe(source);
+    }
+
+    [Fact]
+    public async Task Estimate_WithoutOwnKey_IsAWarning_NotAnError()
+    {
+        var h = new AgentRunHarness();
+        h.Keys.StatusAsync(3, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Missing);
+
+        var result = await h.Service().EstimateAsync(Request(), userId: 3);
+
+        result.Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+        result.Estimate!.Warnings.ShouldContain(w => w.Contains("Kein eigener Schlüssel"));
+    }
+
+    [Fact]
+    public async Task Resume_UsesTheResumersKey_AndIsRefusedWithoutOne()
+    {
+        var h = new AgentRunHarness();
+        var runId = h.NewRun();
+        var run = h.Runs.Get(runId);
+        run.Status = AgentRunStatuses.Failed;
+        run.KeyUserId = 3;
+        run.KeySource = AiKeySources.Own;
+        h.Keys.StatusAsync(4, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Missing);
+        h.Keys.StatusAsync(5, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Operator);
+
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 4, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
+        run.KeyUserId.ShouldBe(3, "a refused resume changes nothing");
+
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 5, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+        run.KeyUserId.ShouldBe(5);
+        run.KeySource.ShouldBe(AiKeySources.Operator);
+        run.StatusNote.ShouldBe("Resumed (operator key).");
     }
 
     [Fact]
@@ -92,14 +143,14 @@ public class AgentRunServiceTests
         run.InputTokens = 400;
         run.OutputTokens = 50;
 
-        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.Conflict, "a queued run is not resumable");
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 1, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.Conflict, "a queued run is not resumable");
 
         run.Status = AgentRunStatuses.BudgetExceeded;
-        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, activeInProcess: true)).Outcome.ShouldBe(AgentRunPrepareOutcome.Conflict);
-        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId, MaxTokens = 450 }, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
-        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = 99 }, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.NotFound);
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 1, activeInProcess: true)).Outcome.ShouldBe(AgentRunPrepareOutcome.Conflict);
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId, MaxTokens = 450 }, 1, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = 99 }, 1, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.NotFound);
 
-        var ok = await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId, MaxTokens = 9000 }, false);
+        var ok = await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId, MaxTokens = 9000 }, 1, false);
 
         ok.Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
         run.MaxTokens.ShouldBe((long?)9000);
@@ -146,7 +197,7 @@ public class AgentRunServiceTests
             return Task.FromResult<GetAgentPackageResponse?>(response);
         });
 
-        return new AgentRunService(builder, h.Runs, h.Store, h.Prompts, h.Configuration);
+        return new AgentRunService(builder, h.Runs, h.Store, h.Prompts, h.Keys, h.Configuration);
     }
 
     private static StartAgentRunRequest Lxx(Action<StartAgentRunRequest>? configure = null)

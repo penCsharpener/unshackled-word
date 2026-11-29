@@ -111,6 +111,12 @@ public sealed class AgentRunDto
     public string Status { get; set; } = string.Empty;
 
     public string? StatusNote { get; set; }
+
+    /// <summary>User whose key the run uses (set on start and resume); null before roadmap 0032 or for a keyless local profile.</summary>
+    public int? KeyUserId { get; set; }
+
+    /// <summary><c>own</c> | <c>operator</c>; null with <see cref="KeyUserId"/>.</summary>
+    public string? KeySource { get; set; }
     public long InputTokens { get; set; }
     public long CachedInputTokens { get; set; }
     public long OutputTokens { get; set; }
@@ -149,8 +155,19 @@ public sealed class AgentProfileDto
     public string Name { get; set; } = string.Empty;
     public string Kind { get; set; } = string.Empty;
     public string Model { get; set; } = string.Empty;
+
+    /// <summary>Whether the caller can start a run with this profile now (own key, operator key for an Admin, or a keyless local profile).</summary>
     public bool Usable { get; set; }
+
+    /// <summary>Why the caller cannot run it (German UI text); null when <see cref="Usable"/>.</summary>
     public string? UnusableReason { get; set; }
+
+    /// <summary>False for a keyless local profile.</summary>
+    public bool KeyRequired { get; set; }
+
+    /// <summary>The caller's key state: <c>ok | operator | missing | rejected | unreadable | host_changed | storage_disabled | not_required</c>. Never a key or its last 4.</summary>
+    public string KeyStatus { get; set; } = string.Empty;
+
     public long? MaxTokensPerRun { get; set; }
     public decimal? MaxCostPerRun { get; set; }
     public int? MaxVersesPerPackage { get; set; }

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Infrastructure.AgentModels;
 
@@ -24,7 +25,8 @@ public sealed class AgentRetryPolicy
 /// <summary>
 /// Shared part of the provider adapters (plain <see cref="HttpClient"/>, no SDK): posts the JSON body, retries 429/5xx with backoff, maps errors to
 /// <see cref="AgentModelException"/> and turns a cut-off or non-JSON answer into a <see cref="AgentModelErrorKind.SchemaFailure"/>.
-/// The API key goes only into the request headers and is never logged or put into an exception message.
+/// The API key goes only into the request headers; every provider text and exception message is passed through <see cref="SecretRedactor"/>
+/// before it becomes an <see cref="AgentModelException"/> (run notes, run reports and logs only see redacted text).
 /// </summary>
 public abstract class AgentHttpAdapter : IAgentModelClient
 {
@@ -38,15 +40,19 @@ public abstract class AgentHttpAdapter : IAgentModelClient
         (HttpStatusCode)529,
     ];
 
-    protected AgentHttpAdapter(HttpClient http, AgentProfile profile, AgentRetryPolicy? retry)
+    protected AgentHttpAdapter(HttpClient http, AgentProfile profile, AiCredential credential, AgentRetryPolicy? retry)
     {
         Http = http;
         Profile = profile;
+        Credential = credential;
         Retry = retry ?? AgentRetryPolicy.Default;
     }
 
     protected HttpClient Http { get; }
     protected AgentProfile Profile { get; }
+
+    /// <summary>The key of the run (roadmap 0032.5); only <c>Authorize</c> and the redaction touch its secret.</summary>
+    protected AiCredential Credential { get; }
     protected AgentRetryPolicy Retry { get; }
 
     protected abstract string Url(AgentModelRequest request);
@@ -81,25 +87,25 @@ public abstract class AgentHttpAdapter : IAgentModelClient
 
                 if (RetryableStatus.Contains(response.StatusCode))
                 {
-                    failure = $"HTTP {(int)response.StatusCode}: {Snippet(text)}";
+                    failure = $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}";
                     wait = RetryAfter(response.Headers.RetryAfter);
                 }
                 else if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 {
-                    throw new AgentModelException(AgentModelErrorKind.Auth, $"HTTP {(int)response.StatusCode}: {Snippet(text)}");
+                    throw new AgentModelException(AgentModelErrorKind.Auth, $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}");
                 }
                 else
                 {
-                    throw new AgentModelException(AgentModelErrorKind.BadRequest, $"HTTP {(int)response.StatusCode}: {Snippet(text)}");
+                    throw new AgentModelException(AgentModelErrorKind.BadRequest, $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}");
                 }
             }
             catch (HttpRequestException e)
             {
-                failure = $"network error: {e.Message}";
+                failure = $"network error: {Redact(e.Message)}";
             }
             catch (TaskCanceledException e) when (!token.IsCancellationRequested)
             {
-                failure = $"timeout: {e.Message}";
+                failure = $"timeout: {Redact(e.Message)}";
             }
 
             if (attempt >= Retry.MaxRetries)
@@ -124,7 +130,7 @@ public abstract class AgentHttpAdapter : IAgentModelClient
         }
         catch (JsonException e)
         {
-            throw new AgentModelException(AgentModelErrorKind.SchemaFailure, $"The provider response is not JSON: {e.Message}");
+            throw new AgentModelException(AgentModelErrorKind.SchemaFailure, $"The provider response is not JSON: {Redact(e.Message)}");
         }
 
         using (document)
@@ -354,6 +360,9 @@ public abstract class AgentHttpAdapter : IAgentModelClient
 
         return null;
     }
+
+    /// <summary>Removes the run's key and any auth header value from text that ends up in an exception message.</summary>
+    protected string Redact(string text) => SecretRedactor.Redact(text, Credential.Secret);
 
     private static string Snippet(string text)
     {

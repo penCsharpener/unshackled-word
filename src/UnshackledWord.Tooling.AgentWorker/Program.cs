@@ -20,7 +20,7 @@ namespace UnshackledWord.Tooling.AgentWorker;
 /// run      --book 41 --from 1:1 --to 1:8 --profile ollama --user 4 [--model tag] [--mode ...] [--max-tokens N] [--max-cost USD]
 /// lxx-tag (roadmap 0028.7): an OT book, chapters and verses in Rahlfs numbering, e.g. --book 8 --from 1:1 --to 4:22 --mode lxx-tag
 ///          [--include-confirmed] also tags units whose words are all confirmed; [--text-form og|th] one Daniel text form (0028.7f)
-/// resume   --run 12 [--max-tokens N] [--max-cost USD]
+/// resume   --run 12 --user 4 [--max-tokens N] [--max-cost USD]
 /// list
 /// </code>
 /// </summary>
@@ -38,6 +38,9 @@ public partial class Program
         builder.Services.AddPostgresPersistence();
         builder.Services.AddInfrastructureServices();
         builder.Services.AddRepositories();
+
+        // Roadmap 0032.5: runs resolve the key of --user (own key, or the operator key for an Admin); 0032.8 adds AGENTWORKER_API_KEY.
+        builder.Services.AddAiKeys(builder.Configuration);
 
         using var host = builder.Build();
         var options = new Options(args);
@@ -72,7 +75,7 @@ public partial class Program
         {
             case "estimate":
             {
-                var result = await service.EstimateAsync(o.Range());
+                var result = await service.EstimateAsync(o.Range(), o.Int("user"));
                 if (result.Estimate is null)
                 {
                     Console.Error.WriteLine(result.Error);
@@ -109,7 +112,8 @@ public partial class Program
             case "resume":
             {
                 var id = o.Int("run") ?? throw new ArgumentException("--run <id> is required");
-                var prepared = await service.PrepareResumeAsync(new ResumeAgentRunRequest { RunId = id, MaxTokens = o.Long("max-tokens"), MaxCostUsd = o.Decimal("max-cost") }, activeInProcess: false);
+                var userId = o.Int("user") ?? throw new ArgumentException("--user <id of the user whose key pays> is required");
+                var prepared = await service.PrepareResumeAsync(new ResumeAgentRunRequest { RunId = id, MaxTokens = o.Long("max-tokens"), MaxCostUsd = o.Decimal("max-cost") }, userId, activeInProcess: false);
                 if (prepared.Outcome != AgentRunPrepareOutcome.Ok)
                 {
                     Console.Error.WriteLine(prepared.Error);

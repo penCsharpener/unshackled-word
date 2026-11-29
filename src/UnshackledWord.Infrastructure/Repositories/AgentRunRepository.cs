@@ -66,6 +66,12 @@ public sealed class AgentRunRepository : IAgentRunRepository
         await connection.ExecuteAsync(new CommandDefinition(AgentRunSql.SetCaps, new { RunId = runId, MaxTokens = maxTokens, MaxCostUsd = maxCostUsd }, cancellationToken: token));
     }
 
+    public async Task SetRunKeyAsync(int runId, int? keyUserId, string? keySource, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        await connection.ExecuteAsync(new CommandDefinition(AgentRunSql.SetKey, new { RunId = runId, KeyUserId = keyUserId, KeySource = keySource }, cancellationToken: token));
+    }
+
     public async Task<IReadOnlySet<int>> GetProposedRefIdsAsync(int runId, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
@@ -119,6 +125,8 @@ public static class AgentRunSql
                                       r."Id"
                                            , r."CreatedByUserId"
                                            , r."AiUserId"
+                                           , r."KeyUserId"
+                                           , r."KeySource"
                                            , r."ApiTokenId"
                                            , r."Profile"
                                            , r."Model"
@@ -164,6 +172,13 @@ public static class AgentRunSql
                                     ORDER BY r."Id" DESC
                                     LIMIT @Limit
                                     """;
+
+    public const string SetKey = """
+                                 UPDATE "unshackled-word"."AgentRuns"
+                                 SET "KeyUserId" = @KeyUserId
+                                   , "KeySource" = @KeySource
+                                 WHERE "Id" = @RunId
+                                 """;
 
     public const string SetStatus = """
                                     UPDATE "unshackled-word"."AgentRuns"

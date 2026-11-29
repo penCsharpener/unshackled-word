@@ -35,7 +35,19 @@ public interface IAiKeyRepository
 
     /// <summary>Deletes the caller's key of one profile and appends <c>ai_key_removed</c> in the same transaction; false (and no log entry) when there was none.</summary>
     Task<bool> DeleteAsync(int userId, string profile, CancellationToken token = default);
+
+    /// <summary>The sealed key of one profile with its metadata, for the run executor's <see cref="IAiKeyResolver"/> only; null when there is none.</summary>
+    Task<StoredAiKey?> GetSealedAsync(int userId, string profile, CancellationToken token = default);
+
+    /// <summary>Display name and Admin state of a key owner (operator fallback, run notes); null for an unknown user.</summary>
+    Task<AiKeyOwner?> GetOwnerAsync(int userId, CancellationToken token = default);
 }
+
+/// <summary>A row with nonce, ciphertext and tag; only ever handed to <see cref="AiKeyCipher.Decrypt"/>.</summary>
+public sealed record StoredAiKey(AiKeyRecord Record, SealedAiKey Sealed);
+
+/// <summary>The user behind <c>AgentRuns.KeyUserId</c>: an active Admin may use the operator key.</summary>
+public sealed record AiKeyOwner(int UserId, string DisplayName, bool IsActiveAdmin);
 
 /// <summary>What <see cref="IAiKeyRepository.UpsertAsync"/> stores: the sealed key plus the binding and the last four characters.</summary>
 public sealed record AiKeyUpsert(int UserId, string Profile, string Kind, string Host, SealedAiKey Sealed, string Last4);

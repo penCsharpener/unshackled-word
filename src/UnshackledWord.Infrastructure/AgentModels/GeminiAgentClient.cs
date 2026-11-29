@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Infrastructure.AgentModels;
 
@@ -12,13 +13,13 @@ namespace UnshackledWord.Infrastructure.AgentModels;
 /// </summary>
 public sealed class GeminiAgentClient : AgentHttpAdapter
 {
-    public GeminiAgentClient(HttpClient http, AgentProfile profile, AgentRetryPolicy? retry = null) : base(http, profile, retry)
+    public GeminiAgentClient(HttpClient http, AgentProfile profile, AiCredential credential, AgentRetryPolicy? retry = null) : base(http, profile, credential, retry)
     {
     }
 
     protected override string Url(AgentModelRequest request) => $"{BaseUrl(Profile)}/v1beta/models/{Uri.EscapeDataString(request.Model)}:generateContent";
 
-    protected override void Authorize(HttpRequestMessage message) => message.Headers.Add("x-goog-api-key", Profile.ApiKey);
+    protected override void Authorize(HttpRequestMessage message) => Credential.Secret?.Use(key => message.Headers.Add("x-goog-api-key", key));
 
     protected override JsonObject Body(AgentModelRequest request)
     {

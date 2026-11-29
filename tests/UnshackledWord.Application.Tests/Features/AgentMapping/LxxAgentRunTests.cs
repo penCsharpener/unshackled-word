@@ -28,7 +28,7 @@ public class LxxAgentRunTests
         var proposals = new AgentProposalService(store, Substitute.For<IAgentDataRepository>(), Substitute.For<ISttsTagRepository>(), new AgentProposalStore(store), configuration,
             TimeProvider.System, NullLogger<AgentProposalService>.Instance, submitter);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(new TestConfiguration(new Dictionary<string, string?>())));
-        var executor = new AgentRunExecutor(builder, proposals, harness.Runs, store, harness.Clients, prompts, configuration, NullLogger<AgentRunExecutor>.Instance);
+        var executor = new AgentRunExecutor(builder, proposals, harness.Runs, store, harness.Clients, prompts, harness.Keys, configuration, NullLogger<AgentRunExecutor>.Instance);
 
         // The fake model: prefills and first candidates, plus one Strong's TBESG lacks in verse 1 and one bad code in verse 2.
         harness.Client.Script = (request, _) =>

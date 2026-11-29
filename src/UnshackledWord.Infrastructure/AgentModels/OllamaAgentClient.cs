@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Infrastructure.AgentModels;
 
@@ -13,7 +14,7 @@ namespace UnshackledWord.Infrastructure.AgentModels;
 /// </summary>
 public sealed class OllamaAgentClient : AgentHttpAdapter
 {
-    public OllamaAgentClient(HttpClient http, AgentProfile profile, AgentRetryPolicy? retry = null) : base(http, profile, retry)
+    public OllamaAgentClient(HttpClient http, AgentProfile profile, AiCredential credential, AgentRetryPolicy? retry = null) : base(http, profile, credential, retry)
     {
     }
 
@@ -21,10 +22,7 @@ public sealed class OllamaAgentClient : AgentHttpAdapter
 
     protected override void Authorize(HttpRequestMessage message)
     {
-        if (Profile.HasApiKey)
-        {
-            message.Headers.TryAddWithoutValidation("Authorization", $"Bearer {Profile.ApiKey}");
-        }
+        Credential.Secret?.Use(key => message.Headers.TryAddWithoutValidation("Authorization", $"Bearer {key}"));
     }
 
     protected override JsonObject Body(AgentModelRequest request)

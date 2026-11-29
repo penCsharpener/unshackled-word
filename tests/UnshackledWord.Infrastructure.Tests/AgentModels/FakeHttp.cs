@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 
 namespace UnshackledWord.Infrastructure.Tests.AgentModels;
 
@@ -45,15 +46,22 @@ public static class AgentModelTestData
 {
     public const string Answer = """{"packageId":"p1","verses":[{"v":"v1","links":[["g1","s1"]],"added":[],"lemmas":[],"parts":[],"unmapped":[]}]}""";
 
-    public static AgentProfile Profile(string kind, string baseUrl, string? key = "secret-key", string schemaMode = AgentSchemaModes.Schema) => new()
+    public const string Key = "secret-key";
+
+    /// <summary>A profile with an operator key that the adapters must never use: only the run's <see cref="AiCredential"/> authorises.</summary>
+    public static AgentProfile Profile(string kind, string baseUrl, string schemaMode = AgentSchemaModes.Schema) => new()
     {
         Name = "test",
         Kind = kind,
         BaseUrl = baseUrl,
-        ApiKey = key,
+        OperatorKey = AiSecret.From("operator-key-not-for-this-run"),
         Model = "m1",
         SchemaMode = schemaMode,
     };
+
+    /// <summary>An own key of user 7 (row 3); <c>null</c> gives <see cref="AiCredential.None"/>.</summary>
+    public static AiCredential Credential(string? key = Key) =>
+        key is null ? AiCredential.None : AiCredential.Own(AiSecret.From(key), 7, 3, new DateTime(2026, 11, 29, 0, 0, 0, DateTimeKind.Utc));
 
     public static AgentModelRequest Request(IReadOnlyList<AgentModelTurn>? turns = null) => new()
     {

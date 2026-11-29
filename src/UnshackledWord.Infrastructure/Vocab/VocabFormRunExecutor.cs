@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Application.Features.Vocab.Forms;
 
 namespace UnshackledWord.Infrastructure.Vocab;
@@ -30,6 +31,7 @@ public sealed class VocabFormRunExecutor
     private readonly IAgentModelClientFactory _clients;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAiKeyResolver _keys;
     private readonly ILogger<VocabFormRunExecutor> _logger;
 
     public VocabFormRunExecutor(
@@ -38,6 +40,7 @@ public sealed class VocabFormRunExecutor
         IAgentRunRepository runs,
         IAgentModelClientFactory clients,
         IAgentPromptProvider prompts,
+        IAiKeyResolver keys,
         IConfiguration configuration,
         ILogger<VocabFormRunExecutor> logger)
     {
@@ -46,6 +49,7 @@ public sealed class VocabFormRunExecutor
         _runs = runs;
         _clients = clients;
         _prompts = prompts;
+        _keys = keys;
         _profiles = AgentProfiles.From(configuration);
         _logger = logger;
     }
@@ -85,9 +89,19 @@ public sealed class VocabFormRunExecutor
 
     private async Task ExecuteAsync(AgentRunRecord run, CancellationToken stop)
     {
-        if (_profiles.Find(run.Profile) is not { IsUsable: true } profile)
+        if (_profiles.Find(run.Profile) is not { } profile)
         {
-            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, $"Profile '{run.Profile}' is unknown or has no API key.", CancellationToken.None);
+            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, $"Profile '{run.Profile}' is not configured (AgentMapping:Profiles).", CancellationToken.None);
+
+            return;
+        }
+
+        // Roadmap 0032.5: the key of run.KeyUserId (own or, for an Admin, the operator key), decrypted only here.
+        var key = await _keys.ResolveAsync(run.KeyUserId, run.KeySource, profile, CancellationToken.None);
+
+        if (key.Credential is not { } credential)
+        {
+            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, key.Error, CancellationToken.None);
 
             return;
         }
@@ -103,7 +117,7 @@ public sealed class VocabFormRunExecutor
 
         var track = course.Track[0];
         var prompt = _prompts.GetVersion(VocabFormPackage.LanguageOf(track), run.PromptVersion);
-        var client = _clients.Create(profile);
+        var client = _clients.Create(profile, credential);
 
         if (!await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Running, null, CancellationToken.None))
         {

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Application.Features.Vocab.Forms;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -29,9 +30,11 @@ public sealed class VocabFormRunService
     private readonly IAgentStoreRepository _store;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAiKeyResolver _keys;
 
-    public VocabFormRunService(VocabFormRepository forms, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IConfiguration configuration)
+    public VocabFormRunService(VocabFormRepository forms, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IConfiguration configuration)
     {
+        _keys = keys;
         _forms = forms;
         _runs = runs;
         _store = store;
@@ -39,7 +42,7 @@ public sealed class VocabFormRunService
         _profiles = AgentProfiles.From(configuration);
     }
 
-    public async Task<VocabFormRunEstimateResult> EstimateAsync(VocabFormRunRangeRequest request, long? maxTokens = null, decimal? maxCost = null, CancellationToken token = default)
+    public async Task<VocabFormRunEstimateResult> EstimateAsync(VocabFormRunRangeRequest request, long? maxTokens = null, decimal? maxCost = null, int? userId = null, CancellationToken token = default)
     {
         var plan = await PlanAsync(request, token);
 
@@ -48,7 +51,15 @@ public sealed class VocabFormRunService
             return new VocabFormRunEstimateResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        return new VocabFormRunEstimateResult { Outcome = AgentRunPrepareOutcome.Ok, Estimate = plan.ToEstimate(maxTokens, maxCost) };
+        var estimate = plan.ToEstimate(maxTokens, maxCost);
+
+        // Roadmap 0032.5: a missing or broken key of the caller is a warning here, an error on start.
+        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, token)).Error is { } keyProblem)
+        {
+            estimate.Warnings.Add(keyProblem);
+        }
+
+        return new VocabFormRunEstimateResult { Outcome = AgentRunPrepareOutcome.Ok, Estimate = estimate };
     }
 
     public async Task<AgentRunPrepareResult> CreateRunAsync(StartVocabFormRunRequest request, int userId, CancellationToken token = default)
@@ -60,9 +71,11 @@ public sealed class VocabFormRunService
             return new AgentRunPrepareResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        if (!plan.Profile!.IsUsable)
+        var key = await _keys.CheckAsync(userId, plan.Profile!, token);
+
+        if (!key.CanRun)
         {
-            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = plan.Profile.UnusableReason };
+            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = key.Error };
         }
 
         if (request.MaxTokens is <= 0 || request.MaxCostUsd is <= 0)
@@ -79,6 +92,8 @@ public sealed class VocabFormRunService
         {
             CreatedByUserId = userId,
             AiUserId = aiUserId,
+            KeyUserId = key.KeyUserId,
+            KeySource = key.KeySource,
             Profile = plan.Profile.Name,
             Model = plan.Model!,
             PromptVersion = plan.Prompt!.Version,
@@ -207,11 +222,6 @@ public sealed class VocabFormRunService
             if ((maxTokens is { } t && input + output > t) || (maxCost is { } c && response.EstimatedCostUsd > c))
             {
                 response.Warnings.Add("The estimate is above a cap: the run stops with budget-exceeded before the batch that would pass it; raise the cap and resume to continue.");
-            }
-
-            if (!Profile.IsUsable)
-            {
-                response.Warnings.Add(Profile.UnusableReason!);
             }
 
             var settings = Profile.ModelSettings(Model!);

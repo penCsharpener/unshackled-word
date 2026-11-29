@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FluentValidation;
 using FastEndpoints;
 using UnshackledWord.Application.Features.AgentMapping;
@@ -27,7 +28,7 @@ public sealed class Endpoint : Endpoint<EstimateAgentRunRequest, AgentRunEstimat
 
     public override async Task HandleAsync(EstimateAgentRunRequest req, CancellationToken ct)
     {
-        var result = await _service.EstimateAsync(req, ct);
+        var result = await _service.EstimateAsync(req, int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!), ct);
         if (result.Estimate is null)
         {
             AddError(result.Error ?? "Estimate failed.");

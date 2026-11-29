@@ -76,13 +76,28 @@ public class AgentProfilesTests
             ("vllm:Kind", "openai"), ("vllm:Model", "m"), ("vllm:BaseUrl", "http://127.0.0.1:8000/v1"),
             ("keyed:Kind", "openai"), ("keyed:Model", "m"), ("keyed:ApiKey", "k"));
 
-        profiles.Find("claude")!.IsUsable.ShouldBeFalse();
-        profiles.Find("gem")!.IsUsable.ShouldBeFalse();
-        profiles.Find("cloud")!.IsUsable.ShouldBeFalse();
-        profiles.Find("cloud")!.UnusableReason.ShouldContain("UNSHACKLEDWORD_AgentMapping__Profiles__cloud__ApiKey");
-        profiles.Find("local")!.IsUsable.ShouldBeTrue();
-        profiles.Find("vllm")!.IsUsable.ShouldBeTrue();
-        profiles.Find("keyed")!.IsUsable.ShouldBeTrue();
+        profiles.Find("claude")!.RequiresApiKey.ShouldBeTrue();
+        profiles.Find("gem")!.RequiresApiKey.ShouldBeTrue();
+        profiles.Find("cloud")!.RequiresApiKey.ShouldBeTrue();
+        profiles.Find("local")!.RequiresApiKey.ShouldBeFalse();
+        profiles.Find("vllm")!.RequiresApiKey.ShouldBeFalse();
+        profiles.Find("keyed")!.RequiresApiKey.ShouldBeTrue("a configured key is only the Admin fallback, not a reason to skip the check");
+    }
+
+    [Fact]
+    public void ApiKeySetting_BecomesTheOperatorKey_AndIsNeverShown()
+    {
+        var profiles = Parse(
+            ("keyed:Kind", "openai"), ("keyed:Model", "m"), ("keyed:ApiKey", "operator-secret-value"),
+            ("blank:Kind", "openai"), ("blank:Model", "m"), ("blank:ApiKey", "  "),
+            ("none:Kind", "openai"), ("none:Model", "m"));
+
+        var keyed = profiles.Find("keyed")!;
+        keyed.HasOperatorKey.ShouldBeTrue();
+        keyed.OperatorKey!.Use(v => v).ShouldBe("operator-secret-value");
+        keyed.OperatorKey.ToString().ShouldNotContain("operator-secret-value");
+        profiles.Find("blank")!.HasOperatorKey.ShouldBeFalse();
+        profiles.Find("none")!.HasOperatorKey.ShouldBeFalse();
     }
 
     [Fact]

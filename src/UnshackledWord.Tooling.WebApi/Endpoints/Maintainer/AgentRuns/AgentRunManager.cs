@@ -80,9 +80,10 @@ public sealed class AgentRunManager : IHostedService
             throw new InvalidOperationException("Invalid AgentMapping configuration: " + string.Join(" ", errors));
         }
 
-        foreach (var profile in profiles.Items.Where(p => !p.IsUsable))
+        // Roadmap 0032.5: runs use the caller's own key; the profile's ApiKey is only the Admin fallback. Names only, never the value.
+        foreach (var profile in profiles.Items.Where(p => p.HasOperatorKey))
         {
-            _logger.LogWarning("Agent profile '{Profile}' ({Kind}) is configured but unusable: {Reason}", profile.Name, profile.Kind, profile.UnusableReason);
+            _logger.LogInformation("Agent profile '{Profile}' ({Kind}): operator key present (Admin fallback)", profile.Name, profile.Kind);
         }
 
         try
@@ -125,6 +126,8 @@ public static class AgentRunMapper
         Mode = r.Mode,
         Status = r.Status,
         StatusNote = r.StatusNote,
+        KeyUserId = r.KeyUserId,
+        KeySource = r.KeySource,
         InputTokens = r.InputTokens,
         CachedInputTokens = r.CachedInputTokens,
         OutputTokens = r.OutputTokens,
