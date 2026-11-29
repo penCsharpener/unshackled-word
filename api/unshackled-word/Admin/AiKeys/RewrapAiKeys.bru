@@ -1,0 +1,19 @@
+meta {
+  name: RewrapAiKeys
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{url}}admin/ai-keys/rewrap
+  body: none
+  auth: inherit
+}
+
+docs {
+  Admin only (roadmap 0032.9, "Neu verschlüsseln"). Re-encrypts every stored key not on the active master key id (fresh nonce, same binding), one transaction per batch of 100. Response: activeKeyId, rewrapped, failed (unreadable rows, left untouched), skipped (changed meanwhile by a save or a second rewrap), remaining (rows still not on the active id). Admin log ai_keys_rewrapped with the same counts. 409 when key storage is disabled. Safe to repeat.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -7,7 +7,7 @@ using UnshackledWord.Application.Features.UserAdmin;
 namespace UnshackledWord.Infrastructure.AiKeys;
 
 /// <summary>Table <c>UserAiKeys</c> (migration 0060). Only <c>GetSealedAsync</c> (roadmap 0032.4) may select nonce, ciphertext and tag.</summary>
-public sealed class AiKeyRepository : IAiKeyRepository
+public sealed class AiKeyRepository : IAiKeyRepository, IAiKeyRotationRepository
 {
     private readonly IDbConnectionFactory _factory;
     private readonly IAdminLogRepository _adminLog;
@@ -99,6 +99,49 @@ public sealed class AiKeyRepository : IAiKeyRepository
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
         return await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition(AiKeySql.SetAccountModels, new { Id = keyId, UpdatedAt = updatedAt, Models = modelsJson }, cancellationToken: token));
+    }
+
+    public async Task<IReadOnlyList<AiKeyMasterKeyCount>> CountByMasterKeyAsync(CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return (await connection.QueryAsync<AiKeyMasterKeyCount>(new CommandDefinition(AiKeySql.CountByMasterKey, cancellationToken: token))).ToList();
+    }
+
+    public async Task<IReadOnlyList<AiKeyHolderRow>> ListHoldersAsync(CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return (await connection.QueryAsync<AiKeyHolderRow>(new CommandDefinition(AiKeySql.ListHolders, cancellationToken: token))).ToList();
+    }
+
+    public async Task<IReadOnlyList<StoredAiKey>> ListSealedNotOnAsync(string activeKeyId, int afterId, int limit, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<SealedRow>(new CommandDefinition(AiKeySql.ListSealedNotOn, new { ActiveKeyId = activeKeyId, AfterId = afterId, Limit = limit }, cancellationToken: token));
+        return rows.Select(r => new StoredAiKey(r.ToRecord(), new SealedAiKey(r.MasterKeyId, r.Nonce, r.Ciphertext, r.Tag))).ToList();
+    }
+
+    public async Task<int> RewrapBatchAsync(IReadOnlyList<AiKeyRewrap> batch, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        var written = 0;
+        foreach (var row in batch)
+        {
+            written += await connection.ExecuteAsync(new CommandDefinition(AiKeySql.Rewrap, new
+            {
+                row.Id,
+                row.OldKeyId,
+                row.OldNonce,
+                row.UpdatedAt,
+                MasterKeyId = row.Sealed.KeyId,
+                row.Sealed.Nonce,
+                row.Sealed.Ciphertext,
+                row.Sealed.Tag,
+            }, transaction, cancellationToken: token));
+        }
+
+        transaction.Commit();
+        return written;
     }
 
     /// <summary>
@@ -280,6 +323,56 @@ public static class AiKeySql
                                  WHERE 1=1
                                      AND "UserId" = @UserId
                                      AND "Profile" = @Profile
+                                 """;
+
+    public const string CountByMasterKey = """
+                                           SELECT k."MasterKeyId"
+                                                , count(*)::int4 AS "Rows"
+                                           FROM "unshackled-word"."UserAiKeys" k
+                                           GROUP BY k."MasterKeyId"
+                                           ORDER BY k."MasterKeyId"
+                                           """;
+
+    /// <summary>Names, profiles and master key ids only; never <c>Last4</c> or key material.</summary>
+    public const string ListHolders = """
+                                      SELECT k."UserId"
+                                           , u."DisplayName"
+                                           , k."Profile"
+                                           , k."MasterKeyId"
+                                      FROM "unshackled-word"."UserAiKeys" k
+                                          INNER JOIN "unshackled-word"."Users" u ON u."Id" = k."UserId"
+                                      ORDER BY u."DisplayName", k."UserId", k."Profile"
+                                      """;
+
+    /// <summary>The rewrap's read (roadmap 0032.9): sealed rows not on the active key id, keyset-paged by id.</summary>
+    public const string ListSealedNotOn = $"""
+                                           SELECT {MetadataColumns}
+                                                , k."Nonce"
+                                                , k."Ciphertext"
+                                                , k."Tag"
+                                           FROM "unshackled-word"."UserAiKeys" k
+                                           WHERE 1=1
+                                               AND k."MasterKeyId" <> @ActiveKeyId
+                                               AND k."Id" > @AfterId
+                                           ORDER BY k."Id"
+                                           LIMIT @Limit
+                                           """;
+
+    /// <summary>
+    /// Only while the row is still the one that was read (old key id, nonce and <c>UpdatedAt</c>): a concurrent save or rewrap wins.
+    /// <c>UpdatedAt</c> stays, so a running run's version check still matches (the key itself did not change).
+    /// </summary>
+    public const string Rewrap = """
+                                 UPDATE "unshackled-word"."UserAiKeys"
+                                 SET "MasterKeyId"  = @MasterKeyId
+                                     , "Nonce"      = @Nonce
+                                     , "Ciphertext" = @Ciphertext
+                                     , "Tag"        = @Tag
+                                 WHERE 1=1
+                                     AND "Id" = @Id
+                                     AND "MasterKeyId" = @OldKeyId
+                                     AND "Nonce" = @OldNonce
+                                     AND "UpdatedAt" = @UpdatedAt
                                  """;
 
     public const string DeleteForUser = """

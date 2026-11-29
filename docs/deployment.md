@@ -262,12 +262,12 @@ openssl rand -base64 32     # paste into AI_KEYS_MASTER_KEY_K1; AI_KEYS_ACTIVE_K
 
 Optional Docker secret instead of the env var: a file with one `id=base64` line per key (`k1=<base64>`), mounted at `/run/secrets/uw_ai_master_keys` (uncomment the `secrets` lines and `UNSHACKLEDWORD_AiKeys__MasterKeysFile` in `compose.prod.yml`). Ids match `^[a-z0-9]{1,20}$`. The same id in env and file must carry the same value.
 
-Rotation (the admin button "Neu verschlüsseln" arrives with roadmap row 0032.9 and does not exist yet; until then only steps 1 and 2 work and `k1` must stay configured):
+Rotation (status: `GET api/admin/ai-keys/status`, rewrap: `POST api/admin/ai-keys/rewrap`, both Admin only):
 
 1. Add `k2` (`UNSHACKLEDWORD_AiKeys__MasterKeys__k2` or a second line in the secret file), set `AI_KEYS_ACTIVE_KEY_ID=k2`, restart the API. New saves use `k2`; old rows still decrypt with `k1`.
 2. Keep `k1` configured.
-3. With 0032.9: an Admin presses "Neu verschlüsseln" (rewrap of all rows to `k2`).
-4. With 0032.9: when `GET api/admin/ai-keys/status` shows 0 rows on `k1`, remove `k1` from the configuration.
+3. An Admin runs the rewrap (`POST api/admin/ai-keys/rewrap`, the button "Neu verschlüsseln" from 0032.9f): every row is re-encrypted to `k2` in batches of 100; the response and the admin log (`ai_keys_rewrapped`) carry counts only. Rows that cannot be decrypted are counted as `failed` and left untouched.
+4. When `GET api/admin/ai-keys/status` shows 0 rows on `k1`, remove `k1` from the configuration.
 
 Upgrade to 0.17: the key on `UNSHACKLEDWORD_AgentMapping__Profiles__<name>__ApiKey` keeps working for **Admins only** (operator fallback). Maintainers must store their own key at `/account/ai-keys` before their next run. Existing runs are not affected.
 

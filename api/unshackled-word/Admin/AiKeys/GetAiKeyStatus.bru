@@ -1,0 +1,20 @@
+meta {
+  name: GetAiKeyStatus
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}admin/ai-keys/status
+  body: none
+  auth: inherit
+}
+
+docs {
+  Admin only (roadmap 0032.9). Master key rotation status: storageEnabled, activeKeyId, configuredKeyIds, rowsPerMasterKey[] { masterKeyId, rows, configured, active }, rowsToRewrap (rows not on the active id), users[] { userId, displayName, profiles[] { profile, masterKeyId } }. Never a key, never its last four characters.
+  Remove an old master key id from the configuration only when it shows 0 rows here.
+}
+
+settings {
+  encodeUrl: true
+}
