@@ -31,7 +31,9 @@ In the spirit of thedoreanprinciple.org this project wants to go a different way
 5. Notes on chapters, verses and words (done, roadmap 0023: `docs/roadmaps/0023-notes/`)
    * private, internal (all logged-in users) or public after maintainer approval; anchored to the Elb1871 text, drift is detected
    * maintainer review at `/edit/notes`; backup and restore through the maintainer export to `temp/notes` (see `docs/deployment.md`)
-6. Enhancements to the Bible data akin to Logos Bible software
+6. Personal AI keys (roadmap 0032: `docs/roadmaps/0032-personal-ai-keys/`)
+   * Admins and Maintainers store their own AI provider key (encrypted with a master key from `.env`) instead of sharing one `.env` key; setup in `docs/deployment.md`
+7. Enhancements to the Bible data akin to Logos Bible software
    * [ ] tagging for which person spoke which words of the biblical text
    * [ ] tagging for theologically themes
    * [ ] tagging for biblical concepts, metaphors and symbols

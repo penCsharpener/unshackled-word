@@ -59,7 +59,12 @@ services:
       - UNSHACKLEDWORD_MAPPINGEDITING__ENABLED=${MAPPING_EDITING_ENABLED:-false}
       # AI agent runs (roadmap 0016): the key of the "ollama" profile (Ollama Cloud) from .env; empty = profile unusable. The prompt files are read from
       # assets/agent-prompts (mounted above). More profiles: UNSHACKLEDWORD_AGENTMAPPING__PROFILES__<name>__KIND, __MODEL, __APIKEY, ...
+      # Operator key (roadmap 0032): only an Admin-only fallback for runs, Maintainers always need their own key (account page, /account/ai-keys).
       - UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey=${UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey:-}
+      # Personal AI keys (roadmap 0032): master key (openssl rand -base64 32) that encrypts the stored user keys; empty = key storage off.
+      # Rotation: add AiKeys__MasterKeys__k2 and set AI_KEYS_ACTIVE_KEY_ID=k2 (docs/deployment.md, "Personal AI keys"). Optional Docker secret: AiKeys__MasterKeysFile.
+      - UNSHACKLEDWORD_AiKeys__MasterKeys__k1=${AI_KEYS_MASTER_KEY_K1:-}
+      - UNSHACKLEDWORD_AiKeys__ActiveKeyId=${AI_KEYS_ACTIVE_KEY_ID:-}
       # Seed round trip (maintainer menu): export writes assets/seed, import/update/rebase read it and write temp/seed-report. The zip download only reads.
       - UNSHACKLEDWORD_APPSETTINGS__DATABASESEEDING__SOLUTIONASSETSPATH=/src/assets
       - UNSHACKLEDWORD_APPSETTINGS__DATABASESEEDING__SOLUTIONTEMPPATH=/src/temp

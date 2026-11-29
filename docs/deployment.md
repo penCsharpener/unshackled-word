@@ -71,6 +71,12 @@ REQUIRE_SECURE_COOKIES=true
 REGISTRATION_MODE=Restricted                   # Open | Restricted (see §7)
 MAPPING_EDITING_ENABLED=false                  # keep false unless this instance is the one that edits mappings
 
+# --- Personal AI keys (see "Personal AI keys" in §6) ---------------------------
+AI_KEYS_MASTER_KEY_K1=<output of: openssl rand -base64 32>
+AI_KEYS_ACTIVE_KEY_ID=k1                       # optional while only k1 exists
+# Optional operator key, Admin-only fallback; Maintainers always use their own key:
+UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey=
+
 # --- Email (real SMTP provider) ---------------------------------------------
 EMAIL_SMTP_HOST=smtp.example.org
 EMAIL_SMTP_PORT=587
@@ -244,6 +250,27 @@ docker compose -f compose.yml -f compose.prod.yml run --rm --user root --entrypo
   -c "mkdir -p /home/app/.aspnet && chown -R 1654:1654 /home/app/.aspnet"
 ```
 
+### Personal AI keys
+
+Each Admin or Maintainer stores their own AI provider key on the account page (`/account/ai-keys`, German "Konto" > "KI-Schlüssel"). The keys are encrypted (AES-GCM) with a master key from the environment; no API ever returns them. Without a master key, key storage is off and the key page says so.
+
+Generate the master key once and put it into `.env`:
+
+```bash
+openssl rand -base64 32     # paste into AI_KEYS_MASTER_KEY_K1; AI_KEYS_ACTIVE_KEY_ID may stay empty while only k1 exists
+```
+
+Optional Docker secret instead of the env var: a file with one `id=base64` line per key (`k1=<base64>`), mounted at `/run/secrets/uw_ai_master_keys` (uncomment the `secrets` lines and `UNSHACKLEDWORD_AiKeys__MasterKeysFile` in `compose.prod.yml`). Ids match `^[a-z0-9]{1,20}$`. The same id in env and file must carry the same value.
+
+Rotation (the admin button "Neu verschlüsseln" arrives with roadmap row 0032.9 and does not exist yet; until then only steps 1 and 2 work and `k1` must stay configured):
+
+1. Add `k2` (`UNSHACKLEDWORD_AiKeys__MasterKeys__k2` or a second line in the secret file), set `AI_KEYS_ACTIVE_KEY_ID=k2`, restart the API. New saves use `k2`; old rows still decrypt with `k1`.
+2. Keep `k1` configured.
+3. With 0032.9: an Admin presses "Neu verschlüsseln" (rewrap of all rows to `k2`).
+4. With 0032.9: when `GET api/admin/ai-keys/status` shows 0 rows on `k1`, remove `k1` from the configuration.
+
+Upgrade to 0.17: the key on `UNSHACKLEDWORD_AgentMapping__Profiles__<name>__ApiKey` keeps working for **Admins only** (operator fallback). Maintainers must store their own key at `/account/ai-keys` before their next run. Existing runs are not affected.
+
 ### Verify
 
 ```bash
@@ -301,7 +328,7 @@ These are background jobs inside the API process; their state is lost if the API
 
 The setup step `lxx-text` (or the SeedDb CLI) downloads the Swete files (about 12 MB, pinned commit `AppSettings:DatabaseSeeding:Swete:Commit`) into `temp/SeedData/Swete/` on first run and imports the text only into an empty `LxxVerses`. The confirmed LXX tags in `assets/seed/lxx/` are applied only while no tag is confirmed; afterwards use the maintainer export ("Wartung") and import ("Importe"). A STEP re-import renumbers the Hebrew words: SeedDb then deletes the LXX Hebrew links and re-imports them from `assets/seed/lxx/links.csv`, so export the LXX tags before it.
 
-AI tagging runs (mode `lxx-tag`) need a model profile under `AgentMapping:Profiles` and cost money, so estimate first. Set `MaxOutputTokens` to at least 16384, or `MaxVersesPerPackage` to about 10, for this mode.
+AI tagging runs (mode `lxx-tag`) need a model profile under `AgentMapping:Profiles`, your own key on the key page (`/account/ai-keys`) and cost money, so estimate first. Set `MaxOutputTokens` to at least 16384, or `MaxVersesPerPackage` to about 10, for this mode.
 
 ### Backups
 
@@ -318,6 +345,8 @@ docker compose -f compose.yml -f compose.prod.yml exec -T unshackledword.tooling
 ```
 
 The Umami database (`umami`) is **not** backed up on purpose: losing the analytics history is acceptable. The `pg_dump` above only covers the app database. Grafana, Loki, Tempo, Prometheus and Uptime Kuma data live in `temp/monitoring` and are not backed up either; the dashboards and alert rules are provisioned from files in `deploy/monitoring/` (git).
+
+Also keep the AI master key (`AI_KEYS_MASTER_KEY_K1`, or the secret file) in the password manager, **next to but separate from** the dump: a dump plus the master key is as good as the plain keys, so they must not sit in the same backup location. Losing the master key makes every stored AI key unreadable; nothing else breaks, users enter their keys again (the key page shows "unlesbar").
 
 Also keep: `.env` (in a password manager, not in git), the `dataprotection` volume (optional, only preserves sessions) and `assets/seed` (it is in git once you commit exports). `temp/` is a download cache and can be rebuilt. Test a restore at least once. Do not back up by copying the live Postgres data directory.
 

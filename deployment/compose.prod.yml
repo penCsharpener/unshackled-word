@@ -44,8 +44,12 @@ services:
       - UNSHACKLEDWORD_APP__FRONTENDBASEURL=${FRONTEND_BASE_URL:?set FRONTEND_BASE_URL in .env to the public https origin}
       - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true   # trust X-Forwarded-Proto/-For from the proxies
       - UNSHACKLEDWORD_REVERSEPROXY__FORWARDLIMIT=2  # two hops: NPM -> unshackledword-web (nginx) -> API
+      # Optional instead of AI_KEYS_MASTER_KEY_K1: Docker secret file with one "k1=<base64>" line per master key (see docs/deployment.md).
+      # - UNSHACKLEDWORD_AiKeys__MasterKeysFile=/run/secrets/uw_ai_master_keys
     volumes:
       - dataprotection:/home/app/.aspnet           # cookie encryption keys: keeps sessions valid across deploys
+    # secrets:
+    #   - uw_ai_master_keys
 
   unshackledword.garage:
     ports: !reset []                 # only the compose network (API, nginx) reaches Garage
@@ -77,6 +81,10 @@ services:
       - ./fonts:/srv/fonts:ro                      # optional: SBL fonts in ./fonts/sbl (not distributed, see fonts/README.md)
     ports:
       - "${WEB_BIND:-192.168.30.22:8081}:80"   # NPM (another host) forwards to this address; not for the public internet
+
+# secrets:
+#   uw_ai_master_keys:
+#     file: ./secrets/ai-master-keys.txt   # chmod 600, git-ignored; lines like k1=<base64>
 
 volumes:
   dataprotection:
