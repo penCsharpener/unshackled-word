@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satzbau Click-Dummy</title>
+<!--
+  Roadmap 0033.2: static click dummy of the reader side panel mode "Satzbau" (04-ui.md).
+  Self-contained, hardcoded sample data, no build step. Colours, spacing and type mirror the app tokens in
+  src/UnshackledWord.Web/src/styles/index.css (--uw-*, Tailwind spacing/text scale). Sample relations follow the
+  head rules in 03-import-and-model.md but are hand-written, not MACULA output.
+-->
+<style>
+/* ---------- Tokens (mirror of styles/index.css) ---------- */
+:root {
+  color-scheme: light;
+  --uw-bg: oklch(0.99 0.004 85);
+  --uw-surface: oklch(1 0 0);
+  --uw-surface-muted: oklch(0.96 0.006 85);
+  --uw-fg: oklch(0.22 0.01 60);
+  --uw-fg-muted: oklch(0.48 0.01 60);
+  --uw-border: oklch(0.88 0.008 80);
+  --uw-accent: oklch(0.42 0.1 30);
+  --uw-accent-fg: oklch(0.99 0.004 85);
+  --uw-focus: oklch(0.6 0.15 250);
+  --uw-mark-same: oklch(0.88 0.08 240);
+  --uw-mark-related: oklch(0.9 0.1 150);
+  --uw-mark-linked: oklch(0.9 0.14 95);
+  --uw-mark-link: oklch(0.89 0.08 190);
+  --uw-mark-variant: oklch(0.6 0.02 250);
+
+  /* Proposed syntax aliases (new tokens would only alias existing marks). */
+  --uw-syntax-self: var(--uw-mark-linked);
+  --uw-syntax-head: var(--uw-mark-same);
+  --uw-syntax-dep: var(--uw-mark-related);
+  --uw-syntax-ref: var(--uw-mark-link);
+  --uw-syntax-arc: var(--uw-border);
+  --uw-syntax-arc-active: var(--uw-accent);
+
+  /* Tailwind scale used by the app */
+  --spacing: 0.25rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --radius-md: 0.375rem;
+  --radius-full: 9999px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-original: "SBL BibLit", "Noto Serif Hebrew", "Noto Serif", "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --side-panel-w: 32rem;
+  --arc-space: calc(var(--spacing) * 7);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --uw-bg: oklch(0.18 0.008 60);
+    --uw-surface: oklch(0.22 0.01 60);
+    --uw-surface-muted: oklch(0.27 0.012 60);
+    --uw-fg: oklch(0.94 0.005 85);
+    --uw-fg-muted: oklch(0.7 0.01 70);
+    --uw-border: oklch(0.34 0.012 60);
+    --uw-accent: oklch(0.78 0.1 50);
+    --uw-accent-fg: oklch(0.2 0.01 60);
+    --uw-focus: oklch(0.72 0.14 250);
+    --uw-mark-same: oklch(0.42 0.09 240);
+    --uw-mark-related: oklch(0.42 0.09 150);
+    --uw-mark-linked: oklch(0.5 0.1 90);
+    --uw-mark-link: oklch(0.45 0.08 190);
+    --uw-mark-variant: oklch(0.68 0.02 250);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --uw-bg: oklch(0.18 0.008 60);
+  --uw-surface: oklch(0.22 0.01 60);
+  --uw-surface-muted: oklch(0.27 0.012 60);
+  --uw-fg: oklch(0.94 0.005 85);
+  --uw-fg-muted: oklch(0.7 0.01 70);
+  --uw-border: oklch(0.34 0.012 60);
+  --uw-accent: oklch(0.78 0.1 50);
+  --uw-accent-fg: oklch(0.2 0.01 60);
+  --uw-focus: oklch(0.72 0.14 250);
+  --uw-mark-same: oklch(0.42 0.09 240);
+  --uw-mark-related: oklch(0.42 0.09 150);
+  --uw-mark-linked: oklch(0.5 0.1 90);
+  --uw-mark-link: oklch(0.45 0.08 190);
+  --uw-mark-variant: oklch(0.68 0.02 250);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--uw-bg);
+  color: var(--uw-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+:focus-visible { outline: 2px solid var(--uw-focus); outline-offset: 2px; }
+a { color: var(--uw-accent); }
+button { font: inherit; color: inherit; }
+
+/* ---------- Dummy chrome ---------- */
+.app-head {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 3);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  background: var(--uw-surface);
+  border-bottom: 1px solid var(--uw-border);
+}
+.app-title { font-weight: 600; font-size: var(--text-sm); margin-inline-end: auto; }
+.app-title small { color: var(--uw-fg-muted); font-weight: 400; }
+.group { display: flex; flex-wrap: wrap; gap: var(--spacing); align-items: center; }
+.group-label { font-size: var(--text-xs); color: var(--uw-fg-muted); margin-inline-end: var(--spacing); }
+.btn {
+  border: 1px solid var(--uw-border);
+  background: var(--uw-surface);
+  border-radius: var(--radius-md);
+  padding: var(--spacing) calc(var(--spacing) * 2.5);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.btn:hover { background: var(--uw-surface-muted); }
+.btn[aria-pressed="true"] { background: var(--uw-accent); color: var(--uw-accent-fg); border-color: var(--uw-accent); }
+
+.page { padding: calc(var(--spacing) * 4); max-width: 120rem; margin-inline: auto; }
+
+/* Rail head, as in SidePanelRail: heading + icon buttons right-aligned above the side column. */
+.layout {
+  display: grid;
+  grid-template-columns: var(--side-panel-w) minmax(0, 65ch);
+  column-gap: calc(var(--spacing) * 8);
+  justify-content: center;
+}
+.rail-head {
+  grid-column: 1;
+  position: sticky; top: calc(var(--spacing) * 13); z-index: 10;
+  display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--spacing) * 2);
+  padding-block: calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  background: var(--uw-bg);
+}
+.rail-row { display: flex; align-items: center; gap: calc(var(--spacing) * 3); }
+.rail-row h2 { margin: 0; font-size: var(--text-sm); font-weight: 500; color: var(--uw-fg-muted); }
+.rail-modes { display: flex; gap: var(--spacing); border: 0; margin: 0; padding: 0; }
+.rail-modes .btn { padding: var(--spacing) calc(var(--spacing) * 2); font-size: var(--text-xs); min-width: calc(var(--spacing) * 8); }
+.rail-source { font-size: var(--text-xs); color: var(--uw-fg-muted); text-align: end; }
+.legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--spacing) * 2); font-size: var(--text-xs); color: var(--uw-fg-muted); }
+.legend span { padding: 0 var(--spacing); border-radius: var(--radius-md); color: var(--uw-fg); }
+.chapter-head {
+  grid-column: 2; align-self: end;
+  margin: 0; padding-block: calc(var(--spacing) * 3) calc(var(--spacing) * 2);
+  font-family: var(--font-scripture); font-size: var(--text-2xl); font-weight: 600;
+}
+
+/* ---------- Verse rows ---------- */
+.verse-row { display: contents; }
+.verse-side {
+  grid-column: 1;
+  padding-top: calc(var(--spacing) * 2);
+  padding-bottom: calc(var(--spacing) * 3);
+  font-size: var(--text-sm);
+  border-top: 1px solid var(--uw-border);
+}
+.verse-main {
+  grid-column: 2;
+  padding-top: calc(var(--spacing) * 2);
+  padding-bottom: calc(var(--spacing) * 3);
+  font-family: var(--font-scripture);
+  font-size: var(--text-lg);
+  line-height: 1.75;
+}
+.verse-main sup { font-family: var(--font-sans); font-size: var(--text-xs); color: var(--uw-fg-muted); margin-inline-end: var(--spacing); }
+.side-verse-label { font-size: var(--text-xs); color: var(--uw-fg-muted); }
+.de-word { border-radius: calc(var(--radius-md) / 2); padding-inline: 1px; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+/* ---------- Satzbau line ---------- */
+.syn-line {
+  position: relative;
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  column-gap: calc(var(--spacing) * 1.5);
+  row-gap: var(--spacing);
+}
+.syn-arcs { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.syn-arcs path { fill: none; stroke: var(--uw-syntax-arc); stroke-width: 1.25; transition: stroke 120ms; }
+.syn-arcs path.stub { stroke-dasharray: 3 3; }
+.syn-arcs path.active { stroke: var(--uw-syntax-arc-active); stroke-width: 2; }
+.syn-arcs marker path { fill: var(--uw-syntax-arc); stroke: none; }
+.syn-arcs marker.active path { fill: var(--uw-syntax-arc-active); }
+.arcs-hover .syn-arcs path:not(.active) { stroke: transparent; }
+.arcs-hover .syn-arcs path:not(.active)[marker-end] { marker-end: none; }
+
+.syn-cell { display: inline-flex; flex-direction: column; align-items: center; padding-top: var(--arc-space); }
+.syn-word {
+  border: 0; background: transparent; cursor: default;
+  padding: 0 var(--spacing);
+  border-radius: var(--radius-md);
+  font-family: var(--font-original);
+  font-size: var(--text-2xl);
+  line-height: 1.25;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.syn-line[dir="rtl"] .syn-word { font-size: var(--text-3xl); }
+.syn-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--uw-fg-muted);
+  white-space: nowrap;
+}
+.syn-label.elided { font-style: italic; }
+.syn-word.muted {
+  color: var(--uw-fg-muted);
+  opacity: 0.7;
+  text-decoration: underline dotted var(--uw-mark-variant);
+}
+
+/* Hover roles: colour plus underline style, never colour alone. Same classes in the panel and the German text. */
+.r-self { background: var(--uw-syntax-self); outline: 2px solid var(--uw-accent); outline-offset: 1px; }
+.r-head { background: var(--uw-syntax-head); text-decoration: underline solid; }
+.r-dep  { background: var(--uw-syntax-dep); text-decoration: underline dotted; }
+.r-ref  { background: var(--uw-syntax-ref); text-decoration: underline dashed; }
+
+/* Chips after a word: head outside the verse (solid), referent / implied subject (dashed). */
+.chip {
+  align-self: flex-end;
+  margin-bottom: calc(var(--spacing) * 4);
+  display: inline-flex; align-items: baseline; gap: var(--spacing);
+  border: 1px solid var(--uw-border);
+  background: var(--uw-surface-muted);
+  border-radius: var(--radius-full);
+  padding: 0 calc(var(--spacing) * 2);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--uw-accent); }
+.chip.ref, .chip.subj { background: transparent; border-style: dashed; }
+.chip .orig { font-family: var(--font-original); font-size: var(--text-sm); }
+.chip .kind { color: var(--uw-fg-muted); }
+
+.syn-empty { color: var(--uw-fg-muted); margin: 0 0 var(--spacing); }
+.panel-foot {
+  grid-column: 1;
+  border-top: 1px solid var(--uw-border);
+  padding-block: calc(var(--spacing) * 3);
+  font-size: var(--text-xs); color: var(--uw-fg-muted);
+}
+.placeholder { color: var(--uw-fg-muted); font-style: italic; }
+
+/* Flash after a chip click (static ring when motion is reduced). */
+@keyframes flash { 0%, 40% { background: var(--uw-accent); color: var(--uw-accent-fg); } 100% { background: transparent; } }
+.flash { animation: flash 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .flash { animation: none; outline: 3px solid var(--uw-accent); }
+  .syn-arcs path { transition: none; }
+}
+
+/* Hover tip (proposed as a WordTipCard extension): fixed strip right below the sticky header,
+   never over the words, does not move the page. */
+.tip {
+  position: fixed; z-index: 15; left: 50%; transform: translateX(-50%);
+  width: min(65rem, calc(100vw - 32px));
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing) calc(var(--spacing) * 4);
+  background: var(--uw-surface);
+  border: 1px solid var(--uw-border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: 0 4px 12px oklch(0 0 0 / 0.15);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+.tip[hidden] { display: none; }
+.tip .tip-word { font-family: var(--font-original); font-size: var(--text-2xl); line-height: 1.2; }
+.tip p { margin: 0; }
+.tip .muted { color: var(--uw-fg-muted); }
+
+.notes { grid-column: 1 / -1; margin-top: calc(var(--spacing) * 8); font-size: var(--text-sm); color: var(--uw-fg-muted); }
+.notes summary { cursor: pointer; color: var(--uw-fg); }
+.notes li { margin-block: var(--spacing); }
+
+/* Phone and tablet: panel under its verse (the app shows the margin panel only from 120rem). */
+@media (max-width: 64rem) {
+  .page { padding-inline: 16px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail-head, .chapter-head, .verse-side, .verse-main, .panel-foot { grid-column: 1; }
+  .rail-head { position: static; align-items: stretch; }
+  .rail-row { flex-wrap: wrap; justify-content: space-between; }
+  .rail-source, .legend { text-align: start; justify-content: flex-start; }
+  .chapter-head { order: -1; }
+  .verse-main { border-top: 1px solid var(--uw-border); padding-bottom: 0; }
+  .verse-side { border-top: 0; }
+  .syn-word { font-size: var(--text-lg); }
+  .syn-line[dir="rtl"] .syn-word { font-size: var(--text-2xl); }
+}
+</style>
+</head>
+<body>
+<header class="app-head">
+  <div class="app-title">Unshackled Word <small>· Click-Dummy 0033.2 · Satzbau</small></div>
+  <div class="group" id="views" role="group" aria-label="Beispiel"></div>
+  <div class="group" role="group" aria-label="Sprache">
+    <span class="group-label">UI</span>
+    <button class="btn" data-lang="de" aria-pressed="true">DE</button>
+    <button class="btn" data-lang="en" aria-pressed="false">EN</button>
+  </div>
+  <div class="group" role="group" aria-label="Thema">
+    <button class="btn" data-theme-set="system" aria-pressed="true">System</button>
+    <button class="btn" data-theme-set="light" aria-pressed="false">Hell</button>
+    <button class="btn" data-theme-set="dark" aria-pressed="false">Dunkel</button>
+  </div>
+  <div class="group" role="group" aria-label="Bögen">
+    <button class="btn" data-arcs="all" aria-pressed="true" id="arcs-all"></button>
+    <button class="btn" data-arcs="hover" aria-pressed="false" id="arcs-hover"></button>
+  </div>
+</header>
+
+<main class="page">
+  <div class="layout" id="layout"></div>
+</main>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script>
+"use strict";
+
+/* ---------- i18n (proposed keys: bible.sidePanel.syntax.*) ---------- */
+const T = {
+  de: {
+    modes: { tsk: "Querverweise (TSK)", original: "Grundtext", syntax: "Satzbau", lxx: "Septuaginta (Swete)", similar: "Ähnliche Verse", off: "Randspalte ausblenden" },
+    modeShort: { tsk: "TSK", original: "α", syntax: "⌒", lxx: "LXX", similar: "≈", off: "×" },
+    modeHint: "(G)",
+    source: "Deutung: MACULA, nicht von uns geprüft",
+    legendSelf: "gezeigt", legendHead: "Bezugswort", legendDep: "abhängig", legendRef: "Bezug (Referent)",
+    arcsAll: "Bögen: alle", arcsHover: "Bögen: beim Zeigen",
+    verse: (v) => `Satzbau von Vers ${v}`,
+    chipRef: "bezieht sich auf", chipSubj: "Subjekt:",
+    head: "Bezugswort", noHead: "Satzkern, kein Bezugswort",
+    refersTo: "bezieht sich auf", subject: "Subjekt", referredBy: "aufgegriffen von",
+    elided: "Verb ergänzt",
+    notInMacula: "nicht in MACULA (Nestle 1904)",
+    trOnly: "nur in TR, Byz",
+    empty: "Für diesen Vers liegen keine Satzbau-Daten vor.",
+    footer: (name, url) => `Satzbau: <a href="${url}" target="_blank" rel="noopener">${name}</a> (CC BY 4.0, © Biblica)`,
+    placeholder: "Dieser Modus ist im Dummy nicht nachgebaut; G oder die Knöpfe oben wechseln zurück zu „Satzbau“.",
+    notesTitle: "Hinweise zum Dummy",
+    rel: {
+      s: ["Subjekt", "Subjekt"], o: ["Objekt", "Objekt"], io: ["ind. Objekt", "indirektes Objekt"],
+      o2: ["2. Objekt", "zweites Objekt"], p: ["Prädikativ", "Prädikativ"], adv: ["Adverbiale", "Adverbiale"],
+      v: ["Prädikat", "Prädikat (Verb)"], vc: ["Kopula", "Kopula"], det: ["Artikel", "Artikel"],
+      attr: ["Attribut", "Attribut"], appos: ["Apposition", "Apposition"], gen: ["Genitiv", "Genitivattribut"],
+      prep: ["nach Präp.", "abhängig von einer Präposition"], conj: ["beigeordnet", "Konjunktion oder beigeordnetes Glied"],
+      rel: ["Bezug", "sonstige Beziehung"],
+    },
+    books: { rev: "Offb", jhn: "Joh", gen: "1Mo", rom: "Röm" },
+    chapterTitle: { rev: "Offenbarung 1", jhn: "Johannes 1", gen: "1. Mose 1", rom: "Römer 16" },
+    ref: (b, c, v) => `${b} ${c},${v}`,
+  },
+  en: {
+    modes: { tsk: "Cross references (TSK)", original: "Original text", syntax: "Syntax", lxx: "Septuagint (Swete)", similar: "Similar verses", off: "Hide side panel" },
+    modeShort: { tsk: "TSK", original: "α", syntax: "⌒", lxx: "LXX", similar: "≈", off: "×" },
+    modeHint: "(G)",
+    source: "Reading by MACULA, not checked by us",
+    legendSelf: "shown", legendHead: "head", legendDep: "dependent", legendRef: "referent",
+    arcsAll: "Arcs: all", arcsHover: "Arcs: on hover",
+    verse: (v) => `Syntax of verse ${v}`,
+    chipRef: "refers to", chipSubj: "subject:",
+    head: "Head", noHead: "Clause core, no head",
+    refersTo: "refers to", subject: "Subject", referredBy: "taken up by",
+    elided: "verb supplied",
+    notInMacula: "not in MACULA (Nestle 1904)",
+    trOnly: "only in TR, Byz",
+    empty: "No syntax data for this verse.",
+    footer: (name, url) => `Syntax: <a href="${url}" target="_blank" rel="noopener">${name}</a> (CC BY 4.0, © Biblica)`,
+    placeholder: "This mode is not built in the dummy; G or the buttons above switch back to “Syntax”.",
+    notesTitle: "Notes on the dummy",
+    rel: {
+      s: ["subject", "subject"], o: ["object", "object"], io: ["ind. object", "indirect object"],
+      o2: ["2nd object", "second object"], p: ["predicative", "predicative complement"], adv: ["adverbial", "adverbial"],
+      v: ["verb", "predicate (verb)"], vc: ["copula", "copula"], det: ["article", "article"],
+      attr: ["attribute", "attributive"], appos: ["apposition", "apposition"], gen: ["genitive", "genitive modifier"],
+      prep: ["prep. object", "object of a preposition"], conj: ["coordinated", "conjunction or coordinated part"],
+      rel: ["related", "other relation"],
+    },
+    books: { rev: "Rev", jhn: "John", gen: "Gen", rom: "Rom" },
+    chapterTitle: { rev: "Revelation 1", jhn: "John 1", gen: "Genesis 1", rom: "Romans 16" },
+    ref: (b, c, v) => `${b} ${c}:${v}`,
+  },
+};
+
+/* ---------- Sample data ----------
+   Word: [id, form, relation, head, opts]. head = in-verse id, null (root) or "book.c.v#id" (outside the verse).
+   opts: ref = referent keys, subj = implied subject key, muted = no MACULA counterpart, elided = HeadElided.
+   German: "text|ids" tokens (ids = STEP word ids of the same verse), trailing punctuation allowed. */
+const DATA = {
+  "rev.1.1": {
+    words: [
+      [1, "Ἀποκάλυψις", null, null], [2, "Ἰησοῦ", "gen", 1], [3, "Χριστοῦ,", "appos", 2], [4, "ἣν", "o", 5],
+      [5, "ἔδωκεν", "rel", 1], [6, "αὐτῷ", "io", 5, { ref: ["rev.1.1#2"] }], [7, "ὁ", "det", 8], [8, "θεὸς", "s", 5],
+      [9, "δεῖξαι", "adv", 5], [10, "τοῖς", "det", 11], [11, "δούλοις", "io", 9], [12, "αὐτοῦ", "gen", 11, { ref: ["rev.1.1#2"] }],
+      [13, "ἃ", "s", 15], [14, "δεῖ", "o", 9], [15, "γενέσθαι", "s", 14], [16, "ἐν", "adv", 15], [17, "τάχει,", "prep", 16],
+      [18, "καὶ", "conj", 5], [19, "ἐσήμανεν", "conj", 5], [20, "ἀποστείλας", "adv", 19], [21, "διὰ", "adv", 20],
+      [22, "τοῦ", "det", 23], [23, "ἀγγέλου", "prep", 21], [24, "αὐτοῦ", "gen", 23, { ref: ["rev.1.1#2"] }],
+      [25, "τῷ", "det", 26], [26, "δούλῳ", "io", 19], [27, "αὐτοῦ", "gen", 26, { ref: ["rev.1.1#2"] }], [28, "Ἰωάννῃ,", "appos", 26],
+    ],
+    german: "Offenbarung|1 Jesu|2 Christi|3, welche|4 Gott|8 ihm|6 gab|5, um|9 seinen|12 Knechten|10,11 zu|9 zeigen|9, was|13 bald|16,17 geschehen|15 muß|14; und|18 durch|21 seinen|24 Engel|22,23 sendend|20, hat|19 er es seinem|27 Knechte|25,26 Johannes|28 gezeigt|19,",
+  },
+  "rev.1.2": {
+    words: [
+      [1, "ὃς", "s", 2, { ref: ["rev.1.1#28"] }], [2, "ἐμαρτύρησεν", "rel", "rev.1.1#28"], [3, "τὸν", "det", 4], [4, "λόγον", "o", 2],
+      [5, "τοῦ", "det", 6], [6, "θεοῦ", "gen", 4], [7, "καὶ", "conj", 4], [8, "τὴν", "det", 9], [9, "μαρτυρίαν", "conj", 4],
+      [10, "Ἰησοῦ", "gen", 9], [11, "Χριστοῦ,", "appos", 10], [12, "ὅσα", "o", 14], [13, "τε", null, null, { muted: true }],
+      [14, "εἶδεν.", "appos", 4, { subj: "rev.1.1#28" }],
+    ],
+    german: "der|1 bezeugt|2 hat|2 das|3 Wort|4 Gottes|5,6 und|7 das|8 Zeugnis|9 Jesu|10 Christi|11, alles|12, was|12 er|14 sah|14.",
+  },
+  "jhn.1.1": {
+    words: [
+      [1, "Ἐν", "adv", 3], [2, "ἀρχῇ", "prep", 1], [3, "ἦν", "v", null], [4, "ὁ", "det", 5], [5, "λόγος,", "s", 3],
+      [6, "καὶ", "conj", 3], [7, "ὁ", "det", 8], [8, "λόγος", "s", 9], [9, "ἦν", "conj", 3], [10, "πρὸς", "p", 9],
+      [11, "τὸν", "det", 12], [12, "θεόν,", "prep", 10], [13, "καὶ", "conj", 3], [14, "θεὸς", "p", 15], [15, "ἦν", "conj", 3],
+      [16, "ὁ", "det", 17], [17, "λόγος.", "s", 15],
+    ],
+    german: "Im|1,2 Anfang|2 war|3 das|4 Wort|5, und|6 das|7 Wort|8 war|9 bei|10 Gott|11,12, und|13 das|16 Wort|17 war|15 Gott|14.",
+  },
+  "jhn.1.2": {
+    words: [
+      [1, "οὗτος", "s", 2, { ref: ["jhn.1.1#5"] }], [2, "ἦν", "v", null], [3, "ἐν", "adv", 2], [4, "ἀρχῇ", "prep", 3],
+      [5, "πρὸς", "adv", 2], [6, "τὸν", "det", 7], [7, "θεόν.", "prep", 5],
+    ],
+    german: "Dieses|1 war|2 im|3,4 Anfang|4 bei|5 Gott|6,7.",
+  },
+  "jhn.1.3": {
+    words: [
+      [1, "πάντα", "s", 4], [2, "δι᾽", "adv", 4], [3, "αὐτοῦ", "prep", 2, { ref: ["jhn.1.1#5"] }], [4, "ἐγένετο,", "v", null],
+      [5, "καὶ", "conj", 4], [6, "χωρὶς", "adv", 8], [7, "αὐτοῦ", "prep", 6, { ref: ["jhn.1.1#5"] }], [8, "ἐγένετο", "conj", 4],
+      [9, "οὐδὲ", "adv", 10], [10, "ἕν", "s", 8], [11, "ὃ", "s", 12], [12, "γέγονεν.", "rel", 10],
+    ],
+    german: "Alles|1 ward|4 durch|2 dasselbe|3, und|5 ohne|6 dasselbe|7 ward|8 auch|9 nicht|9 eines|10, das|11 geworden|12 ist|12.",
+  },
+  "gen.1.1": {
+    words: [
+      [1, "בְּרֵאשִׁ֖ית", "adv", 2], [2, "בָּרָ֣א", "v", null], [3, "אֱלֹהִ֑ים", "s", 2], [4, "אֵ֥ת", "o", 2],
+      [5, "הַשָּׁמַ֖יִם", "prep", 4], [6, "וְאֵ֥ת", "conj", 4], [7, "הָאָֽרֶץ׃", "prep", 6],
+    ],
+    german: "Im|1 Anfang|1 schuf|2 Gott|3 die|5 Himmel|5 und|6 die|7 Erde|7.",
+  },
+  "gen.1.2": {
+    words: [
+      [1, "וְהָאָ֗רֶץ", "s", 2], [2, "הָיְתָ֥ה", "vc", null], [3, "תֹ֙הוּ֙", "p", 2], [4, "וָבֹ֔הוּ", "conj", 3],
+      [5, "וְחֹ֖שֶׁךְ", "s", 2, { elided: true }], [6, "עַל־", "p", 2, { elided: true }], [7, "פְּנֵ֣י", "prep", 6], [8, "תְה֑וֹם", "gen", 7],
+      [9, "וְר֣וּחַ", "s", 11], [10, "אֱלֹהִ֔ים", "gen", 9], [11, "מְרַחֶ֖פֶת", "conj", 2], [12, "עַל־", "adv", 11],
+      [13, "פְּנֵ֥י", "prep", 12], [14, "הַמָּֽיִם׃", "gen", 13],
+    ],
+    german: "Und|1 die|1 Erde|1 war|2 wüst|3 und|4 leer|4, und|5 Finsternis|5 war über|6 der|8 Tiefe|7,8; und|9 der|9 Geist|9 Gottes|10 schwebte|11 über|12 den|14 Wassern|13,14.",
+  },
+  "gen.1.3": {
+    words: [
+      [1, "וַיֹּ֥אמֶר", "v", null], [2, "אֱלֹהִ֖ים", "s", 1], [3, "יְהִ֣י", "o", 1], [4, "א֑וֹר", "s", 3],
+      [5, "וַֽיְהִי־", "conj", 1], [6, "אֽוֹר׃", "s", 5],
+    ],
+    german: "Und|1 Gott|2 sprach|1: Es|3 werde|3 Licht|4! und|5 es|5 ward|5 Licht|6.",
+  },
+  "gen.1.4": {
+    words: [
+      [1, "וַיַּ֧רְא", "v", null], [2, "אֱלֹהִ֛ים", "s", 1], [3, "אֶת־", "o", 1], [4, "הָא֖וֹר", "prep", 3],
+      [5, "כִּי־", "conj", 6], [6, "ט֑וֹב", "rel", 1], [7, "וַיַּבְדֵּ֣ל", "conj", 1], [8, "אֱלֹהִ֔ים", "s", 7],
+      [9, "בֵּ֥ין", "adv", 7], [10, "הָא֖וֹר", "prep", 9], [11, "וּבֵ֥ין", "conj", 9], [12, "הַחֹֽשֶׁךְ׃", "prep", 11],
+    ],
+    german: "Und|1 Gott|2 sah|1 das|4 Licht|3,4, daß|5 es|6 gut|6 war|6; und|7 Gott|8 schied|7 das|10 Licht|9,10 von|11 der|12 Finsternis|12.",
+  },
+  "gen.1.5": {
+    words: [
+      [1, "וַיִּקְרָ֨א", "v", null], [2, "אֱלֹהִ֤ים", "s", 1], [3, "לָאוֹר֙", "o", 1], [4, "י֔וֹם", "o2", 1],
+      [5, "וְלַחֹ֖שֶׁךְ", "o", 6], [6, "קָ֣רָא", "conj", 1, { subj: "gen.1.1#3" }], [7, "לָ֑יְלָה", "o2", 6],
+      [8, "וַֽיְהִי־", "conj", 1], [9, "עֶ֥רֶב", "s", 8], [10, "וַֽיְהִי־", "conj", 8], [11, "בֹ֖קֶר", "s", 10],
+      [12, "י֥וֹם", "p", 10], [13, "אֶחָֽד׃", "attr", 12],
+    ],
+    german: "Und|1 Gott|2 nannte|1 das|3 Licht|3 Tag|4, und|5 die|5 Finsternis|5 nannte|6 er|6 Nacht|7. Und|8 es|8 ward|8 Abend|9, und|10 es|10 ward|10 Morgen|11: erster|13 Tag|12.",
+  },
+  "rom.16.24": {
+    words: [
+      [1, "Ἡ", null, null, { muted: true }], [2, "χάρις", null, null, { muted: true }], [3, "τοῦ", null, null, { muted: true }],
+      [4, "κυρίου", null, null, { muted: true }], [5, "ἡμῶν", null, null, { muted: true }], [6, "Ἰησοῦ", null, null, { muted: true }],
+      [7, "Χριστοῦ", null, null, { muted: true }], [8, "μετὰ", null, null, { muted: true }], [9, "πάντων", null, null, { muted: true }],
+      [10, "ὑμῶν.", null, null, { muted: true }], [11, "ἀμήν.", null, null, { muted: true }],
+    ],
+    german: "Die|1 Gnade|2 unseres|5 Herrn|4 Jesus|6 Christus|7 sei mit|8 euch|10 allen|9! Amen|11.",
+  },
+};
+
+const VIEWS = [
+  { id: "rev", label: { de: "Offb 1,1–2", en: "Rev 1:1–2" }, lang: "greek", verses: ["rev.1.1", "rev.1.2"] },
+  { id: "jhn", label: { de: "Joh 1,1–3", en: "John 1:1–3" }, lang: "greek", verses: ["jhn.1.1", "jhn.1.2", "jhn.1.3"] },
+  { id: "gen", label: { de: "1Mo 1,1–5", en: "Gen 1:1–5" }, lang: "hebrew", verses: ["gen.1.1", "gen.1.2", "gen.1.3", "gen.1.4", "gen.1.5"] },
+  { id: "rom", label: { de: "Röm 16,24 (leer)", en: "Rom 16:24 (empty)" }, lang: "greek", verses: ["rom.16.24"] },
+];
+const MODES = ["tsk", "original", "syntax", "lxx", "similar", "off"];
+const SOURCES = {
+  greek: ["MACULA Greek Linguistic Datasets", "https://github.com/Clear-Bible/macula-greek"],
+  hebrew: ["MACULA Hebrew Linguistic Datasets", "https://github.com/Clear-Bible/macula-hebrew"],
+};
+
+/* ---------- Index ---------- */
+const WORDS = new Map();        // key -> word
+const DEPENDENTS = new Map();   // head key -> [keys]
+const REFERRED_BY = new Map();  // target key -> [keys]
+const push = (map, k, v) => { if (!map.has(k)) map.set(k, []); map.get(k).push(v); };
+for (const [vk, verse] of Object.entries(DATA)) {
+  for (const [id, form, rel, head, opts = {}] of verse.words) {
+    const key = `${vk}#${id}`;
+    const headKey = head === null ? null : typeof head === "number" ? `${vk}#${head}` : head;
+    WORDS.set(key, { key, verse: vk, id, form, rel, headKey, ...opts });
+  }
+}
+for (const w of WORDS.values()) {
+  if (w.headKey) push(DEPENDENTS, w.headKey, w.key);
+  for (const r of w.ref ?? []) push(REFERRED_BY, r, w.key);
+  if (w.subj) push(REFERRED_BY, w.subj, w.key);
+}
+const viewOf = (vk) => VIEWS.find((v) => v.verses.includes(vk));
+
+/* ---------- State ---------- */
+const state = { lang: "de", view: "rev", arcs: "all", mode: "syntax", hover: null };
+const t = () => T[state.lang];
+const refLabel = (vk) => { const [b, c, v] = vk.split("."); return t().ref(t().books[b], c, v); };
+const bare = (form) => form.replace(/[,.;:·׃]+$/u, "");
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- Render ---------- */
+const layout = document.getElementById("layout");
+const tip = document.getElementById("tip");
+
+function renderViews() {
+  const box = document.getElementById("views");
+  box.innerHTML = VIEWS.map((v) =>
+    `<button class="btn" data-view="${v.id}" aria-pressed="${v.id === state.view}">${v.label[state.lang]}</button>`).join("");
+  document.getElementById("arcs-all").textContent = t().arcsAll;
+  document.getElementById("arcs-hover").textContent = t().arcsHover;
+}
+
+function chipHtml(kind, targetKey) {
+  const target = WORDS.get(targetKey);
+  const lang = target.verse.startsWith("gen") ? "he" : "grc";
+  const pre = kind === "head" ? "→" : kind === "ref" ? `<span class="kind">${t().chipRef}</span>` : `<span class="kind">${t().chipSubj}</span>`;
+  const sameVerse = false; // chips are only drawn for targets outside the verse
+  return `<button class="chip ${kind}" dir="ltr" data-goto="${targetKey}" title="${esc(refLabel(target.verse))}">${pre} ${sameVerse ? "" : esc(refLabel(target.verse))} <bdi class="orig" lang="${lang}">${esc(bare(target.form))}</bdi></button>`;
+}
+
+function verseSideHtml(vk, view) {
+  const verse = DATA[vk];
+  const vnum = vk.split(".")[2];
+  const rtl = view.lang === "hebrew";
+  const aligned = verse.words.filter((w) => !(w[4] && w[4].muted));
+  const head = `<div class="side-verse-label">${t().verse(vnum)}</div>`;
+  if (state.mode !== "syntax") return `${head}<p class="placeholder">${t().placeholder}</p>`;
+  const cells = verse.words.map(([id]) => {
+    const w = WORDS.get(`${vk}#${id}`);
+    const lang = rtl ? "he" : "grc";
+    if (w.muted) {
+      return `<span class="syn-cell"><button class="syn-word muted" lang="${lang}" data-key="${w.key}" aria-describedby="tipnote">${esc(w.form)}</button><span class="syn-label">&nbsp;</span></span>`;
+    }
+    const label = w.rel ? t().rel[w.rel][0] + (w.elided ? ` (${t().elided})` : "") : "&nbsp;";
+    let chips = "";
+    if (w.headKey && !w.headKey.startsWith(`${vk}#`)) chips += chipHtml("head", w.headKey);
+    for (const r of w.ref ?? []) if (!r.startsWith(`${vk}#`)) chips += chipHtml("ref", r);
+    if (w.subj && !w.subj.startsWith(`${vk}#`)) chips += chipHtml("subj", w.subj);
+    return `<span class="syn-cell"><button class="syn-word" lang="${lang}" data-key="${w.key}">${esc(w.form)}</button><span class="syn-label${w.elided ? " elided" : ""}" dir="ltr">${label}</span></span>${chips}`;
+  }).join("");
+  const empty = aligned.length === 0 ? `<p class="syn-empty">${t().empty}</p>` : "";
+  return `${head}${empty}<div class="syn-line" dir="${rtl ? "rtl" : "ltr"}" data-verse="${vk}"><svg class="syn-arcs" aria-hidden="true"></svg>${cells}</div>`;
+}
+
+function germanHtml(vk) {
+  const vnum = vk.split(".")[2];
+  const tokens = DATA[vk].german.split(" ").map((tok) => {
+    const m = tok.match(/^(.+?)\|(\d+(?:,\d+)*)(.*)$/u);
+    if (!m) return esc(tok);
+    const keys = m[2].split(",").map((id) => `${vk}#${id}`).join(" ");
+    return `<span class="de-word" data-keys="${keys}">${esc(m[1])}</span>${esc(m[3])}`;
+  });
+  return `<p><sup>${vnum}</sup>${tokens.join(" ")}</p>`;
+}
+
+function render() {
+  const view = VIEWS.find((v) => v.id === state.view);
+  document.documentElement.lang = state.lang;
+  tip.hidden = true;
+  renderViews();
+  const modeButtons = MODES.filter((m) => m !== "lxx" || view.lang === "hebrew").map((m) =>
+    `<button class="btn" data-mode="${m}" aria-pressed="${m === state.mode}" aria-label="${t().modes[m]} ${t().modeHint}" title="${t().modes[m]} ${t().modeHint}">${t().modeShort[m]}</button>`).join("");
+  const [srcName, srcUrl] = SOURCES[view.lang];
+  const syntaxHead = state.mode === "syntax" ? `
+      <div class="rail-source">${t().source}</div>
+      <div class="legend"><span class="r-self">${t().legendSelf}</span><span class="r-head">${t().legendHead}</span><span class="r-dep">${t().legendDep}</span><span class="r-ref">${t().legendRef}</span></div>` : "";
+  layout.innerHTML = `
+    <div class="rail-head">
+      <div class="rail-row">
+        <h2>${state.mode === "off" ? "" : t().modes[state.mode]}</h2>
+        <fieldset class="rail-modes"><legend hidden>Randspalte</legend>${modeButtons}</fieldset>
+      </div>${syntaxHead}
+    </div>
+    <h1 class="chapter-head">${t().chapterTitle[view.verses[0].split(".")[0]]}</h1>
+    ${view.verses.map((vk) => `
+      <div class="verse-row" id="row-${vk}">
+        ${state.mode === "off" ? `<div class="verse-side"></div>` : `<div class="verse-side" role="group" aria-label="${t().verse(vk.split(".")[2])}" data-mode="${state.mode}">${verseSideHtml(vk, view)}</div>`}
+        <div class="verse-main">${germanHtml(vk)}</div>
+      </div>`).join("")}
+    ${state.mode === "syntax" ? `<div class="panel-foot">${t().footer(srcName, srcUrl)}</div>` : ""}
+    <details class="notes"><summary>${t().notesTitle}</summary>
+      <ul>
+        <li>Zeigen (Maus oder Tab-Fokus) auf ein Wort markiert: das Wort selbst, sein Bezugswort (durchgezogen unterstrichen), die abhängigen Wörter (gepunktet) und Referenten bzw. das Subjekt (gestrichelt), in der Randspalte und in den gemappten deutschen Wörtern, auch über Versgrenzen.</li>
+        <li>Probe: Offb 1,1 ὁ → θεὸς und „Gott“ leuchten auf. Joh 1,3 αὐτοῦ: Chip springt zu Joh 1,1 und lässt λόγος aufblitzen. 1Mo 1,5 קָרָא: Chip „Subjekt: 1Mo 1,1 אֱלֹהִים“. Offb 1,2 τε: gedämpft, Tooltip.</li>
+        <li>1Mo 1,5: das erste וַיִּקְרָא hat sein Subjekt (אֱלֹהִים) im Vers selbst; das implizite Subjekt hat erst das zweite קָרָא („nannte er“). Ob MACULA auf 1,1 oder 1,4 zeigt, klärt der Import (0033.5).</li>
+        <li>1Mo 1,2: וְחֹשֶׁךְ und עַל־ zeigen „(Verb ergänzt)“ für den verblosen Satz (HeadElided).</li>
+        <li>Bögen innerhalb einer Zeile verbinden abhängiges Wort und Bezugswort (Pfeil zum Bezugswort); läuft eine Beziehung über einen Zeilenumbruch, zeigen gestrichelte Halbbögen die Richtung. „Bögen: beim Zeigen“ blendet alle außer denen des gezeigten Worts aus.</li>
+        <li>Röm 16,24 fehlt in Nestle 1904: alle STEP-Wörter gedämpft plus Leerzustand. Taste G wechselt den Modus; die anderen Modi sind nur Platzhalter.</li>
+        <li>Die Beziehungen sind von Hand nach den Regeln in 03-import-and-model.md geschrieben, nicht aus MACULA erzeugt.</li>
+      </ul>
+    </details>`;
+  drawArcs();
+  applyHover();
+}
+
+/* ---------- Arcs ---------- */
+function drawArcs() {
+  for (const line of layout.querySelectorAll(".syn-line")) {
+    const svg = line.querySelector(".syn-arcs");
+    const box = line.getBoundingClientRect();
+    const rtl = line.dir === "rtl";
+    const pos = new Map();
+    for (const el of line.querySelectorAll(".syn-word")) {
+      const r = el.getBoundingClientRect();
+      pos.set(el.dataset.key, { x: r.left + r.width / 2 - box.left, y: r.top - box.top - 2, top: Math.round(r.top) });
+    }
+    const space = parseFloat(getComputedStyle(line.querySelector(".syn-cell")).paddingTop) - 3;
+    let paths = `<defs>
+      <marker id="arr-${line.dataset.verse}" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 z"/></marker>
+      <marker id="arra-${line.dataset.verse}" class="active" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L6,3 L0,6 z"/></marker></defs>`;
+    for (const [key, p] of pos) {
+      const w = WORDS.get(key);
+      if (!w.headKey || !pos.has(w.headKey)) continue;
+      const h = pos.get(w.headKey);
+      const attrs = `data-from="${key}" data-to="${w.headKey}"`;
+      if (Math.abs(p.top - h.top) < 4) {
+        const lift = Math.min(space, 6 + Math.abs(h.x - p.x) * 0.18);
+        paths += `<path ${attrs} marker-end="url(#arr-${line.dataset.verse})" d="M${p.x},${p.y} C${p.x},${p.y - lift} ${h.x},${h.y - lift} ${h.x},${h.y}"/>`;
+      } else {
+        // across a line break: a half arc out of the dependent towards the line end, and one into the head
+        const forward = h.top > p.top;
+        const outEdge = forward !== rtl ? box.width : 0;
+        const inEdge = forward !== rtl ? 0 : box.width;
+        const lift = space * 0.8;
+        paths += `<path class="stub" ${attrs} d="M${p.x},${p.y} Q${p.x},${p.y - lift} ${outEdge},${p.y - lift}"/>`;
+        paths += `<path class="stub" ${attrs} marker-end="url(#arr-${line.dataset.verse})" d="M${inEdge},${h.y - lift} Q${h.x},${h.y - lift} ${h.x},${h.y}"/>`;
+      }
+    }
+    svg.innerHTML = paths;
+  }
+}
+
+/* ---------- Hover ---------- */
+function rolesFor(key) {
+  const roles = new Map();
+  if (!key) return roles;
+  const w = WORDS.get(key);
+  const set = (k, r) => { if (k && !roles.has(k)) roles.set(k, r); };
+  set(key, "self");
+  set(w.headKey, "head");
+  for (const r of w.ref ?? []) set(r, "ref");
+  set(w.subj, "ref");
+  for (const r of REFERRED_BY.get(key) ?? []) set(r, "ref");
+  for (const d of DEPENDENTS.get(key) ?? []) set(d, "dep");
+  return roles;
+}
+
+function applyHover() {
+  const roles = rolesFor(state.hover);
+  for (const el of layout.querySelectorAll(".r-self, .r-head, .r-dep, .r-ref")) {
+    if (!el.closest(".legend")) el.classList.remove("r-self", "r-head", "r-dep", "r-ref");
+  }
+  for (const [k, role] of roles) {
+    for (const el of layout.querySelectorAll(`.syn-word[data-key="${k}"]`)) el.classList.add(`r-${role}`);
+  }
+  for (const el of layout.querySelectorAll(".de-word")) {
+    let best = null;
+    for (const k of el.dataset.keys.split(" ")) {
+      const r = roles.get(k);
+      if (r && (best === null || ["self", "head", "ref", "dep"].indexOf(r) < ["self", "head", "ref", "dep"].indexOf(best))) best = r;
+    }
+    if (best) el.classList.add(`r-${best}`);
+  }
+  for (const path of layout.querySelectorAll(".syn-arcs path[data-from]")) {
+    const on = state.hover && (path.dataset.from === state.hover || path.dataset.to === state.hover);
+    path.classList.toggle("active", !!on);
+    if (path.hasAttribute("marker-end")) {
+      const v = path.closest(".syn-line").dataset.verse;
+      path.setAttribute("marker-end", `url(#${on ? "arra" : "arr"}-${v})`);
+    }
+  }
+  layout.classList.toggle("arcs-hover", state.arcs === "hover");
+}
+
+function showTip(el) {
+  const w = WORDS.get(el.dataset.key);
+  const lines = [];
+  const name = (k) => {
+    const x = WORDS.get(k);
+    const lang = x.verse.startsWith("gen") ? "he" : "grc";
+    const where = x.verse === w.verse ? "" : ` <span class="muted">(${esc(refLabel(x.verse))})</span>`;
+    return `<bdi lang="${lang}" class="tip-orig">${esc(bare(x.form))}</bdi>${where}`;
+  };
+  if (w.muted) {
+    lines.push(`<p id="tipnote">${t().notInMacula}</p><p class="muted">${t().trOnly}</p>`);
+  } else {
+    const rel = w.rel ? t().rel[w.rel][1] : "";
+    lines.push(`<p>${rel}${w.elided ? ` <span class="muted">(${t().elided})</span>` : ""}</p>`);
+    lines.push(`<p><span class="muted">${t().head}:</span> ${w.headKey ? name(w.headKey) : t().noHead}</p>`);
+    for (const r of w.ref ?? []) lines.push(`<p><span class="muted">${t().refersTo}:</span> ${name(r)}</p>`);
+    if (w.subj) lines.push(`<p><span class="muted">${t().subject}:</span> ${name(w.subj)}</p>`);
+    const by = REFERRED_BY.get(w.key) ?? [];
+    if (by.length) lines.push(`<p><span class="muted">${t().referredBy}:</span> ${by.map(name).join(", ")}</p>`);
+  }
+  tip.innerHTML = `<div class="tip-word" lang="${w.verse.startsWith("gen") ? "he" : "grc"}" dir="auto">${esc(bare(w.form))}</div>${lines.join("")}`;
+  tip.hidden = false;
+  tip.style.top = `${document.querySelector(".app-head").getBoundingClientRect().bottom}px`;
+}
+
+function setHover(el) {
+  const key = el ? el.dataset.key : null;
+  const muted = el && el.classList.contains("muted");
+  state.hover = muted ? null : key;
+  applyHover();
+  if (el) showTip(el); else tip.hidden = true;
+}
+
+/* ---------- Navigation and flash ---------- */
+function goTo(targetKey) {
+  const w = WORDS.get(targetKey);
+  const view = viewOf(w.verse);
+  if (view.id !== state.view) { state.view = view.id; state.hover = null; render(); }
+  const row = document.getElementById(`row-${w.verse}`);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (row.querySelector(".verse-side") || row.firstElementChild).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  const targets = [...layout.querySelectorAll(`.syn-word[data-key="${targetKey}"]`),
+    ...[...layout.querySelectorAll(".de-word")].filter((el) => el.dataset.keys.split(" ").includes(targetKey))];
+  for (const el of targets) {
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1700);
+  }
+}
+
+/* ---------- Events ---------- */
+layout.addEventListener("pointerover", (e) => { const el = e.target.closest(".syn-word"); if (el) setHover(el); });
+layout.addEventListener("pointerout", (e) => {
+  const el = e.target.closest(".syn-word");
+  if (el && !el.contains(e.relatedTarget)) setHover(null);
+});
+layout.addEventListener("focusin", (e) => { const el = e.target.closest(".syn-word"); if (el) setHover(el); });
+layout.addEventListener("focusout", (e) => { if (e.target.closest(".syn-word")) setHover(null); });
+layout.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (chip) { goTo(chip.dataset.goto); return; }
+  const mode = e.target.closest("[data-mode]");
+  if (mode && mode.tagName === "BUTTON") { state.mode = mode.dataset.mode; render(); }
+});
+document.querySelector(".app-head").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.view) { state.view = b.dataset.view; state.hover = null; render(); window.scrollTo(0, 0); }
+  if (b.dataset.lang) {
+    state.lang = b.dataset.lang;
+    for (const x of document.querySelectorAll("[data-lang]")) x.setAttribute("aria-pressed", String(x === b));
+    render();
+  }
+  if (b.dataset.themeSet) {
+    const v = b.dataset.themeSet;
+    if (v === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", v);
+    for (const x of document.querySelectorAll("[data-theme-set]")) x.setAttribute("aria-pressed", String(x === b));
+  }
+  if (b.dataset.arcs) {
+    state.arcs = b.dataset.arcs;
+    for (const x of document.querySelectorAll("[data-arcs]")) x.setAttribute("aria-pressed", String(x === b));
+    applyHover();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() !== "g" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest && e.target.closest("input, textarea")) return;
+  const view = VIEWS.find((v) => v.id === state.view);
+  const modes = MODES.filter((m) => m !== "lxx" || view.lang === "hebrew");
+  state.mode = modes[(modes.indexOf(state.mode) + 1) % modes.length];
+  render();
+});
+let raf = 0;
+new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { drawArcs(); applyHover(); }); }).observe(layout);
+if (document.fonts) document.fonts.ready.then(() => { drawArcs(); applyHover(); });
+
+render();
+</script>
+</body>
+</html>
