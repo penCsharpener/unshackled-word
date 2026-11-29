@@ -276,4 +276,74 @@ public class AgentRunServiceTests
         result.Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
         requests.ShouldBeEmpty();
     }
+
+    private const string OllamaAccountProfile = "Kind=ollama;BaseUrl=https://ollama.com;AllowAccountModels=true";
+
+    private static void AccountModels(AgentRunHarness h, int userId, params string[] tags) =>
+        h.Keys.AccountModelsAsync(userId, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<string, AiAccountModelList> { ["p"] = new(tags, new DateTime(2026, 11, 29, 9, 0, 0, DateTimeKind.Utc)) });
+
+    [Fact]
+    public async Task Start_OnAnAccountModel_RunsOnTheOwnKey_WhenTheKeysAccountListsIt()
+    {
+        var h = new AgentRunHarness(profileSettings: OllamaAccountProfile);
+        h.Keys.StatusAsync(3, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Ok);
+        AccountModels(h, 3, "qwen9:32b");
+        AgentRunInsert? inserted = null;
+        h.Store.CreateRunAsync(Arg.Do<AgentRunInsert>(r => inserted = r), Arg.Any<CancellationToken>()).Returns(11);
+
+        var request = Request();
+        request.Model = "qwen9:32b";
+        (await h.Service().CreateRunAsync(request, userId: 3)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+
+        inserted!.Model.ShouldBe("qwen9:32b");
+        inserted.KeySource.ShouldBe(AiKeySources.Own);
+    }
+
+    [Theory]
+    [InlineData(AiKeyStatus.Operator, OllamaAccountProfile, "qwen9:32b", "nur mit eigenem Schlüssel")]
+    [InlineData(AiKeyStatus.Ok, OllamaAccountProfile, "other-model", "Modellliste deines Kontos")]
+    [InlineData(AiKeyStatus.Ok, "BaseUrl=https://api.example.com/v1", "qwen9:32b", "nicht kuratiert")]
+    public async Task Start_OnAnUncuratedModel_IsRefused_OnTheOperatorKey_WithoutItInTheList_OrWithoutAllowAccountModels(AiKeyStatus status, string settings, string model, string reason)
+    {
+        var h = new AgentRunHarness(profileSettings: settings);
+        h.Keys.StatusAsync(3, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(status);
+        AccountModels(h, 3, "qwen9:32b");
+
+        var request = Request();
+        request.Model = model;
+        var result = await h.Service().CreateRunAsync(request, userId: 3);
+
+        result.Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
+        result.Error!.ShouldContain("nicht verfügbar für diesen Schlüssel");
+        result.Error.ShouldContain(reason);
+        await h.Store.DidNotReceive().CreateRunAsync(Arg.Any<AgentRunInsert>(), Arg.Any<CancellationToken>());
+
+        var estimate = await h.Service().EstimateAsync(request, userId: 3);
+        estimate.Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+        estimate.Estimate!.Warnings.ShouldContain(w => w.Contains("nicht verfügbar"));
+    }
+
+    [Fact]
+    public async Task Resume_OfAnAccountModelRun_IsRefused_ForAMaintainerWhoseAccountLacksIt()
+    {
+        var h = new AgentRunHarness(profileSettings: OllamaAccountProfile);
+        var runId = h.NewRun();
+        var run = h.Runs.Get(runId);
+        run.Status = AgentRunStatuses.Failed;
+        run.Model = "qwen9:32b";
+        run.KeyUserId = 3;
+        run.KeySource = AiKeySources.Own;
+        h.Keys.StatusAsync(Arg.Any<int>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Ok);
+        AccountModels(h, 4, "gemma4:31b");
+        AccountModels(h, 6, "qwen9:32b");
+
+        var refused = await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 4, false);
+        refused.Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
+        refused.Error!.ShouldContain("Modell qwen9:32b nicht verfügbar");
+        run.KeyUserId.ShouldBe(3, "a refused resume changes nothing");
+
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 6, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+        run.KeyUserId.ShouldBe(6);
+    }
 }

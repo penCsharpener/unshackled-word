@@ -19,6 +19,14 @@ public sealed class AiKeyRecord
     public DateTime? LastUsedAt { get; init; }
     public DateTime? LastFailedAt { get; init; }
     public string? LastFailure { get; init; }
+
+    /// <summary><c>AccountModels</c> as JSON text (roadmap 0032.7); null = never tested. Read it through <see cref="AccountModels"/>.</summary>
+    public string? AccountModelsJson { get; init; }
+
+    public DateTime? ModelsCheckedAt { get; init; }
+
+    /// <summary>The account's model tags from the last key test or save; null = never tested.</summary>
+    public IReadOnlyList<string>? AccountModels => AiAccountModels.FromJson(AccountModelsJson);
 }
 
 /// <summary>Table <c>UserAiKeys</c> (migration 0060).</summary>
@@ -53,6 +61,13 @@ public interface IAiKeyRepository
 
     /// <summary>Sets <c>LastFailure</c> (<c>rejected</c> | <c>unreadable</c> | <c>host_changed</c>) and <c>LastFailedAt</c>, only while the row is still the version the run resolved.</summary>
     Task MarkFailedAsync(int keyId, DateTime updatedAt, string failure, CancellationToken token = default);
+
+    /// <summary>
+    /// A successful key test (roadmap 0032.7): stores the account's model tags (JSON array) and <c>ModelsCheckedAt</c>, and clears a
+    /// <c>rejected</c> state (the provider accepted the key again), only while the row is still the version that was tested.
+    /// Returns the new <c>ModelsCheckedAt</c>, or null when the row was replaced or removed meanwhile.
+    /// </summary>
+    Task<DateTime?> SetAccountModelsAsync(int keyId, DateTime updatedAt, string modelsJson, CancellationToken token = default);
 }
 
 /// <summary>A row with nonce, ciphertext and tag; only ever handed to <see cref="AiKeyCipher.Decrypt"/>.</summary>
@@ -181,6 +196,7 @@ public sealed class AiKeyService
         LastUsedAt = row?.LastUsedAt,
         LastFailure = row is null ? null : FailureOf(p, row),
         LastFailedAt = row?.LastFailedAt,
+        ModelsCheckedAt = row?.ModelsCheckedAt,
     };
 
     /// <summary>

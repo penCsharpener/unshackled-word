@@ -148,6 +148,16 @@ export const en: Translation = {
       confirmTitle: "Remove key?",
       confirmBody:
         "The key for {{profile}} will be deleted. AI runs with this profile then need a new key.",
+      test: "Test",
+      testing: "Testing …",
+      testFailed: "The test could not be run.",
+      testOk: "ok · {{available}} of {{total}} configured models available",
+      testMissing: "The account lacks these configured models:",
+      testAccountModels_one: "{{count}} further model in the account, selectable in an AI run.",
+      testAccountModels_other: "{{count}} further models in the account, selectable in an AI run.",
+      testRejected: "rejected",
+      testUnreachable: "unreachable",
+      modelsCheckedAt: "Model list from {{date}}",
     },
   },
   about: {
@@ -3212,6 +3222,10 @@ export const en: Translation = {
       model: "Model",
       modelDefault: "Default",
       modelFlatRate: "flat rate",
+      modelCurated: "Curated",
+      modelAccount: "From your account",
+      modelAccountNote: "price unknown · profile limits",
+      modelAccountList: "List from {{date}}, Test refreshes it",
       maxTokens: "Token cap",
       maxCost: "Cost cap (USD)",
       capsHint:

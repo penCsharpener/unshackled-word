@@ -6,6 +6,32 @@ export interface SelectOption {
   disabled?: boolean;
   /** native tooltip, e.g. the code behind a label */
   title?: string;
+  /** Consecutive options with the same group render inside one `<optgroup>` with this label. */
+  group?: string;
+}
+
+interface OptionRun {
+  group?: string;
+  options: SelectOption[];
+}
+
+/** Consecutive options with the same `group` form one run (ungrouped options stay plain). */
+function runs(options: readonly SelectOption[]): OptionRun[] {
+  const result: OptionRun[] = [];
+  for (const option of options) {
+    const last = result.at(-1);
+    if (last && last.group === option.group) last.options.push(option);
+    else result.push({ group: option.group, options: [option] });
+  }
+  return result;
+}
+
+function renderOption(option: SelectOption) {
+  return (
+    <option key={option.value} value={option.value} disabled={option.disabled} title={option.title}>
+      {option.label}
+    </option>
+  );
 }
 
 export interface SelectProps {
@@ -64,16 +90,15 @@ export function Select({
           invalid ? "border-accent" : "border-border"
         } ${sizes[size]}`}
       >
-        {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            disabled={option.disabled}
-            title={option.title}
-          >
-            {option.label}
-          </option>
-        ))}
+        {runs(options).map((run) =>
+          run.group === undefined ? (
+            run.options.map(renderOption)
+          ) : (
+            <optgroup key={`group-${run.options[0]?.value}`} label={run.group}>
+              {run.options.map(renderOption)}
+            </optgroup>
+          ),
+        )}
       </select>
     </div>
   );

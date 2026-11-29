@@ -19,6 +19,10 @@ public sealed class AnthropicAgentClient : AgentHttpAdapter
 
     protected override string Url(AgentModelRequest request) => $"{BaseUrl(Profile)}/v1/messages";
 
+    protected override string ModelsUrl() => $"{BaseUrl(Profile)}/v1/models?limit=1000";
+
+    protected override IEnumerable<string?> ReadModels(JsonElement response) => Names(response, "data", "id");
+
     protected override void Authorize(HttpRequestMessage message)
     {
         Credential.Secret?.Use(key => message.Headers.Add("x-api-key", key));

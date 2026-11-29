@@ -54,7 +54,7 @@ public sealed class VocabFormRunService
         var estimate = plan.ToEstimate(maxTokens, maxCost);
 
         // Roadmap 0032.5: a missing or broken key of the caller is a warning here, an error on start.
-        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, token)).Error is { } keyProblem)
+        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, plan.Model!, token)).Error is { } keyProblem)
         {
             estimate.Warnings.Add(keyProblem);
         }
@@ -71,7 +71,7 @@ public sealed class VocabFormRunService
             return new AgentRunPrepareResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        var key = await _keys.CheckAsync(userId, plan.Profile!, token);
+        var key = await _keys.CheckAsync(userId, plan.Profile!, plan.Model!, token);
 
         if (!key.CanRun)
         {

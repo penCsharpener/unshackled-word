@@ -5,19 +5,25 @@ using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Domain.WebApi.Auth;
+using UnshackledWord.Infrastructure.AiKeys;
 using UnshackledWord.Tooling.WebApi.Auth;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.Auth.AiKeys.Set;
 
-/// <summary>Stores or replaces the caller's own AI key for one agent profile (roadmap 0032.3). The key is never logged or returned.</summary>
+/// <summary>
+/// Stores or replaces the caller's own AI key for one agent profile (roadmap 0032.3), then tests it once (roadmap 0032.7: account models,
+/// a rejected key is marked; skipped when the per-user test limit is used up). The key is never logged or returned.
+/// </summary>
 [RequiresLogin]
 public sealed class Endpoint : Endpoint<SetAiKeyRequest, AiKeyItem>
 {
     private readonly AiKeyService _service;
+    private readonly AiKeyProbe _probe;
 
-    public Endpoint(AiKeyService service)
+    public Endpoint(AiKeyService service, AiKeyProbe probe)
     {
         _service = service;
+        _probe = probe;
     }
 
     public override void Configure()
@@ -42,7 +48,7 @@ public sealed class Endpoint : Endpoint<SetAiKeyRequest, AiKeyItem>
         switch (result.Status)
         {
             case AiKeySetStatus.Ok:
-                await Send.OkAsync(result.Item!, ct);
+                await Send.OkAsync(await TestAsync(userId, result.Item!, ct), ct);
                 return;
             case AiKeySetStatus.StorageDisabled:
                 await Send.StringAsync("AI key storage is disabled.", StatusCodes.Status409Conflict, cancellation: ct);
@@ -52,6 +58,24 @@ public sealed class Endpoint : Endpoint<SetAiKeyRequest, AiKeyItem>
                 await Send.ErrorsAsync(cancellation: ct);
                 return;
         }
+    }
+
+    /// <summary>The test after the save: the item reflects a rejection and the new model list date.</summary>
+    private async Task<AiKeyItem> TestAsync(int userId, AiKeyItem item, CancellationToken ct)
+    {
+        if ((await _probe.TestAsync(userId, item.Profile, ct)).Response is not { } test)
+        {
+            return item;
+        }
+
+        item.ModelsCheckedAt = test.ModelsCheckedAt ?? item.ModelsCheckedAt;
+        if (test.Status == AiKeyTestStatuses.Rejected)
+        {
+            item.LastFailure = AiKeyFailures.Rejected;
+            item.LastFailedAt = DateTime.UtcNow;
+        }
+
+        return item;
     }
 }
 

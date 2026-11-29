@@ -75,14 +75,52 @@ public sealed class AiKeyResolver : IAiKeyResolver
                 : AiKeyResolution.Fail($"Kein Betreiberschlüssel für Profil {profile.Name} konfiguriert.");
         }
 
+        return await ResolveOwnAsync(owner, profile, retest: false, token);
+    }
+
+    public async Task<AiKeyResolution> ResolveForTestAsync(int userId, AgentProfile profile, CancellationToken token = default)
+    {
+        if (!profile.RequiresApiKey)
+        {
+            return new AiKeyResolution(AiCredential.None, null);
+        }
+
+        var owner = await _repository.GetOwnerAsync(userId, token) ?? new AiKeyOwner(userId, $"Nutzer {userId}", false);
+        return await ResolveOwnAsync(owner, profile, retest: true, token);
+    }
+
+    public async Task<IReadOnlyDictionary<string, AiAccountModelList>> AccountModelsAsync(int userId, CancellationToken token = default)
+    {
+        var result = new Dictionary<string, AiAccountModelList>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in await _repository.ListForUserAsync(userId, token))
+        {
+            if (row.AccountModels is { } tags)
+            {
+                result[row.Profile] = new AiAccountModelList(tags, row.ModelsCheckedAt);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Decrypts the own key of <paramref name="owner"/>. <paramref name="retest"/> (the key test) ignores a stored <c>rejected</c> mark,
+    /// every other failure state applies as in a run.
+    /// </summary>
+    private async Task<AiKeyResolution> ResolveOwnAsync(AiKeyOwner owner, AgentProfile profile, bool retest, CancellationToken token)
+    {
+        var userId = owner.UserId;
         var stored = await _repository.GetSealedAsync(userId, AiKeyService.ProfileKey(profile.Name), token);
         if (stored is null)
         {
-            return AiKeyResolution.Fail($"Kein API-Schlüssel von {owner.DisplayName} für Profil {profile.Name}. Unter Konto › KI-Schlüssel hinterlegen und fortsetzen.");
+            return AiKeyResolution.Missing($"Kein API-Schlüssel von {owner.DisplayName} für Profil {profile.Name}. Unter Konto › KI-Schlüssel hinterlegen und fortsetzen.");
         }
 
         var record = stored.Record;
-        switch (Evaluate(profile, record, owner.IsActiveAdmin, _options))
+        var evaluated = retest && record.LastFailure == AiKeyFailures.Rejected
+            ? Evaluate(profile, CloneWithoutFailure(record), owner.IsActiveAdmin, _options)
+            : Evaluate(profile, record, owner.IsActiveAdmin, _options);
+        switch (evaluated)
         {
             case AiKeyStatus.Rejected:
                 return AiKeyResolution.Fail($"Der Anbieter hat den Schlüssel von {owner.DisplayName} für Profil {profile.Name} abgelehnt. Schlüssel ersetzen und fortsetzen.");
@@ -109,6 +147,22 @@ public sealed class AiKeyResolver : IAiKeyResolver
 
         static AiKeyResolution Unreadable() => AiKeyResolution.Fail("Gespeicherter Schlüssel kann nicht gelesen werden (Master-Schlüssel geändert). Bitte neu eingeben.");
     }
+
+    private static AiKeyRecord CloneWithoutFailure(AiKeyRecord r) => new()
+    {
+        Id = r.Id,
+        UserId = r.UserId,
+        Profile = r.Profile,
+        Kind = r.Kind,
+        Host = r.Host,
+        MasterKeyId = r.MasterKeyId,
+        Last4 = r.Last4,
+        CreatedAt = r.CreatedAt,
+        UpdatedAt = r.UpdatedAt,
+        LastUsedAt = r.LastUsedAt,
+        AccountModelsJson = r.AccountModelsJson,
+        ModelsCheckedAt = r.ModelsCheckedAt,
+    };
 
     public async Task<AiKeyValidity> StillValidAsync(AiCredential credential, AgentProfile profile, CancellationToken token = default)
     {

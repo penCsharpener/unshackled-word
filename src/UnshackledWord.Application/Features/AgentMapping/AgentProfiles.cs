@@ -74,6 +74,16 @@ public sealed class AgentProfile
     public int? MaxVersesPerPackage { get; init; }
     public IReadOnlyList<AgentModelSettings> Models { get; init; } = [];
 
+    /// <summary>
+    /// Roadmap 0032.7: runs may also use a model from the caller's own account list (<c>UserAiKeys.AccountModels</c>), with the profile's caps.
+    /// Flat-rate <c>ollama</c> only: an unlisted model of a priced provider has no price, so <see cref="MaxCostPerRun"/> would never trigger.
+    /// </summary>
+    public bool AllowAccountModels { get; init; }
+
+    /// <summary>The default model or one of <see cref="Models"/>.</summary>
+    public bool IsCurated(string tag) =>
+        AgentProfiles.SameTag(Model, tag) || Models.Any(m => AgentProfiles.SameTag(m.Tag, tag));
+
     public bool RequiresApiKey => Kind is AgentProviderKinds.Anthropic or AgentProviderKinds.Gemini || !IsLocalHost(BaseUrl);
 
     /// <summary>Whether a user can run the profile is <c>IAiKeyResolver.StatusAsync</c>, not a property of the profile.</summary>
@@ -150,6 +160,7 @@ public sealed class AgentProfiles
                 MaxCostPerRun = Dec(section["MaxCostPerRun"]),
                 MaxVersesPerPackage = Int(section["MaxVersesPerPackage"]),
                 Models = models,
+                AllowAccountModels = bool.TryParse(section["AllowAccountModels"], out var allow) && allow,
             });
         }
 
@@ -186,6 +197,11 @@ public sealed class AgentProfiles
             if (p.MaxParallel is < 1 or > 16)
             {
                 errors.Add($"{at}:MaxParallel must be 1..16.");
+            }
+
+            if (p.AllowAccountModels && p.Kind != AgentProviderKinds.Ollama)
+            {
+                errors.Add($"{at}:AllowAccountModels is for ollama profiles only (an uncurated model of a priced provider has no price).");
             }
 
             if (p.MaxOutputTokens < 256)

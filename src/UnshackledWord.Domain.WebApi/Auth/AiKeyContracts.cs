@@ -23,6 +23,42 @@ public sealed class AiKeyItem
     public string? LastFailure { get; set; }
 
     public DateTime? LastFailedAt { get; set; }
+
+    /// <summary>When the account's model list was last read (key test or save, roadmap 0032.7); null = never.</summary>
+    public DateTime? ModelsCheckedAt { get; set; }
+}
+
+/// <summary><c>POST api/auth/ai-keys/{profile}/test</c>.</summary>
+public sealed class TestAiKeyRequest
+{
+    public string Profile { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Result of the key test (roadmap 0032.7): one model-list call to the provider with the stored key, no tokens spent.
+/// <see cref="Status"/> is <c>ok</c> | <c>rejected</c> (HTTP 401/403) | <c>unreachable</c> (network, timeout, other HTTP status, no JSON).
+/// </summary>
+public sealed class TestAiKeyResponse
+{
+    public bool Ok { get; set; }
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>Every model tag of the account (empty unless <c>ok</c>).</summary>
+    public IReadOnlyList<string> Models { get; set; } = [];
+
+    /// <summary>The curated tags of the profile (default model first), so the UI can say "n of m".</summary>
+    public IReadOnlyList<string> ConfiguredTags { get; set; } = [];
+
+    /// <summary>Curated tags the account does not offer (typo in the config or a model the account lacks).</summary>
+    public IReadOnlyList<string> MissingConfiguredTags { get; set; } = [];
+
+    /// <summary>The account's further models a run may use (only for profiles with <c>AllowAccountModels</c>).</summary>
+    public IReadOnlyList<string> AccountModels { get; set; } = [];
+
+    public DateTime? ModelsCheckedAt { get; set; }
+
+    /// <summary>German detail for <c>rejected</c> / <c>unreachable</c> (redacted, never the key).</summary>
+    public string? Message { get; set; }
 }
 
 public sealed class ListAiKeysResponse

@@ -34,7 +34,7 @@ public static class AiKeyExtensions
 
     /// <summary>
     /// Reads and validates the master keys (<see cref="AiKeyOptions.From"/>): an invalid configuration throws here, so the
-    /// API does not start; a missing one leaves storage disabled. Registers options, cipher, repository, service and the run key resolver.
+    /// API does not start; a missing one leaves storage disabled. Registers options, cipher, repository, service, the run key resolver and the key test.
     /// </summary>
     public static IServiceCollection AddAiKeys(this IServiceCollection services, IConfiguration configuration)
     {
@@ -45,6 +45,10 @@ public static class AiKeyExtensions
         services.AddScoped<IAiKeyRepository, AiKeyRepository>();
         services.AddScoped<AiKeyService>();
         services.AddScoped<IAiKeyResolver, AiKeyResolver>();
+        // Key test (roadmap 0032.7); needs IAgentModelLister from AddRepositories.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<AiKeyProbeLimiter>();
+        services.AddScoped<AiKeyProbe>();
         return services;
     }
 }

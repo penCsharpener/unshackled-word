@@ -95,6 +95,31 @@ public interface IAgentModelClient
     Task<AgentModelResult> CompleteAsync(AgentModelRequest request, CancellationToken token);
 }
 
+/// <summary>Outcome of a model-list call (roadmap 0032.7, the key test).</summary>
+public enum AgentModelListStatus
+{
+    Ok,
+
+    /// <summary>HTTP 401/403: the provider refused the key.</summary>
+    Rejected,
+
+    /// <summary>Network error, timeout, another HTTP status or an answer that is not a model list.</summary>
+    Unreachable,
+}
+
+/// <summary>The model tags of the key's account; <see cref="Error"/> is already redacted (never contains the key).</summary>
+public sealed record AgentModelListing(AgentModelListStatus Status, IReadOnlyList<string> Tags, int? StatusCode = null, string? Error = null);
+
+/// <summary>
+/// Lists the models of a provider account with one GET (Ollama <c>/api/tags</c>, OpenAI-compatible <c>/models</c>, Anthropic <c>/v1/models</c>,
+/// Gemini <c>/v1beta/models</c>) through the same adapter, credential and redaction as a run; no tokens spent, no retry.
+/// The URL is always the configured profile <c>BaseUrl</c>, never user input.
+/// </summary>
+public interface IAgentModelLister
+{
+    Task<AgentModelListing> ListModelsAsync(AgentProfile profile, AiCredential credential, CancellationToken token);
+}
+
 /// <summary>Builds the adapter of a provider profile (<c>anthropic</c>, <c>gemini</c>, <c>openai</c>, <c>ollama</c>).</summary>
 public interface IAgentModelClientFactory
 {

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { sumEstimates } from "@/lib/agent/estimate";
 import { formatCost, formatTokens, skippedVersesFromNote } from "@/lib/agent/format";
-import { DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
+import { accountModelsHint, DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
 import {
   useAgentEstimate,
   useAgentEstimates,
@@ -251,7 +251,7 @@ function AgentRunDialogBody({
   blocks,
   textForm,
 }: AgentRunDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const profiles = useAgentProfiles();
   const start = useStartAgentRun();
   const [fromChapter, setFromChapter] = useState(String(initial.fromChapter));
@@ -272,6 +272,7 @@ function AgentRunDialogBody({
   const firstUsable = profileList.find((p) => p.usable)?.name;
   const profile = chosenProfile ?? firstUsable ?? "";
   const selected = profileList.find((p) => p.name === profile);
+  const modelHint = accountModelsHint(selected, t, i18n.language);
 
   const lxxOptions = useMemo(
     () =>
@@ -584,6 +585,7 @@ function AgentRunDialogBody({
                 onChange={setModel}
                 options={modelOptions(selected, t)}
               />
+              {modelHint ? <p className="text-xs text-fg-muted">{modelHint}</p> : null}
               <div className="flex flex-wrap items-end gap-3">
                 <TextField
                   label={t("agent.dialog.maxTokens")}

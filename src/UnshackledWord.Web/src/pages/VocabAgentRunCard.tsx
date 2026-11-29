@@ -11,7 +11,7 @@ import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { Switch } from "@/components/Switch";
 import { TextField } from "@/components/TextField";
 import { formatCost } from "@/lib/agent/format";
-import { DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
+import { accountModelsHint, DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
 import {
   agentKeys,
   useAgentProfiles,
@@ -187,6 +187,11 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
   const profileList = profiles.data ?? [];
   const profileName = profile ?? profileList.find((p) => p.usable)?.name ?? "";
   const profileUsable = profileList.some((p) => p.name === profileName && p.usable);
+  const modelHint = accountModelsHint(
+    profileList.find((p) => p.name === profileName),
+    t,
+    i18n.language,
+  );
   const fromRank = parseRank(from);
   const toRank = parseRank(to);
   const batchSize = parseBatchSize(batch);
@@ -324,6 +329,7 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
             t,
           )}
         />
+        {modelHint ? <p className="text-xs text-fg-muted">{modelHint}</p> : null}
         {kind === "root" ? (
           <Switch
             checked={checkPrefill}

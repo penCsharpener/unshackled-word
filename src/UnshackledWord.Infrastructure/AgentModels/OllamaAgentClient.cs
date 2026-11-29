@@ -20,6 +20,10 @@ public sealed class OllamaAgentClient : AgentHttpAdapter
 
     protected override string Url(AgentModelRequest request) => $"{BaseUrl(Profile)}/api/chat";
 
+    protected override string ModelsUrl() => $"{BaseUrl(Profile)}/api/tags";
+
+    protected override IEnumerable<string?> ReadModels(JsonElement response) => Names(response, "models", "name");
+
     protected override void Authorize(HttpRequestMessage message)
     {
         Credential.Secret?.Use(key => message.Headers.TryAddWithoutValidation("Authorization", $"Bearer {key}"));

@@ -1,0 +1,21 @@
+meta {
+  name: TestAiKey
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}auth/ai-keys/ollama/test
+  body: none
+  auth: inherit
+}
+
+docs {
+  Roadmap 0032.7: one model-list call to the provider with the caller's stored key (no tokens spent).
+  200 { ok, status: ok | rejected | unreachable, models, configuredTags, missingConfiguredTags, accountModels, modelsCheckedAt, message };
+  404 no key, 409 storage disabled, 429 more than 6 tests in 10 minutes.
+}
+
+settings {
+  encodeUrl: true
+}

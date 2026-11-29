@@ -54,6 +54,10 @@ export interface AgentProfile {
   maxParallel: number;
   /** Curated models, the default model first. */
   models: AgentModel[];
+  /** Roadmap 0032.7: further models of the caller's own account (no price, profile caps); empty for the operator key. */
+  accountModels?: string[];
+  /** When the account list was read (key test or save). */
+  accountModelsCheckedAt?: string;
 }
 
 /** Range and settings shared by estimate and start; `toChapter` / `toVerse` default on the server. */

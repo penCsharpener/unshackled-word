@@ -82,6 +82,20 @@ export interface AiKeyItem {
   /** `rejected` | `unreadable` | `host_changed`. */
   lastFailure?: string;
   lastFailedAt?: string;
+  /** When the account's model list was last read (key test or save, roadmap 0032.7). */
+  modelsCheckedAt?: string;
+}
+
+/** Mirrors `Domain.WebApi.Auth.TestAiKeyResponse` (roadmap 0032.7): one model-list call, no tokens spent. */
+export interface AiKeyTestResult {
+  ok: boolean;
+  status: "ok" | "rejected" | "unreachable";
+  models: string[];
+  configuredTags: string[];
+  missingConfiguredTags: string[];
+  accountModels: string[];
+  modelsCheckedAt?: string;
+  message?: string;
 }
 
 export interface AiKeyList {
@@ -95,4 +109,6 @@ export const aiKeysApi = {
   set: (profile: string, apiKey: string) =>
     api.put<AiKeyItem>(`/auth/ai-keys/${encodeURIComponent(profile)}`, { apiKey }),
   remove: (profile: string) => api.delete<void>(`/auth/ai-keys/${encodeURIComponent(profile)}`),
+  test: (profile: string) =>
+    api.post<AiKeyTestResult>(`/auth/ai-keys/${encodeURIComponent(profile)}/test`, {}),
 };

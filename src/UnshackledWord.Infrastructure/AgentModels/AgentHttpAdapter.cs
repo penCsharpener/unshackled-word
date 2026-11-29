@@ -63,6 +63,79 @@ public abstract class AgentHttpAdapter : IAgentModelClient
 
     protected abstract AgentModelResult Read(JsonElement response, AgentModelRequest request);
 
+    /// <summary>The provider's model list (roadmap 0032.7), always under the configured <see cref="AgentProfile.BaseUrl"/>.</summary>
+    protected abstract string ModelsUrl();
+
+    /// <summary>The model tags of a model-list answer.</summary>
+    protected abstract IEnumerable<string?> ReadModels(JsonElement response);
+
+    /// <summary>The key test waits at most this long for the model list.</summary>
+    public static readonly TimeSpan ModelListTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// One GET of the model list (no tokens spent, no retry), authorised by <c>Authorize</c> like a run; every provider text and exception
+    /// message goes through <see cref="SecretRedactor"/> before it leaves the adapter.
+    /// </summary>
+    public async Task<AgentModelListing> ListModelsAsync(CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(ModelListTimeout);
+
+        try
+        {
+            using var message = new HttpRequestMessage(HttpMethod.Get, ModelsUrl());
+            Authorize(message);
+            using var response = await Http.SendAsync(message, timeout.Token);
+            var text = await response.Content.ReadAsStringAsync(timeout.Token);
+
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                return new AgentModelListing(AgentModelListStatus.Rejected, [], (int)response.StatusCode, $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}");
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return new AgentModelListing(AgentModelListStatus.Unreachable, [], (int)response.StatusCode, $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}");
+            }
+
+            using var document = JsonDocument.Parse(text);
+            return new AgentModelListing(AgentModelListStatus.Ok, ReadModels(document.RootElement).OfType<string>().ToList(), (int)response.StatusCode);
+        }
+        catch (JsonException e)
+        {
+            return new AgentModelListing(AgentModelListStatus.Unreachable, [], Error: $"The model list is not JSON: {Redact(e.Message)}");
+        }
+        catch (InvalidOperationException e)
+        {
+            return new AgentModelListing(AgentModelListStatus.Unreachable, [], Error: $"Unexpected model list: {Redact(e.Message)}");
+        }
+        catch (HttpRequestException e)
+        {
+            return new AgentModelListing(AgentModelListStatus.Unreachable, [], Error: $"network error: {Redact(e.Message)}");
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return new AgentModelListing(AgentModelListStatus.Unreachable, [], Error: $"timeout after {ModelListTimeout.TotalSeconds:0} s");
+        }
+    }
+
+    /// <summary>The string <paramref name="property"/> of every object in the array <paramref name="array"/> (missing array: none).</summary>
+    protected static IEnumerable<string?> Names(JsonElement response, string array, string property)
+    {
+        if (response.ValueKind != JsonValueKind.Object || !response.TryGetProperty(array, out var items) || items.ValueKind != JsonValueKind.Array)
+        {
+            yield break;
+        }
+
+        foreach (var item in items.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String)
+            {
+                yield return value.GetString();
+            }
+        }
+    }
+
     public async Task<AgentModelResult> CompleteAsync(AgentModelRequest request, CancellationToken token)
     {
         var body = Body(request).ToJsonString();

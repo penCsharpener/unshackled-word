@@ -26,4 +26,23 @@ describe("Select", () => {
     render(<Select label="Kind" value="" onChange={() => {}} options={options} disabled />);
     expect(screen.getByRole("combobox")).toBeDisabled();
   });
+
+  it("puts consecutive options of one group into an optgroup", () => {
+    render(
+      <Select
+        label="Model"
+        value=""
+        onChange={() => {}}
+        options={[
+          { value: "", label: "Default", group: "Curated" },
+          { value: "m2", label: "m2", group: "Curated" },
+          { value: "x", label: "x", group: "From your account" },
+        ]}
+      />,
+    );
+    const groups = screen.getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("label"))).toEqual(["Curated", "From your account"]);
+    expect(groups[0]?.querySelectorAll("option")).toHaveLength(2);
+    expect(groups[1]?.textContent).toBe("x");
+  });
 });

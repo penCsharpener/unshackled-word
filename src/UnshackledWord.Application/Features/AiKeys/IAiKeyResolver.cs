@@ -61,9 +61,10 @@ public static class AiKeyStatuses
 }
 
 /// <summary>The key decision of a run start or resume: what the request stores in <c>AgentRuns.KeyUserId</c> / <c>KeySource</c>.</summary>
-public sealed record AiKeyCheck(AiKeyStatus Status, int? KeyUserId, string? KeySource, string? Error)
+public sealed record AiKeyCheck(AiKeyStatus Status, int? KeyUserId, string? KeySource, string? Error, bool ModelUnavailable = false)
 {
-    public bool CanRun => Status.CanRun();
+    /// <summary>The key allows the run and (roadmap 0032.7) the model is curated or in the own key's account list.</summary>
+    public bool CanRun => Status.CanRun() && !ModelUnavailable;
 
     public static AiKeyCheck For(AiKeyStatus status, int userId, AgentProfile profile) => new(
         status,
@@ -73,9 +74,12 @@ public sealed record AiKeyCheck(AiKeyStatus Status, int? KeyUserId, string? KeyS
 }
 
 /// <summary>The credential of a run at job time, or the run note when there is none.</summary>
-public sealed record AiKeyResolution(AiCredential? Credential, string? Error)
+public sealed record AiKeyResolution(AiCredential? Credential, string? Error, bool NoKey = false)
 {
     public static AiKeyResolution Fail(string error) => new(null, error);
+
+    /// <summary>The user has no own row for the profile.</summary>
+    public static AiKeyResolution Missing(string error) => new(null, error, NoKey: true);
 }
 
 /// <summary>
@@ -112,6 +116,15 @@ public interface IAiKeyResolver
 
     /// <summary>Display name of a user for run notes ("Resumed by …"); null for an unknown user.</summary>
     Task<string?> DisplayNameAsync(int userId, CancellationToken token = default);
+
+    /// <summary>
+    /// The key test (roadmap 0032.7): decrypts the caller's own key like <see cref="ResolveAsync"/> with key source <c>own</c>, but a row
+    /// marked <c>rejected</c> is tested again (a successful test clears the mark). Never the operator key.
+    /// </summary>
+    Task<AiKeyResolution> ResolveForTestAsync(int userId, AgentProfile profile, CancellationToken token = default);
+
+    /// <summary>The account model lists of the user's own keys by profile key (lower-case); profiles never tested are missing.</summary>
+    Task<IReadOnlyDictionary<string, AiAccountModelList>> AccountModelsAsync(int userId, CancellationToken token = default);
 }
 
 public enum AiKeyValidityKind
@@ -139,4 +152,29 @@ public static class AiKeyResolverExtensions
 {
     public static async Task<AiKeyCheck> CheckAsync(this IAiKeyResolver resolver, int userId, AgentProfile profile, CancellationToken token = default) =>
         AiKeyCheck.For(await resolver.StatusAsync(userId, profile, token), userId, profile);
+
+    /// <summary>
+    /// <see cref="CheckAsync(IAiKeyResolver, int, AgentProfile, CancellationToken)"/> plus the model rule of roadmap 0032.7: the model must be curated,
+    /// or (profile with <c>AllowAccountModels</c>, own key only) be in that key's account list; otherwise the check fails with
+    /// "Modell … nicht verfügbar für diesen Schlüssel".
+    /// </summary>
+    public static async Task<AiKeyCheck> CheckAsync(this IAiKeyResolver resolver, int userId, AgentProfile profile, string model, CancellationToken token = default)
+    {
+        var check = await resolver.CheckAsync(userId, profile, token);
+        if (!check.CanRun || profile.IsCurated(model))
+        {
+            return check;
+        }
+
+        IReadOnlyList<string>? account = null;
+        if (profile.AllowAccountModels && check.KeySource == AiKeySources.Own
+            && (await resolver.AccountModelsAsync(userId, token)).TryGetValue(AiKeyService.ProfileKey(profile.Name), out var list))
+        {
+            account = list.Tags;
+        }
+
+        return AiAccountModels.IsAvailable(profile, model, check.KeySource, account)
+            ? check
+            : check with { Error = AiAccountModels.Unavailable(profile, model, check.KeySource), ModelUnavailable = true };
+    }
 }

@@ -175,6 +175,15 @@ public sealed class AgentProfileDto
 
     /// <summary>Curated models of the profile, the default model first (always present).</summary>
     public List<AgentModelDto> Models { get; set; } = [];
+
+    /// <summary>
+    /// Roadmap 0032.7, per caller: tags of the caller's own key's account that are not curated (no price, the profile's caps apply).
+    /// Empty for the operator key, without a tested own key, or when the profile does not allow account models.
+    /// </summary>
+    public List<string> AccountModels { get; set; } = [];
+
+    /// <summary>When <see cref="AccountModels"/> was read from the provider (key test or save).</summary>
+    public DateTime? AccountModelsCheckedAt { get; set; }
 }
 
 /// <summary>One curated model of a profile: tag, prices (USD per 1M tokens, 0 = free or flat rate) and caps.</summary>

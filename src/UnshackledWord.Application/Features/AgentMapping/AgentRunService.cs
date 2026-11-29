@@ -84,7 +84,7 @@ public sealed class AgentRunService : IAgentRunService
         var maxCost = (request as StartAgentRunRequest)?.MaxCostUsd ?? plan.Profile!.EffectiveMaxCost(plan.Model!);
 
         var estimate = plan.ToEstimate(maxTokens, maxCost);
-        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, token)).Error is { } keyProblem)
+        if (userId is { } caller && (await _keys.CheckAsync(caller, plan.Profile!, plan.Model!, token)).Error is { } keyProblem)
         {
             estimate.Warnings.Add(keyProblem);
         }
@@ -100,7 +100,7 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunPrepareResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        var key = await _keys.CheckAsync(userId, plan.Profile!, token);
+        var key = await _keys.CheckAsync(userId, plan.Profile!, plan.Model!, token);
         if (!key.CanRun)
         {
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = key.Error };
@@ -175,7 +175,7 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = $"Profile '{run.Profile}' is not configured (AgentMapping:Profiles)." };
         }
 
-        var key = await _keys.CheckAsync(userId, profile, token);
+        var key = await _keys.CheckAsync(userId, profile, run.Model, token);
         if (!key.CanRun)
         {
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = key.Error };

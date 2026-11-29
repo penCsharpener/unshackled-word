@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { describeApiError } from "@/lib/api";
-import { type AiKeyItem, type AiKeyList, aiKeysApi } from "@/lib/auth/api";
+import { type AiKeyItem, type AiKeyList, type AiKeyTestResult, aiKeysApi } from "@/lib/auth/api";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 import { EmptyState } from "./EmptyState";
@@ -37,7 +37,8 @@ function keyStatus(item: AiKeyItem): KeyStatus {
  * status, last four characters and dates; store, replace or remove a key. A key a run could not use
  * (rejected by the provider, unreadable, profile on another host) shows the date and the hint to
  * replace it (0032.6f). The key is write-only: the
- * field is never pre-filled and cleared after saving.
+ * field is never pre-filled and cleared after saving. "Testen" (0032.7f) asks the provider for the
+ * account's model list once: a result line and, for configured models the account lacks, a warning list.
  */
 export function AiKeyManager() {
   const { t, i18n } = useTranslation();
@@ -48,6 +49,8 @@ export function AiKeyManager() {
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [testing, setTesting] = useState<string>();
+  const [tests, setTests] = useState<Record<string, AiKeyTestResult>>({});
 
   const load = useCallback(async () => {
     try {
@@ -96,6 +99,20 @@ export function AiKeyManager() {
     }
   }
 
+  async function test(profile: string) {
+    setError("");
+    setTesting(profile);
+    try {
+      const result = await aiKeysApi.test(profile);
+      setTests((current) => ({ ...current, [profile]: result }));
+      await load();
+    } catch (err) {
+      setError(describeApiError(err, t("account.aiKeys.testFailed")));
+    } finally {
+      setTesting(undefined);
+    }
+  }
+
   async function remove(profile: string) {
     setError("");
     setBusy(true);
@@ -135,7 +152,10 @@ export function AiKeyManager() {
               item.last4 && `…${item.last4}`,
               item.createdAt && t("account.aiKeys.created", { date: day(item.createdAt) }),
               item.lastUsedAt && t("account.aiKeys.lastUsed", { date: day(item.lastUsedAt) }),
+              item.modelsCheckedAt &&
+                t("account.aiKeys.modelsCheckedAt", { date: day(item.modelsCheckedAt) }),
             ].filter(Boolean);
+            const result = tests[item.profile];
             return (
               <li key={item.profile} className="flex flex-col gap-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -157,6 +177,7 @@ export function AiKeyManager() {
                 {FAILED.includes(status) && (
                   <p className="text-sm text-fg-muted">{t(`account.aiKeys.hint.${status}`)}</p>
                 )}
+                {result && <TestResult result={result} />}
                 {item.keyRequired && editing !== item.profile && (
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -169,6 +190,17 @@ export function AiKeyManager() {
                     >
                       {item.hasKey ? t("account.aiKeys.replace") : t("account.aiKeys.store")}
                     </Button>
+                    {item.hasKey && (
+                      <Button
+                        size="sm"
+                        disabled={testing !== undefined}
+                        onClick={() => void test(item.profile)}
+                      >
+                        {testing === item.profile
+                          ? t("account.aiKeys.testing")
+                          : t("account.aiKeys.test")}
+                      </Button>
+                    )}
                     {item.hasKey && (
                       <Button size="sm" variant="ghost" onClick={() => setRemoving(item.profile)}>
                         {t("account.aiKeys.remove")}
@@ -231,6 +263,51 @@ export function AiKeyManager() {
       >
         <p>{t("account.aiKeys.confirmBody", { profile: removing ?? "" })}</p>
       </Dialog>
+    </div>
+  );
+}
+
+/** The outcome of "Testen": status and available/configured count, the missing configured tags as a warning list. */
+function TestResult({ result }: { result: AiKeyTestResult }) {
+  const { t } = useTranslation();
+  if (!result.ok) {
+    const label =
+      result.status === "rejected"
+        ? t("account.aiKeys.testRejected")
+        : t("account.aiKeys.testUnreachable");
+    return (
+      <p role="status" className="text-sm">
+        <StatusBadge tone={result.status === "rejected" ? "error" : "warning"}>{label}</StatusBadge>
+        {result.message ? <span className="ml-2 text-fg-muted">{result.message}</span> : null}
+      </p>
+    );
+  }
+  const total = result.configuredTags.length;
+  const missing = result.missingConfiguredTags;
+  return (
+    <div role="status" className="flex flex-col gap-2 text-sm">
+      <p>
+        <StatusBadge tone={missing.length > 0 ? "warning" : "ok"}>
+          {t("account.aiKeys.testOk", { available: total - missing.length, total })}
+        </StatusBadge>
+      </p>
+      {missing.length > 0 && (
+        <div className="rounded-md border border-sev-warning bg-surface p-3">
+          <p>{t("account.aiKeys.testMissing")}</p>
+          <ul className="mt-1 list-disc pl-5">
+            {missing.map((tag) => (
+              <li key={tag} className="font-mono">
+                {tag}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {result.accountModels.length > 0 && (
+        <p className="text-fg-muted">
+          {t("account.aiKeys.testAccountModels", { count: result.accountModels.length })}
+        </p>
+      )}
     </div>
   );
 }

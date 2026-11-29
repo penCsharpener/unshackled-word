@@ -130,7 +130,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Infrastructure.Vocab.VocabRootRunRepository>();
         services.AddScoped<UnshackledWord.Infrastructure.Vocab.VocabRootRunService>();
         services.AddScoped<UnshackledWord.Infrastructure.Vocab.VocabRootRunExecutor>();
-        services.AddSingleton<IAgentModelClientFactory, UnshackledWord.Infrastructure.AgentModels.AgentModelClientFactory>();
+        services.AddSingleton<UnshackledWord.Infrastructure.AgentModels.AgentModelClientFactory>();
+        services.AddSingleton<IAgentModelClientFactory>(sp => sp.GetRequiredService<UnshackledWord.Infrastructure.AgentModels.AgentModelClientFactory>());
+        services.AddSingleton<IAgentModelLister>(sp => sp.GetRequiredService<UnshackledWord.Infrastructure.AgentModels.AgentModelClientFactory>());
         services.AddSingleton<IAgentPromptProvider>(sp => AgentPromptProvider.FromConfiguration(sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()));
         services.TryAddSingleton(TimeProvider.System);
         return services;

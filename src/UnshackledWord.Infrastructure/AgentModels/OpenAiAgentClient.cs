@@ -19,6 +19,10 @@ public sealed class OpenAiAgentClient : AgentHttpAdapter
 
     protected override string Url(AgentModelRequest request) => $"{BaseUrl(Profile)}/chat/completions";
 
+    protected override string ModelsUrl() => $"{BaseUrl(Profile)}/models";
+
+    protected override IEnumerable<string?> ReadModels(JsonElement response) => Names(response, "data", "id");
+
     protected override void Authorize(HttpRequestMessage message)
     {
         Credential.Secret?.Use(key => message.Headers.TryAddWithoutValidation("Authorization", $"Bearer {key}"));

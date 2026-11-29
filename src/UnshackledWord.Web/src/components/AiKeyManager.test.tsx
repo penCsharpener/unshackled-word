@@ -178,4 +178,53 @@ describe("AiKeyManager", () => {
     expect(await screen.findByText("stored")).toBeInTheDocument();
     expect(screen.queryByText(/Please replace it/)).toBeNull();
   });
+
+  it("tests a stored key and lists the configured models the account lacks", async () => {
+    const fetchMock = stubApi({
+      "GET /auth/me": () => new Response("", { status: 401 }),
+      "GET /auth/ai-keys": () => json({ storageEnabled: true, items: [stored] }),
+      "POST /auth/ai-keys/ollama/test": () =>
+        json({
+          ok: true,
+          status: "ok",
+          models: ["gemma4:31b", "qwen9:32b"],
+          configuredTags: ["gemma4:31b", "glm-5.3-flash"],
+          missingConfiguredTags: ["glm-5.3-flash"],
+          accountModels: ["qwen9:32b"],
+        }),
+    });
+    renderWithAuth(<AiKeyManager />);
+    await userEvent.click(await screen.findByRole("button", { name: "Test" }));
+
+    expect(await screen.findByText("ok · 1 of 2 configured models available")).toBeInTheDocument();
+    expect(screen.getByText("The account lacks these configured models:")).toBeInTheDocument();
+    expect(screen.getByText("glm-5.3-flash")).toBeInTheDocument();
+    expect(
+      screen.getByText("1 further model in the account, selectable in an AI run."),
+    ).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(String(post?.[0])).toContain("/auth/ai-keys/ollama/test");
+  });
+
+  it("shows a rejected test with the server's message", async () => {
+    stubApi({
+      "GET /auth/me": () => new Response("", { status: 401 }),
+      "GET /auth/ai-keys": () => json({ storageEnabled: true, items: [stored] }),
+      "POST /auth/ai-keys/ollama/test": () =>
+        json({
+          ok: false,
+          status: "rejected",
+          models: [],
+          configuredTags: ["gemma4:31b"],
+          missingConfiguredTags: [],
+          accountModels: [],
+          message: "rejected (HTTP 401)",
+        }),
+    });
+    renderWithAuth(<AiKeyManager />);
+    await userEvent.click(await screen.findByRole("button", { name: "Test" }));
+
+    const line = await screen.findByText("rejected (HTTP 401)");
+    expect(within(line.parentElement as HTMLElement).getByText("rejected")).toBeInTheDocument();
+  });
 });

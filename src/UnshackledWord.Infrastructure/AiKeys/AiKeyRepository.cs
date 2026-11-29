@@ -95,6 +95,12 @@ public sealed class AiKeyRepository : IAiKeyRepository
         await connection.ExecuteAsync(new CommandDefinition(AiKeySql.MarkFailed, new { Id = keyId, UpdatedAt = updatedAt, Failure = failure }, cancellationToken: token));
     }
 
+    public async Task<DateTime?> SetAccountModelsAsync(int keyId, DateTime updatedAt, string modelsJson, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition(AiKeySql.SetAccountModels, new { Id = keyId, UpdatedAt = updatedAt, Models = modelsJson }, cancellationToken: token));
+    }
+
     /// <summary>
     /// Deletes every key of a user inside the caller's transaction (deactivation, loss of the last write role) and returns the profile
     /// names, so the caller can log them. Writes no admin log row itself. Static so the user administration needs no extra dependency.
@@ -116,6 +122,8 @@ public sealed class AiKeyRepository : IAiKeyRepository
         public DateTime? LastUsedAt { get; init; }
         public DateTime? LastFailedAt { get; init; }
         public string? LastFailure { get; init; }
+        public string? AccountModelsJson { get; init; }
+        public DateTime? ModelsCheckedAt { get; init; }
         public byte[] Nonce { get; init; } = [];
         public byte[] Ciphertext { get; init; } = [];
         public byte[] Tag { get; init; } = [];
@@ -134,6 +142,8 @@ public sealed class AiKeyRepository : IAiKeyRepository
             LastUsedAt = LastUsedAt,
             LastFailedAt = LastFailedAt,
             LastFailure = LastFailure,
+            AccountModelsJson = AccountModelsJson,
+            ModelsCheckedAt = ModelsCheckedAt,
         };
     }
 }
@@ -154,6 +164,8 @@ public static class AiKeySql
                                                 , k."LastUsedAt"
                                                 , k."LastFailedAt"
                                                 , k."LastFailure"
+                                                , k."AccountModels"::text AS "AccountModelsJson"
+                                                , k."ModelsCheckedAt"
                                            """;
 
     public const string ListForUser = $"""
@@ -249,6 +261,19 @@ public static class AiKeySql
                                          AND "Id" = @Id
                                          AND "UpdatedAt" = @UpdatedAt
                                      """;
+
+    /// <summary>A successful key test: the account's tags, the check time, and a <c>rejected</c> state cleared (other failures stay).</summary>
+    public const string SetAccountModels = """
+                                           UPDATE "unshackled-word"."UserAiKeys"
+                                           SET "AccountModels"     = CAST(@Models AS jsonb)
+                                               , "ModelsCheckedAt" = now()
+                                               , "LastFailedAt"    = CASE WHEN "LastFailure" = 'rejected' THEN NULL ELSE "LastFailedAt" END
+                                               , "LastFailure"     = CASE WHEN "LastFailure" = 'rejected' THEN NULL ELSE "LastFailure" END
+                                           WHERE 1=1
+                                               AND "Id" = @Id
+                                               AND "UpdatedAt" = @UpdatedAt
+                                           RETURNING "ModelsCheckedAt"
+                                           """;
 
     public const string Delete = """
                                  DELETE FROM "unshackled-word"."UserAiKeys"

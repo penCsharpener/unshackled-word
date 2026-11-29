@@ -150,6 +150,16 @@ export const de = {
       confirmTitle: "Schlüssel entfernen?",
       confirmBody:
         "Der Schlüssel für {{profile}} wird gelöscht. KI-Läufe mit diesem Profil brauchen danach einen neuen Schlüssel.",
+      test: "Testen",
+      testing: "Teste …",
+      testFailed: "Der Test konnte nicht ausgeführt werden.",
+      testOk: "ok · {{available}} von {{total}} konfigurierten Modellen verfügbar",
+      testMissing: "Im Konto fehlen diese konfigurierten Modelle:",
+      testAccountModels_one: "{{count}} weiteres Modell im Konto, wählbar im KI-Lauf.",
+      testAccountModels_other: "{{count}} weitere Modelle im Konto, wählbar im KI-Lauf.",
+      testRejected: "abgelehnt",
+      testUnreachable: "nicht erreichbar",
+      modelsCheckedAt: "Modellliste vom {{date}}",
     },
   },
   about: {
@@ -3244,6 +3254,10 @@ export const de = {
       model: "Modell",
       modelDefault: "Standard",
       modelFlatRate: "im Abo",
+      modelCurated: "Kuratiert",
+      modelAccount: "Aus deinem Konto",
+      modelAccountNote: "Preis unbekannt · Profil-Limits",
+      modelAccountList: "Liste vom {{date}}, Testen aktualisiert",
       maxTokens: "Obergrenze Tokens",
       maxCost: "Obergrenze Kosten (USD)",
       capsHint:
