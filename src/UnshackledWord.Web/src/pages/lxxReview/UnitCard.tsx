@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
@@ -22,17 +22,18 @@ export interface UnitCardProps {
   selected: boolean;
   activeWordId: number | undefined;
   editing: boolean;
-  onSelect: (selected: boolean, shiftKey: boolean) => void;
+  /** The callbacks are stable and take the unit's `lxxVerseId` as first argument, so a memoized card is not re-rendered by a new closure. */
+  onSelect: (lxxVerseId: number, selected: boolean, shiftKey: boolean) => void;
   onActivate: (lxxWordId: number) => void;
-  onChangeWord: (lxxWordId: number, patch: Partial<WordDraft>) => void;
-  onToggleHebrew: (hebrewWordId: number) => void;
+  onChangeWord: (lxxVerseId: number, lxxWordId: number, patch: Partial<WordDraft>) => void;
+  onToggleHebrew: (lxxVerseId: number, lxxWordId: number, hebrewWordId: number) => void;
   onMorphologyValidity: (lxxWordId: number, code: string, valid: boolean | undefined) => void;
-  onResetWord: (lxxWordId: number) => void;
-  onConfirm: () => void;
+  onResetWord: (lxxVerseId: number, lxxWordId: number) => void;
+  onConfirm: (lxxVerseId: number) => void;
   /** Opens the discard Dialog; only with a proposal. */
-  onDiscard: () => void;
+  onDiscard: (lxxVerseId: number) => void;
   /** 409: refetch the chapter and reset this unit's draft. */
-  onReload: () => void;
+  onReload: (lxxVerseId: number) => void;
   /** An edited parse code is still being checked: confirm waits. */
   checking?: boolean;
   queryRef?: React.Ref<HTMLInputElement>;
@@ -41,9 +42,10 @@ export interface UnitCardProps {
 
 /**
  * One LXX unit (06a): header with selection checkbox, ref, badges and actions; Hebrew line; flags (a flag with a
- * position jumps to the word row); word table; proposal note; save state.
+ * position jumps to the word row); word table; proposal note; save state. Memoized: the page passes `activeWordId` and
+ * `editing` only to the card that holds the active word.
  */
-export function UnitCard({
+export const UnitCard = memo(function UnitCard({
   unit,
   draft,
   errors,
@@ -89,6 +91,12 @@ export function UnitCard({
     unit.hebrew.filter((h) => hoverLinks.has(h.id)).flatMap((h) => h.germanWordIds ?? []),
   );
   const [tipWordIds, setTipWordIds] = useState<ReadonlySet<number>>(new Set());
+  const id = unit.lxxVerseId;
+  const changeWord = useCallback(
+    (wordId: number, patch: Partial<WordDraft>) => onChangeWord(id, wordId, patch),
+    [onChangeWord, id],
+  );
+  const resetWord = useCallback((wordId: number) => onResetWord(id, wordId), [onResetWord, id]);
 
   return (
     <article
@@ -103,6 +111,7 @@ export function UnitCard({
             checked={selected}
             onChange={(event) =>
               onSelect(
+                id,
                 event.target.checked,
                 (event.nativeEvent as MouseEvent | KeyboardEvent).shiftKey ?? false,
               )
@@ -137,7 +146,7 @@ export function UnitCard({
         ) : null}
         <div className="ml-auto flex gap-2">
           {unit.proposal ? (
-            <Button variant="secondary" size="sm" disabled={saving} onClick={onDiscard}>
+            <Button variant="secondary" size="sm" disabled={saving} onClick={() => onDiscard(id)}>
               {t("lxxReview.action.discard")}
             </Button>
           ) : null}
@@ -146,7 +155,7 @@ export function UnitCard({
             size="sm"
             disabled={saving || invalid || checking || saveState === "conflict"}
             title={invalid ? t("lxxReview.error.invalidCount", { count: invalidCount }) : undefined}
-            onClick={onConfirm}
+            onClick={() => onConfirm(id)}
           >
             {saving ? t("lxxReview.action.saving") : t("lxxReview.action.confirm")}
           </Button>
@@ -159,7 +168,9 @@ export function UnitCard({
         unitLinks={unitLinks}
         hoverLinks={hoverLinks}
         enabled={activeWord !== undefined}
-        onToggle={onToggleHebrew}
+        onToggle={(hebrewId) =>
+          activeWordId !== undefined && onToggleHebrew(id, activeWordId, hebrewId)
+        }
         onTip={(word) => setTipWordIds(new Set(word?.germanWordIds ?? []))}
       />
       <GermanLine words={unit.german} marked={tipWordIds} underlined={hoverGerman} />
@@ -189,9 +200,9 @@ export function UnitCard({
         editing={editing}
         onActivate={onActivate}
         onHoverWord={setHoverWordId}
-        onChange={onChangeWord}
+        onChange={changeWord}
         onMorphologyValidity={onMorphologyValidity}
-        onResetWord={onResetWord}
+        onResetWord={resetWord}
         queryRef={queryRef}
         codeRef={codeRef}
       />
@@ -201,7 +212,7 @@ export function UnitCard({
       {saveState === "conflict" ? (
         <div className="flex flex-wrap items-center gap-2">
           <FormError message={t("lxxReview.error.conflict")} />
-          <Button variant="secondary" size="sm" onClick={onReload}>
+          <Button variant="secondary" size="sm" onClick={() => onReload(id)}>
             {t("lxxReview.action.reload")}
           </Button>
         </div>
@@ -211,7 +222,7 @@ export function UnitCard({
       />
     </article>
   );
-}
+});
 
 /** The Elb1871 verse of the unit's Hebrew verse, for reference; the words mapped to the Hebrew word under the tip are marked. */
 function GermanLine({

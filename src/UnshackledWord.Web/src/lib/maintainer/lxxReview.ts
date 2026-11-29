@@ -623,30 +623,24 @@ export function useUnitDrafts(units: readonly LxxReviewUnit[] | undefined): {
     [],
   );
 
-  const editing = (draft: UnitDraft, words: Map<number, WordDraft>): UnitDraft => ({
-    ...draft,
-    words,
-    saveState:
-      draft.saveState === "saved" || draft.saveState === "error" ? "idle" : draft.saveState,
-    error: undefined,
-  });
-
-  return {
-    drafts: current.drafts,
-    updateWord: (lxxVerseId, lxxWordId, patch) =>
+  const updateWord = useCallback(
+    (lxxVerseId: number, lxxWordId: number, patch: Partial<WordDraft>) =>
       change(lxxVerseId, (draft) => {
         const word = draft.words.get(lxxWordId);
         if (!word) return draft;
-        return editing(draft, new Map(draft.words).set(lxxWordId, { ...word, ...patch }));
+        return editingDraft(draft, new Map(draft.words).set(lxxWordId, { ...word, ...patch }));
       }),
-    toggleHebrew: (lxxVerseId, lxxWordId, hebrewWordId) =>
+    [change],
+  );
+  const toggleHebrew = useCallback(
+    (lxxVerseId: number, lxxWordId: number, hebrewWordId: number) =>
       change(lxxVerseId, (draft, unit) => {
         const word = draft.words.get(lxxWordId);
         if (!word || !unit.hebrew.some((h) => h.id === hebrewWordId)) return draft;
         const ids = word.hebrewWordIds.includes(hebrewWordId)
           ? word.hebrewWordIds.filter((id) => id !== hebrewWordId)
           : [...word.hebrewWordIds, hebrewWordId];
-        return editing(
+        return editingDraft(
           draft,
           new Map(draft.words).set(lxxWordId, {
             ...word,
@@ -654,13 +648,19 @@ export function useUnitDrafts(units: readonly LxxReviewUnit[] | undefined): {
           }),
         );
       }),
-    resetWord: (lxxVerseId, lxxWordId) =>
+    [change],
+  );
+  const resetWord = useCallback(
+    (lxxVerseId: number, lxxWordId: number) =>
       change(lxxVerseId, (draft, unit) => {
         const word = unit.words.find((w) => w.id === lxxWordId);
         if (!word) return draft;
-        return editing(draft, new Map(draft.words).set(lxxWordId, initialWordDraft(word)));
+        return editingDraft(draft, new Map(draft.words).set(lxxWordId, initialWordDraft(word)));
       }),
-    resetUnit: (lxxVerseId) =>
+    [change],
+  );
+  const resetUnit = useCallback(
+    (lxxVerseId: number) =>
       setState((prev) => {
         const target = prev.units?.find((u) => u.lxxVerseId === lxxVerseId);
         if (!target) return prev;
@@ -668,7 +668,25 @@ export function useUnitDrafts(units: readonly LxxReviewUnit[] | undefined): {
         const base = new Map(prev.base).set(lxxVerseId, target);
         return { ...prev, drafts, base };
       }),
-    setSaveState: (lxxVerseId, saveState, error) =>
+    [],
+  );
+  const setSaveState = useCallback(
+    (lxxVerseId: number, saveState: UnitSaveState, error?: string) =>
       change(lxxVerseId, (draft) => ({ ...draft, saveState, error })),
+    [change],
+  );
+
+  // The handlers are stable, so a memoized unit card is not re-rendered because of them.
+  return { drafts: current.drafts, updateWord, toggleHebrew, resetWord, resetUnit, setSaveState };
+}
+
+/** A draft after the user edited it: a "saved"/"error" state falls back to idle. */
+function editingDraft(draft: UnitDraft, words: Map<number, WordDraft>): UnitDraft {
+  return {
+    ...draft,
+    words,
+    saveState:
+      draft.saveState === "saved" || draft.saveState === "error" ? "idle" : draft.saveState,
+    error: undefined,
   };
 }

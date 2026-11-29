@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { AgentRunDialog } from "@/components/AgentRunDialog";
@@ -22,6 +22,7 @@ import {
   lxxReviewKeys,
   safeSelection,
   selectionRange,
+  type UnitDraft,
   useConfirmLxxSafe,
   useConfirmLxxUnit,
   useDiscardLxxUnit,
@@ -29,6 +30,7 @@ import {
   useLxxReviewChapter,
   useUnitDrafts,
   validateWordDraft,
+  type WordDraft,
   type WordDraftError,
 } from "@/lib/maintainer/lxxReview";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -147,31 +149,74 @@ export function LxxReviewPage() {
     [],
   );
 
-  const shown = visibleUnits(units ?? [], filter, form, keptVisible);
-  const visibleIds = new Set(shown.map((u) => u.lxxVerseId));
-  const allWords = shown.flatMap((unit) => unit.words.map((word) => ({ unit, word })));
-  const active = allWords.find((entry) => entry.word.id === activeWordId) ?? allWords[0];
+  const shown = useMemo(
+    () => visibleUnits(units ?? [], filter, form, keptVisible),
+    [units, filter, form, keptVisible],
+  );
+  const allWords = useMemo(
+    () => shown.flatMap((unit) => unit.words.map((word) => ({ unit, word }))),
+    [shown],
+  );
+  const active = useMemo(
+    () => allWords.find((entry) => entry.word.id === activeWordId) ?? allWords[0],
+    [allWords, activeWordId],
+  );
   const effectiveActiveId = active?.word.id;
-  const safeSel = safeSelection(units ?? [], drafts, visibleIds);
-  const range = bookId ? selectionRange(bookId, units ?? [], selected) : null;
+  const activeUnitId = active?.unit.lxxVerseId;
+  const safeSel = useMemo(() => {
+    const visibleIds = new Set(shown.map((u) => u.lxxVerseId));
+    return safeSelection(units ?? [], drafts, visibleIds);
+  }, [shown, units, drafts]);
+  const range = useMemo(
+    () => (bookId ? selectionRange(bookId, units ?? [], selected) : null),
+    [bookId, units, selected],
+  );
   const textForm = bookId === DANIEL_BOOK_ID && form !== "both" ? form : undefined;
 
-  /** Validation errors per word and whether an edited parse code is still being checked. */
+  /**
+   * Validation errors per word and whether an edited parse code is still being checked. Cached per unit: the result is reused
+   * while the unit, its draft and the morphology answers it read are unchanged (so the unit's card keeps stable props).
+   */
+  const checkCache = useRef(
+    new Map<
+      number,
+      {
+        unit: LxxReviewUnit;
+        draft: UnitDraft | undefined;
+        reads: [string, boolean | undefined][];
+        result: { errors: Map<number, WordDraftError[]>; checking: boolean };
+      }
+    >(),
+  );
   const checkUnit = (unit: LxxReviewUnit) => {
     const draft = drafts.get(unit.lxxVerseId);
+    const hit = checkCache.current.get(unit.lxxVerseId);
+    if (
+      hit &&
+      hit.unit === unit &&
+      hit.draft === draft &&
+      hit.reads.every(([key, value]) => morphValid.get(key) === value)
+    ) {
+      return hit.result;
+    }
     const errors = new Map<number, WordDraftError[]>();
+    const reads: [string, boolean | undefined][] = [];
     let checking = false;
     for (const word of unit.words) {
       const wordDraft = draft?.words.get(word.id);
       if (!wordDraft) continue;
       const code = wordDraft.morphology.trim();
-      const known = morphValid.get(`${word.id}|${code}`);
+      const key = `${word.id}|${code}`;
+      const known = morphValid.get(key);
+      reads.push([key, known]);
       const edited = code !== "" && code !== initialWordDraft(word).morphology.trim();
       if (edited && known === undefined) checking = true;
       const list = validateWordDraft(wordDraft, known);
       if (list.length > 0) errors.set(word.id, list);
     }
-    return { errors, checking };
+    const result = { errors, checking };
+    checkCache.current.set(unit.lxxVerseId, { unit, draft, reads, result });
+    return result;
   };
 
   const keep = (...ids: number[]) => setKeptVisible((prev) => new Set([...prev, ...ids]));
@@ -265,23 +310,60 @@ export function LxxReviewPage() {
     });
   };
 
-  const toggleSelected = (unit: LxxReviewUnit, on: boolean, shiftKey: boolean) => {
+  const toggleSelected = (lxxVerseId: number, on: boolean, shiftKey: boolean) => {
     const next = new Set(selected);
     const anchor = shiftKey ? shown.findIndex((u) => u.lxxVerseId === lastSelected.current) : -1;
-    const here = shown.findIndex((u) => u.lxxVerseId === unit.lxxVerseId);
+    const here = shown.findIndex((u) => u.lxxVerseId === lxxVerseId);
     const touched =
-      anchor >= 0 ? shown.slice(Math.min(anchor, here), Math.max(anchor, here) + 1) : [unit];
+      anchor >= 0
+        ? shown.slice(Math.min(anchor, here), Math.max(anchor, here) + 1)
+        : [{ lxxVerseId }];
     for (const u of touched) {
       if (on) next.add(u.lxxVerseId);
       else next.delete(u.lxxVerseId);
     }
-    lastSelected.current = unit.lxxVerseId;
+    lastSelected.current = lxxVerseId;
     setSelected(next);
   };
 
   // Latest state for the delayed digit key handler and the keyboard handler.
-  const latest = useRef({ active, draftState, confirmUnit });
-  latest.current = { active, draftState, confirmUnit };
+  const latest = useRef({ active, draftState, confirmUnit, reloadUnit, toggleSelected, shown });
+  latest.current = { active, draftState, confirmUnit, reloadUnit, toggleSelected, shown };
+
+  // Stable per-unit callbacks (unit id as argument), so memoized unit cards are not re-rendered by new closures.
+  const onSelectUnit = useCallback(
+    (id: number, on: boolean, shiftKey: boolean) => latest.current.toggleSelected(id, on, shiftKey),
+    [],
+  );
+  const onChangeWord = useCallback(
+    (id: number, wordId: number, patch: Partial<WordDraft>) =>
+      latest.current.draftState.updateWord(id, wordId, patch),
+    [],
+  );
+  const onToggleHebrew = useCallback(
+    (id: number, wordId: number, hebrewId: number) =>
+      latest.current.draftState.toggleHebrew(id, wordId, hebrewId),
+    [],
+  );
+  const onResetWord = useCallback(
+    (id: number, wordId: number) => latest.current.draftState.resetWord(id, wordId),
+    [],
+  );
+  const onConfirmUnit = useCallback((id: number) => {
+    const unit = latest.current.shown.find((u) => u.lxxVerseId === id);
+    if (unit) void latest.current.confirmUnit(unit);
+  }, []);
+  const onDiscardUnit = useCallback((id: number) => {
+    const unit = latest.current.shown.find((u) => u.lxxVerseId === id);
+    if (!unit) return;
+    setDiscardError("");
+    setDiscarding(unit);
+  }, []);
+  const onReloadUnit = useCallback((id: number) => {
+    const unit = latest.current.shown.find((u) => u.lxxVerseId === id);
+    if (unit) void latest.current.reloadUnit(unit);
+  }, []);
+  const onActivate = useCallback((wordId: number) => setActiveWordId(wordId), []);
 
   const toggleHebrewNumber = useCallback((n: number) => {
     const { active: entry, draftState: state } = latest.current;
@@ -358,7 +440,7 @@ export function LxxReviewPage() {
       setFocusEditor("code");
     } else if (key === "x" && active) {
       event.preventDefault();
-      toggleSelected(active.unit, !selected.has(active.unit.lxxVerseId), false);
+      toggleSelected(active.unit.lxxVerseId, !selected.has(active.unit.lxxVerseId), false);
     } else if (/^\d$/.test(key)) {
       event.preventDefault();
       const value = Number(key);
@@ -529,6 +611,7 @@ export function LxxReviewPage() {
         ) : (
           shown.map((unit) => {
             const check = checkUnit(unit);
+            const holdsActive = unit.lxxVerseId === activeUnitId;
             return (
               <UnitCard
                 key={unit.lxxVerseId}
@@ -537,27 +620,19 @@ export function LxxReviewPage() {
                 errors={check.errors}
                 checking={check.checking}
                 selected={selected.has(unit.lxxVerseId)}
-                activeWordId={effectiveActiveId}
-                editing={editing}
+                activeWordId={holdsActive ? effectiveActiveId : undefined}
+                editing={holdsActive && editing}
                 queryRef={queryRef}
                 codeRef={codeRef}
-                onSelect={(on, shiftKey) => toggleSelected(unit, on, shiftKey)}
-                onActivate={setActiveWordId}
-                onChangeWord={(wordId, patch) =>
-                  draftState.updateWord(unit.lxxVerseId, wordId, patch)
-                }
-                onToggleHebrew={(hebrewId) =>
-                  effectiveActiveId !== undefined &&
-                  draftState.toggleHebrew(unit.lxxVerseId, effectiveActiveId, hebrewId)
-                }
+                onSelect={onSelectUnit}
+                onActivate={onActivate}
+                onChangeWord={onChangeWord}
+                onToggleHebrew={onToggleHebrew}
                 onMorphologyValidity={onMorphologyValidity}
-                onResetWord={(wordId) => draftState.resetWord(unit.lxxVerseId, wordId)}
-                onConfirm={() => void confirmUnit(unit)}
-                onDiscard={() => {
-                  setDiscardError("");
-                  setDiscarding(unit);
-                }}
-                onReload={() => void reloadUnit(unit)}
+                onResetWord={onResetWord}
+                onConfirm={onConfirmUnit}
+                onDiscard={onDiscardUnit}
+                onReload={onReloadUnit}
               />
             );
           })

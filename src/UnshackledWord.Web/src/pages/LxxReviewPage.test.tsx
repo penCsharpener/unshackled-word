@@ -12,6 +12,20 @@ import { fixtureBooks } from "@/test/fixtures/bibleStructure";
 import { booksResponse, stubDesktop, unitA, unitB, unitC, unitD } from "@/test/lxxReviewFixtures";
 import { LxxReviewPage } from "./LxxReviewPage";
 
+// Pass-through spy: counts how often each unit card renders its Hebrew line (keyed by the first Hebrew word id).
+const hebrewRenders = vi.hoisted(() => new Map<number, number>());
+vi.mock("./lxxReview/HebrewLine", async (importActual) => {
+  const actual = await importActual<typeof import("./lxxReview/HebrewLine")>();
+  return {
+    ...actual,
+    HebrewLine: (props: Parameters<typeof actual.HebrewLine>[0]) => {
+      const key = props.words[0]?.id ?? 0;
+      hebrewRenders.set(key, (hebrewRenders.get(key) ?? 0) + 1);
+      return actual.HebrewLine(props);
+    },
+  };
+});
+
 type Call = { url: string; method: string; body?: unknown };
 
 interface Options {
@@ -415,5 +429,23 @@ describe("LxxReviewPage (roadmap 0028.7f)", () => {
     renderPage();
     const b = await card("Rut 1:2");
     expect(b.queryByTestId("lxx-german-verse")).toBeNull();
+  });
+
+  it("selecting a word row re-renders only the previously and the newly active unit card", async () => {
+    stubFetch();
+    renderPage();
+    await card("Rut 1:1");
+    const user = userEvent.setup();
+    // unitA holds the active word first; moving to unitB may render those two cards, not unitC/unitD.
+    await user.click(row(1002));
+    hebrewRenders.clear();
+    await user.click(row(unitB.words[0]?.id ?? 0));
+    const rendered = [...hebrewRenders.keys()];
+    expect(rendered.length).toBeLessThanOrEqual(2);
+    expect(rendered).not.toContain(unitC.hebrew[0]?.id);
+    expect(rendered).not.toContain(unitD.hebrew[0]?.id);
+    expect(
+      document.getElementById(`lxx-word-${unitB.words[0]?.id}`)?.getAttribute("aria-current"),
+    ).toBe("true");
   });
 });
