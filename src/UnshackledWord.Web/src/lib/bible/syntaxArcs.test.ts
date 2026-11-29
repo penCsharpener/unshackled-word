@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { type ArcRect, arcPaths } from "./syntaxArcs";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  type ArcRect,
+  arcPaths,
+  getSyntaxArcMode,
+  resetSyntaxArcMode,
+  SYNTAX_ARCS_KEY,
+  setSyntaxArcMode,
+  visibleArcs,
+} from "./syntaxArcs";
 
 const options = { width: 400, space: 28 };
 const rect = (id: number, left: number, top = 30, width = 40): ArcRect => ({
@@ -91,5 +99,56 @@ describe("arcPaths", () => {
       options,
     );
     expect(paths.map((p) => p.kind)).toEqual(["arc"]);
+  });
+});
+
+describe("visibleArcs", () => {
+  const paths = [
+    { from: 1, to: 2, kind: "arc" },
+    { from: 3, to: 2, kind: "arc" },
+    { from: 4, to: 5, kind: "arc" },
+    { from: 6, to: 1, kind: "out" },
+  ];
+
+  it("keeps every arc in mode all, hovered or not", () => {
+    expect(visibleArcs(paths, "all", undefined)).toBe(paths);
+    expect(visibleArcs(paths, "all", 2)).toBe(paths);
+  });
+
+  it("draws nothing in mode hover while no word is hovered", () => {
+    expect(visibleArcs(paths, "hover", undefined)).toEqual([]);
+  });
+
+  it("draws the arc to the head and the arcs of the dependents of the hovered word", () => {
+    // 2 is the head of 1 and 3
+    expect(visibleArcs(paths, "hover", 2).map((p) => p.from)).toEqual([1, 3]);
+    // 1 has a head (2), a dependent half arc (6) and nothing else
+    expect(visibleArcs(paths, "hover", 1).map((p) => p.from)).toEqual([1, 6]);
+  });
+
+  it("draws nothing for a hovered word without arcs", () => {
+    expect(visibleArcs(paths, "hover", 99)).toEqual([]);
+  });
+});
+
+describe("syntax arc mode store", () => {
+  afterEach(() => {
+    localStorage.removeItem(SYNTAX_ARCS_KEY);
+    resetSyntaxArcMode();
+  });
+
+  it("defaults to all and remembers the choice per browser", () => {
+    resetSyntaxArcMode();
+    expect(getSyntaxArcMode()).toBe("all");
+    setSyntaxArcMode("hover");
+    expect(localStorage.getItem(SYNTAX_ARCS_KEY)).toBe("hover");
+    resetSyntaxArcMode();
+    expect(getSyntaxArcMode()).toBe("hover");
+  });
+
+  it("falls back to all for an unknown stored value", () => {
+    localStorage.setItem(SYNTAX_ARCS_KEY, "nonsense");
+    resetSyntaxArcMode();
+    expect(getSyntaxArcMode()).toBe("all");
   });
 });

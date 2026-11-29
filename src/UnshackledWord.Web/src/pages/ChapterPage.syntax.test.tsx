@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { SIDE_PANEL_KEY } from "@/lib/bible/sidePanel";
+import { resetSyntaxArcMode, SYNTAX_ARCS_KEY } from "@/lib/bible/syntaxArcs";
 import type { GetChapterOriginalsResponse, GetSyntaxChapterResponse } from "@/lib/bible/types";
 import { fixtureBooks } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
@@ -194,6 +195,8 @@ beforeEach(async () => {
   highlights.clear();
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   localStorage.setItem(SIDE_PANEL_KEY, "syntax");
+  localStorage.removeItem(SYNTAX_ARCS_KEY);
+  resetSyntaxArcMode();
   vi.stubGlobal("Highlight", FakeHighlight);
   vi.stubGlobal("CSS", { highlights });
   vi.stubGlobal(
@@ -211,6 +214,8 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.removeItem(SYNTAX_ARCS_KEY);
+  resetSyntaxArcMode();
 });
 
 const wordBtn = (text: string) => screen.getByRole("button", { name: new RegExp(`^${text},`) });
@@ -257,6 +262,31 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
       (id) => rendersOf(counts.cells, id) !== rendersOf(cells, id),
     );
     expect(changed).toEqual([11, 12]);
+  });
+
+  it("flips the arcs toggle without re-rendering the page and remembers the choice", async () => {
+    stubFetch();
+    renderAt("/bible/66/1");
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: /^ὁ,/ });
+    await waitFor(() => expect(counts.rows.get(3)).toBeGreaterThan(0));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    const all = screen.getByRole("button", { name: "Bögen: alle" });
+    const onHover = screen.getByRole("button", { name: "Bögen: beim Zeigen" });
+    expect(all.getAttribute("aria-pressed")).toBe("true");
+
+    const page = counts.page;
+    await user.click(onHover);
+    expect(counts.page).toBe(page);
+    expect(onHover.getAttribute("aria-pressed")).toBe("true");
+    expect(all.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem(SYNTAX_ARCS_KEY)).toBe("hover");
+
+    await user.click(all);
+    expect(counts.page).toBe(page);
+    expect(localStorage.getItem(SYNTAX_ARCS_KEY)).toBe("all");
   });
 
   it("renders the verses of both ends when a word refers to another verse", async () => {

@@ -19,7 +19,7 @@ Deviations from the plan:
 - The MACULA import is an optional `SeedStep` (not run by group/all or the SeedDb CLI default), not a default Ersteinrichtung entry.
 - A `MaculaImports` table (commit marker per language) was added next to the two token tables.
 - Hover highlighting uses a hover store (`lib/bible/syntaxHover.ts`) instead of verse-row state, so a hover re-renders only the changed words.
-- The arcs toggle was not built; arcs are always drawn.
+- The arcs toggle "Bögen" (all / on hover, remembered in `uw.syntax.arcs`) is built (0.18.6) in the rail legend of the Satzbau mode.
 - The attribution footer is the page-level file `pages/chapter/SyntaxFooter.tsx`, not part of `SyntaxVerse`.
 
 Review (0.18.5): the STEP re-import hook (`StepDataBibleTextImporter.RealignMaculaIfNeededAsync`) has its own tests; Hebrew muted words name the WLC instead of Nestle 1904; the tip strip width is a token (`--container-tip-strip`).

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 /** Box of one word cell, in px relative to the syntax line (its left edge and the top of the word). */
 export interface ArcRect {
   id: number;
@@ -90,4 +92,74 @@ export function arcPaths(
     });
   }
   return paths;
+}
+
+/** "Bögen" toggle of the Satzbau panel: all arcs, or only those of the hovered word. */
+export type SyntaxArcMode = "all" | "hover";
+
+export const SYNTAX_ARC_MODES: readonly SyntaxArcMode[] = ["all", "hover"];
+export const SYNTAX_ARCS_KEY = "uw.syntax.arcs";
+
+/**
+ * The arcs to draw. `all`: every arc. `hover`: only the arcs that touch the hovered word (its arc to its head and the
+ * arcs of its dependents), nothing while no word is hovered. Half arcs of a relation across a line break count too.
+ */
+export function visibleArcs<T extends { from: number; to: number }>(
+  paths: readonly T[],
+  mode: SyntaxArcMode,
+  activeId: number | undefined,
+): readonly T[] {
+  if (mode === "all") return paths;
+  if (activeId === undefined) return [];
+  return paths.filter((path) => path.from === activeId || path.to === activeId);
+}
+
+function readArcMode(): SyntaxArcMode {
+  try {
+    return localStorage.getItem(SYNTAX_ARCS_KEY) === "hover" ? "hover" : "all";
+  } catch {
+    return "all";
+  }
+}
+
+let arcMode: SyntaxArcMode | undefined;
+const arcListeners = new Set<() => void>();
+
+/** Current choice, read from storage on first use. */
+export function getSyntaxArcMode(): SyntaxArcMode {
+  arcMode ??= readArcMode();
+  return arcMode;
+}
+
+/** Sets and remembers the choice (per browser); only subscribers (the toggle and the verse rows) re-render. */
+export function setSyntaxArcMode(next: SyntaxArcMode) {
+  if (next === getSyntaxArcMode()) return;
+  arcMode = next;
+  try {
+    localStorage.setItem(SYNTAX_ARCS_KEY, next);
+  } catch {
+    // storage unavailable: the choice only lasts for this page view
+  }
+  for (const listener of arcListeners) listener();
+}
+
+/** Forgets the cached choice so the next read goes to storage again (tests). */
+export function resetSyntaxArcMode() {
+  arcMode = undefined;
+  for (const listener of arcListeners) listener();
+}
+
+function subscribeArcMode(listener: () => void) {
+  arcListeners.add(listener);
+  return () => {
+    arcListeners.delete(listener);
+  };
+}
+
+/**
+ * The arcs choice as an external store, like the hover store: a module store instead of `ChapterPage` state, so
+ * flipping it never re-renders the page or rows that do not show it.
+ */
+export function useSyntaxArcMode() {
+  return useSyncExternalStore(subscribeArcMode, getSyntaxArcMode, () => "all" as const);
 }

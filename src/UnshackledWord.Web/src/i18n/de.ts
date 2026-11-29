@@ -1464,6 +1464,7 @@ export const de = {
         subject: "Subjekt",
         referredBy: "aufgegriffen von",
         elided: "Verb ergänzt",
+        arcs: { group: "Bögen", all: "Bögen: alle", hover: "Bögen: beim Zeigen" },
         notInMacula: "nicht in MACULA ({{edition}})",
         empty: "Für diesen Vers liegen keine Satzbau-Daten vor.",
         attribution: "Quellenangabe Satzbau",

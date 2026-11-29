@@ -1449,6 +1449,7 @@ export const en: Translation = {
         subject: "Subject",
         referredBy: "taken up by",
         elided: "verb supplied",
+        arcs: { group: "Arcs", all: "Arcs: all", hover: "Arcs: on hover" },
         notInMacula: "not in MACULA ({{edition}})",
         empty: "No syntax data for this verse.",
         attribution: "Syntax data attribution",

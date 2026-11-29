@@ -1,7 +1,13 @@
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { lxxReference } from "@/lib/bible/lxx";
-import { type ArcEdge, type ArcPath, arcPaths } from "@/lib/bible/syntaxArcs";
+import {
+  type ArcEdge,
+  type ArcPath,
+  arcPaths,
+  useSyntaxArcMode,
+  visibleArcs,
+} from "@/lib/bible/syntaxArcs";
 import { type SyntaxHoverStore, type SyntaxRole, useSyntaxMarks } from "@/lib/bible/syntaxHover";
 import type {
   BibleStructureBook,
@@ -120,6 +126,7 @@ interface ArcsProps {
 
 /** SVG overlay of the arcs, measured from the rendered words (geometry in `lib/bible/syntaxArcs.ts`). */
 function SyntaxArcs({ line, edges, activeId, rtl }: ArcsProps) {
+  const arcMode = useSyntaxArcMode();
   const [paths, setPaths] = useState<ArcPath[]>([]);
   const markerId = useId().replace(/:/g, "");
   useLayoutEffect(() => {
@@ -172,7 +179,7 @@ function SyntaxArcs({ line, edges, activeId, rtl }: ArcsProps) {
           </marker>
         ))}
       </defs>
-      {paths.map((path) => {
+      {visibleArcs(paths, arcMode, activeId).map((path) => {
         const active = activeId !== undefined && (path.from === activeId || path.to === activeId);
         return (
           <path

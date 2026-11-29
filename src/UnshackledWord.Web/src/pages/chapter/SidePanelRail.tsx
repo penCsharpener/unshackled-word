@@ -4,6 +4,29 @@ import { Select } from "@/components/Select";
 import { Switch } from "@/components/Switch";
 import type { LxxForm } from "@/lib/bible/lxx";
 import { type SidePanelMode, sidePanelModes } from "@/lib/bible/sidePanel";
+import { SYNTAX_ARC_MODES, setSyntaxArcMode, useSyntaxArcMode } from "@/lib/bible/syntaxArcs";
+
+/** "Bögen" toggle of the Satzbau legend; subscribes to the arcs store itself so a flip never re-renders the page. */
+function SyntaxArcsToggle() {
+  const { t } = useTranslation();
+  const mode = useSyntaxArcMode();
+  return (
+    <fieldset className="flex gap-1">
+      <legend className="sr-only">{t("bible.sidePanel.syntax.arcs.group")}</legend>
+      {SYNTAX_ARC_MODES.map((value) => (
+        <Button
+          key={value}
+          variant="secondary"
+          size="sm"
+          aria-pressed={mode === value}
+          onClick={() => setSyntaxArcMode(value)}
+        >
+          {t(`bible.sidePanel.syntax.arcs.${value}`)}
+        </Button>
+      ))}
+    </fieldset>
+  );
+}
 
 function ModeIcon({ mode }: { mode: SidePanelMode }) {
   if (mode === "tsk") {
@@ -244,6 +267,7 @@ export function SidePanelRail({
                 {t("bible.sidePanel.syntax.legend.referent")}
               </li>
             </ul>
+            <SyntaxArcsToggle />
           </>
         )}
         {mode === "lxx" && (
