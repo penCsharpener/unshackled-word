@@ -1,5 +1,6 @@
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Select } from "@/components/Select";
 import { bookName } from "@/lib/bible/books";
 import type { BibleStructureBook } from "@/lib/bible/types";
@@ -15,24 +16,25 @@ export interface ChapterListProps {
   search: string;
   /** Books are loading: three muted skeleton lines instead of the list. */
   loading?: boolean;
-  /** Mobile: navigate on Select change. */
-  onNavigate: (bookId: number, chapter: number) => void;
 }
 
 /**
  * Left column of `/edit/lxx` (06a "Layout"): books with open work and their Rahlfs chapters with counts; below md two
- * Selects (book, chapter); the count of AI-`low` words is shown next to the open units.
+ * Selects (book, chapter); the count of AI-`low` words is shown next to the open units. Memoized: it is the largest
+ * list on the page and does not depend on the active word.
  */
-export function ChapterList({
+export const ChapterList = memo(function ChapterList({
   books,
   structure,
   currentBookId,
   currentChapter,
   search,
   loading = false,
-  onNavigate,
 }: ChapterListProps) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const onNavigate = (bookId: number, chapter: number) =>
+    navigate(`/edit/lxx/${bookId}/${chapter}${search}`);
   const nameOf = (id: number) => {
     const book = structure?.find((b) => b.id === id);
     return book ? bookName(book, i18n.language) : `#${id}`;
@@ -116,4 +118,4 @@ export function ChapterList({
       )}
     </nav>
   );
-}
+});

@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import { AgentRunDialog } from "@/components/AgentRunDialog";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
@@ -82,7 +82,6 @@ export function LxxReviewPage() {
   const { status, user } = useAuth();
   const canReview = hasWriteRole(user);
   const params = useParams();
-  const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -529,7 +528,6 @@ export function LxxReviewPage() {
           currentChapter={chapter}
           search={searchSuffix}
           loading={books.isPending}
-          onNavigate={(b, c) => navigate(`/edit/lxx/${b}/${c}${searchSuffix}`)}
         />
       )}
 
