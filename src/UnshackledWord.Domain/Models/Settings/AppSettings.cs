@@ -23,6 +23,7 @@ public sealed class DatabaseSeedSettings
     public OpenScripturesGithubSettings OpenScripturesGithub { get; set; } = default!;
     public StepBibleData StepBibleData { get; set; } = default!;
     public SweteSettings Swete { get; set; } = default!;
+    public MaculaSettings Macula { get; set; } = new();
 
     /// <summary>
     /// Later starts replace the mapping rows of every verse that was not changed since the last seed import with the repo's newer
@@ -92,4 +93,41 @@ public sealed class SweteSettings
 
     public string VersificationFile { get; set; } = "00-Swete_versification.csv";
     public string WordsFile { get; set; } = "01-Swete_word_with_punctuations.csv";
+}
+
+/// <summary>
+/// MACULA Greek (Nestle 1904) and MACULA Hebrew (WLC) syntax data from Clear-Bible (CC BY 4.0, downloaded, never redistributed; roadmap 0033).
+/// Both repositories are read from a pinned commit so a rerun always sees the same data. The Hebrew TSV lies in Git LFS and is fetched from
+/// <see cref="MediaBaseUrl"/>.
+/// </summary>
+public sealed class MaculaSettings
+{
+    /// <summary>
+    /// SeedDb CLI only: false (default) leaves the optional MACULA step out of a full run; the setup page runs it on request.
+    /// </summary>
+    public bool Enabled { get; set; }
+
+    public string RawBaseUrl { get; set; } = "https://raw.githubusercontent.com";
+
+    /// <summary>Base of Git LFS files, <c>{MediaBaseUrl}/{repo}/{commit}/{path}</c>.</summary>
+    public string MediaBaseUrl { get; set; } = "https://media.githubusercontent.com/media";
+
+    /// <summary>Base of the GitHub API, used only to list the node files of a commit.</summary>
+    public string ApiBaseUrl { get; set; } = "https://api.github.com";
+
+    public string GreekRepo { get; set; } = "Clear-Bible/macula-greek";
+
+    /// <summary>Full commit hash of macula-greek. Changing it downloads and imports again.</summary>
+    public string GreekCommit { get; set; } = string.Empty;
+
+    public string GreekTsvPath { get; set; } = "Nestle1904/tsv/macula-greek-Nestle1904.tsv";
+    public string GreekNodesPath { get; set; } = "Nestle1904/nodes";
+
+    public string HebrewRepo { get; set; } = "Clear-Bible/macula-hebrew";
+
+    /// <summary>Full commit hash of macula-hebrew. Changing it downloads and imports again.</summary>
+    public string HebrewCommit { get; set; } = string.Empty;
+
+    public string HebrewTsvPath { get; set; } = "WLC/tsv/macula-hebrew.tsv";
+    public string HebrewNodesPath { get; set; } = "WLC/nodes";
 }

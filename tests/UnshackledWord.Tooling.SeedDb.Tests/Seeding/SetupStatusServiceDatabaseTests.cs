@@ -29,7 +29,7 @@ public class SetupStatusServiceDatabaseTests
 
         var status = await new SetupStatusService(factory).GetStatusAsync(new HashSet<string>(), new HashSet<string>(), TestContext.Current.CancellationToken);
 
-        status.Steps.Count.ShouldBe(22);
+        status.Steps.Count.ShouldBe(23);
         var views = status.Steps.Single(s => s.Key == "stats-views").Tables;
         views.ShouldAllBe(t => t.Populated != null);
         views.Where(t => t.Populated == false).ShouldAllBe(t => t.Rows == 0);

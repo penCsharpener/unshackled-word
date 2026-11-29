@@ -56,6 +56,7 @@ public static class SetupStatusCalculator
                 Wired = step.Wired,
                 Runnable = step.Runnable,
                 Rerunnable = step.Rerunnable ? true : null,
+                Optional = step.Optional ? true : null,
                 Failed = failed ? true : null,
                 Note = ranWithNote && tables.All(t => t.Rows == 0) ? step.Note : null,
                 Tables = tables,

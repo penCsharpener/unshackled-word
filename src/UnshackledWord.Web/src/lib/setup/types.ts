@@ -33,6 +33,7 @@ export const SETUP_STEP_KEYS = [
   "lxx-text",
   "lxx-tags",
   "revision-seed",
+  "macula",
   "verse-similarity",
   "stats-views",
 ] as const;
@@ -56,6 +57,8 @@ export interface SetupStep {
   runnable: boolean;
   /** Idempotent: may run again by key while green (only stats-views, button "Ansicht neu berechnen"). Groups and "all" still take red steps only. */
   rerunnable?: boolean;
+  /** Not part of a default run: group and "all" leave it out, it runs only by key (only macula, roadmap 0033). */
+  optional?: boolean;
   /** A job for this step failed in this API process (makes it amber). */
   failed?: boolean;
   /** Valid green with 0 rows ("nichts zu importieren"): revision-seed, lxx-tags links. */

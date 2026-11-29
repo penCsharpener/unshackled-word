@@ -20,10 +20,10 @@ const find = (steps: SetupStep[], key: SetupStepKey) => {
 };
 
 describe("setup test server", () => {
-  it("starts with 22 steps and only the books green", async () => {
+  it("starts with 23 steps and only the books green", async () => {
     const fake = createSetupFake({ random: () => 0 });
     const { steps } = await fake.status();
-    expect(steps).toHaveLength(22);
+    expect(steps).toHaveLength(23);
     expect(FAKE_CATALOG.map((s) => s.key)).toEqual([...SETUP_STEP_KEYS]);
     expect(steps.filter((s) => s.status === "green").map((s) => s.key)).toEqual(["books"]);
     expect(find(steps, "elb1871-verses")).toMatchObject({
@@ -31,7 +31,7 @@ describe("setup test server", () => {
       missing: ["elb1871-text"],
     });
     expect(find(steps, "stts").status).toBe("red");
-    expect(summarize(steps)).toEqual({ done: 1, total: 22 });
+    expect(summarize(steps)).toEqual({ done: 1, total: 23 });
   });
 
   it("plans all 21 runnable steps in catalog order, grey ones behind planned ones included", async () => {
@@ -39,7 +39,7 @@ describe("setup test server", () => {
     const { steps } = await fake.status();
     const keys = runnableKeys(steps, { all: true });
     expect(keys).toHaveLength(21);
-    expect(keys).toEqual(SETUP_STEP_KEYS.filter((k) => k !== "books"));
+    expect(keys).toEqual(SETUP_STEP_KEYS.filter((k) => k !== "books" && k !== "macula"));
     expect(runnableKeys(steps, { group: "base" })).toEqual([
       "stts",
       "revision-levels",
@@ -76,13 +76,13 @@ describe("setup test server", () => {
     expect((error as ApiError).status).toBe(409);
   });
 
-  it("runs everything to 22 of 22 with revision-seed green by its note", async () => {
+  it("runs everything to 22 of 23 with revision-seed green by its note", async () => {
     const fake = createSetupFake({ random: () => 0 });
     await fake.run({ all: true });
     await vi.advanceTimersByTimeAsync(21 * 1500 + 1000);
     const { steps, job } = await fake.status();
     expect(job?.status).toBe("succeeded");
-    expect(summarize(steps)).toEqual({ done: 22, total: 22 });
+    expect(summarize(steps)).toEqual({ done: 22, total: 23 });
     expect(find(steps, "revision-seed")).toMatchObject({
       status: "green",
       note: "nothingToImport",

@@ -3,6 +3,7 @@ using UnshackledWord.Seeding.AiMappingImport;
 using UnshackledWord.Seeding.Catalog;
 using UnshackledWord.Seeding.Derived;
 using UnshackledWord.Seeding.ElberfelderParser;
+using UnshackledWord.Seeding.Macula;
 using UnshackledWord.Seeding.Morphology;
 using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
@@ -66,6 +67,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LxxTextImporter>();
         services.AddScoped<LxxTagSeedRunner>();
         services.AddHttpClient<SweteDownloader>();
+        services.TryAddScoped<UnshackledWord.Application.Features.Macula.IMaculaTokenRepository, UnshackledWord.Infrastructure.Macula.MaculaTokenRepository>();
+        services.AddHttpClient<MaculaDownloader>(client =>
+        {
+            // the 84 MB Hebrew TSV and the GitHub API (which rejects requests without a User-Agent)
+            client.Timeout = TimeSpan.FromMinutes(30);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
+        });
+        services.AddScoped<MaculaImporter>();
         services.AddScoped<RevisionSeedRunner>();
         return services;
     }

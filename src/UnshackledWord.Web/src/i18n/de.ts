@@ -2233,6 +2233,7 @@ export const de = {
       "lxx-text": "Septuaginta-Text",
       "lxx-tags": "Septuaginta-Tags",
       "revision-seed": "Revision (Seed)",
+      macula: "MACULA (Satzbau)",
       "verse-similarity": "Ähnliche Verse",
       "stats-views": "Statistik-Sichten",
     },

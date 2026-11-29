@@ -77,6 +77,9 @@ public sealed class SetupStepResponse
     /// <summary>The step is idempotent and may be run again by key while green (only stats-views). Omitted when false.</summary>
     public bool? Rerunnable { get; set; }
 
+    /// <summary>The step is not part of a default run (group or "all"); it runs only by key (only macula). Omitted when false.</summary>
+    public bool? Optional { get; set; }
+
     /// <summary>A job for this step failed in this API process (makes the step amber). Omitted when false.</summary>
     public bool? Failed { get; set; }
 

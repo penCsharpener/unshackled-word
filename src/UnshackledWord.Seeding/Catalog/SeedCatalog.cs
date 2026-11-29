@@ -2,6 +2,7 @@ using UnshackledWord.Domain.WebApi.Admin;
 using UnshackledWord.Seeding.Derived;
 using UnshackledWord.Seeding.ElberfelderParser;
 using UnshackledWord.Seeding.AiMappingImport;
+using UnshackledWord.Seeding.Macula;
 using UnshackledWord.Seeding.Morphology;
 using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
@@ -54,6 +55,8 @@ public static class SeedCatalog
         Step("lxx-text", SetupGroups.Other, SetupSources.Download, typeof(LxxTextImporter), ["step-text"], ["LxxVerses", "LxxWords"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed LXX tags and links of the repo seed (roadmap 0028.8); applied only while no tag is confirmed, links may be empty
         Step("lxx-tags", SetupGroups.Other, SetupSources.Assets, typeof(LxxTagSeedRunner), ["lxx-text"], ["LxxWordTags", "LxxHebrewLinks"], wired: true, note: SetupNotes.NothingToImport),
+        // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for
+        Step("macula", SetupGroups.Other, SetupSources.Download, typeof(MaculaImporter), ["books"], ["MaculaGreekTokens", "MaculaHebrewTokens"], sourceHost: GithubHost, wired: true, resumable: false, optional: true),
         Step("step-strongs-text", SetupGroups.Step, SetupSources.Download, typeof(StepStrongsImport), ["step-text", "elb1871-text"], ["StepStrongsToText"], sourceHost: StepHost, wired: true),
         Step("ai-mappings", SetupGroups.Other, SetupSources.Assets, typeof(AiMappingImportRunner), ["elb1871-text", "step-text"], ["Elb1871GreekMapping", "Elb1871HebrewMapping"], wired: true, resumable: false),
         // an empty assets/seed/revision (levels only) has nothing to import; on filled tables the runner is the rolling update
@@ -76,6 +79,7 @@ public static class SeedCatalog
         bool wired = false,
         bool runnable = true,
         string? note = null,
-        bool rerunnable = false)
-        => new(key, group, source, sourceHost, runner, [.. tables.Select(t => new SeedTable(t))], requires, resumable, wired, runnable, note, rerunnable);
+        bool rerunnable = false,
+        bool optional = false)
+        => new(key, group, source, sourceHost, runner, [.. tables.Select(t => new SeedTable(t))], requires, resumable, wired, runnable, note, rerunnable, optional);
 }

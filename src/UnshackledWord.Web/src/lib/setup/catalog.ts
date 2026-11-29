@@ -64,6 +64,7 @@ export function runnableKeys(steps: SetupStep[], scope: RunSetupRequest): SetupS
   const green = new Set(steps.filter((s) => s.status === "green").map((s) => s.key));
   for (const step of steps) {
     if (!inScope(step, scope)) continue;
+    if (step.optional && !("keys" in scope)) continue;
     const startable = step.status === "red" || step.status === "grey" || step.resumable;
     const wanted = step.status !== "green" ? startable : isRerun(step) && "keys" in scope;
     if (!wanted || !step.wired || !step.runnable) continue;

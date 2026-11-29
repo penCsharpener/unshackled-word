@@ -1,0 +1,58 @@
+using System.Diagnostics;
+using Microsoft.Extensions.Options;
+using UnshackledWord.Application.Features.Macula;
+using UnshackledWord.Domain.Models.Settings;
+using UnshackledWord.Seeding.Abstractions;
+
+namespace UnshackledWord.Seeding.Macula;
+
+/// <summary>
+/// SeedDb pipeline step of roadmap 0033.3: loads the MACULA token TSVs into <c>MaculaGreekTokens</c> / <c>MaculaHebrewTokens</c> (raw rows only: head, label
+/// and STEP alignment follow in 0033.4, "Relation" holds the placeholder <c>rel</c> until then). The tables are rebuildable caches, so a language is
+/// truncated and reloaded whenever the pinned commit differs from the one recorded in <c>MaculaImports</c>; with an unchanged commit nothing is read or
+/// written and "MACULA up to date" is logged. Optional step: not part of a default full run.
+/// </summary>
+public sealed class MaculaImporter : IRunner
+{
+    private readonly MaculaDownloader _downloader;
+    private readonly IMaculaTokenRepository _repository;
+    private readonly MaculaSettings _settings;
+    private readonly ILogger<MaculaImporter> _logger;
+
+    public MaculaImporter(MaculaDownloader downloader, IMaculaTokenRepository repository, IOptions<AppSettings> options, ILogger<MaculaImporter> logger)
+    {
+        _downloader = downloader;
+        _repository = repository;
+        _settings = options.Value.DatabaseSeeding.Macula;
+        _logger = logger;
+    }
+
+    public async Task Run(CancellationToken token = default)
+    {
+        var pending = new List<(string Language, string Commit)>();
+        foreach (var (language, commit) in new[] { (MaculaLanguages.Greek, _settings.GreekCommit), (MaculaLanguages.Hebrew, _settings.HebrewCommit) })
+        {
+            if (await _repository.GetImportedCommitAsync(language, token) != commit)
+            {
+                pending.Add((language, commit));
+            }
+        }
+
+        if (pending.Count == 0)
+        {
+            _logger.LogInformation("MACULA up to date, no import");
+            return;
+        }
+
+        var files = await _downloader.DownloadAsync(includeNodes: false, token);
+        foreach (var (language, commit) in pending)
+        {
+            var watch = Stopwatch.StartNew();
+            var path = files.Single(f => f.Language == language).TsvPath;
+            using var reader = new StreamReader(path, System.Text.Encoding.UTF8);
+            var tokens = (language == MaculaLanguages.Greek ? MaculaTsvParser.ParseGreek(reader) : MaculaTsvParser.ParseHebrew(reader)).ToList();
+            var inserted = await _repository.ReplaceAsync(language, commit, tokens, token);
+            _logger.LogInformation("MACULA {Language} imported in {Seconds:0.0} s: {Tokens} tokens from commit {Commit}", language, watch.Elapsed.TotalSeconds, inserted, commit);
+        }
+    }
+}

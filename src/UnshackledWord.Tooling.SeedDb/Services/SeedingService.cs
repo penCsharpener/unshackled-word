@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using UnshackledWord.Domain.Models.Settings;
 using UnshackledWord.Seeding.Abstractions;
 using UnshackledWord.Seeding.Catalog;
 
@@ -22,7 +24,11 @@ public sealed partial class SeedingService
         using var scope = _scopeFactory.CreateScope();
 
         FilterSeedRunnerTypes();
-        foreach (var runnerType in _runnerTypes)
+
+        // optional catalog steps (MACULA, roadmap 0033.3) run in the CLI only when AppSettings:DatabaseSeeding:Macula:Enabled is true
+        var includeOptional = scope.ServiceProvider.GetRequiredService<IOptions<AppSettings>>().Value.DatabaseSeeding.Macula.Enabled;
+        var optionalTypes = SeedCatalog.Steps.Where(s => s.Optional).Select(s => s.Runner).OfType<Type>().ToHashSet();
+        foreach (var runnerType in _runnerTypes.Where(t => includeOptional || !optionalTypes.Contains(t)))
         {
             _logger.LogInformation("Running seeding service: {RunnerType}", runnerType.Name);
             var runner = (IRunner)scope.ServiceProvider.GetRequiredService(runnerType);

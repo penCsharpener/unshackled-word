@@ -95,7 +95,7 @@ public static class SeedRunPlanner
             }
 
             var state = byKey[step.Key];
-            var eligible = state.Wired && state.Runnable && state.Status is SetupStepStatuses.Red or SetupStepStatuses.Grey;
+            var eligible = !step.Optional && state.Wired && state.Runnable && state.Status is SetupStepStatuses.Red or SetupStepStatuses.Grey;
             if (!eligible || Missing(state, byKey, inPlanSet).Count > 0)
             {
                 continue;

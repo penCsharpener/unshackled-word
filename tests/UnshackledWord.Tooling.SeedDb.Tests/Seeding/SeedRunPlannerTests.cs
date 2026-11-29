@@ -147,4 +147,16 @@ public class SeedRunPlannerTests
     {
         Plan(States("books", "elb1871-text"), new SetupRunRequest { Keys = ["stats-views"] }).Error.ShouldContain("ai-mappings");
     }
+
+    [Fact]
+    public void An_optional_step_is_left_out_of_all_and_of_its_group_but_runs_by_key()
+    {
+        var states = States("books");
+        Plan(states, new SetupRunRequest { All = true }).Keys.ShouldNotContain("macula");
+        Plan(states, new SetupRunRequest { Group = SetupGroups.Other }).Keys.ShouldNotContain("macula");
+
+        var plan = Plan(states, new SetupRunRequest { Keys = ["macula"] });
+        plan.IsValid.ShouldBeTrue();
+        plan.Keys.ShouldBe(["macula"]);
+    }
 }

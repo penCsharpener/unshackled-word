@@ -55,7 +55,7 @@ function SetupView() {
   const jobRunning =
     job?.status === "running" || status.data?.otherJobRunning === true || run.isPending;
   const { done, total } = summarize(steps);
-  const allDone = total > 0 && done === total;
+  const allDone = total > 0 && steps.every((s) => s.optional || s.status === "green");
   const canRunAll = runnableKeys(steps, { all: true }).length > 0;
   const onRun = (request: RunSetupRequest) => run.mutate(request);
 

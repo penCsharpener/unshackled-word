@@ -21,6 +21,7 @@ interface FakeStepSpec {
   resumable: boolean;
   runnable: boolean;
   rerunnable?: boolean;
+  optional?: boolean;
   /** Target counts after "run". `populated` marks materialized views. */
   tables: { name: string; rows: number; populated?: boolean }[];
   note?: "nothingToImport";
@@ -49,7 +50,7 @@ function spec(
   };
 }
 
-/** Dev counts from 03-seed-catalog.md (2026-11-27), in catalog order. 22 entries. */
+/** Dev counts from 03-seed-catalog.md (2026-11-27), in catalog order. 23 entries. */
 export const FAKE_CATALOG: readonly FakeStepSpec[] = [
   spec(
     "books",
@@ -211,6 +212,17 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
       { name: "RevisionMapping", rows: 0 },
     ],
     { note: "nothingToImport" },
+  ),
+  spec(
+    "macula",
+    "other",
+    "download",
+    ["books"],
+    [
+      { name: "MaculaGreekTokens", rows: 137779 },
+      { name: "MaculaHebrewTokens", rows: 475911 },
+    ],
+    { resumable: false, optional: true },
   ),
   spec(
     "verse-similarity",
@@ -380,6 +392,7 @@ export function createSetupFake(options: FakeOptions = {}): SetupFake {
         wired: true,
         runnable: s.runnable,
         ...(s.rerunnable ? { rerunnable: true } : {}),
+        ...(s.optional ? { optional: true } : {}),
         ...(failed ? { failed: true } : {}),
         ...(ranWithNote && allZero ? { note: s.note } : {}),
         tables,

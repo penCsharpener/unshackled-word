@@ -2216,6 +2216,7 @@ export const en: Translation = {
       "lxx-text": "Septuagint text",
       "lxx-tags": "Septuagint tags",
       "revision-seed": "Revision (seed)",
+      macula: "MACULA (syntax)",
       "verse-similarity": "Similar verses",
       "stats-views": "Statistics views",
     },

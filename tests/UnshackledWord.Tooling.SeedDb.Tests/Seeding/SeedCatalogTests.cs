@@ -9,10 +9,10 @@ namespace UnshackledWord.Tooling.SeedDb.Tests.Seeding;
 public class SeedCatalogTests
 {
     [Fact]
-    public void Has_22_steps_with_unique_keys()
+    public void Has_23_steps_with_unique_keys()
     {
-        SeedCatalog.Steps.Count.ShouldBe(22);
-        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(22);
+        SeedCatalog.Steps.Count.ShouldBe(23);
+        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(23);
         SeedCatalog.Steps.ShouldAllBe(s => SetupGroups.All.Contains(s.Group));
     }
 
@@ -94,7 +94,7 @@ public class SeedCatalogTests
     [Fact]
     public void The_cli_runs_the_runners_in_catalog_order()
     {
-        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(21);
+        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(22);
         SeedCatalog.Steps.Where(s => s.Runner is null).Select(s => s.Key).ShouldBe(["books"]);
     }
 
@@ -102,7 +102,7 @@ public class SeedCatalogTests
     public void Other_steps_have_a_library_runner_and_only_sbl_is_resumable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Other).ToList();
-        steps.Count.ShouldBe(9);
+        steps.Count.ShouldBe(10);
         foreach (var step in steps)
         {
             step.Runner.ShouldNotBeNull(step.Key);
@@ -111,5 +111,12 @@ public class SeedCatalogTests
 
         steps.Where(s => s.Resumable).Select(s => s.Key).ShouldBe(["sbl", "lxx-tags", "revision-seed"], ignoreOrder: true);
         steps.Where(s => s.Note is not null).Select(s => s.Key).ShouldBe(["tsk-curation", "lxx-tags", "revision-seed"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void Only_macula_is_optional_and_a_default_run_skips_it()
+    {
+        SeedCatalog.Steps.Where(s => s.Optional).Select(s => s.Key).ShouldBe(["macula"]);
+        SeedCatalog.Find("macula")!.Tables.Select(t => t.Name).ShouldBe(["MaculaGreekTokens", "MaculaHebrewTokens"]);
     }
 }

@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe("SetupPage", () => {
-  it("shows four groups and 22 rows, the books done without a run button", async () => {
+  it("shows four groups and 23 rows, the books done without a run button", async () => {
     setup(["user", "admin"]);
     renderPage();
     expect(await screen.findByText(/steps done/)).toBeInTheDocument();
@@ -80,11 +80,11 @@ describe("SetupPage", () => {
     for (const name of ["Base text Elb1871", "STEP Bible", "Other sources", "Derived data"]) {
       expect(screen.getByRole("heading", { name: name })).toBeInTheDocument();
     }
-    expect(screen.getAllByRole("listitem").filter((li) => li.tagName === "LI")).toHaveLength(22);
+    expect(screen.getAllByRole("listitem").filter((li) => li.tagName === "LI")).toHaveLength(23);
     const books = rowOf("Bible books");
     expect(within(books).getByText("done", { selector: "p span" })).toBeInTheDocument();
     expect(within(books).queryByRole("button")).toBeNull();
-    expect(screen.getByText(/1 of 22 steps done/)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 23 steps done/)).toBeInTheDocument();
   });
 
   it("disables a step whose prerequisite is open and says why", async () => {
@@ -98,7 +98,7 @@ describe("SetupPage", () => {
     expect(within(rowOf("STTS tags")).getByRole("button", { name: "Run" })).toBeEnabled();
   });
 
-  it("runs everything: rows turn green one after another, log grows, ends at 22 of 22", async () => {
+  it("runs everything: rows turn green one after another, log grows, ends at 22 of 23", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     setup(["user", "admin"]);
     renderPage();
@@ -113,9 +113,9 @@ describe("SetupPage", () => {
     }
     expect(screen.getAllByRole("status").some((el) => el.textContent === "running")).toBe(true);
     expect(screen.getByText(/stts: lese/)).toBeInTheDocument();
-    expect(screen.getByText(/2 of 22 steps done/)).toBeInTheDocument();
+    expect(screen.getByText(/2 of 23 steps done/)).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(21 * 1500));
-    await waitFor(() => expect(screen.getByText(/22 of 22 steps done/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/22 of 23 steps done/)).toBeInTheDocument());
     expect(screen.getByRole("button", { name: "All done" })).toBeDisabled();
     expect(screen.getAllByRole("status").some((el) => el.textContent === "done")).toBe(true);
   });
@@ -199,7 +199,7 @@ describe("SetupPage", () => {
     renderPage();
     expect(await screen.findByText(/Schritten fertig/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Ersteinrichtung" })).toBeInTheDocument();
-    expect(screen.getByText(/2 von 22 Schritten fertig/)).toBeInTheDocument();
+    expect(screen.getByText(/2 von 23 Schritten fertig/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Alle ausführen" })).toBeInTheDocument();
     expect(rowOf("Elb1871-Text")).toHaveTextContent("722.743");
   });
