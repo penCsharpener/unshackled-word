@@ -194,7 +194,7 @@ export const UnitCard = memo(function UnitCard({
       <WordTable
         words={unit.words}
         hebrew={unit.hebrew}
-        drafts={draft?.words ?? new Map()}
+        drafts={draft?.words}
         errors={errors}
         activeWordId={activeWordId}
         editing={editing}

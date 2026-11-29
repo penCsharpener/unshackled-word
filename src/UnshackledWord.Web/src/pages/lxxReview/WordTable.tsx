@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -15,7 +15,7 @@ import { type FieldView, viewWord } from "./wordView";
 export interface WordTableProps {
   words: LxxReviewWord[];
   hebrew: LxxReviewHebrewWord[];
-  drafts: ReadonlyMap<number, WordDraft>;
+  drafts: ReadonlyMap<number, WordDraft> | undefined;
   errors: ReadonlyMap<number, WordDraftError[]>;
   activeWordId: number | undefined;
   /** Editor row open under the active word. */
@@ -29,6 +29,9 @@ export interface WordTableProps {
   queryRef?: React.Ref<HTMLInputElement>;
   codeRef?: React.Ref<HTMLInputElement>;
 }
+
+const NO_ERRORS: WordDraftError[] = [];
+const NO_DRAFTS: ReadonlyMap<number, WordDraft> = new Map();
 
 const COLUMNS = [
   "position",
@@ -111,90 +114,179 @@ function Source({ word }: { word: LxxReviewWord }) {
   return null;
 }
 
+interface RowProps {
+  word: LxxReviewWord;
+  draft: WordDraft | undefined;
+  errors: WordDraftError[];
+  hebrewById: ReadonlyMap<number, LxxReviewHebrewWord>;
+  active: boolean;
+  /** Editor open under this word (only ever true for the active word). */
+  editing: boolean;
+  onActivate: (lxxWordId: number) => void;
+  onHoverWord?: (lxxWordId: number | undefined) => void;
+  onChange: (lxxWordId: number, patch: Partial<WordDraft>) => void;
+  onMorphologyValidity: (lxxWordId: number, code: string, valid: boolean | undefined) => void;
+  onResetWord: (lxxWordId: number) => void;
+  queryRef?: React.Ref<HTMLInputElement>;
+  codeRef?: React.Ref<HTMLInputElement>;
+}
+
+function editorProps(props: RowProps) {
+  const { word, draft, editing, onChange } = props;
+  if (!(editing && draft)) return undefined;
+  return {
+    draft,
+    errors: props.errors,
+    onChange: (patch: Partial<WordDraft>) => onChange(word.id, patch),
+    onMorphologyValidity: (code: string, valid: boolean | undefined) =>
+      props.onMorphologyValidity(word.id, code, valid),
+    onClearTag: () => onChange(word.id, { lemma: "", strongs: "", morphology: "" }),
+    onReset: () => props.onResetWord(word.id),
+    queryRef: props.queryRef,
+    codeRef: props.codeRef,
+  };
+}
+
+/** One word as a card (below md). Memoized: a click or hover elsewhere in the unit does not re-render it. */
+const WordCard = memo(function WordCard(props: RowProps) {
+  const { t } = useTranslation();
+  const { word, active, onActivate } = props;
+  const view = viewWord(word, props.draft, props.errors, props.hebrewById);
+  const form = editorProps(props);
+  return (
+    <li
+      aria-current={active ? "true" : undefined}
+      className={`flex flex-col gap-2 rounded-md border border-l-4 p-2 ${active ? "border-accent bg-surface-muted" : "border-border"}`}
+    >
+      <p className="flex items-baseline gap-2">
+        <span className="text-sm text-fg-muted">{word.position}</span>
+        <Button
+          id={`lxx-word-${word.id}`}
+          variant="inline"
+          className="original-text text-xl"
+          onFocus={() => onActivate(word.id)}
+          onClick={() => onActivate(word.id)}
+        >
+          {word.greek}
+        </Button>
+        {view.invalid ? (
+          <StatusBadge tone="error">{t("lxxReview.badge.invalid")}</StatusBadge>
+        ) : null}
+      </p>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+        <dt className="text-fg-muted">{t("lxxReview.col.lemma")}</dt>
+        <dd>
+          <FieldText field={view.lemma} original />
+        </dd>
+        <dt className="text-fg-muted">{t("lxxReview.col.strongs")}</dt>
+        <dd>
+          <FieldText field={view.strongs} />
+        </dd>
+        <dt className="text-fg-muted">{t("lxxReview.col.morphology")}</dt>
+        <dd>
+          <FieldText field={view.morphology} />
+        </dd>
+        <dt className="text-fg-muted">{t("lxxReview.col.hebrew")}</dt>
+        <dd>
+          <HebrewCell view={view} />
+        </dd>
+        <dt className="text-fg-muted">{t("lxxReview.col.confidence")}</dt>
+        <dd>
+          <Confidence word={word} />
+        </dd>
+        <dt className="text-fg-muted">{t("lxxReview.col.source")}</dt>
+        <dd>
+          <Source word={word} />
+        </dd>
+      </dl>
+      {form ? <WordEditor {...form} /> : null}
+    </li>
+  );
+});
+
+/** One word as a table row (md and up), with the editor row below it while editing. Memoized like `WordCard`. */
+const WordRow = memo(function WordRow(props: RowProps) {
+  const { t } = useTranslation();
+  const { word, active, onActivate, onHoverWord } = props;
+  const view = viewWord(word, props.draft, props.errors, props.hebrewById);
+  const form = editorProps(props);
+  return (
+    <Fragment>
+      <tr
+        id={`lxx-word-${word.id}`}
+        tabIndex={0}
+        aria-current={active ? "true" : undefined}
+        className={active ? "bg-surface-muted" : undefined}
+        onFocus={() => onActivate(word.id)}
+        onClick={() => onActivate(word.id)}
+        onMouseEnter={() => onHoverWord?.(word.id)}
+        onMouseLeave={() => onHoverWord?.(undefined)}
+      >
+        <td
+          className={`border-l-2 px-2 py-1 text-fg-muted ${active ? "border-accent" : "border-transparent"}`}
+        >
+          {word.position}
+          {view.invalid ? <span className="sr-only">{t("lxxReview.badge.invalid")}</span> : null}
+        </td>
+        <td className="original-text px-2 py-1">{word.greek}</td>
+        <td className="px-2 py-1">
+          <FieldText field={view.lemma} original />
+        </td>
+        <td className="px-2 py-1">
+          <FieldText field={view.strongs} />
+        </td>
+        <td className="px-2 py-1">
+          <FieldText field={view.morphology} />
+        </td>
+        <td className="px-2 py-1">
+          <HebrewCell view={view} />
+        </td>
+        <td className="px-2 py-1">
+          <Confidence word={word} />
+        </td>
+        <td className="px-2 py-1">
+          <Source word={word} />
+        </td>
+      </tr>
+      {form ? <WordEditorRow colSpan={COLUMNS.length} {...form} /> : null}
+    </Fragment>
+  );
+});
+
 /**
  * Word table of one unit (06a): Position | Griechisch | Lemma | Strong's | Bestimmung | Hebräisch | Sicherheit | Quelle.
  * Below md every word is a card (`ul`) with all fields, the editor opens inside the card. A row takes focus (Tab) and click to
- * become the active word; changed cells are marked, a stored value the AI replaced is struck through.
+ * become the active word; changed cells are marked, a stored value the AI replaced is struck through. The rows are memoized
+ * and get stable props, so a click or hover re-renders only the rows whose own state changed.
  */
-export function WordTable(props: WordTableProps) {
+export const WordTable = memo(function WordTable(props: WordTableProps) {
   const { t } = useTranslation();
   const desktop = useMediaQuery("(min-width: 48rem)");
-  const { words, hebrew, drafts, errors, activeWordId, editing, onActivate, onChange } = props;
-  const hebrewById = new Map(hebrew.map((h) => [h.id, h]));
-  const editorProps = (word: LxxReviewWord) => {
-    const draft = drafts.get(word.id);
-    if (!(word.id === activeWordId && editing && draft)) return undefined;
-    return {
-      draft,
-      errors: errors.get(word.id) ?? [],
-      onChange: (patch: Partial<WordDraft>) => onChange(word.id, patch),
-      onMorphologyValidity: (code: string, valid: boolean | undefined) =>
-        props.onMorphologyValidity(word.id, code, valid),
-      onClearTag: () => onChange(word.id, { lemma: "", strongs: "", morphology: "" }),
-      onReset: () => props.onResetWord(word.id),
-      queryRef: props.queryRef,
-      codeRef: props.codeRef,
-    };
-  };
+  const { words, hebrew, activeWordId, editing } = props;
+  const drafts = props.drafts ?? NO_DRAFTS;
+  const hebrewById = useMemo(() => new Map(hebrew.map((h) => [h.id, h])), [hebrew]);
+  const rowProps = (word: LxxReviewWord) => ({
+    word,
+    draft: drafts.get(word.id),
+    errors: props.errors.get(word.id) ?? NO_ERRORS,
+    hebrewById,
+    active: word.id === activeWordId,
+    editing: editing && word.id === activeWordId,
+    onActivate: props.onActivate,
+    onHoverWord: props.onHoverWord,
+    onChange: props.onChange,
+    onMorphologyValidity: props.onMorphologyValidity,
+    onResetWord: props.onResetWord,
+    queryRef: props.queryRef,
+    codeRef: props.codeRef,
+  });
 
   if (!desktop) {
     return (
       <ul className="flex flex-col gap-2">
-        {words.map((word) => {
-          const view = viewWord(word, drafts.get(word.id), errors.get(word.id) ?? [], hebrewById);
-          const active = word.id === activeWordId;
-          const form = editorProps(word);
-          return (
-            <li
-              key={word.id}
-              aria-current={active ? "true" : undefined}
-              className={`flex flex-col gap-2 rounded-md border border-l-4 p-2 ${active ? "border-accent bg-surface-muted" : "border-border"}`}
-            >
-              <p className="flex items-baseline gap-2">
-                <span className="text-sm text-fg-muted">{word.position}</span>
-                <Button
-                  id={`lxx-word-${word.id}`}
-                  variant="inline"
-                  className="original-text text-xl"
-                  onFocus={() => onActivate(word.id)}
-                  onClick={() => onActivate(word.id)}
-                >
-                  {word.greek}
-                </Button>
-                {view.invalid ? (
-                  <StatusBadge tone="error">{t("lxxReview.badge.invalid")}</StatusBadge>
-                ) : null}
-              </p>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                <dt className="text-fg-muted">{t("lxxReview.col.lemma")}</dt>
-                <dd>
-                  <FieldText field={view.lemma} original />
-                </dd>
-                <dt className="text-fg-muted">{t("lxxReview.col.strongs")}</dt>
-                <dd>
-                  <FieldText field={view.strongs} />
-                </dd>
-                <dt className="text-fg-muted">{t("lxxReview.col.morphology")}</dt>
-                <dd>
-                  <FieldText field={view.morphology} />
-                </dd>
-                <dt className="text-fg-muted">{t("lxxReview.col.hebrew")}</dt>
-                <dd>
-                  <HebrewCell view={view} />
-                </dd>
-                <dt className="text-fg-muted">{t("lxxReview.col.confidence")}</dt>
-                <dd>
-                  <Confidence word={word} />
-                </dd>
-                <dt className="text-fg-muted">{t("lxxReview.col.source")}</dt>
-                <dd>
-                  <Source word={word} />
-                </dd>
-              </dl>
-              {form ? <WordEditor {...form} /> : null}
-            </li>
-          );
-        })}
+        {words.map((word) => (
+          <WordCard key={word.id} {...rowProps(word)} />
+        ))}
       </ul>
     );
   }
@@ -211,55 +303,10 @@ export function WordTable(props: WordTableProps) {
         </tr>
       </thead>
       <tbody>
-        {words.map((word) => {
-          const view = viewWord(word, drafts.get(word.id), errors.get(word.id) ?? [], hebrewById);
-          const active = word.id === activeWordId;
-          const form = editorProps(word);
-          return (
-            <Fragment key={word.id}>
-              <tr
-                id={`lxx-word-${word.id}`}
-                tabIndex={0}
-                aria-current={active ? "true" : undefined}
-                className={active ? "bg-surface-muted" : undefined}
-                onFocus={() => onActivate(word.id)}
-                onClick={() => onActivate(word.id)}
-                onMouseEnter={() => props.onHoverWord?.(word.id)}
-                onMouseLeave={() => props.onHoverWord?.(undefined)}
-              >
-                <td
-                  className={`border-l-2 px-2 py-1 text-fg-muted ${active ? "border-accent" : "border-transparent"}`}
-                >
-                  {word.position}
-                  {view.invalid ? (
-                    <span className="sr-only">{t("lxxReview.badge.invalid")}</span>
-                  ) : null}
-                </td>
-                <td className="original-text px-2 py-1">{word.greek}</td>
-                <td className="px-2 py-1">
-                  <FieldText field={view.lemma} original />
-                </td>
-                <td className="px-2 py-1">
-                  <FieldText field={view.strongs} />
-                </td>
-                <td className="px-2 py-1">
-                  <FieldText field={view.morphology} />
-                </td>
-                <td className="px-2 py-1">
-                  <HebrewCell view={view} />
-                </td>
-                <td className="px-2 py-1">
-                  <Confidence word={word} />
-                </td>
-                <td className="px-2 py-1">
-                  <Source word={word} />
-                </td>
-              </tr>
-              {form ? <WordEditorRow colSpan={COLUMNS.length} {...form} /> : null}
-            </Fragment>
-          );
-        })}
+        {words.map((word) => (
+          <WordRow key={word.id} {...rowProps(word)} />
+        ))}
       </tbody>
     </table>
   );
-}
+});
