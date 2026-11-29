@@ -24,6 +24,20 @@ const list = (items: UserListItem[], total = items.length) => ({
   pageSize: 50,
 });
 
+const keyStatus = {
+  storageEnabled: true,
+  activeKeyId: "k2",
+  configuredKeyIds: ["k1", "k2"],
+  rowsPerMasterKey: [
+    { masterKeyId: "k1", rows: 2, configured: true, active: false },
+    { masterKeyId: "k2", rows: 1, configured: true, active: true },
+  ],
+  rowsToRewrap: 2,
+  users: [
+    { userId: 2, displayName: "Maria", profiles: [{ profile: "claude", masterKeyId: "k1" }] },
+  ],
+};
+
 beforeEach(() => i18n.changeLanguage("en"));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -31,13 +45,14 @@ describe("AdminUsersPage", () => {
   it("lists users with role and status badges and links to the detail page", async () => {
     stubApi({
       "GET /auth/me": () => json(admin),
+      "GET /admin/ai-keys/status": () => json(keyStatus),
       "GET /admin/users?page=1&pageSize=50": () =>
         json(list([item({}), item({ id: 3, displayName: "Bot", status: "ai", roles: ["user"] })])),
     });
     renderWithAuth(<AdminUsersPage />);
     const link = await screen.findByRole("link", { name: "Maria" });
     expect(link).toHaveAttribute("href", "/admin/users/2");
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("table", { name: "" });
     expect(within(table).getByText("Maintainer")).toBeInTheDocument();
     expect(within(table).getByText("AI")).toBeInTheDocument();
   });
@@ -87,5 +102,28 @@ describe("AdminUsersPage", () => {
     renderWithAuth(<AdminUsersPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("You do not have access");
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/admin/users"))).toBe(false);
+  });
+
+  it("shows key storage state and re-encrypts after confirmation with the result counts", async () => {
+    const fetchMock = stubApi({
+      "GET /auth/me": () => json(admin),
+      "GET /admin/users?page=1&pageSize=50": () => json(list([item({})])),
+      "GET /admin/ai-keys/status": () => json(keyStatus),
+      "POST /admin/ai-keys/rewrap": () =>
+        json({ activeKeyId: "k2", rewrapped: 1, failed: 0, skipped: 1, remaining: 0 }),
+    });
+    renderWithAuth(<AdminUsersPage />);
+    expect(await screen.findByText("Rows to re-encrypt: 2")).toBeInTheDocument();
+    expect(screen.getByText(/: claude$/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Re-encrypt" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Re-encrypt" }));
+    expect(await within(dialog).findByText("Re-encrypted: 1")).toBeInTheDocument();
+    expect(within(dialog).getByText("Skipped (changed meanwhile): 1")).toBeInTheDocument();
+    expect(within(dialog).getByText("Failed (unreadable): 0")).toBeInTheDocument();
+    expect(within(dialog).getByText("Remaining on other master keys: 0")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/admin/ai-keys/rewrap")).toBe(
+      true,
+    );
   });
 });

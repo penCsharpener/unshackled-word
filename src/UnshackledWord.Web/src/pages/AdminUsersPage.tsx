@@ -16,6 +16,7 @@ import {
   type UserStatus,
 } from "@/lib/admin/users";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { AdminAiKeysSection } from "./AdminAiKeysSection";
 
 export const STATUS_TONES: Record<UserStatus, StatusTone> = {
   active: "ok",
@@ -36,6 +37,7 @@ export function AdminUsersPage() {
       </div>
       <RequireRole requires="admin">
         <UserList />
+        <AdminAiKeysSection />
       </RequireRole>
     </section>
   );

@@ -123,3 +123,30 @@ export function assignableRolesOf(roles: readonly string[]): AssignableRole[] {
   const held = roles.map((role) => role.toLowerCase());
   return ASSIGNABLE_ROLES.filter((role) => held.includes(role));
 }
+
+/** Mirrors `Domain.WebApi.UserAdmin.AiKeyStorageStatus` (roadmap 0032.9): counts and names, never key material. */
+export interface AiKeyStorageStatus {
+  storageEnabled: boolean;
+  activeKeyId?: string | null;
+  configuredKeyIds: string[];
+  rowsPerMasterKey: { masterKeyId: string; rows: number; configured: boolean; active: boolean }[];
+  rowsToRewrap: number;
+  users: {
+    userId: number;
+    displayName: string;
+    profiles: { profile: string; masterKeyId: string }[];
+  }[];
+}
+
+export interface AiKeyRewrapResult {
+  activeKeyId: string;
+  rewrapped: number;
+  failed: number;
+  skipped: number;
+  remaining: number;
+}
+
+export const adminAiKeysApi = {
+  status: (signal?: AbortSignal) => api.get<AiKeyStorageStatus>("/admin/ai-keys/status", signal),
+  rewrap: () => api.post<AiKeyRewrapResult>("/admin/ai-keys/rewrap", {}),
+};
