@@ -208,7 +208,15 @@ public abstract class AgentHttpAdapter : IAgentModelClient
 
         using (document)
         {
-            return Read(document.RootElement, request);
+            try
+            {
+                return Read(document.RootElement, request);
+            }
+            catch (AgentModelException e) when (Redact(e.Message) is var redacted && !string.Equals(redacted, e.Message, StringComparison.Ordinal))
+            {
+                // Roadmap 0032.10: a schema failure quotes the answer text (RequireJson's excerpt); a provider echoing the key there must not reach the run note.
+                throw new AgentModelException(e.Kind, redacted, inputTokens: e.InputTokens, cachedInputTokens: e.CachedInputTokens, outputTokens: e.OutputTokens, statusCode: e.StatusCode);
+            }
         }
     }
 
