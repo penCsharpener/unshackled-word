@@ -201,7 +201,7 @@ describe("AgentRunsSection", () => {
     );
   });
 
-  it("labels operator runs and runs on another user's key, not the viewer's own", async () => {
+  it("labels operator runs and runs whose key owner is not the creator", async () => {
     stubFetch({
       "GET /auth/me": () =>
         json({ userId: 1, email: "a@b.de", displayName: "Ada", roles: ["Admin"] }),
@@ -209,9 +209,17 @@ describe("AgentRunsSection", () => {
       "GET /maintainer/agent-runs?limit=50": () =>
         json({
           runs: [
-            { ...run, id: 21, keyUserId: 1, keySource: "own" },
-            { ...run, id: 22, keyUserId: 1, keySource: "operator" },
-            { ...run, id: 23, keyUserId: 5, keySource: "own" },
+            { ...run, id: 21, createdByUserId: 5, keyUserId: 5, keySource: "own" },
+            { ...run, id: 22, createdByUserId: 1, keyUserId: 1, keySource: "operator" },
+            {
+              ...run,
+              id: 23,
+              createdByUserId: 1,
+              keyUserId: 5,
+              keyUserName: "Bea",
+              keySource: "own",
+            },
+            { ...run, id: 24, createdByUserId: 1, keyUserId: 6, keySource: "own" },
           ],
         }),
     });
@@ -219,6 +227,7 @@ describe("AgentRunsSection", () => {
     await screen.findByText("#21");
     expect(within(rowOf(21)).queryByText(/Schlüssel/)).not.toBeInTheDocument();
     expect(within(rowOf(22)).getByText("Betreiberschlüssel")).toBeInTheDocument();
-    expect(within(rowOf(23)).getByText("Schlüssel: Nutzer 5")).toBeInTheDocument();
+    expect(within(rowOf(23)).getByText("Schlüssel: Bea")).toBeInTheDocument();
+    expect(within(rowOf(24)).getByText("Schlüssel: Nutzer 6")).toBeInTheDocument();
   });
 });

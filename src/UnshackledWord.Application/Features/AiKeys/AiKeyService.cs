@@ -233,4 +233,7 @@ public static class AiKeyLimits
     public const int MaxLength = 512;
 
     public static bool HasNoWhitespace(string? value) => value is null || !value.Any(char.IsWhiteSpace);
+
+    /// <summary>Provider keys are printable ASCII; anything else could not go into an HTTP header (and a header error may echo the value).</summary>
+    public static bool IsPrintableAscii(string? value) => value is null || value.All(c => c is >= '!' and <= '~');
 }

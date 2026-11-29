@@ -127,6 +127,7 @@ public static class AgentRunSql
                                            , r."AiUserId"
                                            , r."KeyUserId"
                                            , r."KeySource"
+                                           , (SELECT u."DisplayName" FROM "unshackled-word"."Users" u WHERE u."Id" = r."KeyUserId") "KeyUserName"
                                            , r."ApiTokenId"
                                            , r."Profile"
                                            , r."Model"

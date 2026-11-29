@@ -29,6 +29,9 @@ public sealed class AgentRunRecord
     /// <summary><c>own</c> | <c>operator</c> (<c>AiKeySources</c>); null with <see cref="KeyUserId"/>.</summary>
     public string? KeySource { get; set; }
 
+    /// <summary>Display name of <see cref="KeyUserId"/> (read only, for the run lists); never written.</summary>
+    public string? KeyUserName { get; set; }
+
     /// <summary>MCP token that built the packages of the run; null for worker and debug runs.</summary>
     public int? ApiTokenId { get; set; }
 

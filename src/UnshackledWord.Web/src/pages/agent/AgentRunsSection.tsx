@@ -7,11 +7,10 @@ import { FormError } from "@/components/FormError";
 import { ProgressBar } from "@/components/ProgressBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TextField } from "@/components/TextField";
-import { formatCost, formatRunRange, formatTokens } from "@/lib/agent/format";
+import { formatCost, formatRunRange, formatTokens, runKeyLabel } from "@/lib/agent/format";
 import { useAgentRuns, useCancelAgentRun, useResumeAgentRun } from "@/lib/agent/queries";
 import { type AgentRun, canResumeRun, isRunActive, runTone } from "@/lib/agent/types";
 import { describeApiErrors } from "@/lib/api";
-import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { formatStamp } from "@/lib/format";
@@ -157,13 +156,7 @@ function RunActions({
 /** "KI-Läufe" section of the maintenance page: the agent runs with progress, tokens, cost and open proposals; polls while one runs. */
 export function AgentRunsSection() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
-  /** Operator runs and runs on another user's key; the DTO has no creator, so "other" means other than the viewer. */
-  const keyLabel = (run: AgentRun) => {
-    if (run.keySource === "operator") return t("agent.key.operatorRun");
-    if (run.keyUserId == null || run.keyUserId === user?.userId) return null;
-    return t("agent.key.owner", { name: t("agent.key.ownerUser", { id: run.keyUserId }) });
-  };
+  const keyLabel = (run: AgentRun) => runKeyLabel(run, t);
   const runs = useAgentRuns();
   const structure = useBibleStructure();
   const books = structure.data;

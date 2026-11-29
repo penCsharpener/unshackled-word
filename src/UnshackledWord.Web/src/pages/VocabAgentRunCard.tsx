@@ -10,7 +10,7 @@ import { StatTile } from "@/components/StatTile";
 import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { Switch } from "@/components/Switch";
 import { TextField } from "@/components/TextField";
-import { formatCost } from "@/lib/agent/format";
+import { formatCost, runKeyLabel } from "@/lib/agent/format";
 import { accountModelsHint, DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
 import {
   agentKeys,
@@ -410,6 +410,9 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
             </span>
           </div>
           {runData.statusNote ? <span className="text-fg-muted">{runData.statusNote}</span> : null}
+          {runKeyLabel(runData, t) ? (
+            <span className="text-xs text-fg-muted">{runKeyLabel(runData, t)}</span>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             {runActive ? (
               <Button

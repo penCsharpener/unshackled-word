@@ -87,6 +87,7 @@ public sealed class Validator : Validator<SetAiKeyRequest>
         RuleFor(r => r.ApiKey)
             .NotEmpty()
             .Length(AiKeyLimits.MinLength, AiKeyLimits.MaxLength).WithMessage($"The key must be {AiKeyLimits.MinLength} to {AiKeyLimits.MaxLength} characters long.")
-            .Must(AiKeyLimits.HasNoWhitespace).WithMessage("The key must not contain whitespace.");
+            .Must(AiKeyLimits.HasNoWhitespace).WithMessage("The key must not contain whitespace.")
+            .Must(AiKeyLimits.IsPrintableAscii).WithMessage("The key may only contain printable ASCII characters.");
     }
 }

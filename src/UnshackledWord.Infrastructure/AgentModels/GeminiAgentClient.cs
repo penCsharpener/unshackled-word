@@ -23,7 +23,7 @@ public sealed class GeminiAgentClient : AgentHttpAdapter
 
     protected override IEnumerable<string?> ReadModels(JsonElement response) => Names(response, "models", "name").Select(n => n is not null && n.StartsWith("models/", StringComparison.Ordinal) ? n["models/".Length..] : n);
 
-    protected override void Authorize(HttpRequestMessage message) => Credential.Secret?.Use(key => message.Headers.Add("x-goog-api-key", key));
+    protected override void Authorize(HttpRequestMessage message) => Credential.Secret?.Use(key => message.Headers.TryAddWithoutValidation("x-goog-api-key", key));
 
     protected override JsonObject Body(AgentModelRequest request)
     {

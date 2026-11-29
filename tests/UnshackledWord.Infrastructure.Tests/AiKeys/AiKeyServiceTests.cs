@@ -143,4 +143,10 @@ public class AiKeyServiceTests
     [InlineData("tab\tinside-0123456789", false)]
     [InlineData("new\nline-0123456789abc", false)]
     public void Limits_RejectWhitespace(string value, bool ok) => AiKeyLimits.HasNoWhitespace(value).ShouldBe(ok);
+
+    [Theory]
+    [InlineData("sk-ant-api03_ABC-def.0123456789~", true)]
+    [InlineData("schlüssel-0123456789abcdef", false)]
+    [InlineData("nul\0inside-0123456789", false)]
+    public void Limits_RejectNonAscii(string value, bool ok) => AiKeyLimits.IsPrintableAscii(value).ShouldBe(ok);
 }

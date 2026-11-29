@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { AgentRun } from "./types";
 
 /** Splits a BBCCCVVV verse id (e.g. 41001008 = Mark 1:8). */
@@ -40,4 +41,19 @@ export function formatCost(usd: number, language: string): string {
 export function skippedVersesFromNote(note: string | undefined): number {
   const match = note?.match(/(\d+) verse\(s\) without work skipped/);
   return match ? Number(match[1]) : 0;
+}
+
+/**
+ * Key line of a run (roadmap 0032.5f): "Betreiberschlüssel" for an operator run, "Schlüssel: {name}" when the key owner
+ * (the last resumer) is not the creator; null otherwise.
+ */
+export function runKeyLabel(
+  run: Pick<AgentRun, "keySource" | "keyUserId" | "keyUserName" | "createdByUserId">,
+  t: TFunction,
+): string | null {
+  if (run.keySource === "operator") return t("agent.key.operatorRun");
+  if (run.keyUserId == null || run.keyUserId === run.createdByUserId) return null;
+  return t("agent.key.owner", {
+    name: run.keyUserName ?? t("agent.key.ownerUser", { id: run.keyUserId }),
+  });
 }

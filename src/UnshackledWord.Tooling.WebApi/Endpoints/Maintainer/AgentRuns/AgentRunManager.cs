@@ -128,6 +128,8 @@ public static class AgentRunMapper
         StatusNote = r.StatusNote,
         KeyUserId = r.KeyUserId,
         KeySource = r.KeySource,
+        KeyUserName = r.KeyUserName,
+        CreatedByUserId = r.CreatedByUserId,
         InputTokens = r.InputTokens,
         CachedInputTokens = r.CachedInputTokens,
         OutputTokens = r.OutputTokens,

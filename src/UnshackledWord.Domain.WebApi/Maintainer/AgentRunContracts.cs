@@ -117,6 +117,13 @@ public sealed class AgentRunDto
 
     /// <summary><c>own</c> | <c>operator</c>; null with <see cref="KeyUserId"/>.</summary>
     public string? KeySource { get; set; }
+
+    /// <summary>Display name of <see cref="KeyUserId"/>, for "Schlüssel: {name}" when the key owner is not the creator.</summary>
+    public string? KeyUserName { get; set; }
+
+    /// <summary>User who started the run (the key owner differs after a resume by someone else).</summary>
+    public int CreatedByUserId { get; set; }
+
     public long InputTokens { get; set; }
     public long CachedInputTokens { get; set; }
     public long OutputTokens { get; set; }

@@ -25,7 +25,7 @@ public sealed class AnthropicAgentClient : AgentHttpAdapter
 
     protected override void Authorize(HttpRequestMessage message)
     {
-        Credential.Secret?.Use(key => message.Headers.Add("x-api-key", key));
+        Credential.Secret?.Use(key => message.Headers.TryAddWithoutValidation("x-api-key", key));
         message.Headers.Add("anthropic-version", ApiVersion);
     }
 

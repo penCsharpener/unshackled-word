@@ -147,6 +147,10 @@ export interface AgentRun {
   keyUserId?: number;
   /** `own` | `operator`. */
   keySource?: string;
+  /** Display name of `keyUserId`. */
+  keyUserName?: string;
+  /** User who started the run. */
+  createdByUserId?: number;
   inputTokens: number;
   cachedInputTokens: number;
   outputTokens: number;
