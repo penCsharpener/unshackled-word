@@ -1,0 +1,21 @@
+meta {
+  name: GetSyntaxChapter
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}syntax/chapter/:bookId/:chapter
+  body: none
+  auth: none
+}
+
+params:path {
+  chapter: 1
+  bookId: 66
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

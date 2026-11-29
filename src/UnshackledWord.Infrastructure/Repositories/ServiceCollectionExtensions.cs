@@ -88,6 +88,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<UnshackledWord.Application.Features.VerseSimilarity.VerseSimilarityExplainerCache>();
         services.AddScoped<UnshackledWord.Application.Features.VerseSimilarity.IVerseSimilarityReadService, UnshackledWord.Application.Features.VerseSimilarity.VerseSimilarityReadService>();
 
+        // MACULA syntax reader (roadmap 0033.5)
+        services.AddScoped<UnshackledWord.Application.Features.Macula.ISyntaxChapterRepository, UnshackledWord.Infrastructure.Macula.SyntaxChapterRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Macula.ISyntaxChapterReadService, UnshackledWord.Application.Features.Macula.SyntaxChapterReadService>();
+
         // Septuagint reader (roadmap 0028.4)
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxReadRepository, UnshackledWord.Infrastructure.Lxx.LxxReadRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxStrongsOccurrenceRepository, UnshackledWord.Infrastructure.Lxx.LxxStrongsOccurrenceRepository>();
