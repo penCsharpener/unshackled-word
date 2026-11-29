@@ -3,38 +3,57 @@ import { useCallback, useState } from "react";
 import { BASE_LEVEL, bibleApi } from "./api";
 import type { ChapterRef, VerseSimilarVerses } from "./types";
 
-export type SidePanelMode = "tsk" | "original" | "lxx" | "similar" | "off";
+export type SidePanelMode = "tsk" | "original" | "syntax" | "lxx" | "similar" | "off";
 
 export const SIDE_PANEL_KEY = "uw.sidePanel";
 export const SIDE_PANEL_MODES: readonly SidePanelMode[] = [
   "tsk",
   "original",
+  "syntax",
   "lxx",
   "similar",
   "off",
 ];
 const MODES = SIDE_PANEL_MODES;
 
-/** Modes offered in a chapter: without the LXX (roadmap 0028.4f) in New Testament chapters. */
-export function sidePanelModes(lxxAvailable: boolean): readonly SidePanelMode[] {
-  return lxxAvailable ? MODES : MODES.filter((mode) => mode !== "lxx");
+/**
+ * Modes offered in a chapter: without the LXX (roadmap 0028.4f) in New Testament chapters, without "Satzbau"
+ * (roadmap 0033.5f) where no MACULA data exists (books outside 1..66, empty tables).
+ */
+export function sidePanelModes(
+  lxxAvailable: boolean,
+  syntaxAvailable = true,
+): readonly SidePanelMode[] {
+  return MODES.filter(
+    (mode) => (mode !== "lxx" || lxxAvailable) && (mode !== "syntax" || syntaxAvailable),
+  );
 }
 
 /**
- * Next state of the `G` shortcut: TSK → Grundtext → Septuaginta → Ähnliche Verse → off → TSK (notes have their own
- * overlay, `N`); the LXX step is skipped where it is not available.
+ * Next state of the `G` shortcut: TSK → Grundtext → Satzbau → Septuaginta → Ähnliche Verse → off → TSK (notes have
+ * their own overlay, `N`); the LXX and Satzbau steps are skipped where they are not available.
  */
-export function nextSidePanelMode(mode: SidePanelMode, lxxAvailable = true): SidePanelMode {
-  const modes = sidePanelModes(lxxAvailable);
+export function nextSidePanelMode(
+  mode: SidePanelMode,
+  lxxAvailable = true,
+  syntaxAvailable = true,
+): SidePanelMode {
+  const modes = sidePanelModes(lxxAvailable, syntaxAvailable);
   return modes[(modes.indexOf(mode) + 1) % modes.length] ?? "tsk";
 }
 
 /**
- * The mode a chapter shows: a stored LXX choice shows the Grundtext in New Testament chapters (the choice itself stays,
- * so the next Old Testament chapter shows the LXX again).
+ * The mode a chapter shows: a stored LXX choice shows the Grundtext in New Testament chapters, a stored Satzbau choice
+ * shows it where there is no syntax data (the choice itself stays, so the next chapter shows it again).
  */
-export function effectiveSidePanelMode(mode: SidePanelMode, lxxAvailable: boolean): SidePanelMode {
-  return mode === "lxx" && !lxxAvailable ? "original" : mode;
+export function effectiveSidePanelMode(
+  mode: SidePanelMode,
+  lxxAvailable: boolean,
+  syntaxAvailable = true,
+): SidePanelMode {
+  if (mode === "lxx" && !lxxAvailable) return "original";
+  if (mode === "syntax" && !syntaxAvailable) return "original";
+  return mode;
 }
 
 /** Stored mode; anything unknown (or no storage, or the former `notes` mode) falls back to TSK. */
@@ -107,6 +126,8 @@ export const sidePanelKeys = {
     ["bible", "chapterSimilarVerses", bookId, chapter, limit] as const,
   /** Septuagint text of a chapter (roadmap 0028.4f), both Daniel forms in one entry. */
   lxx: (bookId: number, chapter: number) => ["bible", "chapterLxx", bookId, chapter] as const,
+  /** MACULA syntax of a chapter (roadmap 0033.5f). */
+  syntax: (bookId: number, chapter: number) => ["bible", "chapterSyntax", bookId, chapter] as const,
   /** All (up to 30) similar verses of one verse, for "Mehr anzeigen". */
   similarOfVerse: (hebRefId: number) => ["bible", "similarVersesOfVerse", hebRefId] as const,
 };
@@ -180,6 +201,23 @@ export function useLxxChapter(ref: ChapterRef | null, enabled: boolean) {
     ...queryOptions({
       queryKey: sidePanelKeys.lxx(ref?.bookId ?? 0, ref?.chapter ?? 0),
       queryFn: ({ signal }) => bibleApi.lxxChapter(ref?.bookId ?? 0, ref?.chapter ?? 0, signal),
+      staleTime: Number.POSITIVE_INFINITY,
+    }),
+    enabled: enabled && ref !== null,
+  });
+}
+
+/** First and last book with MACULA data (Elberfelder counting, Genesis to Revelation). */
+export function hasSyntaxBook(bookId: number): boolean {
+  return bookId >= 1 && bookId <= 66;
+}
+
+/** MACULA syntax of a chapter (roadmap 0033.5f): one request, fetched only while the mode is shown; changes only with a reimport. */
+export function useChapterSyntax(ref: ChapterRef | null, enabled: boolean) {
+  return useQuery({
+    ...queryOptions({
+      queryKey: sidePanelKeys.syntax(ref?.bookId ?? 0, ref?.chapter ?? 0),
+      queryFn: ({ signal }) => bibleApi.syntaxChapter(ref?.bookId ?? 0, ref?.chapter ?? 0, signal),
       staleTime: Number.POSITIVE_INFINITY,
     }),
     enabled: enabled && ref !== null,

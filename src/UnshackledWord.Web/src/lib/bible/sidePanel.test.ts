@@ -31,9 +31,10 @@ describe("side panel mode", () => {
     expect(readSidePanelMode()).toBe("similar");
   });
 
-  it("cycles TSK → original → LXX → similar → off → TSK without a notes step", () => {
+  it("cycles TSK → original → syntax → LXX → similar → off → TSK without a notes step", () => {
     expect(nextSidePanelMode("tsk")).toBe("original");
-    expect(nextSidePanelMode("original")).toBe("lxx");
+    expect(nextSidePanelMode("original")).toBe("syntax");
+    expect(nextSidePanelMode("syntax")).toBe("lxx");
     expect(nextSidePanelMode("lxx")).toBe("similar");
     expect(nextSidePanelMode("similar")).toBe("off");
     expect(nextSidePanelMode("off")).toBe("tsk");
@@ -45,11 +46,23 @@ describe("side panel mode", () => {
   });
 
   it("skips the LXX in New Testament chapters", () => {
-    expect(sidePanelModes(false)).toEqual(["tsk", "original", "similar", "off"]);
-    expect(nextSidePanelMode("original", false)).toBe("similar");
+    expect(sidePanelModes(false)).toEqual(["tsk", "original", "syntax", "similar", "off"]);
+    expect(nextSidePanelMode("syntax", false)).toBe("similar");
     // a stored LXX choice shows the Grundtext there and cycles on from it
     expect(effectiveSidePanelMode("lxx", false)).toBe("original");
     expect(effectiveSidePanelMode("lxx", true)).toBe("lxx");
     expect(effectiveSidePanelMode("similar", false)).toBe("similar");
+  });
+
+  it("reads the syntax mode (roadmap 0033.5f)", () => {
+    localStorage.setItem(SIDE_PANEL_KEY, "syntax");
+    expect(readSidePanelMode()).toBe("syntax");
+  });
+
+  it("skips Satzbau where no MACULA data exists and shows the Grundtext for a stored choice", () => {
+    expect(sidePanelModes(true, false)).toEqual(["tsk", "original", "lxx", "similar", "off"]);
+    expect(nextSidePanelMode("original", true, false)).toBe("lxx");
+    expect(effectiveSidePanelMode("syntax", true, false)).toBe("original");
+    expect(effectiveSidePanelMode("syntax", false, true)).toBe("syntax");
   });
 });

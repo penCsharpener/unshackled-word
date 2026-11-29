@@ -655,6 +655,37 @@ export interface GetLxxChapterResponse {
   verses: LxxElbVerse[];
 }
 
+/** A head, referent or implied subject of a syntax word (roadmap 0033.5). `stepWordId` absent = no STEP word (unaligned). */
+export interface SyntaxTarget {
+  stepWordId?: number;
+  bibleBookId: number;
+  chapter: number;
+  verse: number;
+  form: string;
+}
+/** Syntax of one STEP word; STEP words without a MACULA counterpart are not in the list. */
+export interface SyntaxWord {
+  stepWordId: number;
+  /** s, o, io, o2, p, adv, v, vc, det, attr, appos, gen, prep, conj, rel */
+  relation: string;
+  head?: SyntaxTarget;
+  headElided?: boolean;
+  referents?: SyntaxTarget[];
+  subjectRefs?: SyntaxTarget[];
+}
+export interface SyntaxVerseData {
+  hebRefId: number;
+  verse: number;
+  words: SyntaxWord[];
+}
+/** `GET syntax/chapter/{bibleBookId}/{chapter}` (Elberfelder counting, books 1..66). */
+export interface GetSyntaxChapterResponse {
+  bibleBookId: number;
+  chapter: number;
+  language: "greek" | "hebrew";
+  verses: SyntaxVerseData[];
+}
+
 /** `GET elberfelder/chapterOriginals/...`: original words of a whole chapter with the Elb1871 links (read only). */
 export interface ChapterOriginalVerse {
   verse: number;

@@ -56,4 +56,19 @@ describe("buttonClasses", () => {
     render(<Button variant="inline">word</Button>);
     expect(screen.getByRole("button", { name: "word" })).toHaveAttribute("type", "button");
   });
+
+  it("chip variant is a small pill that keeps its own size classes", () => {
+    const classes = buttonClasses({ variant: "chip", size: "md" });
+    expect(classes).toContain("rounded-full");
+    expect(classes).toContain("text-xs");
+    expect(classes).not.toContain("px-4");
+    render(
+      <Button variant="chip" data-kind="referent">
+        → Joh 1,1
+      </Button>,
+    );
+    const chip = screen.getByRole("button", { name: "→ Joh 1,1" });
+    expect(chip).toHaveAttribute("data-kind", "referent");
+    expect(chip.className).toContain("chip-button");
+  });
 });

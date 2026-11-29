@@ -27,10 +27,61 @@ export function wordTipPosition(
   };
 }
 
+/** A word named in a syntax line of the card (head, referent, subject). */
+export interface WordTipSyntaxTarget {
+  form: string;
+  /** `he` or `grc` */
+  lang: string;
+  /** Muted reference after the word when it stands in another verse, e.g. "Joh 1,1". */
+  where?: string;
+}
+
+/** One line "Label: word, word" of the syntax strip; no `targets` shows `empty` (e.g. "Satzkern, kein Bezugswort"). */
+export interface WordTipSyntaxLine {
+  label: string;
+  targets: WordTipSyntaxTarget[];
+  empty?: string;
+}
+
+/** Syntax lines of the card (roadmap 0033.5f); the caller translates every text. */
+export interface WordTipSyntax {
+  /** Long relation name, e.g. "Subjekt" */
+  relation?: string;
+  /** Muted hint after the relation, e.g. "Verb ergänzt" */
+  elided?: string;
+  head?: WordTipSyntaxLine;
+  referents?: WordTipSyntaxLine;
+  subject?: WordTipSyntaxLine;
+  referredBy?: WordTipSyntaxLine;
+  /** Plain note, e.g. "nicht in MACULA (Nestle 1904)" for a word without syntax data. */
+  note?: string;
+}
+
+function SyntaxLine({ line }: { line: WordTipSyntaxLine }) {
+  return (
+    <p>
+      <span className="text-fg-muted">{line.label}:</span>{" "}
+      {line.targets.length === 0
+        ? line.empty
+        : line.targets.map((target, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a short static list that never reorders
+            <span key={index}>
+              {index > 0 ? ", " : ""}
+              <bdi lang={target.lang} className="font-original text-lg">
+                {target.form}
+              </bdi>
+              {target.where ? <span className="text-fg-muted"> ({target.where})</span> : null}
+            </span>
+          ))}
+    </p>
+  );
+}
+
 export interface WordTipCardProps {
   /** Id for the anchor's `aria-describedby`. */
   id: string;
-  position: WordTipPosition;
+  /** Not used with `syntax`: the strip sits at a fixed place. */
+  position?: WordTipPosition;
   /** The original word, shown large. */
   original: string;
   /** `he`, `arc` or `grc`; Hebrew/Aramaic run right to left inside the left-aligned card. */
@@ -39,9 +90,14 @@ export interface WordTipCardProps {
   head?: string;
   /** Mapped German words, shown after `germanLabel` ("Deutsch"). */
   german?: string;
-  germanLabel: string;
+  germanLabel?: string;
   /** Lexicon note, plain text (line breaks kept), clamped to five lines. */
   note?: string;
+  /**
+   * Syntax lines (roadmap 0033.5f). The card then is a strip right below the sticky header (`.word-tip-strip`), not next to
+   * the word, so it never hides words and does not move the page.
+   */
+  syntax?: WordTipSyntax;
 }
 
 /** Hover/focus card for one original word (LTR, left-aligned, top layer). Presentational: the caller owns position and visibility. */
@@ -52,10 +108,42 @@ export function WordTipCard({
   lang,
   head,
   german,
-  germanLabel,
+  germanLabel = "",
   note,
+  syntax,
 }: WordTipCardProps) {
   const rtl = lang !== "grc";
+  if (syntax) {
+    return (
+      <div
+        id={id}
+        role="tooltip"
+        dir="ltr"
+        className="word-tip-strip pointer-events-none fixed z-30 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-b-md border border-t-0 border-border bg-surface px-3 py-2 font-sans text-sm text-fg shadow-lg"
+      >
+        <span
+          lang={lang}
+          dir={rtl ? "rtl" : "ltr"}
+          className="font-original text-2xl leading-tight"
+        >
+          {original}
+        </span>
+        {syntax.note ? <p className="text-fg-muted">{syntax.note}</p> : null}
+        {syntax.relation ? (
+          <p>
+            {syntax.relation}
+            {syntax.elided ? <span className="text-fg-muted"> ({syntax.elided})</span> : null}
+          </p>
+        ) : null}
+        {head ? <p className="text-fg-muted">{head}</p> : null}
+        {syntax.head ? <SyntaxLine line={syntax.head} /> : null}
+        {syntax.referents ? <SyntaxLine line={syntax.referents} /> : null}
+        {syntax.subject ? <SyntaxLine line={syntax.subject} /> : null}
+        {syntax.referredBy ? <SyntaxLine line={syntax.referredBy} /> : null}
+      </div>
+    );
+  }
+  const place = position ?? { x: 0, y: 0, above: false };
   return (
     <div
       id={id}
@@ -64,15 +152,15 @@ export function WordTipCard({
       dir="ltr"
       ref={(element) => {
         // measured pixel position: the only value that cannot be a design token
-        element?.style.setProperty("left", `${position.x}px`);
-        element?.style.setProperty("top", `${position.y}px`);
+        element?.style.setProperty("left", `${place.x}px`);
+        element?.style.setProperty("top", `${place.y}px`);
         try {
           if (element && !element.matches(":popover-open")) element.showPopover();
         } catch {
           // no popover support (jsdom, old browsers): the plain fixed card is shown
         }
       }}
-      className={`pointer-events-none fixed inset-auto z-50 m-0 h-fit w-80 overflow-visible rounded-lg border border-border bg-surface p-3 text-start font-sans text-sm text-fg shadow-lg ${position.above ? "-translate-y-full" : ""}`}
+      className={`pointer-events-none fixed inset-auto z-50 m-0 h-fit w-80 overflow-visible rounded-lg border border-border bg-surface p-3 text-start font-sans text-sm text-fg shadow-lg ${place.above ? "-translate-y-full" : ""}`}
     >
       <p className="mb-1">
         <span lang={lang} dir={rtl ? "rtl" : "ltr"} className="font-original text-3xl leading-snug">

@@ -29,6 +29,24 @@ function ModeIcon({ mode }: { mode: SidePanelMode }) {
       </span>
     );
   }
+  if (mode === "syntax") {
+    // a small arc over two words: dependent and head
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className="size-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M5 17V12a7 7 0 0 1 14 0v5" />
+        <path d="m16 14 3 3 3-3" />
+      </svg>
+    );
+  }
   if (mode === "lxx") {
     return (
       <span aria-hidden="true" className="text-xs font-semibold leading-none">
@@ -86,6 +104,8 @@ export interface SidePanelRailProps {
     onChange: (value: string | null) => void;
     disabled: boolean;
   };
+  /** False where there is no MACULA data: no Satzbau button (roadmap 0033.5f). Default true. */
+  syntaxAvailable?: boolean;
   /** False in New Testament chapters: no LXX button (roadmap 0028.4f). Default true. */
   lxxAvailable?: boolean;
   /** Daniel's text form toggle Old Greek / Theodotion, shown in `lxx` mode; only passed in Daniel. */
@@ -110,6 +130,7 @@ export function SidePanelRail({
   onRetry,
   edition,
   lxxAvailable = true,
+  syntaxAvailable = true,
   lxxForm,
   tsk,
 }: SidePanelRailProps) {
@@ -119,19 +140,23 @@ export function SidePanelRail({
       ? t("bible.sidePanel.headingTsk")
       : mode === "original"
         ? t("bible.sidePanel.headingOriginal")
-        : mode === "lxx"
-          ? t("bible.sidePanel.headingLxx")
-          : mode === "similar"
-            ? t("bible.sidePanel.headingSimilar")
-            : "";
+        : mode === "syntax"
+          ? t("bible.sidePanel.headingSyntax")
+          : mode === "lxx"
+            ? t("bible.sidePanel.headingLxx")
+            : mode === "similar"
+              ? t("bible.sidePanel.headingSimilar")
+              : "";
   const kind =
     mode === "original"
       ? "Original"
-      : mode === "lxx"
-        ? "Lxx"
-        : mode === "similar"
-          ? "Similar"
-          : "Tsk";
+      : mode === "syntax"
+        ? "Syntax"
+        : mode === "lxx"
+          ? "Lxx"
+          : mode === "similar"
+            ? "Similar"
+            : "Tsk";
 
   return (
     <aside aria-label={t("bible.sidePanel.rail")} className="side-rail">
@@ -142,7 +167,7 @@ export function SidePanelRail({
           </h2>
           <fieldset className="flex gap-1">
             <legend className="sr-only">{t("bible.sidePanel.modeGroup")}</legend>
-            {sidePanelModes(lxxAvailable).map((value) => (
+            {sidePanelModes(lxxAvailable, syntaxAvailable).map((value) => (
               <Button
                 key={value}
                 variant="secondary"
@@ -198,6 +223,28 @@ export function SidePanelRail({
               </Switch>
             )}
           </div>
+        )}
+        {mode === "syntax" && (
+          <>
+            <p className="text-end text-xs text-fg-muted">{t("bible.sidePanel.syntax.source")}</p>
+            <ul
+              aria-label={t("bible.sidePanel.syntax.legend.label")}
+              className="flex flex-wrap justify-end gap-x-2 gap-y-1 text-xs text-fg-muted"
+            >
+              <li className="rounded-md bg-mark-linked px-1 text-fg outline-2 outline-offset-1 outline-accent">
+                {t("bible.sidePanel.syntax.legend.self")}
+              </li>
+              <li className="rounded-md bg-mark-same px-1 text-fg underline decoration-solid decoration-2 underline-offset-4">
+                {t("bible.sidePanel.syntax.legend.head")}
+              </li>
+              <li className="rounded-md bg-mark-related px-1 text-fg underline decoration-dotted decoration-2 underline-offset-4">
+                {t("bible.sidePanel.syntax.legend.dependent")}
+              </li>
+              <li className="rounded-md bg-mark-link px-1 text-fg underline decoration-dashed decoration-2 underline-offset-4">
+                {t("bible.sidePanel.syntax.legend.referent")}
+              </li>
+            </ul>
+          </>
         )}
         {mode === "lxx" && (
           <p className="text-end text-xs text-fg-muted">{t("bible.sidePanel.lxx.info")}</p>

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { type CrossReferenceLinkMode, CrossReferenceList } from "@/components/CrossReferenceList";
 import { OriginalVerse } from "@/components/OriginalVerse";
 import { SimilarVerseList } from "@/components/SimilarVerseList";
+import { SyntaxVerse } from "@/components/SyntaxVerse";
 import { VerseSidePanel } from "@/components/VerseSidePanel";
 import {
   type LxxForm,
@@ -11,6 +12,7 @@ import {
   lxxReference,
   unitsOfForm,
 } from "@/lib/bible/lxx";
+import type { SyntaxHoverStore } from "@/lib/bible/syntaxHover";
 import type {
   BibleStructureBook,
   ChapterOriginalVerse,
@@ -18,10 +20,14 @@ import type {
   GetChapterOriginalsResponse,
   LxxElbVerse,
   SimilarVerseHit,
+  SyntaxTarget,
+  SyntaxVerseData,
+  SyntaxWord,
   VerseSimilarVerses,
 } from "@/lib/bible/types";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
+const NO_SYNTAX_WORDS: SyntaxWord[] = [];
 
 export interface VerseLinkMode {
   dragging: boolean;
@@ -31,7 +37,7 @@ export interface VerseLinkMode {
 }
 
 export interface VerseSideProps {
-  mode: "tsk" | "original" | "lxx" | "similar";
+  mode: "tsk" | "original" | "syntax" | "lxx" | "similar";
   verse: number;
   /** chapter and reader level, for the hover text of the TSK links */
   bookId: number;
@@ -79,6 +85,12 @@ export interface VerseSideProps {
   similar?: VerseSimilarVerses;
   /** `similar`: a hit is hovered or focused (`undefined` = none); the reader marks its source words in the verse. */
   onHoverSimilar?: (verse: number, hit: SimilarVerseHit | undefined) => void;
+  /** `syntax` (roadmap 0033.5f): MACULA syntax of the verse (absent = no word of the verse in MACULA); the words come from `original` */
+  syntax?: SyntaxVerseData;
+  /** `syntax`: hover store of the chapter, never changes (hover must not re-render the page) */
+  syntaxStore?: SyntaxHoverStore;
+  /** `syntax`: stable per chapter */
+  onSyntaxNavigate?: (target: SyntaxTarget) => void;
   /** `lxx` (roadmap 0028.4f): the verse's Septuagint units in reading order (absent or empty = not in the LXX) */
   lxx?: LxxElbVerse;
   /** `lxx`, Daniel: the text form to show (units without a form always show) */
@@ -117,6 +129,9 @@ export const VerseSide = memo(function VerseSide({
   edition = null,
   similar,
   onHoverSimilar,
+  syntax,
+  syntaxStore,
+  onSyntaxNavigate,
   lxx,
   lxxForm = "th",
   onHoverLxxWord,
@@ -191,6 +206,28 @@ export const VerseSide = memo(function VerseSide({
           books={books}
           onHoverHit={hoverSimilar}
         />
+      </VerseSidePanel>
+    );
+  }
+
+  if (mode === "syntax") {
+    return (
+      <VerseSidePanel mode="syntax" label={t("bible.sidePanel.verseSyntax", { verse })}>
+        {original && original.words.length > 0 && syntaxStore && onSyntaxNavigate ? (
+          <SyntaxVerse
+            verse={verse}
+            bookId={bookId}
+            chapter={chapter}
+            language={language}
+            steps={original.words}
+            words={syntax?.words ?? NO_SYNTAX_WORDS}
+            store={syntaxStore}
+            books={books}
+            onNavigate={onSyntaxNavigate}
+          />
+        ) : (
+          <p className="text-fg-muted">{t("bible.sidePanel.noOriginal")}</p>
+        )}
       </VerseSidePanel>
     );
   }

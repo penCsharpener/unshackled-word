@@ -61,7 +61,7 @@ let closeShownTip: (() => void) | undefined;
 const TIP_HIDE_DELAY = 500; // ms, long enough to move from the word onto the card
 
 /** Greek word not in all main editions (roadmap 0025.5f): neutral dotted underline, never a warning colour. */
-const VARIANT_MARK =
+export const VARIANT_MARK =
   "underline decoration-mark-variant decoration-dotted decoration-2 underline-offset-4";
 
 /** Plain original-language text of one verse for casual readers; Strong's and morphology can be added per word. */

@@ -16,6 +16,7 @@ import type {
   GetSimilarVersesResponse,
   GetStrongsOccurrencesResponse,
   GetStrongsSummaryResponse,
+  GetSyntaxChapterResponse,
   GetVerseCrossReferenceTextsResponse,
   GetVerseMappingResponse,
   GetWordDetailResponse,
@@ -140,6 +141,9 @@ export const bibleApi = {
   /** Septuagint text (Swete, Rahlfs labels) of an OT chapter in Elberfelder counting (roadmap 0028.4). */
   lxxChapter: (bookId: number, chapter: number, signal?: AbortSignal) =>
     api.get<GetLxxChapterResponse>(`/lxx/chapter/${bookId}/${chapter}`, signal),
+  /** MACULA syntax of a chapter in Elberfelder counting (roadmap 0033.5). */
+  syntaxChapter: (bookId: number, chapter: number, signal?: AbortSignal) =>
+    api.get<GetSyntaxChapterResponse>(`/syntax/chapter/${bookId}/${chapter}`, signal),
   /** One Septuagint word with tag and lexicon entry (roadmap 0028.5); public, role-dependent (proposed tags for maintainers). */
   lxxWord: (lxxWordId: number, signal?: AbortSignal) =>
     api.get<GetLxxWordResponse>(`/lxx/word/${lxxWordId}`, signal),

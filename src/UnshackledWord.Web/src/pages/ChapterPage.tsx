@@ -47,15 +47,23 @@ import {
 } from "@/lib/bible/queries";
 import {
   effectiveSidePanelMode,
+  hasSyntaxBook,
   nextSidePanelMode,
   type SidePanelMode,
   useChapterCrossReferences,
   useChapterOriginals,
   useChapterSimilarVerses,
+  useChapterSyntax,
   useLxxChapter,
   useSidePanelMode,
   useTskOnlyHighlighted,
 } from "@/lib/bible/sidePanel";
+import {
+  buildSyntaxIndex,
+  createSyntaxHoverStore,
+  type SyntaxHoverStore,
+  useSyntaxGermanHighlight,
+} from "@/lib/bible/syntaxHover";
 import { isProposal, useLinkTskWord, wordLinkRequest } from "@/lib/bible/tskCuration";
 import { strongsFlashKeys } from "@/lib/bible/tskFlash";
 import type {
@@ -65,6 +73,7 @@ import type {
   CrossReferenceWordLink,
   HighlightKind,
   SimilarVerseHit,
+  SyntaxTarget,
   WordToken,
 } from "@/lib/bible/types";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
@@ -105,6 +114,7 @@ import {
 import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { SidePanelRail } from "./chapter/SidePanelRail";
+import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { type VerseLinkMode, VerseSide } from "./chapter/VerseSide";
 
 const HIGHLIGHT_CLASSES: Record<HighlightKind, string> = {
@@ -115,6 +125,14 @@ const HIGHLIGHT_CLASSES: Record<HighlightKind, string> = {
 /** Hover/focus must rest this long on a word before its detail is prefetched. */
 const PREFETCH_DELAY_MS = 200;
 const NO_IDS: ReadonlySet<number> = new Set();
+
+/** Scrolls a verse of the open chapter into view (smooth unless the reader prefers reduced motion). */
+function scrollToVerse(verse: number) {
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  document
+    .getElementById(`v${verse}`)
+    ?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "center" });
+}
 const NO_KEYS: ReadonlySet<string> = new Set();
 const PHRASE_CLASSES = "underline decoration-accent decoration-2 underline-offset-4";
 /** Words with TSK word links (roadmap 0024.5f, everyone): a subtle dotted underline in the link token. */
@@ -316,7 +334,12 @@ export function ChapterPage() {
   const [storedSideMode, setSideMode] = useSidePanelMode();
   // Septuagint (roadmap 0028.4f): OT only; a stored LXX choice shows the Grundtext in NT chapters
   const lxxAvailable = ref !== null && hasLxx(ref.bookId);
-  const sideMode = effectiveSidePanelMode(storedSideMode, lxxAvailable);
+  // Satzbau (roadmap 0033.5f): books with MACULA data; a loaded chapter without any syntax hides the mode again
+  const syntaxBook = ref !== null && hasSyntaxBook(ref.bookId);
+  const syntax = useChapterSyntax(ref, wide && storedSideMode === "syntax" && syntaxBook);
+  const syntaxAvailable = syntaxBook && !(syntax.isSuccess && syntax.data.verses.length === 0);
+  const sideMode = effectiveSidePanelMode(storedSideMode, lxxAvailable, syntaxAvailable);
+  const showSyntax = wide && sideMode === "syntax";
   const showLxx = wide && sideMode === "lxx";
   const [lxxForm, setLxxForm] = useLxxForm();
   const showTsk = wide && sideMode === "tsk";
@@ -343,7 +366,7 @@ export function ChapterPage() {
     reader.level,
   );
   // the LXX panel also needs the Hebrew word links of the chapter (no request on hover): Hebrew word -> Elb1871 German word
-  const originals = useChapterOriginals(ref, showOriginal || showLxx);
+  const originals = useChapterOriginals(ref, showOriginal || showLxx || showSyntax);
   // similar verses (roadmap 0027.3f): fetched only while that mode is shown
   const similar = useChapterSimilarVerses(ref, showSimilar);
   const similarByVerse = useMemo(
@@ -351,6 +374,52 @@ export function ChapterPage() {
     [similar.data],
   );
   const lxx = useLxxChapter(ref, showLxx);
+  // Hover store of the syntax panel: created once, never replaced, so a syntax hover never re-renders this page
+  const syntaxStoreRef = useRef<SyntaxHoverStore>(undefined);
+  syntaxStoreRef.current ??= createSyntaxHoverStore();
+  const syntaxStore = syntaxStoreRef.current;
+  const syntaxIndex = useMemo(
+    () => buildSyntaxIndex(syntax.data, originals.data),
+    [syntax.data, originals.data],
+  );
+  useLayoutEffect(() => syntaxStore.setIndex(syntaxIndex), [syntaxStore, syntaxIndex]);
+  useSyntaxGermanHighlight(syntaxStore, colRef, showSyntax);
+  const syntaxByVerse = useMemo(
+    () => new Map(syntax.data?.verses.map((v) => [v.verse, v])),
+    [syntax.data],
+  );
+  const syntaxBookId = ref?.bookId;
+  const syntaxChapter = ref?.chapter;
+  const onSyntaxNavigate = useCallback(
+    (target: SyntaxTarget) => {
+      if (target.bibleBookId === syntaxBookId && target.chapter === syntaxChapter) {
+        scrollToVerse(target.verse);
+        if (target.stepWordId !== undefined) syntaxStore.flash(target.stepWordId);
+        return;
+      }
+      void navigate(
+        {
+          pathname: chapterPath({ bookId: target.bibleBookId, chapter: target.chapter }),
+          hash: `#v${target.verse}`,
+        },
+        { state: { syntaxFlash: target.stepWordId } },
+      );
+    },
+    [navigate, syntaxBookId, syntaxChapter, syntaxStore],
+  );
+  // after a chip took the reader to another chapter: flash the word once its syntax is loaded
+  const syntaxFlashId = (location.state as { syntaxFlash?: number } | null)?.syntaxFlash;
+  const flashedLocation = useRef<string>(undefined);
+  const syntaxLoaded = showSyntax && syntax.isSuccess && originals.isSuccess;
+  useEffect(() => {
+    if (syntaxFlashId === undefined || !syntaxLoaded || flashedLocation.current === location.key) {
+      return;
+    }
+    flashedLocation.current = location.key;
+    const verse = syntaxStore.index().verseOf.get(syntaxFlashId);
+    if (verse !== undefined) scrollToVerse(verse);
+    syntaxStore.flash(syntaxFlashId);
+  }, [syntaxFlashId, syntaxLoaded, location.key, syntaxStore]);
   const lxxByVerse = useMemo(() => new Map(lxx.data?.verses.map((v) => [v.verse, v])), [lxx.data]);
   const referencesByVerse = useMemo(
     () => new Map(crossReferences.data?.verses.map((v) => [v.verse, v.references])),
@@ -535,9 +604,10 @@ export function ChapterPage() {
       scrollAnchor.current = row ? { row, top: row.getBoundingClientRect().top } : undefined;
       setHoveredSide(undefined);
       setHoveredLxx(undefined);
+      syntaxStore.hover(undefined);
       setSideMode(next);
     },
-    [sideMode, setSideMode],
+    [sideMode, setSideMode, syntaxStore],
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per mode switch
   useLayoutEffect(() => {
@@ -568,21 +638,27 @@ export function ChapterPage() {
           : originals.isPending
             ? "loading"
             : "idle"
-        : sideMode === "lxx"
-          ? lxx.isError
+        : sideMode === "syntax"
+          ? syntax.isError || originals.isError
             ? "error"
-            : lxx.isPending
+            : syntax.isPending || originals.isPending
               ? "loading"
               : "idle"
-          : sideMode === "similar"
-            ? similar.isError
+          : sideMode === "lxx"
+            ? lxx.isError
               ? "error"
-              : similar.isPending
+              : lxx.isPending
                 ? "loading"
-                : similar.data.verses.every((v) => v.hits.length === 0)
-                  ? "empty"
-                  : "idle"
-            : "idle";
+                : "idle"
+            : sideMode === "similar"
+              ? similar.isError
+                ? "error"
+                : similar.isPending
+                  ? "loading"
+                  : similar.data.verses.every((v) => v.hits.length === 0)
+                    ? "empty"
+                    : "idle"
+              : "idle";
 
   // Notes (roadmap 0023): markers at verse numbers, words and the heading open the notes overlay (`NotesOverlay`,
   // also `N`). MDXEditor is only fetched once a note is shown or written (lazy chunks inside the overlay).
@@ -1041,7 +1117,7 @@ export function ChapterPage() {
         return;
       }
       if (event.key === "g" && wide) {
-        changeSideMode(nextSidePanelMode(sideMode, lxxAvailable));
+        changeSideMode(nextSidePanelMode(sideMode, lxxAvailable, syntaxAvailable));
         return;
       }
       // N: notes of the selected words, else of the chapter
@@ -1067,6 +1143,7 @@ export function ChapterPage() {
     wide,
     sideMode,
     lxxAvailable,
+    syntaxAvailable,
     changeSideMode,
     selection,
     selected,
@@ -1416,9 +1493,12 @@ export function ChapterPage() {
                   ? similar.refetch()
                   : sideMode === "lxx"
                     ? lxx.refetch()
-                    : originals.refetch())
+                    : sideMode === "syntax"
+                      ? Promise.all([syntax.refetch(), originals.refetch()])
+                      : originals.refetch())
             }
             lxxAvailable={lxxAvailable}
+            syntaxAvailable={syntaxAvailable}
             lxxForm={
               ref.bookId === DANIEL_BOOK_ID ? { value: lxxForm, onChange: setLxxForm } : undefined
             }
@@ -1579,6 +1659,9 @@ export function ChapterPage() {
                             <Button
                               variant="inline"
                               data-word-trigger=""
+                              data-elb-word-id={
+                                word.revisionWordId === undefined ? word.id : undefined
+                              }
                               data-selected={marked ? "" : undefined}
                               aria-haspopup={hasDetail ? "dialog" : undefined}
                               aria-expanded={hasDetail ? selectedKey === key : undefined}
@@ -1855,7 +1938,8 @@ export function ChapterPage() {
                   {wide &&
                     sideMode !== "off" &&
                     (sideMode !== "similar" || similar.data) &&
-                    (sideMode !== "lxx" || lxx.data) && (
+                    (sideMode !== "lxx" || lxx.data) &&
+                    (sideMode !== "syntax" || (syntax.data && originals.data)) && (
                       <VerseSide
                         mode={sideMode}
                         verse={v.verse}
@@ -1882,6 +1966,9 @@ export function ChapterPage() {
                         edition={greekEdition}
                         similar={similarByVerse.get(v.verse)}
                         onHoverSimilar={onHoverSimilar}
+                        syntax={syntaxByVerse.get(v.verse)}
+                        syntaxStore={syntaxStore}
+                        onSyntaxNavigate={onSyntaxNavigate}
                         lxx={lxxByVerse.get(v.verse)}
                         lxxForm={lxxForm}
                         onHoverLxxWord={onHoverLxxWord}
@@ -1890,6 +1977,12 @@ export function ChapterPage() {
                 </div>
               );
             })}
+          {wide && showSyntax && syntax.data && originals.data && (
+            <div className="verse-row mt-2">
+              <div className="verse-main" />
+              <SyntaxFooter language={syntax.data.language} />
+            </div>
+          )}
         </article>
         {margin && selectedWord && selectedVerse && (
           <MarginStack verse={selectedVerse.verse} colRef={colRef}>

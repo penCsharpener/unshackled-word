@@ -177,6 +177,99 @@
   }
 }
 
+/*
+ * Syntax panel (roadmap 0033.5f): arcs from a dependent word to its head above the word line. The SVG overlay is
+ * measured by `SyntaxVerse`; the cell padding is the room the arcs need. Only tokens.
+ */
+:root {
+  --syntax-arc-space: calc(var(--spacing) * 7);
+}
+
+/* Chip variant of Button: referents and implied subjects are dashed and transparent (the kind is also in the text). */
+.chip-button[data-kind="referent"],
+.chip-button[data-kind="subject"] {
+  border-style: dashed;
+  background-color: transparent;
+}
+
+.syntax-cell {
+  padding-top: var(--syntax-arc-space);
+}
+
+.syntax-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.syntax-arcs path {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1.25;
+  transition: stroke 120ms;
+}
+
+.syntax-arcs path[data-kind="out"],
+.syntax-arcs path[data-kind="in"] {
+  stroke-dasharray: 3 3;
+}
+
+.syntax-arcs path[data-active] {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.syntax-arcs marker path {
+  fill: var(--color-border);
+  stroke: none;
+}
+
+.syntax-arcs marker[data-active] path {
+  fill: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .syntax-arcs path {
+    transition: none;
+  }
+}
+
+/* Hover tip of the syntax panel: a strip right below the sticky header, centred over the reader. */
+.word-tip-strip {
+  top: var(--reader-sticky-top);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(65rem, calc(100vw - var(--spacing) * 8));
+}
+
+/* German words of the hovered syntax roles (CSS Custom Highlight API, `useSyntaxGermanHighlight`). */
+::highlight(syntax-self) {
+  background-color: var(--color-mark-linked);
+}
+
+::highlight(syntax-head) {
+  background-color: var(--color-mark-same);
+  text-decoration: underline;
+}
+
+::highlight(syntax-dep) {
+  background-color: var(--color-mark-related);
+  text-decoration: underline dotted;
+}
+
+::highlight(syntax-ref) {
+  background-color: var(--color-mark-link);
+  text-decoration: underline dashed;
+}
+
+::highlight(syntax-flash) {
+  background-color: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+
 /* Header of the left margin: the mode control, sticky below the app header while the chapter scrolls. */
 .side-rail {
   position: absolute;

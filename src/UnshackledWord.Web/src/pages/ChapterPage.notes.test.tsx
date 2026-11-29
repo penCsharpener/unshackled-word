@@ -57,6 +57,16 @@ function stubFetch(signedIn: boolean, notes: Note[]) {
         : new Response("", { status: 401 });
     }
     if (url.includes("/revision/levels")) return new Response(JSON.stringify([]));
+    if (url.includes("/syntax/chapter/")) {
+      return new Response(
+        JSON.stringify({
+          bibleBookId: 43,
+          chapter: 3,
+          language: "greek",
+          verses: [{ hebRefId: 1, verse: 1, words: [] }],
+        }),
+      );
+    }
     if (
       url.includes("/chapterCrossReferences/") ||
       url.includes("/chapterOriginals/") ||
@@ -191,7 +201,7 @@ describe("ChapterPage notes", () => {
     expect(await within(overlay).findByTestId("note-body")).toHaveTextContent("Kapitel");
   });
 
-  it("cycles G through TSK, Grundtext, similar verses and off without a notes step", async () => {
+  it("cycles G through TSK, Grundtext, Satzbau, similar verses and off without a notes step", async () => {
     stubWideScreen();
     localStorage.setItem(SIDE_PANEL_KEY, "tsk");
     stubFetch(true, []);
@@ -204,10 +214,12 @@ describe("ChapterPage notes", () => {
         .map((b) => b.getAttribute("aria-label"));
     expect(
       within(screen.getByRole("group", { name: "Inhalt der Randspalte" })).getAllByRole("button"),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Grundtext zeigen (G)"]);
+    await userEvent.keyboard("g");
+    expect(pressed()).toEqual(["Satzbau zeigen (G)"]);
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Ähnliche Verse zeigen (G)"]);
     expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
