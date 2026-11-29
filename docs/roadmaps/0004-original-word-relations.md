@@ -1,3 +1,5 @@
+> **Superseded by [roadmap 0033](0033-syntax-relations/index.md)** (MACULA syntax trees, read-only). Not implemented; kept for reference.
+
 # Roadmap 0004: Relations between original words (article → noun, pronoun → head)
 
 ## Goal

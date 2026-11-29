@@ -15,10 +15,21 @@ describe("AboutPage", () => {
       "Was du hier findest",
       "Rollen",
       "Wie verlässlich die Daten sind",
+      "Quellen",
       "Mitmachen",
     ]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeTruthy();
     }
     expect(screen.getByText(/kann Fehler enthalten/)).toBeTruthy();
+  });
+
+  it("lists both MACULA datasets with licence and GitHub links", () => {
+    render(<AboutPage />);
+    expect(screen.getByText(/MACULA Greek Linguistic Datasets/)).toBeTruthy();
+    expect(screen.getByText(/MACULA Hebrew Linguistic Datasets/)).toBeTruthy();
+    expect(screen.getByText(/Biblica, Lizenz CC BY 4\.0/)).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain("https://github.com/Clear-Bible/macula-greek");
+    expect(hrefs).toContain("https://github.com/Clear-Bible/macula-hebrew");
   });
 });

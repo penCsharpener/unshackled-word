@@ -9,6 +9,11 @@ const SECTIONS = [
   { id: "quality", items: ["mapping", "language", "source", "care"] },
 ] as const;
 
+const MACULA_SOURCES = [
+  { id: "greek", href: "https://github.com/Clear-Bible/macula-greek" },
+  { id: "hebrew", href: "https://github.com/Clear-Bible/macula-hebrew" },
+] as const;
+
 export function AboutPage() {
   const { t } = useTranslation();
 
@@ -39,6 +44,28 @@ export function AboutPage() {
           </ul>
         </section>
       ))}
+      <section aria-labelledby="about-sources">
+        <h2 id="about-sources" className="text-2xl font-semibold">
+          {t("about.sources.title")}
+        </h2>
+        <p className="mt-2">{t("about.sources.lead")}</p>
+        <ul className="mt-2 grid gap-2">
+          {MACULA_SOURCES.map((source) => (
+            <li key={source.id}>
+              <strong>{t(`about.sources.macula.${source.id}.name`)}:</strong>{" "}
+              {t(`about.sources.macula.${source.id}.text`)}{" "}
+              <a
+                href={source.href}
+                target="_blank"
+                rel="noreferrer"
+                className="text-accent underline"
+              >
+                {source.href}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section aria-labelledby="about-join">
         <h2 id="about-join" className="text-2xl font-semibold">
           {t("about.join.title")}

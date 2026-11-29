@@ -451,6 +451,10 @@ The setup step `lxx-text` (or the SeedDb CLI) downloads the Swete files (about 1
 
 AI tagging runs (mode `lxx-tag`) need a model profile under `AgentMapping:Profiles`, your own key on the key page (`/account/ai-keys`) and cost money, so estimate first. Set `MaxOutputTokens` to at least 16384, or `MaxVersesPerPackage` to about 10, for this mode.
 
+### MACULA syntax trees (roadmap 0033, optional)
+
+The catalog entry "MACULA (Satzbau)" (key `macula`) is optional: it is not run by "Alle ausführen" / "all" or by a group run, and the SeedDb CLI skips it unless `AppSettings:DatabaseSeeding:Macula:Enabled=true`. On the setup page start it with its own row button. It downloads the Greek trees (about 90 MB), the Hebrew trees (about 721 MB) and the TSV tables (about 104 MB) into `temp/SeedData/Macula/` (cached, `commit.txt` marks the commit); self-hosters who do not need the Satzbau panel can leave it out. The commits are pinned in the settings (`AppSettings:DatabaseSeeding:Macula:GreekCommit` / `HebrewCommit`); a changed commit truncates and reloads the token tables (`MaculaGreekTokens`, `MaculaHebrewTokens`, rebuildable caches, nothing to back up). The alignment with the STEP words runs after the import and again after every STEP import. Licence CC BY 4.0, © Biblica; the attribution is on the About page.
+
 ### Backups
 
 Back up Postgres, plus the seed folders if you export from this instance.

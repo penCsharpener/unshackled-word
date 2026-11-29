@@ -238,6 +238,20 @@ export const de = {
         text: "Das ist ein Studienwerkzeug, kein Ersatz für Grundlagenwerke. Wichtige Aussagen sollte man immer gegenprüfen.",
       },
     },
+    sources: {
+      title: "Quellen",
+      lead: "Die Satzbau-Beziehungen stammen aus den MACULA-Datensätzen von Clear Bible. © Biblica, Lizenz CC BY 4.0.",
+      macula: {
+        greek: {
+          name: "MACULA Greek Linguistic Datasets",
+          text: "Syntaxbäume des griechischen Neuen Testaments, Textbasis Nestle 1904.",
+        },
+        hebrew: {
+          name: "MACULA Hebrew Linguistic Datasets",
+          text: "Syntaxbäume des hebräischen Alten Testaments, Textbasis Westminster Leningrad Codex (WLC).",
+        },
+      },
+    },
     join: {
       title: "Mitmachen",
       text: "Das freie Wort lebt davon, dass die Daten besser werden: Falsche Zuordnungen korrigieren, Querverweise ergänzen, die Sprache der Revision verbessern, Vokabeln und Wortfamilien prüfen. Jede Korrektur steht danach allen zur Verfügung. Wer mitmachen möchte, meldet sich an.",

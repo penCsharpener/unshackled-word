@@ -11,9 +11,18 @@ Folder roadmap (see `.claude/skills/roadmap-folder`). Supersedes [0004-original-
 | [05-tasks.md](05-tasks.md) | Task table |
 | [06-risks.md](06-risks.md) | Risks worth naming before starting |
 
-## Status (2026-11-29)
+## Status (2026-11-30)
 
-0033.1 is done; nothing else is implemented. The plan was first written with our own tables, editing, AI runs and
+Done: 0033.1-0033.6 (versions 0.18.0 to 0.18.4). 0033.2 click dummy approved; 0033.3 download and raw import (0.18.0); 0033.4 heads, labels, alignment and the `syntax-check` verb (0.18.1); 0033.5 endpoint `api/syntax/chapter` (0.18.2); 0033.5f side panel "Satzbau" (0.18.3); 0033.6 About attribution, docs, cleanup (0.18.4). Measured alignment with STEP: 98.9 % (Greek and Hebrew). Finding: in Gen 1:5 the second קָרָא has the implied subject אֱלֹהִים from the same verse (real MACULA `subjref`; the first verb's subject is an ordinary `s`).
+
+Deviations from the plan:
+- The MACULA import is an optional `SeedStep` (not run by group/all or the SeedDb CLI default), not a default Ersteinrichtung entry.
+- A `MaculaImports` table (commit marker per language) was added next to the two token tables.
+- Hover highlighting uses a hover store (`lib/bible/syntaxHover.ts`) instead of verse-row state, so a hover re-renders only the changed words.
+- The arcs toggle was not built; arcs are always drawn.
+- The attribution footer is the page-level file `pages/chapter/SyntaxFooter.tsx`, not part of `SyntaxVerse`.
+
+History of the first check (0033.1): The plan was first written with our own tables, editing, AI runs and
 CSV exchange; after the check the maintainer chose MACULA only (no LXX) and the roadmap was rewritten.
 
 The check ran as a throwaway Python script against the dev DB, not as the SeedDb verb (that verb comes with 0033.4).

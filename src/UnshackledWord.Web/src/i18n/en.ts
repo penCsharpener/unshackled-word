@@ -236,6 +236,20 @@ export const en: Translation = {
         text: "This is a study tool, not a replacement for reference works. Always double-check important statements.",
       },
     },
+    sources: {
+      title: "Sources",
+      lead: "The syntax relations (Satzbau) come from the MACULA datasets of Clear Bible. © Biblica, licence CC BY 4.0.",
+      macula: {
+        greek: {
+          name: "MACULA Greek Linguistic Datasets",
+          text: "Syntax trees of the Greek New Testament, text base Nestle 1904.",
+        },
+        hebrew: {
+          name: "MACULA Hebrew Linguistic Datasets",
+          text: "Syntax trees of the Hebrew Old Testament, text base Westminster Leningrad Codex (WLC).",
+        },
+      },
+    },
     join: {
       title: "Get involved",
       text: "The free word lives from its data getting better: correcting wrong mappings, adding cross references, improving the revision's language, checking vocabulary and word families. Every correction is then available to everyone. If you want to help, sign in.",
