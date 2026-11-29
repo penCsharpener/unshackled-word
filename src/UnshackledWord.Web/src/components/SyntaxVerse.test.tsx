@@ -246,4 +246,20 @@ describe("SyntaxVerse", () => {
     expect(container.querySelector('[dir="rtl"]')).not.toBeNull();
     expect(screen.getByText("Prädikat")).toHaveAttribute("dir", "ltr");
   });
+
+  it("names the WLC for a Hebrew word without a MACULA counterpart", () => {
+    render(
+      <SyntaxVerse
+        verse={1}
+        bookId={1}
+        chapter={1}
+        language="hebrew"
+        steps={[word(1, 1, "בָּרָא"), word(2, 2, "אֱלֹהִים")]}
+        words={[{ stepWordId: 1, relation: "v" }]}
+        store={createSyntaxHoverStore()}
+        onNavigate={vi.fn()}
+      />,
+    );
+    expect(wordBtn("אֱלֹהִים")).toHaveAccessibleDescription("nicht in MACULA (WLC)");
+  });
 });

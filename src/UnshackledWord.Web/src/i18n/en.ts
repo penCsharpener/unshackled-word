@@ -1449,7 +1449,7 @@ export const en: Translation = {
         subject: "Subject",
         referredBy: "taken up by",
         elided: "verb supplied",
-        notInMacula: "not in MACULA (Nestle 1904)",
+        notInMacula: "not in MACULA ({{edition}})",
         empty: "No syntax data for this verse.",
         attribution: "Syntax data attribution",
         footer: "Syntax: <dataset>{{dataset}}</dataset> (CC BY 4.0)",

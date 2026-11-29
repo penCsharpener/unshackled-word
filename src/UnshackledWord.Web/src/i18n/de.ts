@@ -1464,7 +1464,7 @@ export const de = {
         subject: "Subjekt",
         referredBy: "aufgegriffen von",
         elided: "Verb ergänzt",
-        notInMacula: "nicht in MACULA (Nestle 1904)",
+        notInMacula: "nicht in MACULA ({{edition}})",
         empty: "Für diesen Vers liegen keine Satzbau-Daten vor.",
         attribution: "Quellenangabe Satzbau",
         footer: "Satzbau: <dataset>{{dataset}}</dataset> (CC BY 4.0)",

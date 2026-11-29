@@ -22,6 +22,8 @@ Deviations from the plan:
 - The arcs toggle was not built; arcs are always drawn.
 - The attribution footer is the page-level file `pages/chapter/SyntaxFooter.tsx`, not part of `SyntaxVerse`.
 
+Review (0.18.5): the STEP re-import hook (`StepDataBibleTextImporter.RealignMaculaIfNeededAsync`) has its own tests; Hebrew muted words name the WLC instead of Nestle 1904; the tip strip width is a token (`--container-tip-strip`).
+
 History of the first check (0033.1): The plan was first written with our own tables, editing, AI runs and
 CSV exchange; after the check the maintainer chose MACULA only (no LXX) and the roadmap was rewritten.
 

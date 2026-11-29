@@ -69,11 +69,22 @@ public sealed class StepDataBibleTextImporter : IRunner
         // Read by VerseSimilarityRunner (roadmap 0027.2), which rebuilds after the Hebrew normalization only when words were inserted.
         _importResult.InsertedHebrewWords = await _stepHebrewWordsRepository.BulkInsertAsync(hebrewWords, token);
 
-        // The MACULA tokens point at STEP word ids (roadmap 0033.4): new STEP rows mean a new alignment. A no-op while no MACULA token is imported.
-        if (_importResult.WordsInserted && _maculaAlignment is not null)
+        await RealignMaculaIfNeededAsync(_importResult, _maculaAlignment, token);
+    }
+
+    /// <summary>
+    /// The MACULA tokens point at STEP word ids (roadmap 0033.4): new STEP rows mean a new alignment. Skipped when this run inserted no STEP word;
+    /// a no-op while no MACULA token is imported. Returns whether the alignment ran.
+    /// </summary>
+    public static async Task<bool> RealignMaculaIfNeededAsync(StepImportResult importResult, MaculaAlignmentService? maculaAlignment, CancellationToken token = default)
+    {
+        if (!importResult.WordsInserted || maculaAlignment is null)
         {
-            await _maculaAlignment.AlignAllAsync(token);
+            return false;
         }
+
+        await maculaAlignment.AlignAllAsync(token);
+        return true;
     }
 
     /// <summary>

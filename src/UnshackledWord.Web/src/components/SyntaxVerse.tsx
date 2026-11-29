@@ -282,7 +282,9 @@ export const SyntaxVerse = memo(function SyntaxVerse({
     t(`bible.sidePanel.syntax.relation.${word.relation}.short`, { defaultValue: word.relation });
   const relationLong = (word: SyntaxWord) =>
     t(`bible.sidePanel.syntax.relation.${word.relation}.long`, { defaultValue: word.relation });
-  const notInMacula = t("bible.sidePanel.syntax.notInMacula");
+  const notInMacula = t("bible.sidePanel.syntax.notInMacula", {
+    edition: rtl ? "WLC" : "Nestle 1904",
+  });
 
   const target = (t0: SyntaxTarget): WordTipSyntaxTarget => ({
     form: bareForm(t0.form),

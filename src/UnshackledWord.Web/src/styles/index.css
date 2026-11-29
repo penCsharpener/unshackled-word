@@ -242,7 +242,7 @@
   top: var(--reader-sticky-top);
   left: 50%;
   transform: translateX(-50%);
-  width: min(65rem, calc(100vw - var(--spacing) * 8));
+  width: min(var(--container-tip-strip), calc(100vw - var(--spacing) * 8));
 }
 
 /* German words of the hovered syntax roles (CSS Custom Highlight API, `useSyntaxGermanHighlight`). */
@@ -390,6 +390,7 @@
 
   --container-popover: 24rem;
   --container-page: 72rem;
+  --container-tip-strip: 65rem;
   --container-page-wide: 120rem;
   --breakpoint-laptop: 75rem;
   --breakpoint-fhd: 120rem;
