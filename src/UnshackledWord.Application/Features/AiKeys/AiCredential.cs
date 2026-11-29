@@ -10,6 +10,19 @@ public static class AiKeySources
     public const string Operator = "operator";
 }
 
+/// <summary>Values of <c>UserAiKeys.LastFailure</c> (constraint <c>UserAiKeys_LastFailure_CK</c>).</summary>
+public static class AiKeyFailures
+{
+    /// <summary>The provider answered 401/403.</summary>
+    public const string Rejected = "rejected";
+
+    /// <summary>Unknown master key id or AES-GCM tag mismatch.</summary>
+    public const string Unreadable = "unreadable";
+
+    /// <summary>The profile now points to another kind or host than the key was saved for.</summary>
+    public const string HostChanged = "host_changed";
+}
+
 /// <summary>
 /// The key a run talks to the provider with (roadmap 0032.5). Lives only in the executor's scope and is dropped when the run ends;
 /// the plain key is reachable only through <see cref="AiSecret.Use{T}"/> inside the adapters' <c>Authorize</c>.

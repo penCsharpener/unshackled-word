@@ -222,4 +222,129 @@ public class AiKeyResolverTests
         await _repository.Received(1).ListForUserAsync(AdminId, Arg.Any<CancellationToken>());
         await _repository.Received(1).GetOwnerAsync(AdminId, Arg.Any<CancellationToken>());
     }
+
+    private static readonly DateTime Saved = new(2026, 11, 29, 8, 0, 0, DateTimeKind.Utc);
+
+    private static AiCredential OwnCredential(int userId) => AiCredential.Own(AiSecret.From(OwnKey), userId, 10 + userId, Saved);
+
+    [Fact]
+    public async Task StillValid_SameRow_IsValid_NewerRow_IsReplaced()
+    {
+        _repository.GetUpdatedAtAsync(12, Arg.Any<CancellationToken>()).Returns(Saved, Saved.AddMinutes(5));
+
+        (await Resolver().StillValidAsync(OwnCredential(MaintainerId), Cloud(), TestContext.Current.CancellationToken)).ShouldBe(AiKeyValidity.Valid);
+        (await Resolver().StillValidAsync(OwnCredential(MaintainerId), Cloud(), TestContext.Current.CancellationToken)).ShouldBe(AiKeyValidity.Replaced);
+    }
+
+    [Fact]
+    public async Task StillValid_RemovedRow_IsInvalid_WithTheOwnerName()
+    {
+        _repository.GetUpdatedAtAsync(12, Arg.Any<CancellationToken>()).Returns((DateTime?)null);
+
+        var validity = await Resolver().StillValidAsync(OwnCredential(MaintainerId), Cloud(), TestContext.Current.CancellationToken);
+
+        validity.Kind.ShouldBe(AiKeyValidityKind.Invalid);
+        validity.Error!.ShouldStartWith("Schlüssel entfernt: Max");
+        validity.Error.ShouldNotContain(OwnKey);
+    }
+
+    [Fact]
+    public async Task StillValid_OperatorKey_NeedsAnActiveAdmin()
+    {
+        var resolver = Resolver();
+        var credential = AiCredential.Operator(AiSecret.From("operator-key-from-env-5678"), AdminId);
+
+        (await resolver.StillValidAsync(credential, Cloud(), TestContext.Current.CancellationToken)).ShouldBe(AiKeyValidity.Valid);
+
+        _repository.GetOwnerAsync(AdminId, Arg.Any<CancellationToken>()).Returns(new AiKeyOwner(AdminId, "Ada", false));
+        var demoted = await resolver.StillValidAsync(credential, Cloud(), TestContext.Current.CancellationToken);
+
+        demoted.Kind.ShouldBe(AiKeyValidityKind.Invalid);
+        demoted.Error!.ShouldStartWith("Betreiberschlüssel nur für Admins");
+        await _repository.DidNotReceive().GetUpdatedAtAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task StillValid_KeylessProfile_TouchesNoTable()
+    {
+        (await Resolver().StillValidAsync(AiCredential.None, Local(), TestContext.Current.CancellationToken)).ShouldBe(AiKeyValidity.Valid);
+        await _repository.DidNotReceive().GetUpdatedAtAsync(Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Rejected_MarksTheResolvedRowVersion_AndTheNoteNamesOwnerAndStatus()
+    {
+        var note = await Resolver().RejectedAsync(OwnCredential(MaintainerId), Cloud(), 401, TestContext.Current.CancellationToken);
+
+        note.ShouldBe("API-Schlüssel von Max für Profil ollama vom Anbieter abgelehnt (HTTP 401). Unter Konto › KI-Schlüssel ersetzen und fortsetzen.");
+        await _repository.Received(1).MarkFailedAsync(12, Saved, AiKeyFailures.Rejected, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Rejected_OperatorKey_MarksNoRow()
+    {
+        var note = await Resolver().RejectedAsync(AiCredential.Operator(AiSecret.From("operator-key-from-env-5678"), AdminId), Cloud(), 403, TestContext.Current.CancellationToken);
+
+        note.ShouldContain("Betreiberschlüssel für Profil ollama vom Anbieter abgelehnt (HTTP 403)");
+        await _repository.DidNotReceive().MarkFailedAsync(Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task MarkUsed_OwnKeyOnly()
+    {
+        await Resolver().MarkUsedAsync(OwnCredential(MaintainerId), TestContext.Current.CancellationToken);
+        await Resolver().MarkUsedAsync(AiCredential.Operator(AiSecret.From("operator-key-from-env-5678"), AdminId), TestContext.Current.CancellationToken);
+        await Resolver().MarkUsedAsync(AiCredential.None, TestContext.Current.CancellationToken);
+
+        await _repository.Received(1).MarkUsedAsync(Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+        await _repository.Received(1).MarkUsedAsync(12, Saved, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Resolve_UndecryptableKey_MarksTheRowUnreadable()
+    {
+        var row = Row(MaintainerId);
+        var other = AiKeyOptions.FromKeys("k1", new Dictionary<string, byte[]> { ["k1"] = RandomNumberGenerator.GetBytes(32) });
+        var sealedKey = new AiKeyCipher(other).Encrypt(AiSecret.From(OwnKey), new AiKeyContext(MaintainerId, row.Profile, row.Kind, row.Host));
+        _repository.GetSealedAsync(MaintainerId, "ollama", Arg.Any<CancellationToken>()).Returns(new StoredAiKey(row, sealedKey));
+
+        var resolved = await Resolver().ResolveAsync(MaintainerId, AiKeySources.Own, Cloud(), TestContext.Current.CancellationToken);
+
+        resolved.Credential.ShouldBeNull();
+        resolved.Error!.ShouldContain("Master-Schlüssel geändert");
+        await _repository.Received(1).MarkFailedAsync(row.Id, row.UpdatedAt, AiKeyFailures.Unreadable, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Resolve_UnknownMasterKeyId_MarksTheRowUnreadable()
+    {
+        var row = Row(MaintainerId, keyId: "k0");
+        _repository.GetSealedAsync(MaintainerId, "ollama", Arg.Any<CancellationToken>()).Returns(new StoredAiKey(row, new SealedAiKey("k0", new byte[12], new byte[8], new byte[16])));
+
+        (await Resolver().ResolveAsync(MaintainerId, AiKeySources.Own, Cloud(), TestContext.Current.CancellationToken)).Credential.ShouldBeNull();
+
+        await _repository.Received(1).MarkFailedAsync(row.Id, row.UpdatedAt, AiKeyFailures.Unreadable, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Resolve_ProfileOnAnotherHost_MarksTheRowHostChanged()
+    {
+        var row = Row(MaintainerId, host: "old.example");
+        _repository.GetSealedAsync(MaintainerId, "ollama", Arg.Any<CancellationToken>()).Returns(new StoredAiKey(row, new SealedAiKey("k1", new byte[12], new byte[8], new byte[16])));
+
+        var resolved = await Resolver().ResolveAsync(MaintainerId, AiKeySources.Own, Cloud(), TestContext.Current.CancellationToken);
+
+        resolved.Error!.ShouldContain("anderen Host");
+        await _repository.Received(1).MarkFailedAsync(row.Id, row.UpdatedAt, AiKeyFailures.HostChanged, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Resolve_RowAlreadyRejected_IsNotMarkedAgain()
+    {
+        Store(MaintainerId, AiKeyFailures.Rejected);
+
+        (await Resolver().ResolveAsync(MaintainerId, AiKeySources.Own, Cloud(), TestContext.Current.CancellationToken)).Error!.ShouldContain("abgelehnt");
+
+        await _repository.DidNotReceive().MarkFailedAsync(Arg.Any<int>(), Arg.Any<DateTime>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
 }

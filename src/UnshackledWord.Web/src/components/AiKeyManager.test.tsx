@@ -129,4 +129,53 @@ describe("AiKeyManager", () => {
     renderWithAuth(<AiKeyManager />);
     expect(await screen.findByText("rejected")).toBeInTheDocument();
   });
+
+  it("shows the rejection date and the hint to replace the key", async () => {
+    const failedAt = "2026-11-28T10:00:00Z";
+    stubApi({
+      "GET /auth/me": () => new Response("", { status: 401 }),
+      "GET /auth/ai-keys": () =>
+        json({
+          storageEnabled: true,
+          items: [{ ...stored, lastFailure: "rejected", lastFailedAt: failedAt }],
+        }),
+    });
+    renderWithAuth(<AiKeyManager />);
+    const date = new Date(failedAt).toLocaleDateString("en");
+    expect(await screen.findByText(`rejected on ${date}`)).toBeInTheDocument();
+    expect(screen.getByText(/Please replace it with a valid key/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["unreadable", "unreadable", /can no longer be decrypted/],
+    ["host_changed", "host changed", /points to another host/],
+  ])("shows %s with the hint to enter the key again", async (failure, label, hint) => {
+    stubApi({
+      "GET /auth/me": () => new Response("", { status: 401 }),
+      "GET /auth/ai-keys": () =>
+        json({ storageEnabled: true, items: [{ ...stored, lastFailure: failure }] }),
+    });
+    renderWithAuth(<AiKeyManager />);
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.getByText(hint)).toBeInTheDocument();
+  });
+
+  it("drops the failure state once the key is replaced", async () => {
+    stubApi({
+      "GET /auth/me": () => new Response("", { status: 401 }),
+      "GET /auth/ai-keys": () =>
+        json({
+          storageEnabled: true,
+          items: [{ ...stored, lastFailure: "rejected", lastFailedAt: "2026-11-28T10:00:00Z" }],
+        }),
+      "PUT /auth/ai-keys/ollama": () => json(stored),
+    });
+    renderWithAuth(<AiKeyManager />);
+    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    await userEvent.type(screen.getByLabelText("API key for ollama"), FAKE_KEY);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("stored")).toBeInTheDocument();
+    expect(screen.queryByText(/Please replace it/)).toBeNull();
+  });
 });

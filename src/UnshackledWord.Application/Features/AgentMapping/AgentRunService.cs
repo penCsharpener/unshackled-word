@@ -187,7 +187,8 @@ public sealed class AgentRunService : IAgentRunService
         }
 
         await _runs.SetRunKeyAsync(run.Id, key.KeyUserId, key.KeySource, token);
-        await _runs.SetRunStatusAsync(run.Id, AgentRunStatuses.Queued, ResumeNote(key.KeySource), token);
+        var resumer = key.KeyUserId is { } keyUserId ? await _keys.DisplayNameAsync(keyUserId, token) : null;
+        await _runs.SetRunStatusAsync(run.Id, AgentRunStatuses.Queued, ResumeNote(key.KeySource, resumer), token);
 
         return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Ok, RunId = run.Id };
     }
@@ -210,12 +211,17 @@ public sealed class AgentRunService : IAgentRunService
         return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Ok, RunId = runId };
     }
 
-    private static string ResumeNote(string? keySource) => keySource switch
+    /// <summary>Roadmap 0032.6: resume runs on the resumer's key, so the note names them ("Resumed by {name} (own key).").</summary>
+    public static string ResumeNote(string? keySource, string? resumer = null)
     {
-        AiKeySources.Own => "Resumed (own key).",
-        AiKeySources.Operator => "Resumed (operator key).",
-        _ => "Resumed.",
-    };
+        var by = string.IsNullOrWhiteSpace(resumer) ? string.Empty : $" by {resumer}";
+        return keySource switch
+        {
+            AiKeySources.Own => $"Resumed{by} (own key).",
+            AiKeySources.Operator => $"Resumed{by} (operator key).",
+            _ => "Resumed.",
+        };
+    }
 
     private async Task<Plan> PlanAsync(AgentRunRangeRequest request, CancellationToken token)
     {

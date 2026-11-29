@@ -214,17 +214,164 @@ public class AgentRunExecutorTests
     }
 
     [Fact]
-    public async Task AuthError_FailsTheRunAtOnce()
+    public async Task ProviderRejectsTheKey_FailsTheRunAtOnce_WithoutRetry_AndMarksTheKeyRejected()
     {
         var h = new AgentRunHarness(verses: 4, versesPerPackage: 2);
-        h.Client.Script = (_, _) => throw new AgentModelException(AgentModelErrorKind.Auth, "HTTP 401: bad key");
+        var credential = OwnKey(h, h.NewRun(), out var runId);
+        h.Client.Script = (_, _) => throw new AgentModelException(AgentModelErrorKind.Auth, "HTTP 401: bad key", statusCode: 401);
+
+        await h.Executor().RunAsync(runId);
+
+        h.Client.Calls.ShouldBe(1, "a rejected key is never retried");
+        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Failed);
+        h.Runs.Get(runId).StatusNote.ShouldContain("vom Anbieter abgelehnt (HTTP 401)");
+        await h.Keys.Received(1).RejectedAsync(credential, Arg.Is<AgentProfile>(p => p.Name == "p"), 401, Arg.Any<CancellationToken>());
+        await h.Keys.DidNotReceive().MarkUsedAsync(Arg.Any<AiCredential>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task KeyRemovedMidRun_StopsBeforeTheNextPackage_AsAResumableFailure()
+    {
+        var h = new AgentRunHarness(verses: 6, versesPerPackage: 2);
+        var credential = OwnKey(h, h.NewRun(), out var runId);
+        h.Keys.StillValidAsync(credential, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>())
+            .Returns(AiKeyValidity.Valid, AiKeyValidity.Invalid("Schlüssel entfernt: Max hat keinen API-Schlüssel mehr für Profil p."));
+
+        await h.Executor().RunAsync(runId);
+
+        var run = h.Runs.Get(runId);
+        h.Client.Calls.ShouldBe(1, "the first package was sent, the check before the second one stopped the run");
+        h.Proposals.Proposed.Distinct().Count().ShouldBe(2, "the package in flight finished and was stored");
+        run.Status.ShouldBe(AgentRunStatuses.Failed);
+        AgentRunStatuses.CanResume(run.Status).ShouldBeTrue();
+        run.StatusNote.ShouldStartWith("Schlüssel entfernt");
+        await h.Store.Received().SetPackageStatusAsync(Arg.Any<Guid>(), AgentPackageStatuses.Expired, false, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UserDeactivatedOrRoleRevokedMidRun_StopsLikeARemovedKey()
+    {
+        // Deactivation and the loss of the last write role delete the user's keys (0032.4): the next check sees no row.
+        var h = new AgentRunHarness(verses: 4, versesPerPackage: 1);
+        var credential = OwnKey(h, h.NewRun(), out var runId);
+        h.Keys.StillValidAsync(credential, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>())
+            .Returns(AiKeyValidity.Valid, AiKeyValidity.Valid, AiKeyValidity.Invalid("Schlüssel entfernt"));
+
+        await h.Executor().RunAsync(runId);
+
+        h.Client.Calls.ShouldBe(2);
+        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Failed);
+    }
+
+    [Fact]
+    public async Task KeyReplacedMidRun_IsResolvedAgain_AndTheRunGoesOnWithTheNewKey()
+    {
+        var h = new AgentRunHarness(verses: 6, versesPerPackage: 2);
         var runId = h.NewRun();
+        h.Runs.Get(runId).KeyUserId = 3;
+        h.Runs.Get(runId).KeySource = AiKeySources.Own;
+        var first = AiCredential.Own(AiSecret.From("first-key-of-user-3-abcdef"), 3, 9, new DateTime(2026, 11, 29, 8, 0, 0, DateTimeKind.Utc));
+        var second = AiCredential.Own(AiSecret.From("second-key-of-user-3-ghijk"), 3, 9, new DateTime(2026, 11, 29, 9, 0, 0, DateTimeKind.Utc));
+        h.Keys.ResolveAsync(3, AiKeySources.Own, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>())
+            .Returns(new AiKeyResolution(first, null), new AiKeyResolution(second, null));
+        h.Keys.StillValidAsync(first, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyValidity.Valid, AiKeyValidity.Replaced);
+
+        await h.Executor().RunAsync(runId);
+
+        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Completed);
+        h.Client.Calls.ShouldBe(3);
+        h.Clients.Received(1).Create(Arg.Any<AgentProfile>(), first);
+        h.Clients.Received(1).Create(Arg.Any<AgentProfile>(), second);
+        await h.Keys.Received().StillValidAsync(second, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task KeyRemovedBetweenReplaceAndReResolve_FailsWithTheResolverNote()
+    {
+        var h = new AgentRunHarness(verses: 4, versesPerPackage: 2);
+        var credential = OwnKey(h, h.NewRun(), out var runId);
+        h.Keys.ResolveAsync(3, AiKeySources.Own, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>())
+            .Returns(new AiKeyResolution(credential, null), AiKeyResolution.Fail("Kein API-Schlüssel von Max für Profil p."));
+        h.Keys.StillValidAsync(credential, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyValidity.Valid, AiKeyValidity.Replaced);
 
         await h.Executor().RunAsync(runId);
 
         h.Client.Calls.ShouldBe(1);
         h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Failed);
-        h.Runs.Get(runId).StatusNote.ShouldContain("Auth");
+        h.Runs.Get(runId).StatusNote.ShouldStartWith("Kein API-Schlüssel von Max");
+    }
+
+    [Fact]
+    public async Task OperatorRun_OfAnAdminDemotedMidRun_StopsAtTheNextPackage()
+    {
+        var h = new AgentRunHarness(verses: 6, versesPerPackage: 2);
+        var runId = h.NewRun();
+        h.Runs.Get(runId).KeyUserId = 5;
+        h.Runs.Get(runId).KeySource = AiKeySources.Operator;
+        var credential = AiCredential.Operator(AiSecret.From("operator-key-from-env-5678"), 5);
+        h.Keys.ResolveAsync(5, AiKeySources.Operator, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(new AiKeyResolution(credential, null));
+        h.Keys.StillValidAsync(credential, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>())
+            .Returns(AiKeyValidity.Valid, AiKeyValidity.Invalid("Betreiberschlüssel nur für Admins. Mit eigenem Schlüssel fortsetzen."));
+
+        await h.Executor().RunAsync(runId);
+
+        h.Client.Calls.ShouldBe(1);
+        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Failed);
+        h.Runs.Get(runId).StatusNote.ShouldStartWith("Betreiberschlüssel nur für Admins");
+    }
+
+    [Fact]
+    public async Task SuccessfulPackages_MarkTheKeyUsed_AtMostOnceAMinute()
+    {
+        var h = new AgentRunHarness(verses: 6, versesPerPackage: 2);
+        var credential = OwnKey(h, h.NewRun(), out var runId);
+
+        await h.Executor().RunAsync(runId);
+
+        h.Client.Calls.ShouldBe(3);
+        await h.Keys.Received(1).MarkUsedAsync(credential, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task KeylessProfile_IsNeverChecked()
+    {
+        var h = new AgentRunHarness(verses: 4, versesPerPackage: 2);
+        var runId = h.NewRun();
+
+        await h.Executor().RunAsync(runId);
+
+        h.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Completed);
+        await h.Keys.DidNotReceive().StillValidAsync(Arg.Any<AiCredential>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>());
+        await h.Keys.DidNotReceive().MarkUsedAsync(Arg.Any<AiCredential>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ResumedRun_KeepsTheResumeNoteWhileRunning()
+    {
+        var h = new AgentRunHarness(verses: 2, versesPerPackage: 2);
+        var runId = h.NewRun();
+        h.Runs.Get(runId).StatusNote = "Resumed by Max (own key).";
+        string? whileRunning = null;
+        h.Client.Script = (request, _) =>
+        {
+            whileRunning = h.Runs.Get(runId).StatusNote;
+            return Task.FromResult(h.Client.Answer(request));
+        };
+
+        await h.Executor().RunAsync(runId);
+
+        whileRunning.ShouldBe("Resumed by Max (own key).");
+    }
+
+    /// <summary>The run uses the own key of user 3 (key row 9).</summary>
+    private static AiCredential OwnKey(AgentRunHarness h, int newRunId, out int runId)
+    {
+        runId = newRunId;
+        h.Runs.Get(runId).KeyUserId = 3;
+        h.Runs.Get(runId).KeySource = AiKeySources.Own;
+        var credential = AiCredential.Own(AiSecret.From("own-key-of-user-3-abcdef"), 3, 9, new DateTime(2026, 11, 29, 8, 0, 0, DateTimeKind.Utc));
+        h.Keys.ResolveAsync(3, AiKeySources.Own, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(new AiKeyResolution(credential, null));
+        return credential;
     }
 
     [Fact]

@@ -77,6 +77,24 @@ public sealed class AiKeyRepository : IAiKeyRepository
         return await connection.QuerySingleOrDefaultAsync<AiKeyOwner>(new CommandDefinition(AiKeySql.GetOwner, new { UserId = userId }, cancellationToken: token));
     }
 
+    public async Task<DateTime?> GetUpdatedAtAsync(int keyId, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return await connection.QuerySingleOrDefaultAsync<DateTime?>(new CommandDefinition(AiKeySql.GetUpdatedAt, new { Id = keyId }, cancellationToken: token));
+    }
+
+    public async Task MarkUsedAsync(int keyId, DateTime updatedAt, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        await connection.ExecuteAsync(new CommandDefinition(AiKeySql.MarkUsed, new { Id = keyId, UpdatedAt = updatedAt }, cancellationToken: token));
+    }
+
+    public async Task MarkFailedAsync(int keyId, DateTime updatedAt, string failure, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        await connection.ExecuteAsync(new CommandDefinition(AiKeySql.MarkFailed, new { Id = keyId, UpdatedAt = updatedAt, Failure = failure }, cancellationToken: token));
+    }
+
     /// <summary>
     /// Deletes every key of a user inside the caller's transaction (deactivation, loss of the last write role) and returns the profile
     /// names, so the caller can log them. Writes no admin log row itself. Static so the user administration needs no extra dependency.
@@ -201,6 +219,36 @@ public static class AiKeySql
                                    WHERE 1=1
                                        AND u."Id" = @UserId
                                    """;
+
+    public const string GetUpdatedAt = """
+                                       SELECT k."UpdatedAt"
+                                       FROM "unshackled-word"."UserAiKeys" k
+                                       WHERE 1=1
+                                           AND k."Id" = @Id
+                                       """;
+
+    /// <summary>At most one write a minute per row; a row in a failure state is always cleared. A replaced row (newer <c>UpdatedAt</c>) is left alone.</summary>
+    public const string MarkUsed = """
+                                   UPDATE "unshackled-word"."UserAiKeys"
+                                   SET "LastUsedAt"     = now()
+                                       , "LastFailedAt" = NULL
+                                       , "LastFailure"  = NULL
+                                   WHERE 1=1
+                                       AND "Id" = @Id
+                                       AND "UpdatedAt" = @UpdatedAt
+                                       AND ("LastUsedAt" IS NULL
+                                            OR "LastUsedAt" < now() - interval '1 minute'
+                                            OR "LastFailure" IS NOT NULL)
+                                   """;
+
+    public const string MarkFailed = """
+                                     UPDATE "unshackled-word"."UserAiKeys"
+                                     SET "LastFailure"    = @Failure
+                                         , "LastFailedAt" = now()
+                                     WHERE 1=1
+                                         AND "Id" = @Id
+                                         AND "UpdatedAt" = @UpdatedAt
+                                     """;
 
     public const string Delete = """
                                  DELETE FROM "unshackled-word"."UserAiKeys"

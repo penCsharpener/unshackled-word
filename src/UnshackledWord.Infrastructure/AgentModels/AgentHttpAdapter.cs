@@ -92,7 +92,7 @@ public abstract class AgentHttpAdapter : IAgentModelClient
                 }
                 else if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
                 {
-                    throw new AgentModelException(AgentModelErrorKind.Auth, $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}");
+                    throw new AgentModelException(AgentModelErrorKind.Auth, $"HTTP {(int)response.StatusCode}: {Snippet(Redact(text))}", statusCode: (int)response.StatusCode);
                 }
                 else
                 {

@@ -98,10 +98,10 @@ public sealed class AgentRunExecutor
         }
 
         // Roadmap 0032.5: the key of run.KeyUserId (own or, for an Admin, the operator key), decrypted only here.
-        var key = await _keys.ResolveAsync(run.KeyUserId, run.KeySource, profile, CancellationToken.None);
-        if (key.Credential is not { } credential)
+        var (key, keyError) = await AgentRunKey.ResolveAsync(_keys, _clients, profile, run, token: CancellationToken.None);
+        if (key is null)
         {
-            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, key.Error, CancellationToken.None);
+            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, keyError, CancellationToken.None);
             return;
         }
 
@@ -109,10 +109,10 @@ public sealed class AgentRunExecutor
         var language = AgentPromptProvider.LanguageFor(run.BibleBookId, mode);
         var prompt = _prompts.GetVersion(language, run.PromptVersion);
         var prefixTokens = _builder.EstimateTokens(prompt.StaticPrefix);
-        var client = _clients.Create(profile, credential);
         var maxVerses = profile.EffectiveMaxVerses(run.Model);
 
-        if (!await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Running, null, CancellationToken.None))
+        // The queued note (e.g. "Resumed by … (own key).") stays visible while the run works.
+        if (!await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Running, run.StatusNote, CancellationToken.None))
         {
             return;
         }
@@ -146,6 +146,7 @@ public sealed class AgentRunExecutor
         var failedPackages = 0;
         var okPackages = 0;
         var consecutiveTransient = 0;
+        var rejected = false;
 
         while (true)
         {
@@ -157,6 +158,13 @@ public sealed class AgentRunExecutor
                 if (await _runs.GetRunStatusAsync(run.Id, CancellationToken.None) == AgentRunStatuses.Cancelled)
                 {
                     stopReason = (AgentRunStatuses.Cancelled, null);
+                    break;
+                }
+
+                // Roadmap 0032.6: key removed or Admin role gone → stop (packages in flight finish); key replaced → go on with the new one.
+                if (await key.CheckAsync(CancellationToken.None) is { } keyNote)
+                {
+                    stopReason = (AgentRunStatuses.Failed, keyNote);
                     break;
                 }
 
@@ -187,6 +195,7 @@ public sealed class AgentRunExecutor
                 work.ReservedTokens = estimateTokens;
                 work.ReservedCost = estimateCost;
                 // Task.Run: the activities ProcessAsync starts must not leak into this loop's context.
+                var client = key.Client;
                 inflight[Task.Run(() => ProcessAsync(run, profile, client, prompt, work, state, prefixTokens, stop), CancellationToken.None)] = work;
             }
 
@@ -206,6 +215,21 @@ public sealed class AgentRunExecutor
                     warmedUp = true;
                     okPackages++;
                     consecutiveTransient = 0;
+                    await key.SucceededAsync(CancellationToken.None);
+                    break;
+
+                case PackageOutcomeKind.KeyRejected:
+                    // Provider 401/403: no retry, the key row is marked rejected; packages in flight finish.
+                    if (!rejected)
+                    {
+                        rejected = true;
+                        var note = await key.RejectedAsync(outcome.Error!, CancellationToken.None);
+                        if (stopReason.Status != AgentRunStatuses.Cancelled)
+                        {
+                            stopReason = (AgentRunStatuses.Failed, note);
+                        }
+                    }
+
                     break;
 
                 case PackageOutcomeKind.SchemaFailure:
@@ -331,6 +355,7 @@ public sealed class AgentRunExecutor
                     {
                         AgentModelErrorKind.SchemaFailure => new PackageOutcome(attempt == 0 ? PackageOutcomeKind.SchemaFailure : PackageOutcomeKind.Done, e.Message),
                         AgentModelErrorKind.Transient => new PackageOutcome(PackageOutcomeKind.Transient, e.Message),
+                        AgentModelErrorKind.Auth => new PackageOutcome(PackageOutcomeKind.KeyRejected, e.Message, e),
                         _ => new PackageOutcome(PackageOutcomeKind.Fatal, $"{e.Kind}: {e.Message}"),
                     };
                 }
@@ -490,9 +515,12 @@ public sealed class AgentRunExecutor
         Transient,
         Fatal,
         BudgetExceeded,
+
+        /// <summary>Provider 401/403 (roadmap 0032.6): the run stops at once, the own key row is marked <c>rejected</c>.</summary>
+        KeyRejected,
     }
 
-    private sealed record PackageOutcome(PackageOutcomeKind Kind, string? Message);
+    private sealed record PackageOutcome(PackageOutcomeKind Kind, string? Message, AgentModelException? Error = null);
 
     private sealed class PackageWork
     {

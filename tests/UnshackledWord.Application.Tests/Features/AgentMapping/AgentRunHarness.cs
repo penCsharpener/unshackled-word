@@ -30,6 +30,9 @@ public sealed class AgentRunHarness
         Keys = Substitute.For<IAiKeyResolver>();
         Keys.StatusAsync(Arg.Any<int>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.NotRequired);
         Keys.ResolveAsync(Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(new AiKeyResolution(AiCredential.None, null));
+        Keys.StillValidAsync(Arg.Any<AiCredential>(), Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyValidity.Valid);
+        Keys.RejectedAsync(Arg.Any<AiCredential>(), Arg.Any<AgentProfile>(), Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns("API-Schlüssel vom Anbieter abgelehnt (HTTP 401).");
+        Keys.DisplayNameAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns((string?)null);
 
         var settings = new Dictionary<string, string?>
         {

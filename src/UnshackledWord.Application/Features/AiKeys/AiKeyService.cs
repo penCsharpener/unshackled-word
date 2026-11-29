@@ -41,6 +41,18 @@ public interface IAiKeyRepository
 
     /// <summary>Display name and Admin state of a key owner (operator fallback, run notes); null for an unknown user.</summary>
     Task<AiKeyOwner?> GetOwnerAsync(int userId, CancellationToken token = default);
+
+    /// <summary><c>UpdatedAt</c> of one row by id (the per-package check of a run, roadmap 0032.6); null when the row is gone.</summary>
+    Task<DateTime?> GetUpdatedAtAsync(int keyId, CancellationToken token = default);
+
+    /// <summary>
+    /// A successful package: sets <c>LastUsedAt</c> (at most once a minute) and clears the failure state, only while the row is still the
+    /// version the run resolved (<paramref name="updatedAt"/>).
+    /// </summary>
+    Task MarkUsedAsync(int keyId, DateTime updatedAt, CancellationToken token = default);
+
+    /// <summary>Sets <c>LastFailure</c> (<c>rejected</c> | <c>unreadable</c> | <c>host_changed</c>) and <c>LastFailedAt</c>, only while the row is still the version the run resolved.</summary>
+    Task MarkFailedAsync(int keyId, DateTime updatedAt, string failure, CancellationToken token = default);
 }
 
 /// <summary>A row with nonce, ciphertext and tag; only ever handed to <see cref="AiKeyCipher.Decrypt"/>.</summary>
@@ -156,7 +168,7 @@ public sealed class AiKeyService
         return _options.StorageEnabled ? null : AiKeySetStatus.StorageDisabled;
     }
 
-    private static AiKeyItem ToItem(AgentProfile p, AiKeyRecord? row) => new()
+    private AiKeyItem ToItem(AgentProfile p, AiKeyRecord? row) => new()
     {
         Profile = ProfileKey(p.Name),
         Kind = p.Kind,
@@ -167,9 +179,28 @@ public sealed class AiKeyService
         CreatedAt = row?.CreatedAt,
         UpdatedAt = row?.UpdatedAt,
         LastUsedAt = row?.LastUsedAt,
-        LastFailure = row?.LastFailure,
+        LastFailure = row is null ? null : FailureOf(p, row),
         LastFailedAt = row?.LastFailedAt,
     };
+
+    /// <summary>
+    /// The stored failure, or the one a run would hit now (roadmap 0032.6f): the profile moved to another kind or host
+    /// (<c>host_changed</c>), or the row's master key is no longer configured (<c>unreadable</c>).
+    /// </summary>
+    private string? FailureOf(AgentProfile p, AiKeyRecord row)
+    {
+        if (row.LastFailure is not null)
+        {
+            return row.LastFailure;
+        }
+
+        if (!string.Equals(row.Kind, p.Kind, StringComparison.OrdinalIgnoreCase) || !string.Equals(row.Host, HostOf(p.BaseUrl), StringComparison.OrdinalIgnoreCase))
+        {
+            return AiKeyFailures.HostChanged;
+        }
+
+        return _options.StorageEnabled && !_options.KeyIds.Contains(row.MasterKeyId, StringComparer.Ordinal) ? AiKeyFailures.Unreadable : null;
+    }
 
     /// <summary>Profile names are stored lower-case (<c>UserAiKeys.Profile</c>, part of the AAD).</summary>
     public static string ProfileKey(string profile) => profile.Trim().ToLowerInvariant();

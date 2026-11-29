@@ -20,6 +20,9 @@ const TONES: Record<KeyStatus, StatusTone> = {
   hostChanged: "warning",
 };
 
+/** States a run hit (roadmap 0032.6f); replacing the key clears them. */
+const FAILED: KeyStatus[] = ["rejected", "unreadable", "hostChanged"];
+
 function keyStatus(item: AiKeyItem): KeyStatus {
   if (!item.keyRequired) return "notRequired";
   if (!item.hasKey) return "missing";
@@ -31,7 +34,9 @@ function keyStatus(item: AiKeyItem): KeyStatus {
 
 /**
  * The signed-in maintainer's own AI keys, one row per configured agent profile (roadmap 0032.2f/3f):
- * status, last four characters and dates; store, replace or remove a key. The key is write-only: the
+ * status, last four characters and dates; store, replace or remove a key. A key a run could not use
+ * (rejected by the provider, unreadable, profile on another host) shows the date and the hint to
+ * replace it (0032.6f). The key is write-only: the
  * field is never pre-filled and cleared after saving.
  */
 export function AiKeyManager() {
@@ -141,10 +146,17 @@ export function AiKeyManager() {
                     </p>
                   </div>
                   <StatusBadge tone={TONES[status]}>
-                    {t(`account.aiKeys.status.${status}`)}
+                    {status === "rejected" && item.lastFailedAt
+                      ? t("account.aiKeys.rejectedOn", {
+                          date: new Date(item.lastFailedAt).toLocaleDateString(i18n.language),
+                        })
+                      : t(`account.aiKeys.status.${status}`)}
                   </StatusBadge>
                 </div>
                 {meta.length > 0 && <p className="text-sm text-fg-muted">{meta.join(" · ")}</p>}
+                {FAILED.includes(status) && (
+                  <p className="text-sm text-fg-muted">{t(`account.aiKeys.hint.${status}`)}</p>
+                )}
                 {item.keyRequired && editing !== item.profile && (
                   <div className="flex flex-wrap gap-2">
                     <Button

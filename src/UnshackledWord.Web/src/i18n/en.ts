@@ -129,6 +129,15 @@ export const en: Translation = {
       today: "today",
       created: "created {{date}}",
       lastUsed: "last used {{date}}",
+      rejectedOn: "rejected on {{date}}",
+      hint: {
+        rejected:
+          "The provider rejected this key during an AI run. Please replace it with a valid key.",
+        unreadable:
+          "The stored key can no longer be decrypted (master key changed). Please enter it again.",
+        hostChanged:
+          "The profile now points to another host than when the key was saved. Please enter the key again.",
+      },
       store: "Store",
       replace: "Replace",
       remove: "Remove",

@@ -79,6 +79,27 @@ describe("AgentRunsSection", () => {
     expect(stoppedRow.getByText("Budget aufgebraucht")).toBeInTheDocument();
   });
 
+  it("shows the key notes of failed and resumed runs as the server sends them", async () => {
+    const rejected =
+      "API-Schlüssel von Max für Profil ollama vom Anbieter abgelehnt (HTTP 401). Unter Konto › KI-Schlüssel ersetzen und fortsetzen.";
+    stubFetch({
+      "GET /auth/me": () =>
+        json({ userId: 1, email: "a@b.de", displayName: "Ada", roles: ["Admin"] }),
+      "GET /meta-bible/structure": () => json(books),
+      "GET /maintainer/agent-runs?limit=50": () =>
+        json({
+          runs: [
+            { ...run, statusNote: "Resumed by Max (own key)." },
+            { ...stopped, status: "failed", statusNote: rejected },
+          ],
+        }),
+    });
+    renderSection();
+    await screen.findByText("#7");
+    expect(within(rowOf(7)).getByText("Resumed by Max (own key).")).toBeInTheDocument();
+    expect(within(rowOf(8)).getByText(rejected)).toBeInTheDocument();
+  });
+
   it("says so when there is no run and when loading fails", async () => {
     stubFetch({ "GET /maintainer/agent-runs?limit=50": () => json({ runs: [] }) });
     renderSection();

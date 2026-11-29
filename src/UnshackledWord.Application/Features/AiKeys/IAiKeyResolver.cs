@@ -97,6 +97,41 @@ public interface IAiKeyResolver
     /// otherwise the decrypted own key of <paramref name="keyUserId"/>.
     /// </summary>
     Task<AiKeyResolution> ResolveAsync(int? keyUserId, string? keySource, AgentProfile profile, CancellationToken token = default);
+
+    /// <summary>
+    /// The check before each package (roadmap 0032.6): an own key must still exist (one indexed select on <c>Id</c>, <c>UpdatedAt</c>),
+    /// a newer <c>UpdatedAt</c> means it was replaced (the caller re-resolves); the operator key needs the user to still be an active Admin.
+    /// </summary>
+    Task<AiKeyValidity> StillValidAsync(AiCredential credential, AgentProfile profile, CancellationToken token = default);
+
+    /// <summary>The provider rejected the key (401/403): marks an own row <c>rejected</c> and returns the run note.</summary>
+    Task<string> RejectedAsync(AiCredential credential, AgentProfile profile, int? statusCode, CancellationToken token = default);
+
+    /// <summary>A successful package: <c>LastUsedAt</c> of an own row (at most once a minute) and the failure state cleared.</summary>
+    Task MarkUsedAsync(AiCredential credential, CancellationToken token = default);
+
+    /// <summary>Display name of a user for run notes ("Resumed by …"); null for an unknown user.</summary>
+    Task<string?> DisplayNameAsync(int userId, CancellationToken token = default);
+}
+
+public enum AiKeyValidityKind
+{
+    Valid,
+
+    /// <summary>The own row has a newer <c>UpdatedAt</c>: resolve again and go on with the new key.</summary>
+    Replaced,
+
+    /// <summary>Removed, or the operator key's user is no longer an active Admin: the run stops (<c>failed</c>, resumable).</summary>
+    Invalid,
+}
+
+/// <summary>Result of <see cref="IAiKeyResolver.StillValidAsync"/>; <see cref="Error"/> is the run note of <see cref="AiKeyValidityKind.Invalid"/>.</summary>
+public sealed record AiKeyValidity(AiKeyValidityKind Kind, string? Error = null)
+{
+    public static readonly AiKeyValidity Valid = new(AiKeyValidityKind.Valid);
+    public static readonly AiKeyValidity Replaced = new(AiKeyValidityKind.Replaced);
+
+    public static AiKeyValidity Invalid(string error) => new(AiKeyValidityKind.Invalid, error);
 }
 
 /// <summary>Start and resume share this: check the caller, then the run stores <see cref="AiKeyCheck.KeyUserId"/> and <see cref="AiKeyCheck.KeySource"/>.</summary>

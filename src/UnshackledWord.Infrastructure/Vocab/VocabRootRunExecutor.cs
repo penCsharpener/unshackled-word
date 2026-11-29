@@ -102,11 +102,11 @@ public sealed class VocabRootRunExecutor
         }
 
         // Roadmap 0032.5: the key of run.KeyUserId (own or, for an Admin, the operator key), decrypted only here.
-        var key = await _keys.ResolveAsync(run.KeyUserId, run.KeySource, profile, CancellationToken.None);
+        var (key, keyError) = await AgentRunKey.ResolveAsync(_keys, _clients, profile, run, token: CancellationToken.None);
 
-        if (key.Credential is not { } credential)
+        if (key is null)
         {
-            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, key.Error, CancellationToken.None);
+            await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Failed, keyError, CancellationToken.None);
 
             return;
         }
@@ -123,9 +123,9 @@ public sealed class VocabRootRunExecutor
         var track = course.Track[0];
         var checkPrefill = run.IncludeConfirmed;
         var prompt = _prompts.GetVersion(VocabRootPackage.LanguageOf(track), run.PromptVersion);
-        var client = _clients.Create(profile, credential);
 
-        if (!await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Running, null, CancellationToken.None))
+        // The queued note (e.g. "Resumed by … (own key).") stays visible while the run works.
+        if (!await _runs.SetRunStatusUnlessCancelledAsync(run.Id, AgentRunStatuses.Running, run.StatusNote, CancellationToken.None))
         {
             return;
         }
@@ -162,12 +162,22 @@ public sealed class VocabRootRunExecutor
                 break;
             }
 
+            // Roadmap 0032.6: key removed or Admin role gone → stop (resumable); key replaced → go on with the new one.
+            if (await key.CheckAsync(CancellationToken.None) is { } keyNote)
+            {
+                status = AgentRunStatuses.Failed;
+                stopNote = keyNote;
+
+                break;
+            }
+
             try
             {
-                var used = await AskAsync(run, profile, client, prompt, track, batch, context, checkPrefill, counts, stop);
+                var used = await AskAsync(run, profile, key.Client, prompt, track, batch, context, checkPrefill, counts, stop);
                 tokens += used.Tokens;
                 cost += used.Cost;
                 consecutiveFailures = 0;
+                await key.SucceededAsync(CancellationToken.None);
             }
             catch (AgentModelException e)
             {
@@ -179,7 +189,15 @@ public sealed class VocabRootRunExecutor
                 consecutiveFailures++;
                 _logger.LogWarning(e, "Vocab root run {RunId}: batch from rank {Rank} failed ({Kind})", run.Id, batch[0].Rank, e.Kind);
 
-                if (e.Kind is AgentModelErrorKind.Auth or AgentModelErrorKind.BadRequest || consecutiveFailures >= MaxConsecutiveFailures)
+                if (e.Kind is AgentModelErrorKind.Auth)
+                {
+                    status = AgentRunStatuses.Failed;
+                    stopNote = $"Stopped at rank {batch[0].Rank}: {await key.RejectedAsync(e, CancellationToken.None)}";
+
+                    break;
+                }
+
+                if (e.Kind is AgentModelErrorKind.BadRequest || consecutiveFailures >= MaxConsecutiveFailures)
                 {
                     status = AgentRunStatuses.Failed;
                     stopNote = $"Stopped at rank {batch[0].Rank}: {e.Kind}: {e.Message}";

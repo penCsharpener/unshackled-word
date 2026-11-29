@@ -111,6 +111,26 @@ public class AgentRunServiceTests
     }
 
     [Fact]
+    public async Task Resume_ByAnotherMaintainer_RunsOnTheirKey_AndTheNoteNamesThem()
+    {
+        var h = new AgentRunHarness();
+        var runId = h.NewRun();
+        var run = h.Runs.Get(runId);
+        run.Status = AgentRunStatuses.Failed;
+        run.KeyUserId = 3;
+        run.KeySource = AiKeySources.Own;
+        h.Keys.StatusAsync(6, Arg.Any<AgentProfile>(), Arg.Any<CancellationToken>()).Returns(AiKeyStatus.Ok);
+        h.Keys.DisplayNameAsync(6, Arg.Any<CancellationToken>()).Returns("Max");
+
+        (await h.Service().PrepareResumeAsync(new ResumeAgentRunRequest { RunId = runId }, 6, false)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+
+        run.KeyUserId.ShouldBe(6);
+        run.KeySource.ShouldBe(AiKeySources.Own);
+        run.StatusNote.ShouldBe("Resumed by Max (own key).");
+        AgentRunService.ResumeNote(AiKeySources.Operator, "Ada").ShouldBe("Resumed by Ada (operator key).");
+    }
+
+    [Fact]
     public async Task Start_CreatesAQueuedRunForTheAiUserOfTheModel_WithCapsAndEstimate()
     {
         var h = new AgentRunHarness(verses: 6, versesPerPackage: 2, profileSettings: "MaxTokensPerRun=100000");

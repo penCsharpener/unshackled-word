@@ -10,9 +10,9 @@ namespace UnshackledWord.Infrastructure.AiKeys;
 public sealed class AiKeyResolver : IAiKeyResolver
 {
     /// <summary><c>UserAiKeys.LastFailure</c> codes.</summary>
-    public const string FailureRejected = "rejected";
-    public const string FailureUnreadable = "unreadable";
-    public const string FailureHostChanged = "host_changed";
+    public const string FailureRejected = AiKeyFailures.Rejected;
+    public const string FailureUnreadable = AiKeyFailures.Unreadable;
+    public const string FailureHostChanged = AiKeyFailures.HostChanged;
 
     private readonly IAiKeyRepository _repository;
     private readonly AiKeyOptions _options;
@@ -81,19 +81,21 @@ public sealed class AiKeyResolver : IAiKeyResolver
             return AiKeyResolution.Fail($"Kein API-Schlüssel von {owner.DisplayName} für Profil {profile.Name}. Unter Konto › KI-Schlüssel hinterlegen und fortsetzen.");
         }
 
-        switch (Evaluate(profile, stored.Record, owner.IsActiveAdmin, _options))
+        var record = stored.Record;
+        switch (Evaluate(profile, record, owner.IsActiveAdmin, _options))
         {
             case AiKeyStatus.Rejected:
                 return AiKeyResolution.Fail($"Der Anbieter hat den Schlüssel von {owner.DisplayName} für Profil {profile.Name} abgelehnt. Schlüssel ersetzen und fortsetzen.");
             case AiKeyStatus.HostChanged:
+                await MarkOnceAsync(record, AiKeyFailures.HostChanged, token);
                 return AiKeyResolution.Fail($"Profil {profile.Name} zeigt jetzt auf einen anderen Host; Schlüssel neu eingeben.");
             case AiKeyStatus.StorageDisabled:
                 return AiKeyResolution.Fail(AiKeyStatus.StorageDisabled.Reason(profile.Name)!);
             case AiKeyStatus.Unreadable:
+                await MarkOnceAsync(record, AiKeyFailures.Unreadable, token);
                 return Unreadable();
         }
 
-        var record = stored.Record;
         try
         {
             var secret = _cipher.Decrypt(stored.Sealed, new AiKeyContext(userId, record.Profile, record.Kind, record.Host));
@@ -101,11 +103,68 @@ public sealed class AiKeyResolver : IAiKeyResolver
         }
         catch (AiKeyUnreadableException)
         {
+            await MarkOnceAsync(record, AiKeyFailures.Unreadable, token);
             return Unreadable();
         }
 
         static AiKeyResolution Unreadable() => AiKeyResolution.Fail("Gespeicherter Schlüssel kann nicht gelesen werden (Master-Schlüssel geändert). Bitte neu eingeben.");
     }
+
+    public async Task<AiKeyValidity> StillValidAsync(AiCredential credential, AgentProfile profile, CancellationToken token = default)
+    {
+        if (credential.IsNone || credential.UserId is not { } userId)
+        {
+            return AiKeyValidity.Valid;
+        }
+
+        if (credential.Source == AiKeySources.Operator)
+        {
+            return (await _repository.GetOwnerAsync(userId, token))?.IsActiveAdmin == true
+                ? AiKeyValidity.Valid
+                : AiKeyValidity.Invalid("Betreiberschlüssel nur für Admins. Mit eigenem Schlüssel fortsetzen.");
+        }
+
+        var updatedAt = credential.KeyId is { } keyId ? await _repository.GetUpdatedAtAsync(keyId, token) : null;
+        if (updatedAt is null)
+        {
+            var name = await NameAsync(userId, token);
+            return AiKeyValidity.Invalid($"Schlüssel entfernt: {name} hat keinen API-Schlüssel mehr für Profil {profile.Name}. Unter Konto › KI-Schlüssel hinterlegen und fortsetzen.");
+        }
+
+        return updatedAt > credential.UpdatedAt ? AiKeyValidity.Replaced : AiKeyValidity.Valid;
+    }
+
+    public async Task<string> RejectedAsync(AiCredential credential, AgentProfile profile, int? statusCode, CancellationToken token = default)
+    {
+        var http = statusCode is { } code ? $" (HTTP {code})" : string.Empty;
+        if (credential.Source == AiKeySources.Operator)
+        {
+            return $"Betreiberschlüssel für Profil {profile.Name} vom Anbieter abgelehnt{http}. Ein Admin muss ihn in der Konfiguration ersetzen.";
+        }
+
+        if (credential is { KeyId: { } keyId, UpdatedAt: { } updatedAt })
+        {
+            await _repository.MarkFailedAsync(keyId, updatedAt, AiKeyFailures.Rejected, token);
+        }
+
+        var name = credential.UserId is { } userId ? await NameAsync(userId, token) : "?";
+        return $"API-Schlüssel von {name} für Profil {profile.Name} vom Anbieter abgelehnt{http}. Unter Konto › KI-Schlüssel ersetzen und fortsetzen.";
+    }
+
+    public Task MarkUsedAsync(AiCredential credential, CancellationToken token = default) =>
+        credential is { Source: AiKeySources.Own, KeyId: { } keyId, UpdatedAt: { } updatedAt }
+            ? _repository.MarkUsedAsync(keyId, updatedAt, token)
+            : Task.CompletedTask;
+
+    public async Task<string?> DisplayNameAsync(int userId, CancellationToken token = default) =>
+        (await _repository.GetOwnerAsync(userId, token))?.DisplayName;
+
+    private async Task<string> NameAsync(int userId, CancellationToken token) =>
+        await DisplayNameAsync(userId, token) ?? $"Nutzer {userId}";
+
+    /// <summary>Stores a failure the job found (unknown master key, tag mismatch, other host) so the key page shows it; a row already marked stays as it is.</summary>
+    private Task MarkOnceAsync(AiKeyRecord record, string failure, CancellationToken token) =>
+        record.LastFailure is null ? _repository.MarkFailedAsync(record.Id, record.UpdatedAt, failure, token) : Task.CompletedTask;
 
     /// <summary>
     /// The decision without I/O: keyless profile → <c>not_required</c>; an own row decides alone (its failure state, a changed kind or host,

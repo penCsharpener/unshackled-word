@@ -131,6 +131,15 @@ export const de = {
       today: "heute",
       created: "angelegt {{date}}",
       lastUsed: "zuletzt genutzt {{date}}",
+      rejectedOn: "abgelehnt am {{date}}",
+      hint: {
+        rejected:
+          "Der Anbieter hat diesen Schlüssel bei einem KI-Lauf abgelehnt. Bitte ersetze ihn durch einen gültigen Schlüssel.",
+        unreadable:
+          "Der gespeicherte Schlüssel kann nicht mehr entschlüsselt werden (Hauptschlüssel geändert). Bitte gib ihn neu ein.",
+        hostChanged:
+          "Das Profil zeigt jetzt auf einen anderen Host als beim Speichern. Bitte gib den Schlüssel neu ein.",
+      },
       store: "Hinterlegen",
       replace: "Ersetzen",
       remove: "Entfernen",

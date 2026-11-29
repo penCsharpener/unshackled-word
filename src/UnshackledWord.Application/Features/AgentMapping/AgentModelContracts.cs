@@ -68,16 +68,20 @@ public enum AgentModelErrorKind
 
 public sealed class AgentModelException : Exception
 {
-    public AgentModelException(AgentModelErrorKind kind, string message, Exception? inner = null, long inputTokens = 0, long cachedInputTokens = 0, long outputTokens = 0)
+    public AgentModelException(AgentModelErrorKind kind, string message, Exception? inner = null, long inputTokens = 0, long cachedInputTokens = 0, long outputTokens = 0, int? statusCode = null)
         : base(message, inner)
     {
         Kind = kind;
         InputTokens = inputTokens;
         CachedInputTokens = cachedInputTokens;
         OutputTokens = outputTokens;
+        StatusCode = statusCode;
     }
 
     public AgentModelErrorKind Kind { get; }
+
+    /// <summary>The provider's HTTP status when it answered with an error (401/403 for <see cref="AgentModelErrorKind.Auth"/>); null otherwise.</summary>
+    public int? StatusCode { get; }
 
     /// <summary>Tokens the failed call still used (a cut-off answer is billed); 0 when unknown.</summary>
     public long InputTokens { get; }
