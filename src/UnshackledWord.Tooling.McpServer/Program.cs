@@ -7,6 +7,7 @@ using UnshackledWord.Tooling.McpServer.Auth;
 
 namespace UnshackledWord.Tooling.McpServer;
 
+/// <summary>MCP server for the Bible data: read tools and mapping proposals. It calls no AI provider and needs no AI key (roadmap 0032).</summary>
 public partial class Program
 {
     private const string ServiceName = "unshackledword-mcp";

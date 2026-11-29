@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using UnshackledWord.Infrastructure.AiKeys;
 using UnshackledWord.Infrastructure.Extensions;
@@ -18,15 +19,19 @@ namespace UnshackledWord.Tooling.AgentWorker;
 /// <code>
 /// estimate --book 41 --from 1:1 --to 1:8 --profile ollama [--model tag] [--mode redo|fill-open|lemma|lxx-tag]
 /// run      --book 41 --from 1:1 --to 1:8 --profile ollama --user 4 [--model tag] [--mode ...] [--max-tokens N] [--max-cost USD]
+/// key:     runs pay with the stored key of --user (Konto › KI-Schlüssel; needs AiKeys:MasterKeys in the secrets JSON). Only without one,
+///          the env var AGENTWORKER_API_KEY is used (local experiments); with neither the command stops and names both.
+/// --model: must be one of the profile's curated models (default model or AgentMapping:Profiles:*:Models); a free tag is rejected.
 /// lxx-tag (roadmap 0028.7): an OT book, chapters and verses in Rahlfs numbering, e.g. --book 8 --from 1:1 --to 4:22 --mode lxx-tag
 ///          [--include-confirmed] also tags units whose words are all confirmed; [--text-form og|th] one Daniel text form (0028.7f)
-/// resume   --run 12 --user 4 [--max-tokens N] [--max-cost USD]
+/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]
 /// list
 /// </code>
 /// </summary>
 public partial class Program
 {
     private const string ServiceName = "unshackledword-agentworker";
+    private const string EnvKeyName = "AGENTWORKER_API_KEY";
 
     public static async Task<int> Main(string[] args)
     {
@@ -39,8 +44,12 @@ public partial class Program
         builder.Services.AddInfrastructureServices();
         builder.Services.AddRepositories();
 
-        // Roadmap 0032.5: runs resolve the key of --user (own key, or the operator key for an Admin); 0032.8 adds AGENTWORKER_API_KEY.
+        // Roadmap 0032.5/0032.8: runs resolve the stored key of --user (the master key comes from the secrets JSON); only when the user has none,
+        // the env var is used. It is read here and handed over in memory, never bound through configuration.
         builder.Services.AddAiKeys(builder.Configuration);
+        var envKey = Environment.GetEnvironmentVariable(EnvKeyName);
+        builder.Services.AddScoped<AiKeyResolver>();
+        builder.Services.AddScoped<IAiKeyResolver>(sp => new EnvFallbackKeyResolver(sp.GetRequiredService<AiKeyResolver>(), envKey, EnvKeyName));
 
         using var host = builder.Build();
         var options = new Options(args);
@@ -98,7 +107,15 @@ public partial class Program
                     Book = o.Range().Book, FromChapter = o.Range().FromChapter, FromVerse = o.Range().FromVerse, ToChapter = o.Range().ToChapter, ToVerse = o.Range().ToVerse,
                     Profile = o.Range().Profile, Model = o.Range().Model, Mode = o.Range().Mode, MaxTokens = o.Long("max-tokens"), MaxCostUsd = o.Decimal("max-cost"),
                 };
-                var created = await service.CreateRunAsync(request, o.Int("user") ?? throw new ArgumentException("--user <maintainer user id> is required"));
+                var userId = o.Int("user") ?? throw new ArgumentException("--user <maintainer user id> is required");
+                if (await NoKeyAsync(services, userId, request.Profile) is { } noKey)
+                {
+                    Console.Error.WriteLine(noKey);
+
+                    return 1;
+                }
+
+                var created = await service.CreateRunAsync(request, userId);
                 if (created.Outcome != AgentRunPrepareOutcome.Ok)
                 {
                     Console.Error.WriteLine(created.Error);
@@ -113,6 +130,14 @@ public partial class Program
             {
                 var id = o.Int("run") ?? throw new ArgumentException("--run <id> is required");
                 var userId = o.Int("user") ?? throw new ArgumentException("--user <id of the user whose key pays> is required");
+                var profileName = (await runs.GetRunAsync(id))?.Profile;
+                if (profileName is not null && await NoKeyAsync(services, userId, profileName) is { } noKey)
+                {
+                    Console.Error.WriteLine(noKey);
+
+                    return 1;
+                }
+
                 var prepared = await service.PrepareResumeAsync(new ResumeAgentRunRequest { RunId = id, MaxTokens = o.Long("max-tokens"), MaxCostUsd = o.Decimal("max-cost") }, userId, activeInProcess: false);
                 if (prepared.Outcome != AgentRunPrepareOutcome.Ok)
                 {
@@ -133,10 +158,24 @@ public partial class Program
                 return 0;
 
             default:
-                Console.Error.WriteLine("commands: estimate | run | resume | list (see the comment in Program.cs)");
+                Console.Error.WriteLine("commands: estimate | run | resume | list (see the comment in Program.cs). Keys: stored key of --user, else AGENTWORKER_API_KEY. --model must be a curated model of the profile.");
 
                 return 2;
         }
+    }
+
+    /// <summary>The stop message when neither the stored key of the user nor the env var exists; null when a run can start (or the profile is unknown, the service reports that).</summary>
+    private static async Task<string?> NoKeyAsync(IServiceProvider services, int userId, string profileName)
+    {
+        var profile = AgentProfiles.From(services.GetRequiredService<IConfiguration>()).Find(profileName);
+        if (profile is null)
+        {
+            return null;
+        }
+
+        var status = await services.GetRequiredService<IAiKeyResolver>().StatusAsync(userId, profile);
+
+        return status is AiKeyStatus.Missing or AiKeyStatus.StorageDisabled ? EnvFallbackKeyResolver.NoKeyMessage(EnvKeyName, userId, profile.Name) : null;
     }
 
     private static async Task<int> ExecuteAsync(IServiceProvider services, IAgentRunRepository runs, int runId)
