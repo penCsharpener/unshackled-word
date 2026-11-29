@@ -271,6 +271,127 @@ Rotation (status: `GET api/admin/ai-keys/status`, rewrap: `POST api/admin/ai-key
 
 Upgrade to 0.17: the key on `UNSHACKLEDWORD_AgentMapping__Profiles__<name>__ApiKey` keeps working for **Admins only** (operator fallback). Maintainers must store their own key at `/account/ai-keys` before their next run. Existing runs are not affected.
 
+#### Valid key configurations
+
+Two different keys exist; do not mix them up. The **master key** (`AI_KEYS_MASTER_KEY_K1`, 32 random bytes, base64) is not an AI provider key: it only encrypts the personal keys that Admins and Maintainers store in Postgres, so a database dump alone does not reveal them. The **operator key** (`UNSHACKLEDWORD_AgentMapping__Profiles__<name>__ApiKey`, the profile's `ApiKey` from the environment) is a real provider key that the server owner pays for; it is an Admin-only fallback for runs and is never shown or stored in the database. Whoever holds the master key (together with a database dump) can read all stored personal keys; whoever holds the operator key can spend the operator's money. **The operator key keeps working without a master key, for Admins only.**
+
+| Scenario | What is set | Who can run AI | Who can store a personal key | Startup behaviour |
+|---|---|---|---|---|
+| A. Operator key only (legacy, as before 0.17) | operator key, no master key | Admins, on the operator key. Maintainers cannot run. | nobody; the key page shows "storage not configured" | starts; logs `AI key storage disabled (no AiKeys:MasterKeys configured)` |
+| B. Master key only (recommended) | `k1`, no operator key | everybody with a stored key (Admin and Maintainer). An Admin without an own key cannot run. | Admins and Maintainers | starts; logs `AI key storage enabled (k1)` |
+| C. Master key and operator key | `k1` and operator key | everybody with a stored key; an Admin without an own key runs on the operator key. An own key always wins, even a rejected one never falls back to the operator key. | Admins and Maintainers | starts; logs `AI key storage enabled (k1)` |
+| D. Nothing set | no master key, no operator key | nobody (keyless profiles such as a local Ollama without `ApiKey` still run) | nobody | starts; logs `AI key storage disabled (...)` |
+| E. Master key as Docker secret file | `AiKeys:MasterKeysFile` (file with `k1=<base64>`), optional operator key | as B or C | as B | starts; log as B. The file is merged with `MasterKeys` entries. |
+| F. Rotation | `k1` and `k2`, `ActiveKeyId=k2` | as B or C | as B; new saves use `k2`, old rows still decrypt with `k1` | starts; logs `AI key storage enabled (k2)` |
+| G. Invalid | see below | - | - | the API does not start (`AiKeyConfigurationException`, the message names ids, never key values) |
+
+Invalid configurations (G) stop the API at startup. The message patterns are:
+
+* `master key '<id>' decodes to <n> bytes, expected 32 (openssl rand -base64 32).`: wrong length, e.g. a hex string or a key of another size.
+* `master key '<id>' is not valid base64.`
+* `a master key id does not match ^[a-z0-9]{1,20}$ (the id is not shown, it may be a pasted key).`: id with upper case, dashes, or longer than 20 characters; also appears when the key itself was put where the id belongs.
+* `AiKeys:ActiveKeyId '<id>' is not one of the configured master keys (k1, k2).`: `ActiveKeyId` names a key that is not configured. A value that is not a valid id is shown as `(not shown)`.
+* `AiKeys:ActiveKeyId is missing; it must name one of k1, k2.`: two or more master keys and no `ActiveKeyId`. With exactly one key it may stay empty.
+* `AiKeys:MasterKeysFile '<path>' does not exist.`: the secret is not mounted, or the path is wrong.
+* `AiKeys:MasterKeysFile line <n> is not 'id=base64'.`: a line without `=` (blank lines and lines starting with `#` are fine).
+* `Master key '<id>' is configured twice with different values (AiKeys:MasterKeys and AiKeys:MasterKeysFile).`
+
+Not an error, but a trap: `ActiveKeyId` without any master key is ignored and storage stays off (scenario A or D). An empty `AI_KEYS_MASTER_KEY_K1=` counts as not set.
+
+Copy-paste examples. Placeholders only; generate real values with `openssl rand -base64 32` and never commit them.
+
+**A. Operator key only**
+
+```dotenv
+# .env
+UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey=<provider key of the operator>
+AI_KEYS_MASTER_KEY_K1=
+```
+
+**B. Master key only (recommended)**
+
+```dotenv
+# .env
+AI_KEYS_MASTER_KEY_K1=<output of openssl rand -base64 32>
+AI_KEYS_ACTIVE_KEY_ID=k1
+UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey=
+```
+
+**C. Master key and operator key**
+
+```dotenv
+# .env
+AI_KEYS_MASTER_KEY_K1=<output of openssl rand -base64 32>
+AI_KEYS_ACTIVE_KEY_ID=k1
+UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey=<provider key of the operator>
+```
+
+Scenarios A to C use the same lines in `compose.yml` (already in the repo, `${...:-}` leaves an empty value empty):
+
+```yaml
+      - UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey=${UNSHACKLEDWORD_AgentMapping__Profiles__ollama__ApiKey:-}
+      - UNSHACKLEDWORD_AiKeys__MasterKeys__k1=${AI_KEYS_MASTER_KEY_K1:-}
+      - UNSHACKLEDWORD_AiKeys__ActiveKeyId=${AI_KEYS_ACTIVE_KEY_ID:-}
+```
+
+**D. Nothing set**: leave `AI_KEYS_MASTER_KEY_K1=`, `AI_KEYS_ACTIVE_KEY_ID=` and the operator `ApiKey` empty.
+
+**E. Master key as Docker secret file**
+
+```text
+# secrets/ai-master-keys.txt (chmod 600, git-ignored)
+k1=<output of openssl rand -base64 32>
+```
+
+```yaml
+# compose.prod.yml (the lines are in the file, commented out; uncomment them)
+services:
+  unshackledword.tooling.webapi:
+    environment:
+      - UNSHACKLEDWORD_AiKeys__MasterKeysFile=/run/secrets/uw_ai_master_keys
+    secrets:
+      - uw_ai_master_keys
+secrets:
+  uw_ai_master_keys:
+    file: ./secrets/ai-master-keys.txt
+```
+
+Then leave `AI_KEYS_MASTER_KEY_K1` empty in `.env`; `AI_KEYS_ACTIVE_KEY_ID` is optional while the file holds only `k1`.
+
+**F. Rotation** (steps above)
+
+```dotenv
+# .env: k1 stays until the rewrap shows 0 rows on k1
+AI_KEYS_MASTER_KEY_K1=<the old key, unchanged>
+AI_KEYS_ACTIVE_KEY_ID=k2
+UNSHACKLEDWORD_AiKeys__MasterKeys__k2=<output of openssl rand -base64 32>
+```
+
+`k2` needs its own line in the `environment:` list of the API service (`compose.yml` only maps `k1` and `ActiveKeyId`): `- UNSHACKLEDWORD_AiKeys__MasterKeys__k2=${UNSHACKLEDWORD_AiKeys__MasterKeys__k2:-}`. With a secret file instead, add a second line `k2=<base64>` to it.
+
+**Local `dotnet run` and `Tooling.AgentWorker`**: the same settings go into the git-ignored secrets JSON that `Program.local.cs` loads (section names with a colon, i.e. nesting):
+
+```json
+{
+  "AiKeys": {
+    "ActiveKeyId": "k1",
+    "MasterKeys": { "k1": "<output of openssl rand -base64 32>" }
+  },
+  "AgentMapping": {
+    "Profiles": { "ollama": { "ApiKey": "<provider key of the operator, optional>" } }
+  }
+}
+```
+
+`Tooling.AgentWorker` (`run`/`resume --user <id>`) pays with the stored key of that user and therefore needs the same `AiKeys:MasterKeys` as the API (same database). Without a stored key it falls back to the environment variable `AGENTWORKER_API_KEY` (local experiments only); with neither the command stops and names both.
+
+#### How do I check my setup
+
+* API log at startup (`docker compose -f compose.yml -f compose.prod.yml logs unshackledword.tooling.webapi | grep "AI key storage"`): `AI key storage enabled (k1)` shows the active key id; `AI key storage disabled (no AiKeys:MasterKeys configured)` means scenario A or D. A configuration error appears instead as a startup exception with one of the messages above.
+* `GET api/auth/ai-keys` (logged in): `storageEnabled` is `true` when a master key is active; the response also carries the status per profile (`ok`, `operator`, `missing`, `storage_disabled`, `unreadable`, `rejected`, ...). `operator` appears for Admins only.
+* Account page `/account/ai-keys` ("KI-Schlüssel"): it shows a notice when no master key is configured.
+* Admin page `/admin/users`, section "KI-Schlüssel" (Admin only): shows the active master key, the rows per master key and the "Neu verschlüsseln" rewrap; "Aus (kein Master-Schlüssel konfiguriert)" means storage is off. The same data: `GET api/admin/ai-keys/status`.
+
 ### Verify
 
 ```bash
