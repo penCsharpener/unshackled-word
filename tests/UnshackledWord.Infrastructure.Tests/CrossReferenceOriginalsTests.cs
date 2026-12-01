@@ -33,6 +33,16 @@ public class CrossReferenceOriginalsTests
         result[Joh11].Text.ShouldBe("Ἐν ἦν ὁ");
     }
 
+    [Fact]
+    public void Build_PutsNoSpaceAfterAMaqaf()
+    {
+        var result = CrossReferenceOriginals.Build(
+            [Word(1, Gen11, 1, "אֶת\u05BE", "HTo"), Word(2, Gen11, 2, "הָעֹלָה", "HTd/Ncfsa"), Word(3, Gen11, 3, "אֵל", "HNcmsa")],
+            hebrew: true);
+
+        result[Gen11].Text.ShouldBe("אֶת\u05BEהָעֹלָה אֵל");
+    }
+
     private static ChapterOriginalWordRow Keyed(int id, int refId, int position, string? strongs) =>
         new() { Id = id, HebRefId = refId, Position = position, Original = "x", Strongs = strongs };
 

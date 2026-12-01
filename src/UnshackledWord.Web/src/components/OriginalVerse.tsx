@@ -10,6 +10,7 @@ import type {
   VerseMappingOriginalWord,
 } from "@/lib/bible/types";
 import { normalizeStrongs } from "@/lib/bible/wordDetail";
+import { separatorAfter } from "@/lib/bible/words";
 import { useSetHeaderInfo } from "@/lib/headerInfo";
 import { Button } from "./Button";
 import { WordInfoCard } from "./HeaderWordInfo";
@@ -226,7 +227,8 @@ export function OriginalVerse({
                     onBlur={() => onHoverWord?.(undefined)}
                   >
                     {word.original}
-                  </Button>{" "}
+                  </Button>
+                  {separatorAfter(word.original)}
                 </span>
               );
             }
@@ -264,7 +266,8 @@ export function OriginalVerse({
                   <span id={noteId} hidden>
                     {note}
                   </span>
-                )}{" "}
+                )}
+                {separatorAfter(word.original)}
               </span>
             );
           })}
