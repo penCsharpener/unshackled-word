@@ -214,7 +214,7 @@ describe("ChapterPage notes", () => {
         .map((b) => b.getAttribute("aria-label"));
     expect(
       within(screen.getByRole("group", { name: "Inhalt der Randspalte" })).getAllByRole("button"),
-    ).toHaveLength(5);
+    ).toHaveLength(4);
     expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Grundtext zeigen (G)"]);
@@ -225,10 +225,51 @@ describe("ChapterPage notes", () => {
     expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
     expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("similar");
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Randspalte ausblenden (G)"]);
+    expect(pressed()).toEqual([]);
+    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("off");
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("turns the active mode off with a second press of its toolbar button", async () => {
+    stubWideScreen();
+    localStorage.setItem(SIDE_PANEL_KEY, "tsk");
+    stubFetch(true, []);
+    renderAt("/bible/43/3");
+    await screen.findByText("Dieser");
+    const tsk = screen.getByRole("button", { name: "Querverweise (TSK) zeigen (G)" });
+    expect(tsk).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(tsk);
+    expect(tsk).toHaveAttribute("aria-pressed", "false");
+    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("off");
+  });
+
+  it("below 120rem starts with no mode and shows the chosen one under each verse", async () => {
+    // a stored desktop choice does not apply on a narrow screen
+    localStorage.setItem(SIDE_PANEL_KEY, "tsk");
+    stubFetch(true, []);
+    const { container } = renderAt("/bible/43/3");
+    await screen.findByText("Dieser");
+    const similar = screen.getByRole("button", { name: "Ähnliche Verse zeigen (G)" });
+    for (const button of within(
+      screen.getByRole("group", { name: "Inhalt der Randspalte" }),
+    ).getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-pressed", "false");
+    }
+    expect(screen.queryByRole("complementary", { name: "Randspalte" })).toBeNull();
+    await userEvent.click(similar);
+    expect(similar).toHaveAttribute("aria-pressed", "true");
+    // the rail's heading and status are shown in flow, the per-verse panel under the verse
+    expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
+    const verse1 = container.querySelector("#v1") as HTMLElement;
+    expect(
+      await within(verse1).findByRole("group", { name: "Ähnliche Verse zu V. 1" }),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("tsk");
+    await userEvent.click(similar);
+    expect(similar).toHaveAttribute("aria-pressed", "false");
+    expect(within(verse1).queryByRole("group", { name: "Ähnliche Verse zu V. 1" })).toBeNull();
   });
 
   it("opens the editor for a verse note when signed in", async () => {

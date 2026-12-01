@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   type DragEvent,
   Fragment,
@@ -7,7 +7,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,8 +15,8 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { AgentRunDialog } from "@/components/AgentRunDialog";
 import { BibleChapterPicker } from "@/components/BibleChapterPicker";
-import { Button, buttonClasses } from "@/components/Button";
-import { CrossReferenceList, crossReferenceKey } from "@/components/CrossReferenceList";
+import { Button } from "@/components/Button";
+import { crossReferenceKey } from "@/components/CrossReferenceList";
 import { EmptyState } from "@/components/EmptyState";
 import { HeaderPickerBar } from "@/components/HeaderPickerBar";
 import { WordInfoCard } from "@/components/HeaderWordInfo";
@@ -35,45 +34,20 @@ import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { adjacentChapter, bookName, chapterPath, parseChapterParams } from "@/lib/bible/books";
-import { mainEditionCodes, useGreekEditionFilter } from "@/lib/bible/greekEditions";
-import { DANIEL_BOOK_ID, hasLxx, lxxHebrewWordIds, useLxxForm } from "@/lib/bible/lxx";
+import { DANIEL_BOOK_ID } from "@/lib/bible/lxx";
 import {
   chapterWordsQuery,
   useBibleStructure,
   useChapterWords,
-  useGreekEditions,
   useNoBibleText,
-  verseCrossReferenceTextsQuery,
 } from "@/lib/bible/queries";
-import {
-  effectiveSidePanelMode,
-  hasSyntaxBook,
-  nextSidePanelMode,
-  type SidePanelMode,
-  useChapterCrossReferences,
-  useChapterOriginals,
-  useChapterSimilarVerses,
-  useChapterSyntax,
-  useLxxChapter,
-  useSidePanelMode,
-  useTskOnlyHighlighted,
-} from "@/lib/bible/sidePanel";
-import {
-  buildSyntaxIndex,
-  createSyntaxHoverStore,
-  type SyntaxHoverStore,
-  useSyntaxGermanHighlight,
-} from "@/lib/bible/syntaxHover";
+import { nextSidePanelMode } from "@/lib/bible/sidePanel";
 import { isProposal, useLinkTskWord, wordLinkRequest } from "@/lib/bible/tskCuration";
-import { strongsFlashKeys } from "@/lib/bible/tskFlash";
 import type {
   BibleStructureBook,
   ChapterRef,
   CrossReference,
-  CrossReferenceWordLink,
   HighlightKind,
-  SimilarVerseHit,
-  SyntaxTarget,
   WordToken,
 } from "@/lib/bible/types";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
@@ -87,6 +61,7 @@ import { useWordDetail, wordDetailQuery, wordDetailSource } from "@/lib/bible/wo
 import { buildHighlights, phraseWordIds, wordKey } from "@/lib/bible/words";
 import { useSetHeaderInfo } from "@/lib/headerInfo";
 import { anchorFor, type Note, type NoteTarget, noteEndVerse, noteVerse } from "@/lib/notes/api";
+import { NOTE_ADD_ICON_PATHS } from "@/lib/notes/icon";
 import { useChapterNotes, useUpdateNote } from "@/lib/notes/queries";
 import {
   isWordSelected,
@@ -113,8 +88,15 @@ import {
 } from "@/lib/search/searchState";
 import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { ChapterNavLink } from "./chapter/ChapterNavLink";
+import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
+import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
+import { SidePanelModeToolbar } from "./chapter/SidePanelModeToolbar";
 import { SidePanelRail } from "./chapter/SidePanelRail";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
+import { TskLinkHint } from "./chapter/TskLinkHint";
+import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
+import { VerseActions } from "./chapter/VerseActions";
 import { type VerseLinkMode, VerseSide } from "./chapter/VerseSide";
 
 const HIGHLIGHT_CLASSES: Record<HighlightKind, string> = {
@@ -126,13 +108,6 @@ const HIGHLIGHT_CLASSES: Record<HighlightKind, string> = {
 const PREFETCH_DELAY_MS = 200;
 const NO_IDS: ReadonlySet<number> = new Set();
 
-/** Scrolls a verse of the open chapter into view (smooth unless the reader prefers reduced motion). */
-function scrollToVerse(verse: number) {
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  document
-    .getElementById(`v${verse}`)
-    ?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "center" });
-}
 const NO_KEYS: ReadonlySet<string> = new Set();
 const PHRASE_CLASSES = "underline decoration-accent decoration-2 underline-offset-4";
 /** Words with TSK word links (roadmap 0024.5f, everyone): a subtle dotted underline in the link token. */
@@ -329,336 +304,35 @@ export function ChapterPage() {
           ? "hits"
           : "none";
 
-  // Left margin (from 120rem): TSK / Grundtext next to every verse, one request per chapter and kind.
+  // Side panel (TSK / Grundtext / Satzbau / LXX / similar verses): in the left margin from 120rem, under each verse below.
   const wide = useMediaQuery("(min-width: 120rem)");
-  const [storedSideMode, setSideMode] = useSidePanelMode();
-  // Septuagint (roadmap 0028.4f): OT only; a stored LXX choice shows the Grundtext in NT chapters
-  const lxxAvailable = ref !== null && hasLxx(ref.bookId);
-  // Satzbau (roadmap 0033.5f): books with MACULA data; a loaded chapter without any syntax hides the mode again
-  const syntaxBook = ref !== null && hasSyntaxBook(ref.bookId);
-  const syntax = useChapterSyntax(ref, wide && storedSideMode === "syntax" && syntaxBook);
-  const syntaxAvailable = syntaxBook && !(syntax.isSuccess && syntax.data.verses.length === 0);
-  const sideMode = effectiveSidePanelMode(storedSideMode, lxxAvailable, syntaxAvailable);
-  const showSyntax = wide && sideMode === "syntax";
-  const showLxx = wide && sideMode === "lxx";
-  const [lxxForm, setLxxForm] = useLxxForm();
-  const showTsk = wide && sideMode === "tsk";
-  const showOriginal = wide && sideMode === "original";
-  const showSimilar = wide && sideMode === "similar";
-  const [storedEdition, setGreekEdition] = useGreekEditionFilter();
-  const { data: editionCatalog } = useGreekEditions(showOriginal);
-  const editionCodes = mainEditionCodes(editionCatalog);
-  // a stored code the catalog does not know falls back to "Alle"; the filter never applies to the OT
-  const hebrewChapter = ref !== null && ref.bookId < 40;
-  const greekEdition =
-    !hebrewChapter && storedEdition && editionCodes.includes(storedEdition) ? storedEdition : null;
   // The eye panel gets its own TSK list wherever the side panel does not show it.
   const eyeOriginalOpen = editingVerse !== undefined && verseView === "original";
-  // TSK curation (roadmap 0024.3f): "Nur hervorgehobene" for everyone, curate mode with hidden links for curators.
-  const [onlyHighlighted, setOnlyHighlighted] = useTskOnlyHighlighted();
-  const [curateTsk, setCurateTsk] = useState(false);
-  const [tskEditMode, setTskEditMode] = useState(false);
-  const tskCurate = canRevise && curateTsk && showTsk;
-  const crossReferences = useChapterCrossReferences(
+  const side = useChapterSidePanel({
     ref,
-    showTsk || eyeOriginalOpen,
-    tskCurate,
-    reader.level,
-  );
-  // the LXX panel also needs the Hebrew word links of the chapter (no request on hover): Hebrew word -> Elb1871 German word
-  const originals = useChapterOriginals(ref, showOriginal || showLxx || showSyntax);
-  // similar verses (roadmap 0027.3f): fetched only while that mode is shown
-  const similar = useChapterSimilarVerses(ref, showSimilar);
-  const similarByVerse = useMemo(
-    () => new Map(similar.data?.verses.map((v) => [v.verse, v])),
-    [similar.data],
-  );
-  const lxx = useLxxChapter(ref, showLxx);
-  // Hover store of the syntax panel: created once, never replaced, so a syntax hover never re-renders this page
-  const syntaxStoreRef = useRef<SyntaxHoverStore>(undefined);
-  syntaxStoreRef.current ??= createSyntaxHoverStore();
-  const syntaxStore = syntaxStoreRef.current;
-  const syntaxIndex = useMemo(
-    () => buildSyntaxIndex(syntax.data, originals.data),
-    [syntax.data, originals.data],
-  );
-  useLayoutEffect(() => syntaxStore.setIndex(syntaxIndex), [syntaxStore, syntaxIndex]);
-  useSyntaxGermanHighlight(syntaxStore, colRef, showSyntax);
-  const syntaxByVerse = useMemo(
-    () => new Map(syntax.data?.verses.map((v) => [v.verse, v])),
-    [syntax.data],
-  );
-  const syntaxBookId = ref?.bookId;
-  const syntaxChapter = ref?.chapter;
-  const onSyntaxNavigate = useCallback(
-    (target: SyntaxTarget) => {
-      if (target.bibleBookId === syntaxBookId && target.chapter === syntaxChapter) {
-        scrollToVerse(target.verse);
-        if (target.stepWordId !== undefined) syntaxStore.flash(target.stepWordId);
-        return;
-      }
-      void navigate(
-        {
-          pathname: chapterPath({ bookId: target.bibleBookId, chapter: target.chapter }),
-          hash: `#v${target.verse}`,
-        },
-        { state: { syntaxFlash: target.stepWordId } },
-      );
-    },
-    [navigate, syntaxBookId, syntaxChapter, syntaxStore],
-  );
-  // after a chip took the reader to another chapter: flash the word once its syntax is loaded
-  const syntaxFlashId = (location.state as { syntaxFlash?: number } | null)?.syntaxFlash;
-  const flashedLocation = useRef<string>(undefined);
-  const syntaxLoaded = showSyntax && syntax.isSuccess && originals.isSuccess;
-  useEffect(() => {
-    if (syntaxFlashId === undefined || !syntaxLoaded || flashedLocation.current === location.key) {
-      return;
-    }
-    flashedLocation.current = location.key;
-    const verse = syntaxStore.index().verseOf.get(syntaxFlashId);
-    if (verse !== undefined) scrollToVerse(verse);
-    syntaxStore.flash(syntaxFlashId);
-  }, [syntaxFlashId, syntaxLoaded, location.key, syntaxStore]);
-  const lxxByVerse = useMemo(() => new Map(lxx.data?.verses.map((v) => [v.verse, v])), [lxx.data]);
-  const referencesByVerse = useMemo(
-    () => new Map(crossReferences.data?.verses.map((v) => [v.verse, v.references])),
-    [crossReferences.data],
-  );
-  /**
-   * Words carrying TSK word links per verse (reader marker, roadmap 0024.5f): `shown` = positions in the shown verse
-   * (from `mappedWords` on a revised verse; an empty list adds nothing = verse level), `base` = Elb1871 positions.
-   */
-  const tskLinkedWords = useMemo(() => {
-    const byVerse = new Map<number, { shown: Set<number>; base: Set<number> }>();
-    for (const v of crossReferences.data?.verses ?? []) {
-      for (const r of v.references) {
-        const w = r.word;
-        if (r.rating === "hide" || w?.state !== "ok" || w.startPosition === undefined) continue;
-        let entry = byVerse.get(v.verse);
-        if (!entry) {
-          entry = { shown: new Set(), base: new Set() };
-          byVerse.set(v.verse, entry);
-        }
-        if (w.mappedWords) {
-          for (const m of w.mappedWords) entry.shown.add(m.positionInVerse);
-        } else {
-          for (let p = w.startPosition; p <= (w.endPosition ?? w.startPosition); p++) {
-            entry.base.add(p);
-          }
-        }
-      }
-    }
-    return byVerse;
-  }, [crossReferences.data]);
-  /** Hovered TSK pill with a word link: its words are marked in the verse text (and the other way round below). */
-  const [hoveredPill, setHoveredPill] = useState<{ verse: number; word: CrossReferenceWordLink }>();
-  const onHoverReference = useCallback((verse: number, r: CrossReference | undefined) => {
-    setHoveredPill(r?.word?.state === "ok" ? { verse, word: r.word } : undefined);
-  }, []);
-  /**
-   * Hovered similar-verse hit (roadmap 0027.4f): its Elb1871 source positions are marked in the verse text like a pill's
-   * words. Tied to the chapter and mode it was hovered in: clicking a hit or pressing `G` unmounts the row without a
-   * mouseleave, and a stale hit must neither mark a verse of the next chapter nor hide the TSK pill marking.
-   */
-  const similarKey = showSimilar && ref ? `${ref.bookId}:${ref.chapter}` : null;
-  const [hoveredSimilarRaw, setHoveredSimilar] = useState<{
-    key: string | null;
-    verse: number;
-    positions: number[];
-  }>();
-  const onHoverSimilar = useCallback(
-    (verse: number, hit: SimilarVerseHit | undefined) => {
-      setHoveredSimilar(
-        hit?.sourcePositions?.length
-          ? { key: similarKey, verse, positions: hit.sourcePositions }
-          : undefined,
-      );
-    },
-    [similarKey],
-  );
-  const hoveredSimilar =
-    similarKey !== null && hoveredSimilarRaw?.key === similarKey ? hoveredSimilarRaw : undefined;
-  /** Positions of the words of the hovered pill or similar hit: shown positions (revised verse) and Elb1871 base positions. */
-  const pillWords = useMemo(() => {
-    if (hoveredSimilar) {
-      return {
-        verse: hoveredSimilar.verse,
-        shown: new Set<number>(),
-        base: new Set(hoveredSimilar.positions),
-      };
-    }
-    const word = hoveredPill?.word;
-    if (!hoveredPill || !word || word.startPosition === undefined) return undefined;
-    const shown = new Set<number>();
-    const base = new Set<number>();
-    if (word.mappedWords) for (const m of word.mappedWords) shown.add(m.positionInVerse);
-    else
-      for (let p = word.startPosition; p <= (word.endPosition ?? word.startPosition); p++)
-        base.add(p);
-    return { verse: hoveredPill.verse, shown, base };
-  }, [hoveredPill, hoveredSimilar]);
-  // Target texts of the hovered verse (shared with the link hover card): their Strong's keys flash the pills too.
-  const hoveredSenseKeys = useMemo(
-    () => hoveredWordRaw?.senses.map((s) => s.key) ?? [],
-    [hoveredWordRaw],
-  );
-  const flashTexts = useQuery({
-    ...verseCrossReferenceTextsQuery(
-      ref?.bookId ?? 0,
-      ref?.chapter ?? 0,
-      hoveredVerse?.verse ?? 0,
-      reader.level,
-    ),
-    enabled:
-      showTsk &&
-      ref !== null &&
-      !!hoveredVerse &&
-      hoveredSenseKeys.length > 0 &&
-      (referencesByVerse.get(hoveredVerse.verse)?.length ?? 0) > 0,
+    wide,
+    level: reader.level,
+    canRevise,
+    colRef,
+    eyeOriginalOpen,
+    hoveredVerse: hoveredVerse?.verse,
+    hoveredWord: hoveredWordRaw,
   });
-  /** Pills whose word is hovered in the verse text, or whose target verses contain the hovered word's original word, flash. */
-  const wordFlash = useMemo(() => {
-    if (!showTsk || !hoveredVerse || !hoveredWordRaw) return undefined;
-    const keys = strongsFlashKeys(hoveredSenseKeys, flashTexts.data?.references, crossReferenceKey);
-    for (const r of referencesByVerse.get(hoveredVerse.verse) ?? []) {
-      const w = r.word;
-      if (r.rating === "hide" || w?.state !== "ok" || w.startPosition === undefined) continue;
-      const hit = w.mappedWords
-        ? hoveredWordRaw.position !== undefined &&
-          w.mappedWords.some((m) => m.positionInVerse === hoveredWordRaw.position)
-        : hoveredWordRaw.basePosition !== undefined &&
-          hoveredWordRaw.basePosition >= w.startPosition &&
-          hoveredWordRaw.basePosition <= (w.endPosition ?? w.startPosition);
-      if (hit) keys.add(crossReferenceKey(r));
-    }
-    return keys.size > 0 ? { verse: hoveredVerse.verse, keys } : undefined;
-  }, [showTsk, hoveredVerse, hoveredWordRaw, hoveredSenseKeys, flashTexts.data, referencesByVerse]);
-  const originalsByVerse = useMemo(
-    () => new Map(originals.data?.verses.map((v) => [v.verse, v])),
-    [originals.data],
-  );
-  const [hoveredSide, setHoveredSide] = useState<{ verse: number; id: number }>();
-  const onHoverOriginal = useCallback((verse: number, id: number | undefined) => {
-    setHoveredSide(id === undefined ? undefined : { verse, id });
-  }, []);
-  const sideActive = showOriginal ? hoveredSide : undefined;
-  /**
-   * Hovered or focused LXX word (roadmap 0028.10f): its linked Hebrew word ids within the Elb verse the unit is shown at (so Psalms and
-   * Jeremiah renumbering lands on the right verse). Tied to the chapter it was hovered in, like the similar hit above.
-   */
-  const lxxKey = showLxx && ref ? `${ref.bookId}:${ref.chapter}` : null;
-  const [hoveredLxxRaw, setHoveredLxx] = useState<{
-    key: string | null;
-    verse: number;
-    hebrewIds: number[];
-  }>();
-  const onHoverLxxWord = useCallback(
-    (verse: number, lxxWordId: number | undefined) => {
-      const hebrewIds =
-        lxxWordId === undefined ? [] : lxxHebrewWordIds(lxxByVerse.get(verse), lxxWordId);
-      setHoveredLxx(hebrewIds.length > 0 ? { key: lxxKey, verse, hebrewIds } : undefined);
-    },
-    [lxxByVerse, lxxKey],
-  );
-  const hoveredLxxWord =
-    lxxKey !== null && hoveredLxxRaw?.key === lxxKey ? hoveredLxxRaw : undefined;
-  /** German and original words linked to the hovered original word or (non-revised) German word, within one verse. */
-  const sideLinks = useMemo(() => {
-    const german = new Set<number>();
-    const original = new Set<number>();
-    if (hoveredLxxWord) {
-      const ids = new Set(hoveredLxxWord.hebrewIds);
-      for (const l of originalsByVerse.get(hoveredLxxWord.verse)?.links ?? []) {
-        if (!ids.has(l.originalId)) continue;
-        german.add(l.germanId);
-        original.add(l.originalId);
-      }
-      return { verse: hoveredLxxWord.verse, german, original };
-    }
-    const verse = sideActive?.verse ?? (showOriginal ? hoveredVerse?.verse : undefined);
-    const links = verse !== undefined ? (originalsByVerse.get(verse)?.links ?? []) : [];
-    const hoveredGerman =
-      sideActive === undefined && hoveredWordRaw?.revisionWordId === undefined
-        ? hoveredWordRaw?.id
-        : undefined;
-    for (const l of links) {
-      if (l.originalId === sideActive?.id || (hoveredGerman && l.germanId === hoveredGerman)) {
-        german.add(l.germanId);
-        original.add(l.originalId);
-      }
-    }
-    return { verse, german, original };
-  }, [sideActive, showOriginal, hoveredVerse, hoveredWordRaw, originalsByVerse, hoveredLxxWord]);
+  const {
+    sideMode,
+    changeSideMode,
+    lxxAvailable,
+    syntaxAvailable,
+    showTsk,
+    crossReferences,
+    referencesByVerse,
+    tskLinkedWords,
+    pillWords,
+    sideLinks,
+  } = side;
   // What the right margin shows on hover: the German word's reading (the source-language words show their own tooltip).
   const infoData = hoveredInfo;
   const infoVerse = hoveredVerse;
-
-  // A mode switch changes row heights: keep the verse at the top of the viewport where it was.
-  const scrollAnchor = useRef<{ row: Element; top: number }>(undefined);
-  const changeSideMode = useCallback(
-    (next: SidePanelMode) => {
-      if (next === sideMode) return;
-      const rows = Array.from(colRef.current?.querySelectorAll(".verse-row") ?? []);
-      const row = rows.find((r) => r.getBoundingClientRect().bottom > 0);
-      scrollAnchor.current = row ? { row, top: row.getBoundingClientRect().top } : undefined;
-      setHoveredSide(undefined);
-      setHoveredLxx(undefined);
-      syntaxStore.hover(undefined);
-      setSideMode(next);
-    },
-    [sideMode, setSideMode, syntaxStore],
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per mode switch
-  useLayoutEffect(() => {
-    const anchor = scrollAnchor.current;
-    scrollAnchor.current = undefined;
-    if (!anchor) return;
-    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
-    if (delta !== 0) window.scrollBy(0, delta);
-  }, [sideMode]);
-  const sideStatus = !wide
-    ? "idle"
-    : sideMode === "tsk"
-      ? crossReferences.isError
-        ? "error"
-        : crossReferences.isPending
-          ? "loading"
-          : crossReferences.data.verses.length === 0
-            ? "empty"
-            : onlyHighlighted &&
-                !crossReferences.data.verses.some((v) =>
-                  v.references.some((r) => r.rating === "highlight"),
-                )
-              ? "emptyHighlighted"
-              : "idle"
-      : sideMode === "original"
-        ? originals.isError
-          ? "error"
-          : originals.isPending
-            ? "loading"
-            : "idle"
-        : sideMode === "syntax"
-          ? syntax.isError || originals.isError
-            ? "error"
-            : syntax.isPending || originals.isPending
-              ? "loading"
-              : "idle"
-          : sideMode === "lxx"
-            ? lxx.isError
-              ? "error"
-              : lxx.isPending
-                ? "loading"
-                : "idle"
-            : sideMode === "similar"
-              ? similar.isError
-                ? "error"
-                : similar.isPending
-                  ? "loading"
-                  : similar.data.verses.every((v) => v.hits.length === 0)
-                    ? "empty"
-                    : "idle"
-              : "idle";
 
   // Notes (roadmap 0023): markers at verse numbers, words and the heading open the notes overlay (`NotesOverlay`,
   // also `N`). MDXEditor is only fetched once a note is shown or written (lazy chunks inside the overlay).
@@ -1116,7 +790,7 @@ export function ChapterPage() {
         else setReanchor(undefined);
         return;
       }
-      if (event.key === "g" && wide) {
+      if (event.key === "g") {
         changeSideMode(nextSidePanelMode(sideMode, lxxAvailable, syntaxAvailable));
         return;
       }
@@ -1140,7 +814,6 @@ export function ChapterPage() {
     nextPath,
     navigate,
     selectedKey,
-    wide,
     sideMode,
     lxxAvailable,
     syntaxAvailable,
@@ -1289,43 +962,6 @@ export function ChapterPage() {
       level: reader.levels.find((l) => l.level === level)?.name ?? level,
     });
 
-  function renderLink(
-    target: ChapterRef | null,
-    direction: "previous" | "next",
-    withLabel: boolean,
-  ) {
-    const arrow = direction === "previous" ? "‹" : "›";
-    if (!target) {
-      return (
-        <span
-          aria-disabled="true"
-          className={`${buttonClasses({ variant: "ghost", size: "md" })} opacity-50`}
-        >
-          <span aria-hidden="true" className="text-4xl leading-none">
-            {arrow}
-          </span>
-          <span className="sr-only">
-            {t(direction === "previous" ? "bible.chapter.noPrevious" : "bible.chapter.noNext")}
-          </span>
-        </span>
-      );
-    }
-    const label = reference(target);
-    return (
-      <Link
-        to={chapterPath(target)}
-        aria-label={t(`bible.chapter.${direction}`, { reference: label })}
-        className={buttonClasses({ variant: "ghost", size: "md" })}
-      >
-        {direction === "next" && withLabel && label}
-        <span aria-hidden="true" className="text-4xl leading-none">
-          {arrow}
-        </span>
-        {direction === "previous" && withLabel && label}
-      </Link>
-    );
-  }
-
   const pinnedPopover = selectedWord && (
     <WordDetailPopover
       id={popoverId}
@@ -1378,7 +1014,11 @@ export function ChapterPage() {
           data-testid="reader-sticky-head"
         >
           <header className="flex items-center justify-between gap-4">
-            {renderLink(prev, "previous", false)}
+            <ChapterNavLink
+              target={prev}
+              direction="previous"
+              label={prev ? reference(prev) : undefined}
+            />
             <div className="flex items-start gap-1">
               <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
                 {reference(ref)}
@@ -1387,17 +1027,46 @@ export function ChapterPage() {
                 t("notes.markerChapter", { count, reference: reference(ref) }),
               )}
             </div>
-            {renderLink(next, "next", false)}
+            <ChapterNavLink
+              target={next}
+              direction="next"
+              label={next ? reference(next) : undefined}
+            />
           </header>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            <SidePanelModeToolbar
+              mode={sideMode}
+              onModeChange={changeSideMode}
+              lxxAvailable={lxxAvailable}
+              syntaxAvailable={syntaxAvailable}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={t("notes.addChapter")}
+              title={t("notes.addChapter")}
+              onClick={() => startNote({ kind: "chapter" })}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {NOTE_ADD_ICON_PATHS.map((d) => (
+                  <path key={d} d={d} />
+                ))}
+              </svg>
+            </Button>
             {canRevise && (
               <Button variant="ghost" size="sm" onClick={() => setAiRange({ fromVerse: 1 })}>
                 {t("agent.chapter.aiRedo")}
               </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={() => startNote({ kind: "chapter" })}>
-              {t("notes.addChapter")}
-            </Button>
           </div>
           {markQuery !== "" && (
             <div className="mt-2 flex justify-center">
@@ -1418,47 +1087,22 @@ export function ChapterPage() {
           )}
           {linkMode &&
             (linkSelection || linkWord.isPending || linkWord.isError || linkProposed) && (
-              // overlay under the sticky header: appearing or changing never moves the verses
-              <div
-                role="status"
-                data-testid="tsk-link-hint"
-                className="absolute inset-x-0 top-full mt-1 flex flex-wrap items-center gap-2 rounded-md border border-mark-link bg-surface p-2 font-sans text-sm"
-              >
-                {linkSelection && (
-                  <span>
-                    {t("bible.tskLink.selectionHint", {
-                      count: linkSelection.keys.length,
-                      verse: linkSelection.verse,
-                    })}
-                  </span>
-                )}
-                {linkProposed && !linkSelection && !linkWord.isPending && (
-                  <span data-testid="tsk-link-proposed">
-                    {t("bible.tskCuration.proposal.sent")}
-                  </span>
-                )}
-                {linkWord.isPending && (
-                  <span className="text-fg-muted">{t("bible.tskLink.linking")}</span>
-                )}
-                {linkWord.isError && (
-                  <span role="alert">
-                    {describeApiError(linkWord.error, t("bible.tskLink.linkError"))}
-                  </span>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setLinkSelection(undefined);
-                    setLinkProposed(false);
-                    linkWord.reset();
-                  }}
-                >
-                  {linkProposed && !linkSelection
-                    ? t("bible.tskCuration.proposal.close")
-                    : t("bible.tskLink.cancel")}
-                </Button>
-              </div>
+              <TskLinkHint
+                selection={
+                  linkSelection && {
+                    verse: linkSelection.verse,
+                    count: linkSelection.keys.length,
+                  }
+                }
+                proposed={linkProposed}
+                pending={linkWord.isPending}
+                error={linkWord.isError ? linkWord.error : null}
+                onCancel={() => {
+                  setLinkSelection(undefined);
+                  setLinkProposed(false);
+                  linkWord.reset();
+                }}
+              />
             )}
         </div>
         {aiRange && (
@@ -1475,38 +1119,27 @@ export function ChapterPage() {
             }}
           />
         )}
-        {wide && (
+        {sideMode !== "off" && (
           <SidePanelRail
             mode={sideMode}
-            onModeChange={changeSideMode}
-            status={sideStatus}
-            edition={{
-              value: greekEdition,
-              codes: editionCodes,
-              onChange: setGreekEdition,
-              disabled: hebrewChapter,
-            }}
-            onRetry={() =>
-              void (sideMode === "tsk"
-                ? crossReferences.refetch()
-                : sideMode === "similar"
-                  ? similar.refetch()
-                  : sideMode === "lxx"
-                    ? lxx.refetch()
-                    : sideMode === "syntax"
-                      ? Promise.all([syntax.refetch(), originals.refetch()])
-                      : originals.refetch())
-            }
-            lxxAvailable={lxxAvailable}
-            syntaxAvailable={syntaxAvailable}
+            variant={wide ? "margin" : "inline"}
+            status={side.status}
+            edition={side.edition}
+            onRetry={side.retry}
             lxxForm={
-              ref.bookId === DANIEL_BOOK_ID ? { value: lxxForm, onChange: setLxxForm } : undefined
+              ref.bookId === DANIEL_BOOK_ID
+                ? { value: side.lxxForm, onChange: side.setLxxForm }
+                : undefined
             }
             tsk={{
-              onlyHighlighted,
-              onOnlyHighlightedChange: setOnlyHighlighted,
-              edit: signedIn ? { checked: tskEditMode, onChange: setTskEditMode } : undefined,
-              curate: canRevise ? { checked: curateTsk, onChange: setCurateTsk } : undefined,
+              onlyHighlighted: side.onlyHighlighted,
+              onOnlyHighlightedChange: side.setOnlyHighlighted,
+              edit: signedIn
+                ? { checked: side.tskEditMode, onChange: side.setTskEditMode }
+                : undefined,
+              curate: canRevise
+                ? { checked: side.curateTsk, onChange: side.setCurateTsk }
+                : undefined,
               link: signedIn
                 ? {
                     // shows the effective state: on while Ctrl is held or a selection is pending
@@ -1721,130 +1354,27 @@ export function ChapterPage() {
                               }),
                             )}
                             {actionHere && (
-                              <span data-note-selection="" className="relative">
-                                <span className="absolute start-0 top-full z-20 mt-1 flex items-center gap-1 whitespace-nowrap rounded-md border border-border bg-surface p-1 font-sans text-sm leading-normal shadow-lg">
-                                  <Button
-                                    variant="primary"
-                                    size="sm"
-                                    onClick={() => actOnSelection(selected.target)}
-                                  >
-                                    {reanchor
-                                      ? t("notes.reanchorHere")
-                                      : selected.target.kind === "verses"
-                                        ? t("notes.selectionVerses", {
-                                            from: selected.target.verse,
-                                            to: selected.target.endVerse,
-                                          })
-                                        : selected.target.kind === "verse"
-                                          ? t("notes.selectionVerse", {
-                                              verse: selected.target.verse,
-                                            })
-                                          : t("notes.selectionWords")}
-                                  </Button>
-                                  {selection?.pending && (
-                                    <span className="px-1 text-xs text-fg-muted">
-                                      {t("notes.selectionPending")}
-                                    </span>
-                                  )}
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    aria-label={t("notes.selectionCancel")}
-                                    title={t("notes.selectionCancel")}
-                                    onClick={() => setSelection(undefined)}
-                                  >
-                                    <span aria-hidden="true">×</span>
-                                  </Button>
-                                </span>
-                              </span>
+                              <NoteSelectionAction
+                                target={selected.target}
+                                reanchoring={reanchor !== undefined}
+                                pending={selection?.pending === true}
+                                onAct={actOnSelection}
+                                onCancel={() => setSelection(undefined)}
+                              />
                             )}{" "}
                           </Fragment>
                         );
                       })}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="map-trigger"
-                        aria-label={t("notes.addVerse", { verse: v.verse })}
-                        title={t("notes.addVerse", { verse: v.verse })}
-                        onClick={(e) => startVerseNote(v.verse, e.shiftKey)}
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M14.5 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8.5Z" />
-                          <path d="M14 3v6h6M12 12v6M9 15h6" />
-                        </svg>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="map-trigger"
-                        aria-expanded={editing}
-                        aria-controls={editing ? `mapping-v${v.verse}` : undefined}
-                        aria-label={t(
-                          !editing
-                            ? "bible.mapping.triggerLabel"
-                            : verseView === "original"
-                              ? "bible.mapping.triggerLabelOriginal"
-                              : "bible.mapping.triggerLabelAlign",
-                          { verse: v.verse },
-                        )}
-                        onClick={(e) =>
-                          cycleVerse(v.verse, e.currentTarget, e.ctrlKey || e.metaKey)
-                        }
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="size-5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                      </Button>
-                      {canRevise && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="map-trigger"
-                          aria-expanded={revising}
-                          aria-controls={revising ? `revision-v${v.verse}` : undefined}
-                          aria-label={t(
-                            revising
-                              ? "bible.revision.triggerLabelOpen"
-                              : "bible.revision.triggerLabel",
-                            { verse: v.verse },
-                          )}
-                          onClick={(e) => toggleRevision(v.verse, e.currentTarget)}
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            className="size-5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M12 20h9" />
-                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                          </svg>
-                        </Button>
-                      )}
+                      <VerseActions
+                        verse={v.verse}
+                        editing={editing}
+                        view={verseView}
+                        canRevise={canRevise}
+                        revising={revising}
+                        onNote={startVerseNote}
+                        onCycle={cycleVerse}
+                        onRevise={toggleRevision}
+                      />
                     </p>
                     {editing && (
                       <div id={`mapping-v${v.verse}`}>
@@ -1935,52 +1465,48 @@ export function ChapterPage() {
                       </div>
                     )}
                   </div>
-                  {wide &&
-                    sideMode !== "off" &&
-                    (sideMode !== "similar" || similar.data) &&
-                    (sideMode !== "lxx" || lxx.data) &&
-                    (sideMode !== "syntax" || (syntax.data && originals.data)) && (
-                      <VerseSide
-                        mode={sideMode}
-                        verse={v.verse}
-                        bookId={ref.bookId}
-                        chapter={ref.chapter}
-                        level={reader.level}
-                        reference={`${reference(ref)},${v.verse}`}
-                        books={books}
-                        references={referencesByVerse.get(v.verse)}
-                        onlyHighlighted={onlyHighlighted}
-                        showHidden={tskCurate}
-                        editable={signedIn && tskEditMode}
-                        suggest={signedIn && !canRevise}
-                        link={linkMode ? verseLink : undefined}
-                        linkSelected={linkSelection?.verse === v.verse ? linkSelected : undefined}
-                        flashKeys={wordFlash?.verse === v.verse ? wordFlash.keys : NO_KEYS}
-                        onHoverReference={onHoverReference}
-                        original={originalsByVerse.get(v.verse)}
-                        language={originals.data?.language ?? "greek"}
-                        lexicon={originals.data?.lexicon}
-                        linkedIds={sideLinks.verse === v.verse ? sideLinks.original : NO_IDS}
-                        searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
-                        onHoverOriginal={onHoverOriginal}
-                        edition={greekEdition}
-                        similar={similarByVerse.get(v.verse)}
-                        onHoverSimilar={onHoverSimilar}
-                        syntax={syntaxByVerse.get(v.verse)}
-                        syntaxStore={syntaxStore}
-                        onSyntaxNavigate={onSyntaxNavigate}
-                        lxx={lxxByVerse.get(v.verse)}
-                        lxxForm={lxxForm}
-                        onHoverLxxWord={onHoverLxxWord}
-                      />
-                    )}
+                  {side.versesReady && sideMode !== "off" && (
+                    <VerseSide
+                      mode={sideMode}
+                      verse={v.verse}
+                      bookId={ref.bookId}
+                      chapter={ref.chapter}
+                      level={reader.level}
+                      reference={`${reference(ref)},${v.verse}`}
+                      books={books}
+                      references={referencesByVerse.get(v.verse)}
+                      onlyHighlighted={side.onlyHighlighted}
+                      showHidden={side.tskCurate}
+                      editable={signedIn && side.tskEditMode}
+                      suggest={signedIn && !canRevise}
+                      link={linkMode ? verseLink : undefined}
+                      linkSelected={linkSelection?.verse === v.verse ? linkSelected : undefined}
+                      flashKeys={side.wordFlash?.verse === v.verse ? side.wordFlash.keys : NO_KEYS}
+                      onHoverReference={side.onHoverReference}
+                      original={side.originalsByVerse.get(v.verse)}
+                      language={side.originals.data?.language ?? "greek"}
+                      lexicon={side.originals.data?.lexicon}
+                      linkedIds={sideLinks.verse === v.verse ? sideLinks.original : NO_IDS}
+                      searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
+                      onHoverOriginal={side.onHoverOriginal}
+                      edition={side.greekEdition}
+                      similar={side.similarByVerse.get(v.verse)}
+                      onHoverSimilar={side.onHoverSimilar}
+                      syntax={side.syntaxByVerse.get(v.verse)}
+                      syntaxStore={side.syntaxStore}
+                      onSyntaxNavigate={side.onSyntaxNavigate}
+                      lxx={side.lxxByVerse.get(v.verse)}
+                      lxxForm={side.lxxForm}
+                      onHoverLxxWord={side.onHoverLxxWord}
+                    />
+                  )}
                 </div>
               );
             })}
-          {wide && showSyntax && syntax.data && originals.data && (
+          {side.showSyntax && side.syntax.data && side.originals.data && (
             <div className="verse-row mt-2">
               <div className="verse-main" />
-              <SyntaxFooter language={syntax.data.language} />
+              <SyntaxFooter language={side.syntax.data.language} />{" "}
             </div>
           )}
         </article>
@@ -2027,36 +1553,19 @@ export function ChapterPage() {
         onReanchor={signedIn ? startReanchor : undefined}
       />
       <footer className="reader-col mt-8 flex justify-between">
-        {renderLink(prev, "previous", true)}
-        {renderLink(next, "next", true)}
+        <ChapterNavLink
+          target={prev}
+          direction="previous"
+          label={prev ? reference(prev) : undefined}
+          withLabel
+        />
+        <ChapterNavLink
+          target={next}
+          direction="next"
+          label={next ? reference(next) : undefined}
+          withLabel
+        />
       </footer>
     </>
-  );
-}
-
-/** Full TSK list of a verse under its original text in the eye panel (where the side panel does not show it). */
-function EyeCrossReferences({
-  references,
-  loading,
-  books,
-  preview,
-}: {
-  references?: CrossReference[];
-  loading: boolean;
-  books?: BibleStructureBook[];
-  preview: { bookId: number; chapter: number; verse: number; level: number };
-}) {
-  const { t } = useTranslation();
-  if (loading || !references || references.length === 0) return null;
-  return (
-    <section aria-label={t("bible.sidePanel.eyeSection")} className="map-panel mt-2 font-sans">
-      <h3 className="mb-2 text-sm font-medium text-fg-muted">{t("bible.sidePanel.eyeSection")}</h3>
-      <CrossReferenceList
-        variant="inline"
-        references={references}
-        books={books}
-        preview={preview}
-      />
-    </section>
   );
 }

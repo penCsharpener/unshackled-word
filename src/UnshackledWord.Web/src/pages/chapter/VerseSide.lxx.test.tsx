@@ -151,7 +151,6 @@ function DanielRail() {
     <>
       <SidePanelRail
         mode="lxx"
-        onModeChange={() => {}}
         status="idle"
         onRetry={() => {}}
         lxxForm={{ value: form, onChange: setForm }}
@@ -162,34 +161,21 @@ function DanielRail() {
 }
 
 describe("SidePanelRail, mode lxx", () => {
-  it("shows the heading, the source line and an LXX mode button", () => {
-    render(<SidePanelRail mode="lxx" onModeChange={() => {}} status="idle" onRetry={() => {}} />);
+  it("shows the heading and the source line", () => {
+    render(<SidePanelRail mode="lxx" status="idle" onRetry={() => {}} />);
     expect(screen.getByRole("heading", { name: "Septuaginta (Swete)" })).toBeInTheDocument();
     expect(
       screen.getByText("Griechischer Text nach Swete, Verszählung nach Rahlfs"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Septuaginta (Swete) zeigen (G)" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
     // no Daniel toggle outside Daniel
     expect(screen.queryByRole("button", { name: "Theodotion" })).not.toBeInTheDocument();
   });
 
-  it("has no LXX button in New Testament chapters", () => {
-    render(
-      <SidePanelRail
-        mode="original"
-        onModeChange={() => {}}
-        status="idle"
-        onRetry={() => {}}
-        lxxAvailable={false}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Grundtext zeigen (G)" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Septuaginta (Swete) zeigen (G)" }),
-    ).not.toBeInTheDocument();
+  it("renders in flow below 120rem (inline variant)", () => {
+    render(<SidePanelRail mode="lxx" variant="inline" status="loading" onRetry={() => {}} />);
+    const rail = screen.getByRole("complementary", { name: "Randspalte" });
+    expect(rail).not.toHaveClass("side-rail");
+    expect(within(rail).getByRole("heading", { name: "Septuaginta (Swete)" })).toBeInTheDocument();
   });
 
   it("toggles Daniel's text form, Theodotion first, and keeps it across a reload", async () => {

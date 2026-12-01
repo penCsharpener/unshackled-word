@@ -152,6 +152,16 @@
   }
 }
 
+/* Below 120rem the chosen side panel content (toolbar under the chapter title) sits under its verse, in flow. */
+.verse-side {
+  margin-block: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  padding-inline-start: calc(var(--spacing) * 3);
+  border-inline-start: 2px solid var(--color-border);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  color: var(--color-fg);
+}
+
 @media (min-width: 120rem) {
   .verse-row {
     display: grid;
@@ -173,6 +183,9 @@
     line-height: var(--text-sm--line-height);
     color: var(--color-fg);
     margin-inline-start: calc(-1 * (var(--side-panel-w) + var(--spacing) * 8));
+    margin-block: 0;
+    padding-inline-start: 0;
+    border-inline-start: 0;
     padding-bottom: calc(var(--spacing) * 3);
   }
 }
