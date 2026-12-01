@@ -174,4 +174,78 @@ public class AgentPackageBuilderTests
         verse.De[0].ShouldBe(["g1", "Jesu", "Jesus", "NE", "fixed-lemma"]);
         verse.De[1].ShouldBe(["g2", "Weg", "Weg", "NN", null, new[] { "weg" }]);
     }
+
+    private void GivenConfirmedVerse(params AgentMappingRow[] mappings)
+    {
+        var german = new[] { German(1, "Wort", lemma: "Wort", stts: "NN", position: 1), German(2, "Rede", lemma: "Rede", stts: "NN", position: 2) };
+        var source = new[] { Source(201, "G1", position: 1), Source(202, "G2", position: 2) };
+        _data.GetRangeAsync(41, 1, 1, 1, 1, Arg.Any<CancellationToken>()).Returns(new AgentRangeData { GermanWords = german, SourceWords = source, Mappings = mappings });
+    }
+
+    [Fact]
+    public async Task Build_IgnoreConfirmedLinks_DropsHumanRowsInRedo_ButKeepsAiRows()
+    {
+        GivenConfirmedVerse(Mapping(1, 201, author: 7), Mapping(2, 202, author: 8, ai: true));
+        var request = new AgentBuildRequest { Range = Range(1), Mode = AgentMode.Redo, DryRun = true, IgnoreConfirmedLinks = true };
+
+        var verse = (await Create().BuildAsync(request))!.Packages[0].Package.Verses[0];
+
+        verse.Hints.ShouldBe([["g2", "s2"]]);
+        (await Create().BuildAsync(new AgentBuildRequest { Range = Range(1), Mode = AgentMode.Redo, DryRun = true }))!.Packages[0].Package.Verses[0].Hints.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Build_IgnoreConfirmedLinks_DropsHumanRowsInFillOpen_ButKeepsAiRowsFixed()
+    {
+        GivenConfirmedVerse(Mapping(1, 201, author: 7), Mapping(2, 202, author: 8, ai: true));
+        var request = new AgentBuildRequest { Range = Range(1), Mode = AgentMode.FillOpen, DryRun = true, IgnoreConfirmedLinks = true };
+
+        var verse = (await Create().BuildAsync(request))!.Packages[0].Package.Verses[0];
+
+        verse.Fixed.ShouldBe([["g2", "s2"]]);
+        verse.Hints.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Build_IgnoreConfirmedLinks_SubtractsTheVersesOwnPairsFromTheStatistics()
+    {
+        // Three confirmations of Wort -> G1 (MinConfirmations 3): one is this verse's own, so the hint disappears with the flag.
+        var builder = Create();
+        GivenConfirmedVerse(Mapping(1, 201, author: 7));
+        _data.GetConfirmedPairsAsync(Arg.Any<bool>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([new AgentConfirmedPairRow { Lemma = "wort", Strongs = "G1", Count = 3 }]);
+
+        var own = (await builder.BuildAsync(new AgentBuildRequest { Range = Range(1), Mode = AgentMode.FillOpen, DryRun = true, IgnoreConfirmedLinks = true }))!.Packages[0].Package.Verses[0];
+        own.Hints.ShouldBeEmpty("2 confirmations left, below the minimum of 3");
+
+        _data.GetConfirmedPairsAsync(Arg.Any<bool>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([new AgentConfirmedPairRow { Lemma = "wort", Strongs = "G1", Count = 4 }]);
+        var elsewhere = (await builder.BuildAsync(new AgentBuildRequest { Range = Range(1), Mode = AgentMode.FillOpen, DryRun = true, IgnoreConfirmedLinks = true }))!.Packages[0].Package.Verses[0];
+        elsewhere.Hints.ShouldBe([["g1", "s1"]]);
+    }
+
+    [Fact]
+    public async Task Build_IgnoreConfirmedLinks_WithoutDryRun_Throws()
+    {
+        GivenConfirmedVerse(Mapping(1, 201, author: 7));
+
+        await Should.ThrowAsync<InvalidOperationException>(() => Create().BuildAsync(new AgentBuildRequest { Range = Range(1), IgnoreConfirmedLinks = true }));
+    }
+
+    [Fact]
+    public void ConfirmedStats_Without_SubtractsOwnPairs_NeverBelowZero()
+    {
+        var rows = new[]
+        {
+            new AgentConfirmedPairRow { Lemma = "Wort", Strongs = "G1", Count = 3 },
+            new AgentConfirmedPairRow { Lemma = "rede", Strongs = "G2", Count = 1 },
+        };
+
+        var stats = ConfirmedStats.Without(rows, [("wort", "G1"), ("wort", "G1"), ("rede", "G2"), ("rede", "G2"), ("x", "G9")]);
+
+        stats.Count("wort", "G1").ShouldBe(1);
+        stats.Count("rede", "G2").ShouldBe(0);
+        stats.Count("x", "G9").ShouldBe(0);
+        stats.Total("wort").ShouldBe(1);
+    }
 }

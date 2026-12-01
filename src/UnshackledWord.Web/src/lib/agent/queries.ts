@@ -12,6 +12,7 @@ import { agentApi } from "./api";
 import {
   type AgentRun,
   type AgentRunRangeRequest,
+  type AgentVerseExampleRequest,
   type CreateApiTokenRequest,
   type EditMergeRequest,
   isRunActive,
@@ -32,6 +33,8 @@ export const agentKeys = {
   run: (id: number) => ["maintainer", "agent", "run", id] as const,
   proposals: (runId: number) => ["maintainer", "agent", "proposals", runId] as const,
   proposal: (id: number) => ["maintainer", "agent", "proposal", id] as const,
+  verseExample: (request: AgentVerseExampleRequest) =>
+    ["maintainer", "agent", "verseExample", request] as const,
   tokens: ["maintainer", "agent", "tokens"] as const,
   tokenUsers: ["maintainer", "agent", "tokenUsers"] as const,
 };
@@ -71,6 +74,19 @@ export function useAgentEstimates(requests: AgentRunRangeRequest[] | null) {
       gcTime: 60_000,
       retry: false,
     })),
+  });
+}
+
+/** Worked example of one confirmed verse (dry run on the server, nothing stored); only fetched once `request` is set, never cached. */
+export function useAgentVerseExample(request: AgentVerseExampleRequest | null) {
+  return useQuery({
+    queryKey: agentKeys.verseExample(
+      request ?? { ref: "", promptVersion: "", mode: "redo", confirmed: false, number: "" },
+    ),
+    queryFn: ({ signal }) => agentApi.verseExample(request as AgentVerseExampleRequest, signal),
+    enabled: request !== null,
+    retry: false,
+    gcTime: 0,
   });
 }
 

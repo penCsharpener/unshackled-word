@@ -79,6 +79,19 @@ public sealed class ConfirmedStats
             .ToDictionary(g => g.Key, g => g.GroupBy(r => r.Strongs).ToDictionary(x => x.Key, x => x.Sum(r => r.Count)));
     }
 
+    /// <summary>The statistics of <paramref name="rows"/> minus the pairs in <paramref name="own"/> (one count each, never below 0).</summary>
+    public static ConfirmedStats Without(IEnumerable<AgentConfirmedPairRow> rows, IEnumerable<(string Lemma, string Strongs)> own)
+    {
+        var subtract = own.GroupBy(o => (Lemma: o.Lemma.ToLowerInvariant(), o.Strongs)).ToDictionary(g => g.Key, g => g.Count());
+        var reduced = rows
+            .GroupBy(r => (Lemma: r.Lemma.ToLowerInvariant(), r.Strongs))
+            .Select(g => new AgentConfirmedPairRow { Lemma = g.Key.Lemma, Strongs = g.Key.Strongs, Count = Math.Max(0, g.Sum(r => r.Count) - subtract.GetValueOrDefault(g.Key)) })
+            .Where(r => r.Count > 0)
+            .ToList();
+
+        return new ConfirmedStats(reduced);
+    }
+
     public int Count(string? lemma, string? strongs) =>
         lemma is not null && strongs is not null && _byLemma.TryGetValue(lemma.ToLowerInvariant(), out var map) && map.TryGetValue(strongs, out var n) ? n : 0;
 

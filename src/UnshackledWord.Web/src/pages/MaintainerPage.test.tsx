@@ -107,6 +107,7 @@ describe("MaintainerPage", () => {
       "LXX",
       "Vocabulary",
       "AI",
+      "AI examples",
     ]);
     expect(screen.getByRole("tab", { name: "Seed" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Seed");
@@ -116,6 +117,18 @@ describe("MaintainerPage", () => {
     expect(fetchMock).not.toHaveBeenCalledWith(
       "/api/maintainer/agent-runs?limit=50",
       expect.anything(),
+    );
+  });
+
+  it("opens the AI examples tab from the URL", async () => {
+    stubApi({ "GET /auth/me": () => json({ ...me, roles: ["maintainer"] }) });
+    renderPage("/edit/maintainer?tab=examples");
+    expect(
+      await screen.findByRole("heading", { name: "Examples for the AI prompts" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "AI examples" })).toHaveAttribute(
+      "aria-selected",
+      "true",
     );
   });
 
@@ -132,6 +145,8 @@ describe("MaintainerPage", () => {
     expect(screen.queryByRole("heading", { name: "Export seed" })).toBeNull();
     expect(screen.getByTestId("location")).toHaveTextContent("/edit/maintainer?tab=ai");
 
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "AI examples" })).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Seed" })).toHaveFocus();
     expect(screen.getByRole("tab", { name: "Seed" })).toHaveAttribute("aria-selected", "true");

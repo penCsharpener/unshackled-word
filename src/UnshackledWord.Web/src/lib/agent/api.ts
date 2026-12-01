@@ -1,11 +1,13 @@
 import { api } from "@/lib/api";
 import type {
+  AgentExampleResponse,
   AgentProfile,
   AgentProposalDiff,
   AgentRun,
   AgentRunEstimate,
   AgentRunRangeRequest,
   AgentScore,
+  AgentVerseExampleRequest,
   BulkMergeResponse,
   CreateApiTokenRequest,
   CreateApiTokenResponse,
@@ -23,6 +25,15 @@ import type {
 const runs = "/maintainer/agent-runs";
 const tokens = "/maintainer/api-tokens";
 const proposals = "/maintainer/agent-proposals";
+
+/** Query string of the verse example; empty optional fields are left out. */
+function verseExampleQuery(request: AgentVerseExampleRequest): string {
+  const params = new URLSearchParams({ ref: request.ref.trim(), mode: request.mode });
+  if (request.promptVersion) params.set("promptVersion", request.promptVersion);
+  if (request.number.trim()) params.set("number", request.number.trim());
+  if (request.confirmed) params.set("confirmed", "true");
+  return params.toString();
+}
 
 export const agentApi = {
   profiles: (signal?: AbortSignal) => api.get<AgentProfile[]>(`${runs}/profiles`, signal),
@@ -42,6 +53,12 @@ export const agentApi = {
   cancel: (id: number) => api.post<AgentRun>(`${runs}/${id}/cancel`, {}),
   resume: (id: number, body: ResumeAgentRunRequest) =>
     api.post<AgentRun>(`${runs}/${id}/resume`, body),
+
+  verseExample: (request: AgentVerseExampleRequest, signal?: AbortSignal) =>
+    api.get<AgentExampleResponse>(
+      `/maintainer/agent/example/verse?${verseExampleQuery(request)}`,
+      signal,
+    ),
 
   listProposals: (runId: number, signal?: AbortSignal) =>
     api.get<ListAgentProposalsResponse>(`${runs}/${runId}/proposals`, signal),

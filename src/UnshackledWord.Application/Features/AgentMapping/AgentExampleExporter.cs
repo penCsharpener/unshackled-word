@@ -1,6 +1,9 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using UnshackledWord.Domain.Models.BibleStructure;
+using UnshackledWord.Domain.WebApi.Elberfelder.GetVerseMapping;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Features.AgentMapping;
@@ -24,6 +27,9 @@ public sealed class AgentExampleResult
 public interface IAgentExampleExporter
 {
     Task<AgentExampleResult> ExportAsync(GetAgentExampleRequest request, int userId, CancellationToken token = default);
+
+    /// <summary>The same worked example from the live (human-confirmed) mapping of one verse; dry run, nothing is stored.</summary>
+    Task<AgentExampleResult> ExportVerseAsync(GetAgentVerseExampleRequest request, int userId, CancellationToken token = default);
 }
 
 /// <summary>
@@ -33,8 +39,8 @@ public interface IAgentExampleExporter
 /// </summary>
 public sealed class AgentExampleExporter : IAgentExampleExporter
 {
-    private const string ExampleId = "p_example";
-    private const string Todo = "TODO: reason";
+    private const string MappingRoleHead = "head";
+    private static readonly Regex VersionPattern = new("^(greek|hebrew)-v[1-9][0-9]*$", RegexOptions.Compiled);
 
     private static readonly JsonSerializerOptions Compact = new(JsonSerializerDefaults.Web)
     {
@@ -44,11 +50,13 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
 
     private readonly IAgentReviewRepository _proposals;
     private readonly IAgentPackageBuilder _builder;
+    private readonly IAgentDataRepository _data;
 
-    public AgentExampleExporter(IAgentReviewRepository proposals, IAgentPackageBuilder builder)
+    public AgentExampleExporter(IAgentReviewRepository proposals, IAgentPackageBuilder builder, IAgentDataRepository data)
     {
         _proposals = proposals;
         _builder = builder;
+        _data = data;
     }
 
     public async Task<AgentExampleResult> ExportAsync(GetAgentExampleRequest request, int userId, CancellationToken token = default)
@@ -88,7 +96,8 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
 
         var package = built.Packages[0].Package;
         var map = maps[0];
-        package.PackageId = ExampleId;
+        var packageId = AgentExampleAnswer.PackageId(request.Number);
+        package.PackageId = packageId;
 
         var warnings = new List<string>();
         if (record.Status != AgentProposalStatuses.Open)
@@ -97,14 +106,15 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
         }
 
         var verse = map.Verses["v1"];
-        var answerVerse = BuildAnswer(record, verse, map.Roles, warnings);
-        var answer = new { packageId = ExampleId, verses = new[] { answerVerse } };
+        var links = JsonSerializer.Deserialize<List<VerseMappingLink>>(record.LinksJson, AgentPackageMap.Json) ?? [];
+        var lemmas = string.IsNullOrEmpty(record.LemmasJson) ? [] : JsonSerializer.Deserialize<List<AgentLemmaChange>>(record.LemmasJson, AgentPackageMap.Json) ?? [];
+        var answerVerse = AgentExampleAnswer.Build(verse, map.Roles, links, lemmas, record.Note, warnings);
+        var answer = new { packageId, verses = new[] { answerVerse } };
 
         var packageJson = JsonSerializer.Serialize(package, Compact);
         var answerJson = JsonSerializer.Serialize(answer, Compact);
         var heading = verse.Ref;
-        var tag = request.Confirmed ? string.Empty : " [UNCONFIRMED]";
-        var markdown = $"## Example: {heading}{tag}\n\nPackage:\n\n```json\n{packageJson}\n```\n\nAnswer:\n\n```json\n{answerJson}\n```\n\nWhat to notice: \n";
+        var markdown = AgentExampleAnswer.Markdown(request.Number, heading, request.Confirmed, packageJson, answerJson);
 
         return new AgentExampleResult
         {
@@ -113,6 +123,7 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
             {
                 ProposalId = record.Id,
                 ProposalStatus = record.Status,
+                Mode = mode.ToDb(),
                 Ref = heading,
                 PromptVersion = promptVersion,
                 PackageJson = packageJson,
@@ -123,131 +134,155 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
         };
     }
 
-    private static AgentExampleResult Fail(AgentExampleOutcome outcome, string error) => new() { Outcome = outcome, Error = error };
-
-    private static Dictionary<string, object?> BuildAnswer(AgentProposalRecord record, AgentVerseMap verse, bool roles, List<string> warnings)
+    public async Task<AgentExampleResult> ExportVerseAsync(GetAgentVerseExampleRequest request, int userId, CancellationToken token = default)
     {
-        var links = JsonSerializer.Deserialize<List<UnshackledWord.Domain.WebApi.Elberfelder.GetVerseMapping.VerseMappingLink>>(record.LinksJson, AgentPackageMap.Json) ?? [];
-        var lemmas = string.IsNullOrEmpty(record.LemmasJson) ? [] : JsonSerializer.Deserialize<List<AgentLemmaChange>>(record.LemmasJson, AgentPackageMap.Json) ?? [];
-
-        var localOfGerman = verse.German.ToDictionary(g => g.Value.Id, g => g.Key);
-        var localOfSource = verse.Source.ToDictionary(s => s.Value.Id, s => s.Key);
-
-        var answerLinks = new List<object?[]>();
-        var answerAdded = new List<object?[]>();
-        var answerLemmas = new List<object?[]>();
-        var answerParts = new List<object?[]>();
-        var answerUnmapped = new List<object?[]>();
-
-        foreach (var (g, token) in verse.German)
+        if (!AgentModes.TryParse(request.Mode, out var mode))
         {
-            if (token.Status == AgentTokenStatus.Fixed)
-            {
-                continue;
-            }
-
-            var proposed = links.Where(l => l.ElbWordId == token.Id).ToList();
-            var proposedKeys = new List<(string? S, string? Parent, int? Order, string? Part, string Role, string? Strongs)>();
-            foreach (var l in proposed)
-            {
-                string? s = null;
-                string? parent = null;
-                if (l.IsAddedWord)
-                {
-                    if (l.ParentElbWordId is not { } p || !localOfGerman.TryGetValue(p, out parent))
-                    {
-                        warnings.Add($"{g}: added word with a parent that is not in this verse; skipped.");
-                        continue;
-                    }
-                }
-                else if (l.StepWordId is not { } sid || !localOfSource.TryGetValue(sid, out s))
-                {
-                    warnings.Add($"{g}: link to an original word that is not in this verse; skipped.");
-                    continue;
-                }
-
-                proposedKeys.Add((s, parent, l.PartOrder, l.GermanWordPart, l.Role ?? MappingRoleHead, l.StrongsNumber));
-                AddRow(l, s, parent);
-            }
-
-            var hintKeys = verse.Hints.Where(h => h.G == g).Select(h => (h.S, h.Parent, h.PartOrder, h.Part, h.Role ?? MappingRoleHead, h.Strongs)).ToList();
-            if (SameSet(proposedKeys, hintKeys))
-            {
-                // Silence keeps the hints: drop the rows this token just added.
-                RemoveRowsOf(g);
-            }
-            else if (proposedKeys.Count == 0 && proposed.Count == 0)
-            {
-                answerUnmapped.Add([g, Todo]);
-                warnings.Add($"{g}: no link in the proposal; the unmapped reason is a TODO.");
-            }
-
-            continue;
-
-            void AddRow(UnshackledWord.Domain.WebApi.Elberfelder.GetVerseMapping.VerseMappingLink l, string? s, string? parent)
-            {
-                if (l.IsAddedWord)
-                {
-                    answerAdded.Add([g, parent]);
-                }
-                else if (l.PartOrder is { } order)
-                {
-                    answerParts.Add(roles && l.PartLemma is not null ? [g, s, order, l.GermanWordPart, l.PartLemma] : [g, s, order, l.GermanWordPart]);
-                }
-                else if (roles && (l.StrongsNumber is not null || (l.Role ?? MappingRoleHead) != MappingRoleHead))
-                {
-                    answerLinks.Add(l.StrongsNumber is null ? [g, s, l.Role] : [g, s, l.Role ?? MappingRoleHead, l.StrongsNumber]);
-                }
-                else
-                {
-                    answerLinks.Add([g, s]);
-                }
-            }
-
-            void RemoveRowsOf(string id)
-            {
-                answerLinks.RemoveAll(r => (string?)r[0] == id);
-                answerAdded.RemoveAll(r => (string?)r[0] == id);
-                answerParts.RemoveAll(r => (string?)r[0] == id);
-            }
+            return Fail(AgentExampleOutcome.BadRequest, "mode must be redo or fill-open.");
         }
 
-        foreach (var change in lemmas)
+        if (mode is AgentMode.Lemma or AgentMode.LxxTag)
         {
-            if (!localOfGerman.TryGetValue(change.ElbWordId, out var g) || verse.German[g] is not { } token)
-            {
-                warnings.Add($"Lemma change of word {change.ElbWordId} is not in this verse; skipped.");
-                continue;
-            }
-
-            var sttsChanged = change.Stts is not null && change.Stts != token.Stts;
-            if (string.Equals(change.Lemma, token.Lemma, StringComparison.Ordinal) && !sttsChanged)
-            {
-                continue;
-            }
-
-            var upos = sttsChanged && change.PartOfSpeech is not null && change.PartOfSpeech != token.Pos ? change.PartOfSpeech : null;
-            answerLemmas.Add(upos is not null ? [g, change.Lemma, change.Stts, upos] : sttsChanged ? [g, change.Lemma, change.Stts] : [g, change.Lemma]);
+            return Fail(AgentExampleOutcome.BadRequest, $"Examples of mode {mode.ToDb()} are not supported yet; use redo or fill-open.");
         }
 
-        var result = new Dictionary<string, object?>
+        if (request.Number is < 1 or > 99)
         {
-            ["v"] = "v1",
-            ["links"] = answerLinks,
-            ["added"] = answerAdded,
-            ["lemmas"] = answerLemmas,
-            ["parts"] = answerParts,
-            ["unmapped"] = answerUnmapped,
+            return Fail(AgentExampleOutcome.BadRequest, "number must be between 1 and 99.");
+        }
+
+        var parsed = BibleReferenceParser.Parse(request.Ref);
+        if (parsed.Range is not { } range)
+        {
+            return Fail(AgentExampleOutcome.BadRequest, parsed.Error ?? "Could not read the reference.");
+        }
+
+        if (range.StartRefId != range.EndRefId)
+        {
+            return Fail(AgentExampleOutcome.BadRequest, "Enter exactly one verse, e.g. 'Mk 1:6'.");
+        }
+
+        var hebrew = range.BookId <= 39;
+        var language = hebrew ? "hebrew" : "greek";
+        var promptVersion = string.IsNullOrWhiteSpace(request.PromptVersion) ? $"{language}-v2" : request.PromptVersion.Trim();
+        if (!VersionPattern.IsMatch(promptVersion))
+        {
+            return Fail(AgentExampleOutcome.BadRequest, "promptVersion must look like greek-v2 or hebrew-v1.");
+        }
+
+        if (!promptVersion.StartsWith(language + "-", StringComparison.Ordinal))
+        {
+            return Fail(AgentExampleOutcome.BadRequest, $"{request.Ref.Trim()} is a {language} verse; promptVersion {promptVersion} is for the other language.");
+        }
+
+        var chapter = range.StartRefId / 1000 % 1000;
+        var verseNumber = range.StartRefId % 1000;
+        var data = await _data.GetRangeAsync(range.BookId, chapter, verseNumber, chapter, verseNumber, token);
+        if (data.GermanWords.Count == 0)
+        {
+            return Fail(AgentExampleOutcome.NotFound, $"No Elberfelder text for {request.Ref.Trim()}.");
+        }
+
+        if (!data.Mappings.Any(m => m.IsConfirmed))
+        {
+            return Fail(AgentExampleOutcome.Conflict, $"{request.Ref.Trim()} has no confirmed mapping yet; confirm it in the reader first.");
+        }
+
+        var maps = new List<AgentPackageMap>();
+        var built = await _builder.BuildAsync(new AgentBuildRequest
+        {
+            Range = new AgentRange { BibleBookId = range.BookId, FromChapter = chapter, FromVerse = verseNumber, ToChapter = chapter, ToVerse = verseNumber },
+            Mode = mode,
+            UserId = userId,
+            DryRun = true,
+            IgnoreConfirmedLinks = true,
+            PromptVersion = promptVersion,
+            Maps = maps,
+        }, token);
+
+        if (built is null || built.Packages.Count == 0 || maps.Count == 0)
+        {
+            return Fail(AgentExampleOutcome.Conflict, "The verse has no open work any more (every word is fixed), so no example package can be built. Export the example before the proposal is merged.");
+        }
+
+        var package = built.Packages[0].Package;
+        var map = maps[0];
+        var packageId = AgentExampleAnswer.PackageId(request.Number);
+        package.PackageId = packageId;
+
+        var verse = map.Verses["v1"];
+        var warnings = new List<string>();
+        var links = data.Mappings.Select(AgentExampleAnswer.ToLink).ToList();
+        var answerVerse = AgentExampleAnswer.Build(verse, map.Roles, links, [], null, warnings);
+        AddVerseWarnings(verse, data, links, warnings);
+
+        var answer = new { packageId, verses = new[] { answerVerse } };
+        var packageJson = JsonSerializer.Serialize(package, Compact);
+        var answerJson = JsonSerializer.Serialize(answer, Compact);
+
+        return new AgentExampleResult
+        {
+            Outcome = AgentExampleOutcome.Ok,
+            Example = new AgentExampleResponse
+            {
+                Mode = mode.ToDb(),
+                Ref = verse.Ref,
+                PromptVersion = promptVersion,
+                PackageJson = packageJson,
+                AnswerJson = answerJson,
+                Markdown = AgentExampleAnswer.Markdown(request.Number, verse.Ref, request.Confirmed, packageJson, answerJson),
+                Warnings = warnings,
+            },
         };
-        if (!string.IsNullOrWhiteSpace(record.Note))
-        {
-            result["note"] = record.Note;
-        }
-
-        return result;
     }
 
-    private const string MappingRoleHead = "head";
+    /// <summary>Things the example cannot express: a word fixed in the package whose live links differ, words with only unconfirmed links, human-edited lemmas.</summary>
+    private static void AddVerseWarnings(AgentVerseMap verse, AgentRangeData data, List<VerseMappingLink> links, List<string> warnings)
+    {
+        var localOfGerman = verse.German.ToDictionary(g => g.Value.Id, g => g.Key);
+        var localOfSource = verse.Source.ToDictionary(s => s.Value.Id, s => s.Key);
+        var confirmedWords = data.Mappings.Where(m => m.IsConfirmed).Select(m => m.ElbWordId).ToHashSet();
+        var linkedWords = links.Select(l => l.ElbWordId).ToHashSet();
 
-    private static bool SameSet<T>(List<T> a, List<T> b) => a.Count == b.Count && a.All(x => b.Contains(x));
+        var unconfirmed = 0;
+        foreach (var (g, token) in verse.German)
+        {
+            if (linkedWords.Contains(token.Id) && !confirmedWords.Contains(token.Id))
+            {
+                unconfirmed++;
+            }
+
+            if (token.LemmaState == AgentLemmaState.Fixed)
+            {
+                warnings.Add($"{g}: the lemma was edited by a human and appears as fixed-lemma in the package; the correction is not in the answer.");
+            }
+
+            if (token.Status != AgentTokenStatus.Fixed)
+            {
+                continue;
+            }
+
+            var live = links
+                .Where(l => l.ElbWordId == token.Id)
+                .Select(l => (S: l.IsAddedWord ? null : l.StepWordId is { } sid && localOfSource.TryGetValue(sid, out var s) ? s : "?",
+                    Parent: l.IsAddedWord && l.ParentElbWordId is { } p && localOfGerman.TryGetValue(p, out var parent) ? parent : null,
+                    l.PartOrder, Part: l.GermanWordPart, Role: l.Role ?? MappingRoleHead, Strongs: l.StrongsNumber))
+                .ToList();
+            var fixedKeys = verse.Fixed
+                .Where(f => f.G == g)
+                .Select(f => (f.S, f.Parent, f.PartOrder, Part: f.Part, Role: f.Role ?? MappingRoleHead, Strongs: f.Strongs))
+                .ToList();
+            if (live.Count != fixedKeys.Count || !live.All(fixedKeys.Contains))
+            {
+                warnings.Add($"{g} is fixed in the package, its confirmed links differ; fill-open cannot express this, use redo.");
+            }
+        }
+
+        if (unconfirmed > 0)
+        {
+            warnings.Add($"{unconfirmed} words have unconfirmed links; the answer is silent about them.");
+        }
+    }
+
+    private static AgentExampleResult Fail(AgentExampleOutcome outcome, string error) => new() { Outcome = outcome, Error = error };
 }

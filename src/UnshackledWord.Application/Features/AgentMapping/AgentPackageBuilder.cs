@@ -58,6 +58,10 @@ public sealed class AgentBuildRequest
     /// links carry role and morpheme and Hebrew source words their morphemes (roadmap 0018.9); null or v1 keeps the v1 format.
     /// </summary>
     public string? PromptVersion { get; init; }
+
+    /// <summary>Example export: human mapping rows of the range are left out and their lemma/Strongs pairs subtracted from the
+    /// statistics, so the package shows what the agent would see had nobody confirmed the verse. Only with DryRun.</summary>
+    public bool IgnoreConfirmedLinks { get; init; }
 }
 
 public interface IAgentPackageBuilder
@@ -104,6 +108,11 @@ public sealed class AgentPackageBuilder : IAgentPackageBuilder
             return _lxx is null ? null : await _lxx.BuildAsync(request, token);
         }
 
+        if (request.IgnoreConfirmedLinks && !request.DryRun)
+        {
+            throw new InvalidOperationException("IgnoreConfirmedLinks is only allowed together with DryRun.");
+        }
+
         var range = request.Range;
         var mode = request.Mode;
         var tokenBudget = request.TokenBudget;
@@ -123,7 +132,13 @@ public sealed class AgentPackageBuilder : IAgentPackageBuilder
             .Select(l => l!.ToLowerInvariant())
             .Distinct()
             .ToList();
-        var stats = new ConfirmedStats(await _data.GetConfirmedPairsAsync(hebrew, lemmas, token));
+        var pairs = await _data.GetConfirmedPairsAsync(hebrew, lemmas, token);
+        var stats = new ConfirmedStats(pairs);
+        if (request.IgnoreConfirmedLinks)
+        {
+            stats = ConfirmedStats.Without(pairs, OwnConfirmedPairs(data));
+            data = new AgentRangeData { GermanWords = data.GermanWords, SourceWords = data.SourceWords, Mappings = data.Mappings.Where(m => !m.IsConfirmed).ToList() };
+        }
 
         var roles = mode == AgentMode.Lemma || AgentPromptProvider.CarriesRoles(request.PromptVersion);
         var drafts = BuildDrafts(range.BibleBookId, data, lexicon, stats, mode, hebrew, roles);
@@ -185,6 +200,23 @@ public sealed class AgentPackageBuilder : IAgentPackageBuilder
         }
 
         return response;
+    }
+
+    /// <summary>(lower-case German lemma, source Strongs) of every confirmed non-added row of the range: what the statistics counted for these verses themselves.</summary>
+    private static List<(string Lemma, string Strongs)> OwnConfirmedPairs(AgentRangeData data)
+    {
+        var german = data.GermanWords.ToDictionary(w => w.Id);
+        var source = data.SourceWords.ToDictionary(w => w.Id);
+        var own = new List<(string, string)>();
+        foreach (var row in data.Mappings.Where(m => m.IsConfirmed && !m.IsAddedWord && m.StepWordId is not null))
+        {
+            if (german.TryGetValue(row.ElbWordId, out var g) && g.Lemma is not null && source.TryGetValue(row.StepWordId!.Value, out var s) && s.Strongs is not null)
+            {
+                own.Add((g.Lemma.ToLowerInvariant(), s.Strongs));
+            }
+        }
+
+        return own;
     }
 
     /// <summary>Hash of the German and original word ids of a verse; a changed text changes the ids (revisions and re-imports create new rows).</summary>

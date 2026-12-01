@@ -210,13 +210,42 @@ public sealed class GetAgentExampleRequest
 
     /// <summary>True when the maintainer has confirmed the example: the Markdown heading then has no <c>[UNCONFIRMED]</c> tag.</summary>
     public bool Confirmed { get; set; }
+
+    /// <summary>1..99: the example number (<c>## Example N:</c>, package id <c>p_exampleN</c>); null = unnumbered.</summary>
+    public int? Number { get; set; }
+}
+
+/// <summary>Query of <c>GET api/maintainer/agent/example/verse</c>: turns the live (confirmed) mapping of one verse into a worked example for the prompt files.</summary>
+public sealed class GetAgentVerseExampleRequest
+{
+    /// <summary>Exactly one verse: <c>Mk 1:6</c>, <c>1Mo 1,1</c>.</summary>
+    public string Ref { get; set; } = string.Empty;
+
+    /// <summary><c>greek-v1</c>, <c>greek-v2</c>, <c>hebrew-v1</c> or <c>hebrew-v2</c>; default <c>{language}-v2</c> of the book.</summary>
+    public string? PromptVersion { get; set; }
+
+    /// <summary><c>redo</c> (default) or <c>fill-open</c>.</summary>
+    public string? Mode { get; set; }
+
+    /// <summary>True: the Markdown heading has no <c>[UNCONFIRMED]</c> tag.</summary>
+    public bool Confirmed { get; set; }
+
+    /// <summary>1..99: the example number (<c>## Example N:</c>, package id <c>p_exampleN</c>); null = unnumbered.</summary>
+    public int? Number { get; set; }
 }
 
 /// <summary>A worked example for <c>assets/agent-prompts/*.md</c>: package and answer as compact JSON plus a ready-to-paste Markdown block.</summary>
 public sealed class AgentExampleResponse
 {
-    public long ProposalId { get; set; }
-    public string ProposalStatus { get; set; } = string.Empty;
+    /// <summary>Null for an example exported from a verse (no proposal).</summary>
+    public long? ProposalId { get; set; }
+
+    /// <summary>Null for an example exported from a verse (no proposal).</summary>
+    public string? ProposalStatus { get; set; }
+
+    /// <summary><c>redo</c> or <c>fill-open</c>: the mode the package was built in.</summary>
+    public string Mode { get; set; } = string.Empty;
+
     public string Ref { get; set; } = string.Empty;
     public string PromptVersion { get; set; } = string.Empty;
     public string PackageJson { get; set; } = string.Empty;

@@ -526,3 +526,26 @@ export interface AgentScore {
   bulkMerge: { meets: boolean; checks: AgentScoreCheck[]; reasons: string[] };
   perVerse: AgentScoreVerse[];
 }
+
+/** Query of `GET maintainer/agent/example/verse` (empty `promptVersion` = automatic). */
+export interface AgentVerseExampleRequest {
+  ref: string;
+  promptVersion: string;
+  mode: "redo" | "fill-open";
+  confirmed: boolean;
+  /** 1..99 or empty. */
+  number: string;
+}
+
+/** A worked example for `assets/agent-prompts`: package and answer JSON plus the paste-ready Markdown block. */
+export interface AgentExampleResponse {
+  proposalId?: number;
+  proposalStatus?: string;
+  mode: string;
+  ref: string;
+  promptVersion: string;
+  packageJson: string;
+  answerJson: string;
+  markdown: string;
+  warnings: string[];
+}

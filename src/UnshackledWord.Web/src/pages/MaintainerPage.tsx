@@ -12,6 +12,7 @@ import type { Me } from "@/lib/auth/api";
 import { hasRevisionOverviewRole, hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { saveBlob } from "@/lib/download";
 import { exportSeed, type SeedKind } from "@/lib/maintainer/api";
+import { AgentExampleSection } from "./agent/AgentExampleSection";
 import { AgentRunsSection } from "./agent/AgentRunsSection";
 import { ApiTokensSection } from "./agent/ApiTokensSection";
 import { LinkRolesSection } from "./LinkRolesSection";
@@ -25,7 +26,7 @@ import { VocabJobsSection } from "./VocabJobsSection";
 const KINDS: SeedKind[] = ["all", "morphology", "mappings", "revision", "vocab"];
 
 /** Tabs of the page in display order; the active one is kept in the `tab` search param. */
-const MAINTAINER_TABS = ["seed", "revision", "data", "lxx", "vocab", "ai"] as const;
+const MAINTAINER_TABS = ["seed", "revision", "data", "lxx", "vocab", "ai", "examples"] as const;
 type MaintainerTab = (typeof MAINTAINER_TABS)[number];
 
 /** Reviewers only see the revision overview; maintainers and admins see every tab. */
@@ -130,6 +131,7 @@ export function MaintainerPage() {
         <ApiTokensSection />
       </>
     ),
+    examples: <AgentExampleSection />,
   };
 
   return (

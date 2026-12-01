@@ -1,0 +1,27 @@
+meta {
+  name: GetAgentVerseExample
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{url}}maintainer/agent/example/verse?ref=Mk 1:6&promptVersion=greek-v2
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ref: Mk 1:6
+  promptVersion: greek-v2
+  ~mode: redo
+  ~confirmed: true
+  ~number: 3
+}
+
+docs {
+  Needs admin or maintainer. Turns the live, human-confirmed mapping of exactly one verse into a worked example for assets/agent-prompts: packageJson (one-verse dry-run package as the agent would have seen it had nobody confirmed the verse), answerJson (the confirmed mapping against its hints), a paste-ready markdown block and warnings. Nothing is stored. mode is redo (default) or fill-open; number gives "## Example N:" and packageId p_exampleN; confirmed=true drops the [UNCONFIRMED] tag. 400 for a range, a bad version or mode, or a version of the other language; 404 without German text; 409 when the verse has no confirmed mapping or no open work.
+}
+
+settings {
+  encodeUrl: true
+}
