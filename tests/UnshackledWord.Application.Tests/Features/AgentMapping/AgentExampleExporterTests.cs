@@ -56,6 +56,48 @@ public class AgentExampleExporterTests
         (await exporter.ExportAsync(new GetAgentExampleRequest { Id = 1 }, 1)).Outcome.ShouldBe(AgentExampleOutcome.NotFound);
     }
 
+    [Fact]
+    public async Task ProposalExport_OpenWordWithoutLink_IsUnmappedTodo_HintedWordWithoutLinkToo()
+    {
+        // g1 has a hint and a matching link (silent), g2 has a hint but no link, g3 has neither: both must be accounted for (prompt rule).
+        var record = new AgentProposalRecord
+        {
+            Id = 8, BibleBookId = 1, Chapter = 1, Verse = 1, Language = "hebrew", Status = AgentProposalStatuses.Open,
+            LinksJson = """[{"elbWordId":10,"stepWordId":101}]""",
+        };
+        var map = new AgentPackageMap { Language = "hebrew", Mode = AgentModes.Redo, BookId = 1 };
+        var verse = new AgentVerseMap { Ref = "1Mo 1:1", Chapter = 1, Verse = 1 };
+        verse.German["g1"] = new AgentGermanMap { Id = 10 };
+        verse.German["g2"] = new AgentGermanMap { Id = 11 };
+        verse.German["g3"] = new AgentGermanMap { Id = 12 };
+        verse.Source["s1"] = new AgentSourceMap { Id = 101 };
+        verse.Source["s2"] = new AgentSourceMap { Id = 102 };
+        verse.Hints.Add(new AgentLinkMap { G = "g1", S = "s1" });
+        verse.Hints.Add(new AgentLinkMap { G = "g2", S = "s2" });
+        map.Verses["v1"] = verse;
+
+        var exporter = new AgentExampleExporter(new FakeReview(record), new FakeBuilder(map), Substitute.For<IAgentDataRepository>());
+        var example = (await exporter.ExportAsync(new GetAgentExampleRequest { Id = 8, Number = 2 }, 1)).Example!;
+
+        example.AnswerJson.ShouldBe("""{"packageId":"p_example2","verses":[{"v":"v1","links":[],"added":[],"lemmas":[],"parts":[],"unmapped":[["g2","TODO: reason"],["g3","TODO: reason"]]}]}""");
+        example.Warnings.Count(w => w.EndsWith("the unmapped reason is a TODO.")).ShouldBe(2);
+        (await exporter.ExportAsync(new GetAgentExampleRequest { Id = 8, Number = 100 }, 1)).Outcome.ShouldBe(AgentExampleOutcome.BadRequest);
+    }
+
+    [Fact]
+    public async Task VerseExport_V1_UnitRowMatchingItsHint_StaysSilent()
+    {
+        // v1 hints carry neither role nor morpheme: a confirmed unit link equal to its hint must not break the silence.
+        var (exporter, _) = VerseExporter(VerseMap(roles: false), Range(Row(10, 101, "unit", "G9"), Row(11, 102), Row(12, 103)));
+
+        var example = (await exporter.ExportVerseAsync(new GetAgentVerseExampleRequest { Ref = "Mk 1:6", PromptVersion = "greek-v1" }, 1)).Example!;
+
+        example.AnswerJson.ShouldContain("""
+            "links":[["g2","s2"],["g3","s3"]]
+            """);
+        example.Warnings.ShouldBeEmpty();
+    }
+
     private const int Mark = 41;
 
     private static AgentPackageMap VerseMap(bool roles)

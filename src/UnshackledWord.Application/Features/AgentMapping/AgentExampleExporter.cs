@@ -39,7 +39,6 @@ public interface IAgentExampleExporter
 /// </summary>
 public sealed class AgentExampleExporter : IAgentExampleExporter
 {
-    private const string MappingRoleHead = "head";
     private static readonly Regex VersionPattern = new("^(greek|hebrew)-v[1-9][0-9]*$", RegexOptions.Compiled);
 
     private static readonly JsonSerializerOptions Compact = new(JsonSerializerDefaults.Web)
@@ -64,6 +63,11 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
         if (!AgentModes.TryParse(request.Mode, out var mode) || mode == AgentMode.Lemma)
         {
             return Fail(AgentExampleOutcome.BadRequest, "mode must be redo or fill-open; lemma mode examples are not supported yet.");
+        }
+
+        if (request.Number is < 1 or > 99)
+        {
+            return Fail(AgentExampleOutcome.BadRequest, "number must be between 1 and 99.");
         }
 
         var record = await _proposals.GetAsync(request.Id, token);
@@ -214,7 +218,7 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
         var warnings = new List<string>();
         var links = data.Mappings.Select(AgentExampleAnswer.ToLink).ToList();
         var answerVerse = AgentExampleAnswer.Build(verse, map.Roles, links, [], null, warnings);
-        AddVerseWarnings(verse, data, links, warnings);
+        AddVerseWarnings(verse, map.Roles, data, links, warnings);
 
         var answer = new { packageId, verses = new[] { answerVerse } };
         var packageJson = JsonSerializer.Serialize(package, Compact);
@@ -237,7 +241,7 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
     }
 
     /// <summary>Things the example cannot express: a word fixed in the package whose live links differ, words with only unconfirmed links, human-edited lemmas.</summary>
-    private static void AddVerseWarnings(AgentVerseMap verse, AgentRangeData data, List<VerseMappingLink> links, List<string> warnings)
+    private static void AddVerseWarnings(AgentVerseMap verse, bool roles, AgentRangeData data, List<VerseMappingLink> links, List<string> warnings)
     {
         var localOfGerman = verse.German.ToDictionary(g => g.Value.Id, g => g.Key);
         var localOfSource = verse.Source.ToDictionary(s => s.Value.Id, s => s.Key);
@@ -264,13 +268,14 @@ public sealed class AgentExampleExporter : IAgentExampleExporter
 
             var live = links
                 .Where(l => l.ElbWordId == token.Id)
-                .Select(l => (S: l.IsAddedWord ? null : l.StepWordId is { } sid && localOfSource.TryGetValue(sid, out var s) ? s : "?",
-                    Parent: l.IsAddedWord && l.ParentElbWordId is { } p && localOfGerman.TryGetValue(p, out var parent) ? parent : null,
-                    l.PartOrder, Part: l.GermanWordPart, Role: l.Role ?? MappingRoleHead, Strongs: l.StrongsNumber))
+                .Select(l => AgentExampleAnswer.Key(
+                    l.IsAddedWord ? null : l.StepWordId is { } sid && localOfSource.TryGetValue(sid, out var s) ? s : "?",
+                    l.IsAddedWord && l.ParentElbWordId is { } p && localOfGerman.TryGetValue(p, out var parent) ? parent : null,
+                    l.PartOrder, l.GermanWordPart, l.Role, l.StrongsNumber, roles))
                 .ToList();
             var fixedKeys = verse.Fixed
                 .Where(f => f.G == g)
-                .Select(f => (f.S, f.Parent, f.PartOrder, Part: f.Part, Role: f.Role ?? MappingRoleHead, Strongs: f.Strongs))
+                .Select(f => AgentExampleAnswer.Key(f.S, f.Parent, f.PartOrder, f.Part, f.Role, f.Strongs, roles))
                 .ToList();
             if (live.Count != fixedKeys.Count || !live.All(fixedKeys.Contains))
             {

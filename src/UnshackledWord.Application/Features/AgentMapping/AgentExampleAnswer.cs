@@ -34,7 +34,15 @@ public static class AgentExampleAnswer
         return $"## Example{numbered}: {reference}{tag}\n\nPackage:\n\n```json\n{packageJson}\n```\n\nAnswer:\n\n```json\n{answerJson}\n```\n\nWhat to notice: \n";
     }
 
-        public static Dictionary<string, object?> Build(AgentVerseMap verse, bool roles, IReadOnlyList<VerseMappingLink> links, IReadOnlyList<AgentLemmaChange> lemmas, string? note, List<string> warnings)
+    /// <summary>
+    /// The comparison key of one link. Without roles (prompt v1) and for added words the package carries neither role nor morpheme,
+    /// so both are normalised to <c>head</c> / null; otherwise a <c>unit</c> row would never match its v1 hint and break the silence.
+    /// </summary>
+    public static (string? S, string? Parent, int? Order, string? Part, string Role, string? Strongs) Key(
+        string? s, string? parent, int? order, string? part, string? role, string? strongs, bool roles) =>
+        roles && s is not null ? (s, parent, order, part, role ?? MappingRoleHead, strongs) : (s, parent, order, part, MappingRoleHead, null);
+
+    public static Dictionary<string, object?> Build(AgentVerseMap verse, bool roles, IReadOnlyList<VerseMappingLink> links, IReadOnlyList<AgentLemmaChange> lemmas, string? note, List<string> warnings)
     {
         var localOfGerman = verse.German.ToDictionary(g => g.Value.Id, g => g.Key);
         var localOfSource = verse.Source.ToDictionary(s => s.Value.Id, s => s.Key);
@@ -72,15 +80,16 @@ public static class AgentExampleAnswer
                     continue;
                 }
 
-                proposedKeys.Add((s, parent, l.PartOrder, l.GermanWordPart, l.Role ?? MappingRoleHead, l.StrongsNumber));
+                proposedKeys.Add(Key(s, parent, l.PartOrder, l.GermanWordPart, l.Role, l.StrongsNumber, roles));
                 AddRow(l, s, parent);
             }
 
-            var hintKeys = verse.Hints.Where(h => h.G == g).Select(h => (h.S, h.Parent, h.PartOrder, h.Part, h.Role ?? MappingRoleHead, h.Strongs)).ToList();
+            var hintKeys = verse.Hints.Where(h => h.G == g).Select(h => Key(h.S, h.Parent, h.PartOrder, h.Part, h.Role, h.Strongs, roles)).ToList();
             if (proposedKeys.Count == 0 && proposed.Count == 0)
             {
+                // Every open word must appear in links, added or unmapped (prompt rule); a hinted word without a link drops its hint.
                 answerUnmapped.Add([g, Todo]);
-                warnings.Add($"{g}: no link in the proposal; the unmapped reason is a TODO.");
+                warnings.Add($"{g}: no link; the unmapped reason is a TODO.");
             }
             else if (SameSet(proposedKeys, hintKeys))
             {

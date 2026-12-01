@@ -54,5 +54,6 @@ public sealed class Validator : Validator<GetAgentExampleRequest>
     {
         RuleFor(x => x.Id).GreaterThan(0);
         RuleFor(x => x.PromptVersion).MaximumLength(50);
+        RuleFor(x => x.Number).InclusiveBetween(1, 99).When(x => x.Number is not null);
     }
 }
