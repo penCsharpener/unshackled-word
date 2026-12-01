@@ -6,13 +6,12 @@ import { PickerSlotProvider, useSetPickerSlot } from "@/lib/pickerSlot";
 import { SEARCH_ICON_PATHS } from "@/lib/search/icon";
 import { setSearchOpen, useSearchState } from "@/lib/search/searchState";
 import { useSearchHotkey } from "@/lib/search/useSearchHotkey";
-import { AdminMenu } from "./AdminMenu";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { Button } from "./Button";
+import { HeaderMenu } from "./HeaderMenu";
 import { HeaderWordInfo } from "./HeaderWordInfo";
-import { LanguageSwitch } from "./LanguageSwitch";
 import { RateLimitNotice } from "./RateLimitNotice";
 import { SearchOverlay } from "./SearchOverlay";
-import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
 
 export function AppShell() {
@@ -36,6 +35,7 @@ function AppShellContent() {
   const { pathname } = useLocation();
   const searchAvailable = pathname === "/bible" || pathname.startsWith("/bible/");
   // Shared with the reader: its search chip opens the overlay too.
+  const wide = useMediaQuery("(min-width: 48rem)");
   const searchOpen = useSearchState().open;
   const searchButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -50,43 +50,49 @@ function AppShellContent() {
     <HeaderInfoProvider>
       <div className={`flex min-h-dvh flex-col ${fill ? "md:h-dvh" : ""}`}>
         <header className="app-header sticky top-0 z-30 bg-surface">
-          <div className="mx-auto flex h-full max-w-page-wide flex-wrap items-center justify-between gap-x-4 px-4 md:px-8">
-            <nav className="flex h-14 items-center gap-6 md:h-full laptop:flex-1">
-              <NavLink
-                to="/bible"
-                title={`v${__APP_VERSION__}`}
-                className="flex shrink-0 items-center gap-2 whitespace-nowrap font-scripture text-lg font-semibold text-accent"
-              >
-                <img src="/logo.svg" alt="" className="h-8 w-auto shrink-0 md:h-9" />
-                <span className="sr-only whitespace-nowrap md:not-sr-only">{t("app.name")}</span>
-              </NavLink>
-              <NavLink
-                to="/about"
-                className={({ isActive }) => (isActive ? "text-fg" : "text-fg-muted hover:text-fg")}
-              >
-                {t("nav.about")}
-              </NavLink>
-              <NavLink
-                to="/vocab"
-                className={({ isActive }) => (isActive ? "text-fg" : "text-fg-muted hover:text-fg")}
-              >
-                {t("nav.vocab")}
-              </NavLink>
-              <NavLink
-                to="/learn"
-                className={({ isActive }) => (isActive ? "text-fg" : "text-fg-muted hover:text-fg")}
-              >
-                {t("nav.learn")}
-              </NavLink>
-            </nav>
-            {/* Own line below the menu on mobile, centre of the menu from md. */}
-            <div className="order-last flex h-12 w-full min-w-0 items-center md:order-none md:h-full md:w-auto md:flex-1 laptop:flex-none">
+          {/* One row at every width: logo menu | search + word info (from md) | chapter picker (from 1200px) | menu. */}
+          <div className="mx-auto flex h-full max-w-page-wide items-center gap-2 px-4 md:gap-4 md:px-8">
+            <HeaderMenu
+              align="start"
+              label={t("nav.mainMenu", { name: t("app.name") })}
+              triggerTitle={`v${__APP_VERSION__}`}
+              triggerClassName="shrink-0 whitespace-nowrap font-scripture text-lg font-semibold text-accent"
+              trigger={
+                <>
+                  <img src="/logo.svg" alt="" className="h-8 w-auto shrink-0 md:h-9" />
+                  <span className="hidden whitespace-nowrap md:inline">{t("app.name")}</span>
+                  <ChevronIcon />
+                </>
+              }
+              items={[
+                { key: "bible", to: "/bible", label: t("nav.bible") },
+                { key: "about", to: "/about", label: t("nav.about") },
+                { key: "vocab", to: "/vocab", label: t("nav.vocab") },
+                { key: "learn", to: "/learn", label: t("nav.learn") },
+              ]}
+            />
+            {/* Centre of the menu from md: search bar next to the word info. Below md the word info is a sticky footer. */}
+            <div className="hidden h-full min-w-0 flex-1 items-center gap-4 md:flex">
+              {searchAvailable && wide && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-48 shrink-0 justify-start gap-2 text-fg-muted lg:w-64"
+                  aria-label={t("search.open")}
+                  aria-keyshortcuts="f"
+                  aria-haspopup="dialog"
+                  onClick={() => setSearchOpen(true)}
+                >
+                  <SearchIcon />
+                  <span className="truncate">{t("search.open")}</span>
+                </Button>
+              )}
               <HeaderWordInfo />
             </div>
             {/* From 1200px the chapter picker (HeaderPickerBar) is rendered here: one slim menu row. */}
-            <div ref={setPickerSlot} className="hidden h-full items-center laptop:flex" />
-            <div className="flex h-14 items-center gap-4 md:h-full laptop:flex-1 laptop:justify-end">
-              {searchAvailable && (
+            <div ref={setPickerSlot} className="hidden h-full shrink-0 items-center laptop:flex" />
+            <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+              {searchAvailable && !wide && (
                 <Button
                   ref={searchButton}
                   variant="ghost"
@@ -97,29 +103,14 @@ function AppShellContent() {
                   aria-haspopup="dialog"
                   onClick={() => setSearchOpen(true)}
                 >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    {SEARCH_ICON_PATHS.map((d) => (
-                      <path key={d} d={d} />
-                    ))}
-                  </svg>
+                  <SearchIcon />
                 </Button>
               )}
-              <LanguageSwitch />
-              <ThemeToggle />
-              <AdminMenu />
               <UserMenu />
             </div>
           </div>
         </header>
+        <HeaderWordInfo variant="footer" />
         <RateLimitNotice />
         <main
           className={`mx-auto flex w-full max-w-page-wide flex-1 flex-col px-4 md:px-8 ${
@@ -139,5 +130,41 @@ function AppShellContent() {
         <ScrollRestoration />
       </div>
     </HeaderInfoProvider>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {SEARCH_ICON_PATHS.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+function ChevronIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="size-4 shrink-0 text-fg-muted"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }

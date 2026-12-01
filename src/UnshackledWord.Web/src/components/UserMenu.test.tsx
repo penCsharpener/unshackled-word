@@ -2,28 +2,66 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { ThemeProvider } from "@/lib/theme";
 import { json, me, renderWithAuth, stubApi } from "@/test/authHelpers";
 import { UserMenu } from "./UserMenu";
 
-beforeEach(() => i18n.changeLanguage("en"));
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  return i18n.changeLanguage("en").then(() => undefined);
+});
+
+/** The menu holds the theme toggle, so it needs the ThemeProvider. */
+const renderMenu = () =>
+  renderWithAuth(
+    <ThemeProvider>
+      <UserMenu />
+    </ThemeProvider>,
+  );
 afterEach(() => vi.unstubAllGlobals());
 
 describe("UserMenu", () => {
-  it("shows a sign-in link when logged out", async () => {
+  it("offers language, theme and an icon-only sign-in link behind the hamburger when logged out", async () => {
     stubApi({ "GET /auth/me": () => new Response("", { status: 401 }) });
-    renderWithAuth(<UserMenu />);
-    const link = await screen.findByRole("link", { name: "Sign in" });
+    renderMenu();
+    const trigger = await screen.findByRole("button", { name: "Menu" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    await userEvent.click(trigger);
+    const link = await screen.findByRole("menuitem", { name: "Sign in" });
     expect(link).toHaveAttribute("href", "/login");
+    expect(link).toHaveAttribute("title", "Sign in");
+    expect(link.textContent).toBe("");
+    expect(screen.getByRole("menuitem", { name: /Language/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Appearance/ })).toBeInTheDocument();
   });
 
-  it("shows nothing while the session is loading", () => {
+  it("keeps language and theme but no account entries while the session is loading", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise(() => {})),
     );
-    renderWithAuth(<UserMenu />);
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    renderMenu();
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("menuitem", { name: /Language/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Sign in" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Sign out" })).toBeNull();
+  });
+
+  it("closes on Escape and returns the focus to the hamburger", async () => {
+    stubApi({ "GET /auth/me": () => new Response("", { status: 401 }) });
+    renderMenu();
+    const trigger = await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(trigger);
+    await userEvent.tab();
+    expect(screen.getByRole("menuitem", { name: /Language/ })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it("offers passkeys and sign out when logged in", async () => {
@@ -31,7 +69,7 @@ describe("UserMenu", () => {
       "GET /auth/me": () => json(me),
       "POST /auth/logout": () => new Response(null, { status: 204 }),
     });
-    renderWithAuth(<UserMenu />);
+    renderMenu();
     await userEvent.click(await screen.findByRole("button", { name: /Ada/ }));
     expect(screen.getByRole("menuitem", { name: "Passkeys" })).toHaveAttribute(
       "href",
@@ -42,7 +80,7 @@ describe("UserMenu", () => {
       "/edit/lemmas",
     );
     await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
-    expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Menu" })).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         "/api/auth/logout",
@@ -52,19 +90,21 @@ describe("UserMenu", () => {
   });
 });
 
-describe("UserMenu admin link", () => {
-  it("no longer lists Invitations, even for admins", async () => {
+describe("UserMenu admin section", () => {
+  it("lists Invitations for admins in the Administration section, after the own entries", async () => {
     stubApi({ "GET /auth/me": () => json({ ...me, roles: ["user", "admin"] }) });
-    renderWithAuth(<UserMenu />);
+    renderMenu();
     await userEvent.click(await screen.findByRole("button", { name: /Ada/ }));
-    expect(screen.queryByRole("menuitem", { name: "Invitations" })).toBeNull();
+    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items.indexOf("Invitations")).toBeGreaterThan(items.indexOf("Edit lemmas"));
+    expect(items.at(-1)).toBe("Sign out");
   });
 });
 
 describe("UserMenu maintenance link", () => {
   async function open(roles: string[]) {
     stubApi({ "GET /auth/me": () => json({ ...me, roles }) });
-    renderWithAuth(<UserMenu />);
+    renderMenu();
     await userEvent.click(await screen.findByRole("button", { name: /Ada/ }));
   }
 

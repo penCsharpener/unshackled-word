@@ -112,9 +112,12 @@ export function BibleChapterPicker({
             disabled={!books}
             aria-expanded={openTestament === testament}
             aria-controls={PANEL_ID}
+            title={t(`bible.testament.${testament}`)}
             onClick={() => toggleTestament(testament)}
           >
-            {t(`bible.testament.${testament}`)}
+            {/* Short label (AT / NT) to save width; the accessible name stays the full testament. */}
+            <span aria-hidden="true">{t(`bible.testamentShort.${testament}`)}</span>
+            <span className="sr-only">{t(`bible.testament.${testament}`)}</span>
           </Button>
         ))}
       </div>

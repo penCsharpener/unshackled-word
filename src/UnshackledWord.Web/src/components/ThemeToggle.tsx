@@ -1,3 +1,4 @@
+import type { AriaRole } from "react";
 import { useTranslation } from "react-i18next";
 import { type ThemePreference, themePreferences, useTheme } from "@/lib/theme";
 import { Button } from "./Button";
@@ -12,7 +13,7 @@ const ICONS: Record<ThemePreference, string[]> = {
 };
 
 /** One icon button that cycles system → light → dark; the icon shows the current preference. */
-export function ThemeToggle() {
+export function ThemeToggle({ role }: { role?: AriaRole }) {
   const { t } = useTranslation();
   const { preference, setPreference } = useTheme();
   const next =
@@ -24,6 +25,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="sm"
+      role={role}
       aria-label={label}
       title={label}
       onClick={() => setPreference(next)}

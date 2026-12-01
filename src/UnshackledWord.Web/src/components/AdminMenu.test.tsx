@@ -2,17 +2,34 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { ThemeProvider } from "@/lib/theme";
 import { json, me, renderWithAuth, stubApi } from "@/test/authHelpers";
-import { AdminMenu } from "./AdminMenu";
+import { UserMenu } from "./UserMenu";
 
-beforeEach(() => i18n.changeLanguage("en"));
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  return i18n.changeLanguage("en").then(() => undefined);
+});
+
+/** The menu holds the theme toggle, so it needs the ThemeProvider. */
+const renderMenu = () =>
+  renderWithAuth(
+    <ThemeProvider>
+      <UserMenu />
+    </ThemeProvider>,
+  );
 afterEach(() => vi.unstubAllGlobals());
 
-describe("AdminMenu", () => {
+describe("Administration section of the header menu (useAdminMenuItems)", () => {
   it("offers Invitations and the admin log to admins", async () => {
     stubApi({ "GET /auth/me": () => json({ ...me, roles: ["user", "admin"] }) });
-    renderWithAuth(<AdminMenu />);
-    await userEvent.click(await screen.findByRole("button", { name: "Administration" }));
+    renderMenu();
+    await userEvent.click(await screen.findByRole("button", { name: /Ada/ }));
+    expect(screen.getByText("Administration")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Initial setup" })).toHaveAttribute(
       "href",
       "/edit/setup",
@@ -28,19 +45,22 @@ describe("AdminMenu", () => {
     );
   });
 
-  it("shows no gear to maintainers", async () => {
+  it("shows no admin section to maintainers", async () => {
     const fetchMock = stubApi({
       "GET /auth/me": () => json({ ...me, roles: ["user", "maintainer"] }),
     });
-    renderWithAuth(<AdminMenu />);
+    renderMenu();
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByRole("button", { name: "Administration" })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: /Ada/ }));
+    expect(screen.queryByText("Administration")).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Admin log" })).toBeNull();
   });
 
-  it("shows no gear when logged out", () => {
+  it("shows no admin section when logged out", async () => {
     stubApi({ "GET /auth/me": () => new Response("", { status: 401 }) });
-    renderWithAuth(<AdminMenu />);
-    expect(screen.queryByRole("button", { name: "Administration" })).toBeNull();
+    renderMenu();
+    await screen.findByRole("button", { name: "Menu" });
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.queryByText("Administration")).toBeNull();
   });
 });

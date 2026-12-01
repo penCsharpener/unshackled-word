@@ -94,7 +94,7 @@ export interface WordTipCardProps {
   /** Lexicon note, plain text (line breaks kept), clamped to five lines. */
   note?: string;
   /**
-   * Syntax lines (roadmap 0033.5f). The card then is a strip right below the sticky header (`.word-tip-strip`), not next to
+   * Syntax lines (roadmap 0033.5f). The card then is a strip sticky footer under 1200px, right below the sticky header from there (`.word-tip-strip`), not next to
    * the word, so it never hides words and does not move the page.
    */
   syntax?: WordTipSyntax;
@@ -119,7 +119,7 @@ export function WordTipCard({
         id={id}
         role="tooltip"
         dir="ltr"
-        className="word-tip-strip pointer-events-none fixed z-30 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-b-md border border-t-0 border-border bg-surface px-3 py-2 font-sans text-sm text-fg shadow-lg"
+        className="word-tip-strip pointer-events-none fixed z-30 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-border bg-surface px-3 py-2 font-sans text-sm text-fg shadow-lg"
       >
         <span
           lang={lang}

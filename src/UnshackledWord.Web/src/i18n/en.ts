@@ -13,6 +13,10 @@ export const en: Translation = {
     reload: "Reload",
   },
   nav: {
+    bible: "Bible",
+    mainMenu: "{{name}} – navigation",
+    settingsMenu: "Menu",
+    settings: "Settings",
     about: "About",
     privacy: "Privacy",
     privacyPath: "/privacy",
@@ -795,6 +799,7 @@ export const en: Translation = {
     structureError: "The list of books could not be loaded.",
     retry: "Try again",
     testament: { ot: "Old Testament", nt: "New Testament" },
+    testamentShort: { ot: "OT", nt: "NT" },
     pos: {
       NOUN: "Noun",
       PROPN: "Proper noun",

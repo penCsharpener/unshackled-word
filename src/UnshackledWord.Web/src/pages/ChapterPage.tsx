@@ -1357,7 +1357,7 @@ export function ChapterPage() {
     <>
       <title>{title}</title>
       <HeaderPickerBar>
-        <div className="min-w-0 flex-1 laptop:w-96 laptop:flex-none">
+        <div className="min-w-0 flex-1 laptop:w-40 laptop:flex-none">
           <BibleChapterPicker books={books} currentBookId={book.id} currentChapter={ref.chapter} />
         </div>
         <div className="flex h-10 shrink-0 items-center">

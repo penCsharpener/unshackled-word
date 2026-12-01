@@ -6,11 +6,21 @@ import { Button } from "./Button";
 import { StatusBadge } from "./StatusBadge";
 
 /**
- * Original word, lemma, Strong's and morphology of the hovered word, in the centre of the sticky top
- * menu. Info that the reader shows in the page margin (`inMargin`, from 1024px) is left out here.
+ * Original word, lemma, Strong's and morphology of the hovered word. In the centre of the sticky top
+ * menu from md (`variant="header"`, sharing the space with the search bar); below md the menu has no
+ * room, so it is a sticky footer (`variant="footer"`). Info that the reader shows in the page margin
+ * (`inMargin`, from 1024px) is left out of the header.
  */
-export function HeaderWordInfo() {
+export function HeaderWordInfo({ variant = "header" }: { variant?: "header" | "footer" }) {
   const info = useHeaderInfo();
+  if (variant === "footer") {
+    if (!info) return null;
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-2 shadow-lg md:hidden">
+        <WordInfoBody info={info} className="items-center text-center" />
+      </div>
+    );
+  }
   if (!info) return <div className="min-w-0 flex-1" aria-hidden="true" />;
   return (
     <div className={`min-w-0 flex-1 ${info.inMargin ? "lg:hidden" : ""}`}>

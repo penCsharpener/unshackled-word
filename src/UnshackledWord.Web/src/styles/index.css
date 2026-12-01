@@ -17,8 +17,8 @@
 
 /* Design tokens. Components use only these semantic names (bg-surface, text-fg, ...), never raw colors. */
 :root {
-  /* Mobile: menu row (14) + word-info row (12); from md the info sits in the menu row. */
-  --app-header-h: calc(var(--spacing) * 26);
+  /* Mobile: one menu row; the word info is a sticky footer below md and sits in the menu row from md. */
+  --app-header-h: calc(var(--spacing) * 14);
   /*
     Top of sticky rows in the page (chapter header, side rail head): below the app header and, under 1200px,
     below the in-page sticky picker bar, whose measured height HeaderPickerBar sets as --picker-bar-h.
@@ -238,11 +238,23 @@
 }
 
 /* Hover tip of the syntax panel: a strip right below the sticky header, centred over the reader. */
+/* Under 1200px the picker bar is a second sticky row, so the tip moves to a sticky footer instead. */
 .word-tip-strip {
-  top: var(--reader-sticky-top);
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   width: min(var(--container-tip-strip), calc(100vw - var(--spacing) * 8));
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-width: 1px 1px 0;
+}
+
+@media (min-width: 75rem) {
+  .word-tip-strip {
+    top: var(--reader-sticky-top);
+    bottom: auto;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    border-width: 0 1px 1px;
+  }
 }
 
 /* German words of the hovered syntax roles (CSS Custom Highlight API, `useSyntaxGermanHighlight`). */
@@ -670,6 +682,12 @@
 
   .app-header {
     height: var(--app-header-h);
+  }
+
+  /* Header menus (HeaderMenu) never run past the bottom of the viewport; long ones scroll. */
+  .header-menu-panel {
+    max-height: calc(100dvh - var(--app-header-h));
+    overflow-y: auto;
   }
 
   .sticky-picker {

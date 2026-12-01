@@ -13,6 +13,10 @@ export const de = {
     reload: "Neu laden",
   },
   nav: {
+    bible: "Bibel",
+    mainMenu: "{{name}} – Navigation",
+    settingsMenu: "Menü",
+    settings: "Einstellungen",
     privacy: "Datenschutz",
     privacyPath: "/datenschutz",
     about: "Über",
@@ -797,6 +801,7 @@ export const de = {
     structureError: "Die Bücherliste konnte nicht geladen werden.",
     retry: "Erneut versuchen",
     testament: { ot: "Altes Testament", nt: "Neues Testament" },
+    testamentShort: { ot: "AT", nt: "NT" },
     pos: {
       NOUN: "Nomen",
       PROPN: "Eigenname",

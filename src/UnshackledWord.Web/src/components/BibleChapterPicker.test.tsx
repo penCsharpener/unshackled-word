@@ -29,6 +29,15 @@ describe("BibleChapterPicker", () => {
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 
+  it("shows the short labels AT / NT and keeps the full name as accessible name and tip", async () => {
+    setup();
+    expect(ot()).toHaveTextContent(/^ATAltes Testament$/);
+    expect(within(ot()).getByText("AT")).toHaveAttribute("aria-hidden", "true");
+    expect(ot()).toHaveAttribute("title", "Altes Testament");
+    await i18n.changeLanguage("en");
+    expect(screen.getByRole("button", { name: "Old Testament" })).toHaveTextContent(/^OT/);
+  });
+
   it("disables the bar while books are loading", () => {
     setup({ books: undefined });
     expect(ot()).toBeDisabled();
