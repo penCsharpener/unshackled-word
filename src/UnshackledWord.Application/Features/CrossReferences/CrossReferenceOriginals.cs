@@ -28,10 +28,16 @@ public static class CrossReferenceOriginals
                     return new VerseOriginalTextResponse
                     {
                         Language = !hebrew ? "greek" : aramaic ? "aramaic" : "hebrew",
-                        Text = string.Join(' ', ordered.Select(w => w.Original.Trim()).Where(t => t.Length > 0)),
+                        Text = JoinWords(ordered.Select(w => w.Original.Trim()).Where(t => t.Length > 0)),
                     };
                 });
     }
+
+    private const char Maqaf = '\u05BE';
+
+    /// <summary>Joins words with spaces, except after a Hebrew maqaf, which binds a word to the next one.</summary>
+    private static string JoinWords(IEnumerable<string> words) =>
+        words.Aggregate(string.Empty, (text, word) => text.Length == 0 || text[^1] == Maqaf ? text + word : $"{text} {word}");
 
     /// <summary>The base number of a Strong's key ("G3004G" and "H1254A" become "G3004" and "H1254"), null when there is none.</summary>
     public static string? BaseNumber(string? strongs)

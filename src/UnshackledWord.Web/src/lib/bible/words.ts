@@ -7,6 +7,10 @@ import type {
   WordToken,
 } from "./types";
 
+/** A Hebrew word ending in a maqaf is written together with the following word, without a space. */
+export const separatorAfter = (original: string): "" | " " =>
+  original.trimEnd().endsWith("\u05BE") ? "" : " ";
+
 /** Letters and combining marks only, so "λόγος," and "λόγος" count as the same form. */
 const NON_LETTERS = /[^\p{L}\p{M}]/gu;
 

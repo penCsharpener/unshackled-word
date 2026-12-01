@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureChapterWords } from "@/test/fixtures/bibleStructure";
-import { buildHighlights, groupWordsByVerse, phraseWordIds } from "./words";
+import { buildHighlights, groupWordsByVerse, phraseWordIds, separatorAfter } from "./words";
 
 describe("groupWordsByVerse", () => {
   const verses = groupWordsByVerse(fixtureChapterWords.words);
@@ -86,5 +86,12 @@ describe("phraseWordIds", () => {
       ],
     });
     expect([...ids].sort()).toEqual([1, 2]);
+  });
+});
+
+describe("separatorAfter", () => {
+  it("puts no space after a maqaf", () => {
+    expect(separatorAfter("אֶת\u05BE")).toBe("");
+    expect(separatorAfter("אֵל")).toBe(" ");
   });
 });
