@@ -1152,6 +1152,9 @@ export const de = {
         clear: "Alle lösen",
         markAdded: "Als ergänzt markieren …",
         deselect: "Auswahl aufheben",
+        popover: "Verbindungen von {{german}}",
+        partHint: "Welchen Teil gibt „{{german}}“ wieder?",
+        unlink: "Lösen",
       },
       status: {
         connected: "{{german}} – {{original}} verbunden.",

@@ -26,6 +26,7 @@ import { MarginStack } from "@/components/MarginStack";
 import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
 import { OriginalVerse } from "@/components/OriginalVerse";
+import { ReaderWide } from "@/components/ReaderWide";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
 import { type WordDetailCloseReason, WordDetailPopover } from "@/components/WordDetailPopover";
@@ -1426,32 +1427,34 @@ export function ChapterPage() {
                           />
                         )}
                         {mappingData && verseView === "align" && (
-                          <MappingEditor
-                            data={mappingData}
-                            review={reviewWords}
-                            reference={`${reference(ref)},${v.verse}`}
-                            saving={saveMapping.isPending}
-                            saveError={saveError()}
-                            saveErrorDetails={describeApiErrors(saveMapping.error)}
-                            partsEditable={revisedId === undefined}
-                            onAiRedo={
-                              canRevise && revisedId === undefined
-                                ? () => setAiRange({ fromVerse: v.verse, toVerse: v.verse })
-                                : undefined
-                            }
-                            onCancel={closeEditor}
-                            onSave={(links, { clearParts }) =>
-                              revisedId !== undefined
-                                ? saveRevisionMapping.mutate(
-                                    { id: revisedId, links },
-                                    { onSuccess: closeEditor },
-                                  )
-                                : saveBaseMapping.mutate(
-                                    { ref: { ...ref, verse: v.verse }, links, clearParts },
-                                    { onSuccess: closeEditor },
-                                  )
-                            }
-                          />
+                          <ReaderWide>
+                            <MappingEditor
+                              data={mappingData}
+                              review={reviewWords}
+                              reference={`${reference(ref)},${v.verse}`}
+                              saving={saveMapping.isPending}
+                              saveError={saveError()}
+                              saveErrorDetails={describeApiErrors(saveMapping.error)}
+                              partsEditable={revisedId === undefined}
+                              onAiRedo={
+                                canRevise && revisedId === undefined
+                                  ? () => setAiRange({ fromVerse: v.verse, toVerse: v.verse })
+                                  : undefined
+                              }
+                              onCancel={closeEditor}
+                              onSave={(links, { clearParts }) =>
+                                revisedId !== undefined
+                                  ? saveRevisionMapping.mutate(
+                                      { id: revisedId, links },
+                                      { onSuccess: closeEditor },
+                                    )
+                                  : saveBaseMapping.mutate(
+                                      { ref: { ...ref, verse: v.verse }, links, clearParts },
+                                      { onSuccess: closeEditor },
+                                    )
+                              }
+                            />
+                          </ReaderWide>
                         )}
                       </div>
                     )}

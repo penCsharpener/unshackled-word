@@ -1140,6 +1140,9 @@ export const en: Translation = {
         clear: "Disconnect all",
         markAdded: "Mark as added …",
         deselect: "Clear selection",
+        popover: "Links of {{german}}",
+        partHint: "Which part does “{{german}}” render?",
+        unlink: "Unlink",
       },
       status: {
         connected: "{{german}} – {{original}} connected.",

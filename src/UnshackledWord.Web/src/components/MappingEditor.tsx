@@ -64,6 +64,7 @@ import type { GetVerseMappingResponse, VerseMappingLink } from "@/lib/bible/type
 import { useCoarsePointer } from "@/lib/useCoarsePointer";
 import { Button } from "./Button";
 import { FormError } from "./FormError";
+import { MappingLinkPopover, type MappingPopoverLink } from "./MappingLinkPopover";
 import { MappingToken } from "./MappingToken";
 import { Select } from "./Select";
 import { Switch } from "./Switch";
@@ -779,7 +780,8 @@ export function MappingEditor({
             )}
           </span>
         )}
-        {pairs.map(({ g, o, part: edgePart }) => {
+        {/* A German tile shows its links in the popover at the tile. */}
+        {(side === "g" ? [] : pairs).map(({ g, o, part: edgePart }) => {
           const edge = { germanId: g, originalId: o, part: edgePart };
           const key = edgeKey(g, o, edgePart);
           const unit = roleOf(work, edge) === "unit";
@@ -933,6 +935,36 @@ export function MappingEditor({
     );
   }
 
+  /** The links of the selected German tile for the popover; none while dragging or splitting. */
+  function popoverLinks(): MappingPopoverLink[] {
+    if (!selected || dragging || splitting) return [];
+    const { side, id, part } = parseNode(selected);
+    if (side !== "g") return [];
+    return edgesOf(work, "g", id, part).map((edge) => {
+      const key = edgeKey(edge.germanId, edge.originalId, edge.part);
+      const linked = hasEdge(base, edge.germanId, edge.originalId, edge.part);
+      return {
+        key,
+        german: germanLabel(edge.germanId, edge.part),
+        original: originalName(edge.originalId),
+        unit: roleOf(work, edge) === "unit",
+        edited: !linked || !sameRole(base.roles.get(key), work.roles.get(key)),
+        morphemes: originalOf(edge.originalId)?.morphemes ?? [],
+        morpheme: morphemeOfEdge(work, edge, originalById),
+      };
+    });
+  }
+
+  function disconnectEdge(edge: Edge) {
+    edit(
+      disconnect(work, edge.germanId, edge.originalId, edge.part),
+      t("bible.mapping.status.disconnected", {
+        german: germanLabel(edge.germanId, edge.part),
+        original: originalName(edge.originalId),
+      }),
+    );
+  }
+
   function diffLines(): DiffLine[] {
     const g = germanName;
     const o = originalName;
@@ -1014,6 +1046,7 @@ export function MappingEditor({
   }
 
   const errorKey = saveError ? `bible.mapping.error.${saveError}` : null;
+  const selectedLinks = popoverLinks();
 
   return (
     <section
@@ -1157,6 +1190,22 @@ export function MappingEditor({
           </div>
         </div>
       </div>
+
+      {selectedLinks.length > 0 && (
+        <MappingLinkPopover
+          anchor={() =>
+            selected
+              ? editRef.current?.querySelector<HTMLElement>(`[data-node="${selected}"]`)
+              : null
+          }
+          originalLang={originalLang}
+          links={selectedLinks}
+          readOnly={readOnly}
+          onToggleRole={(key) => toggleRole(parseEdge(key))}
+          onPickMorpheme={(key, strongs) => pickMorpheme(parseEdge(key), strongs)}
+          onDisconnect={(key) => disconnectEdge(parseEdge(key))}
+        />
+      )}
 
       <div className="map-sec">
         {readOnly && !compare && (

@@ -112,6 +112,16 @@
   }
 }
 
+/* ReaderWide: a block (mapping editor) that leaves the column and uses the whole reader width; values are measured. */
+@media (min-width: 64rem) {
+  .reader-wide {
+    position: relative;
+    z-index: 1;
+    width: var(--reader-wide-w, 100%);
+    margin-inline-start: var(--reader-wide-shift, 0);
+  }
+}
+
 /* A stack of cards in the margin; `top` is set from the verse the word is in (MarginStack). */
 .margin-stack {
   position: absolute;
@@ -1137,6 +1147,29 @@
 
   .map-chip[data-status="edited"] {
     border-color: var(--color-accent);
+  }
+
+  /* Arrow of the MappingLinkPopover, pointing at the selected German tile; `left` and `data-side` are measured. */
+  .map-popover-arrow {
+    position: absolute;
+    width: calc(var(--spacing) * 3);
+    height: calc(var(--spacing) * 3);
+    translate: -50% 0;
+    rotate: 45deg;
+    background: var(--color-surface);
+    border: 0 solid var(--color-accent);
+  }
+
+  .map-popover-arrow[data-side="above"] {
+    bottom: calc(var(--spacing) * -1.5);
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  .map-popover-arrow[data-side="below"] {
+    top: calc(var(--spacing) * -1.5);
+    border-left-width: 1px;
+    border-top-width: 1px;
   }
 }
 

@@ -852,18 +852,18 @@ describe("MappingEditor", () => {
       ],
     };
 
-    it("lists the morphemes of a Hebrew link with the main one marked and saves the pick", async () => {
+    it("shows the parts of a Hebrew link in the popover at the German word and saves the pick", async () => {
       const { onSave } = setup({ data: hebrew });
       await userEvent.click(node("g1"));
-      const picker = screen.getByRole("combobox", { name: "Morphem von וַיֹּאמֶר für Und" });
-      expect(picker).toHaveValue("H0559");
-      const options = within(picker).getAllByRole("option");
-      expect(options.map((o) => o.textContent)).toEqual([
-        "וַ · and (H9001)",
-        "★ יֹּאמֶר · to say (H0559)",
-      ]);
+      const popover = screen.getByRole("dialog", { name: "Verbindungen von Und" });
+      expect(within(popover).getByText("Welchen Teil gibt „Und“ wieder?")).toBeInTheDocument();
+      const picker = within(popover).getByRole("group", { name: "Morphem von וַיֹּאמֶר für Und" });
+      const parts = within(picker).getAllByRole("button");
+      expect(parts.map((b) => b.textContent)).toEqual(["וַandH9001", "יֹּאמֶרto say ★H0559"]);
+      expect(parts.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
       // both on the main morpheme: two heads once roles are in play
-      await userEvent.selectOptions(picker, "H9001");
+      await userEvent.click(parts[0] as HTMLElement);
+      expect(within(picker).getAllByRole("button")[0]).toHaveAttribute("aria-pressed", "true");
       expect(
         diffItem("Morphem: Und – \u2068וַיֹּאמֶר\u2069 → \u2068וַ\u2069 · and · H9001"),
       ).toBeInTheDocument();
@@ -888,7 +888,31 @@ describe("MappingEditor", () => {
     it("shows no morpheme picker for a Greek link", async () => {
       setup({ data: greek });
       await userEvent.click(node("g1"));
-      expect(screen.queryByRole("combobox")).toBeNull();
+      expect(screen.getByRole("dialog", { name: "Verbindungen von habe" })).toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: /^Morphem von/ })).toBeNull();
+    });
+
+    it("unlinks in the popover and closes it with the selection", async () => {
+      setup({ data: hebrew });
+      await userEvent.click(node("g2"));
+      const popover = screen.getByRole("dialog", { name: "Verbindungen von Gott" });
+      await userEvent.click(
+        within(popover).getByRole("button", { name: "Verbindung Gott – אֱלֹהִים lösen" }),
+      );
+      expect(screen.queryByRole("dialog", { name: "Verbindungen von Gott" })).toBeNull();
+      await userEvent.click(node("g1"));
+      expect(screen.getByRole("dialog", { name: "Verbindungen von Und" })).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name: "Verbindungen von Und" })).toBeNull();
+    });
+
+    it("keeps the morpheme select in the list of a selected original word", async () => {
+      setup({ data: hebrew });
+      await userEvent.click(node("o10"));
+      expect(screen.queryByTestId("mapping-link-popover")).toBeNull();
+      expect(screen.getByRole("combobox", { name: "Morphem von וַיֹּאמֶר für Und" })).toHaveValue(
+        "H0559",
+      );
     });
 
     const parts: GetVerseMappingResponse = {
