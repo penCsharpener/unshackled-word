@@ -13,10 +13,13 @@ AgentRuns ◄── AgentRunId ── StrongsCompositionRunItems (rejected / fla
 Idempotent, quoted PascalCase names, comments on table and columns, like `0056`/`0062`.
 
 ```sql
--- the join key, computed by Postgres, so no importer has to fill it
+-- the join key, computed by Postgres, so no importer has to fill it; Aramaic (1) uses 'H' like Hebrew (0).
+-- GREATEST: lpad truncates, and STEP Greek numbers go up to 21502 (same as C# {Number:D4}); measured in 0034.1
 ALTER TABLE "unshackled-word"."StepStrongsLexicon"
     ADD COLUMN IF NOT EXISTS "StrongsKey" varchar(10) GENERATED ALWAYS AS
-        ((CASE WHEN "LanguageId" = 2 THEN 'G' ELSE 'H' END) || lpad("Number"::text, 4, '0') || COALESCE("Extra", '')) STORED;
+        ((CASE WHEN "LanguageId" = 2 THEN 'G' ELSE 'H' END)
+         || lpad("Number"::text, GREATEST(4, length("Number"::text)), '0')
+         || COALESCE("Extra", '')) STORED;
 CREATE UNIQUE INDEX IF NOT EXISTS "StepStrongsLexicon_StrongsKey_UQ" ON "unshackled-word"."StepStrongsLexicon" ("StrongsKey");
 
 CREATE TABLE IF NOT EXISTS "unshackled-word"."StrongsCompositionLinks"
@@ -38,7 +41,7 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."StrongsCompositionLinks"
     CONSTRAINT "StrongsCompositionLinks_Source_CK" CHECK ("Source" IN ('text-parse', 'vocab', 'ai', 'human')),
     CONSTRAINT "StrongsCompositionLinks_Component_CK" CHECK ("ComponentKey" IS NOT NULL OR "ComponentForm" IS NOT NULL),
     CONSTRAINT "StrongsCompositionLinks_Self_CK" CHECK ("ComponentKey" IS NULL OR "ComponentKey" <> "ParentKey"),
-    CONSTRAINT "StrongsCompositionLinks_Key_CK" CHECK ("ParentKey" ~ '^[GH][0-9]{4}[A-Za-z]?$')
+    CONSTRAINT "StrongsCompositionLinks_Key_CK" CHECK ("ParentKey" ~ '^[GH][0-9]{4,5}[A-Za-z]?$')
     -- FKs to AgentRuns (ON DELETE SET NULL) and Users; deliberately none to StepStrongsLexicon
 );
 CREATE INDEX IF NOT EXISTS "StrongsCompositionLinks_Component_idx" ON "unshackled-word"."StrongsCompositionLinks" ("ComponentKey");
