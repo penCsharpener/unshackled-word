@@ -35,6 +35,11 @@ public sealed class SeedLayout
     public const string LxxTagsPath = LxxFolder + "/tags.csv";
     public const string LxxLinksPath = LxxFolder + "/links.csv";
 
+    /// <summary>Word composition seed (roadmap 0034.4), below the seed root: <c>composition/checks.csv</c>, <c>composition/links.csv</c> (confirmed rows, keyed by Strong's key).</summary>
+    public const string CompositionFolder = "composition";
+    public const string CompositionChecksPath = CompositionFolder + "/checks.csv";
+    public const string CompositionLinksPath = CompositionFolder + "/links.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

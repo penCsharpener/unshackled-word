@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Lxx.LxxNtFormTagger>();
         services.AddScoped<ISeedVerb, LxxPrefillVerb>();
         services.AddScoped<ISeedVerb, LxxSeedVerb>();
+        services.AddScoped<ISeedVerb, CompositionSeedVerb>();
         services.AddScoped<ISeedVerb, SyntaxCheckVerb>();
 
         return services;

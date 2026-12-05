@@ -20,10 +20,10 @@ const find = (steps: SetupStep[], key: SetupStepKey) => {
 };
 
 describe("setup test server", () => {
-  it("starts with 24 steps and only the books green", async () => {
+  it("starts with 25 steps and only the books green", async () => {
     const fake = createSetupFake({ random: () => 0 });
     const { steps } = await fake.status();
-    expect(steps).toHaveLength(24);
+    expect(steps).toHaveLength(25);
     expect(FAKE_CATALOG.map((s) => s.key)).toEqual([...SETUP_STEP_KEYS]);
     expect(steps.filter((s) => s.status === "green").map((s) => s.key)).toEqual(["books"]);
     expect(find(steps, "elb1871-verses")).toMatchObject({
@@ -31,14 +31,14 @@ describe("setup test server", () => {
       missing: ["elb1871-text"],
     });
     expect(find(steps, "stts").status).toBe("red");
-    expect(summarize(steps)).toEqual({ done: 1, total: 24 });
+    expect(summarize(steps)).toEqual({ done: 1, total: 25 });
   });
 
-  it("plans all 22 runnable steps in catalog order, grey ones behind planned ones included", async () => {
+  it("plans all 23 runnable steps in catalog order, grey ones behind planned ones included", async () => {
     const fake = createSetupFake({ random: () => 0 });
     const { steps } = await fake.status();
     const keys = runnableKeys(steps, { all: true });
-    expect(keys).toHaveLength(22);
+    expect(keys).toHaveLength(23);
     expect(keys).toEqual(SETUP_STEP_KEYS.filter((k) => k !== "books" && k !== "macula"));
     expect(runnableKeys(steps, { group: "base" })).toEqual([
       "stts",
@@ -76,13 +76,13 @@ describe("setup test server", () => {
     expect((error as ApiError).status).toBe(409);
   });
 
-  it("runs everything to 23 of 24 with revision-seed green by its note", async () => {
+  it("runs everything to 24 of 25 with revision-seed green by its note", async () => {
     const fake = createSetupFake({ random: () => 0 });
     await fake.run({ all: true });
-    await vi.advanceTimersByTimeAsync(22 * 1500 + 1000);
+    await vi.advanceTimersByTimeAsync(23 * 1500 + 1000);
     const { steps, job } = await fake.status();
     expect(job?.status).toBe("succeeded");
-    expect(summarize(steps)).toEqual({ done: 23, total: 24 });
+    expect(summarize(steps)).toEqual({ done: 24, total: 25 });
     expect(find(steps, "revision-seed")).toMatchObject({
       status: "green",
       note: "nothingToImport",
@@ -93,7 +93,7 @@ describe("setup test server", () => {
   it("fails the configured step once, stops the chain and succeeds on the second run", async () => {
     const fake = createSetupFake({ random: () => 0, failKey: "sbl" });
     await fake.run({ all: true });
-    await vi.advanceTimersByTimeAsync(22 * 1500 + 1000);
+    await vi.advanceTimersByTimeAsync(23 * 1500 + 1000);
     const { steps, job } = await fake.status();
     expect(job).toMatchObject({ status: "failed", failedStep: "sbl", error: "Fake-Fehler in sbl" });
     const sbl = find(steps, "sbl");

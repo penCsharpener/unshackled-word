@@ -202,6 +202,17 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     { note: "nothingToImport" },
   ),
   spec(
+    "composition-seed",
+    "other",
+    "assets",
+    ["books"],
+    [
+      { name: "StrongsCompositionChecks", rows: 0 },
+      { name: "StrongsCompositionLinks", rows: 0 },
+    ],
+    { note: "nothingToImport" },
+  ),
+  spec(
     "revision-seed",
     "other",
     "assets",

@@ -77,7 +77,7 @@ public class SeedRunPlannerTests
     public void All_skips_green_steps()
     {
         var plan = Plan(States("books", "stts"), new SetupRunRequest { All = true });
-        plan.Keys.ShouldBe(["revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology", "step-lexicon", "step-relationship", "verse-similarity", "strongs-links", "lxx-text", "lxx-tags", "step-strongs-text", "ai-mappings", "revision-seed", "stats-views"]);
+        plan.Keys.ShouldBe(["revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology", "step-lexicon", "step-relationship", "verse-similarity", "strongs-links", "lxx-text", "lxx-tags", "composition-seed", "step-strongs-text", "ai-mappings", "revision-seed", "stats-views"]);
         plan.Kind.ShouldBe("all");
     }
 
@@ -116,7 +116,7 @@ public class SeedRunPlannerTests
 
     private static readonly string[] AllButDerived =
         ["books", "stts", "revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology",
-            "step-lexicon", "step-relationship", "lxx-text", "lxx-tags", "step-strongs-text", "ai-mappings", "revision-seed"];
+            "step-lexicon", "step-relationship", "lxx-text", "lxx-tags", "composition-seed", "step-strongs-text", "ai-mappings", "revision-seed"];
 
     [Fact]
     public void The_derived_group_runs_both_steps_in_order_and_a_second_run_is_rejected()

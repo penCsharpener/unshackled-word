@@ -1,4 +1,5 @@
 using UnshackledWord.Domain.WebApi.Admin;
+using UnshackledWord.Seeding.Composition;
 using UnshackledWord.Seeding.Derived;
 using UnshackledWord.Seeding.ElberfelderParser;
 using UnshackledWord.Seeding.AiMappingImport;
@@ -57,6 +58,8 @@ public static class SeedCatalog
         Step("lxx-text", SetupGroups.Other, SetupSources.Download, typeof(LxxTextImporter), ["step-text"], ["LxxVerses", "LxxWords"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed LXX tags and links of the repo seed (roadmap 0028.8); applied only while no tag is confirmed, links may be empty
         Step("lxx-tags", SetupGroups.Other, SetupSources.Assets, typeof(LxxTagSeedRunner), ["lxx-text"], ["LxxWordTags", "LxxHebrewLinks"], wired: true, note: SetupNotes.NothingToImport),
+        // the confirmed word composition of the repo seed (roadmap 0034.4); the files may be empty, the import is idempotent
+        Step("composition-seed", SetupGroups.Other, SetupSources.Assets, typeof(CompositionSeedRunner), ["books"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, note: SetupNotes.NothingToImport),
         // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for
         Step("macula", SetupGroups.Other, SetupSources.Download, typeof(MaculaImporter), ["books"], ["MaculaGreekTokens", "MaculaHebrewTokens"], sourceHost: GithubHost, wired: true, resumable: false, optional: true),
         Step("step-strongs-text", SetupGroups.Step, SetupSources.Download, typeof(StepStrongsImport), ["step-text", "elb1871-text"], ["StepStrongsToText"], sourceHost: StepHost, wired: true),

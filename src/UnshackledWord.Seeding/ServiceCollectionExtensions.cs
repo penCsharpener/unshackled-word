@@ -66,6 +66,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LxxSourceLoader>();
         services.AddScoped<LxxTextImporter>();
         services.AddScoped<LxxTagSeedRunner>();
+        services.AddScoped<UnshackledWord.Seeding.Composition.CompositionSeedRunner>();
         services.AddHttpClient<SweteDownloader>();
         services.TryAddScoped<UnshackledWord.Application.Features.Macula.IMaculaTokenRepository, UnshackledWord.Infrastructure.Macula.MaculaTokenRepository>();
         services.AddHttpClient<MaculaDownloader>(client =>

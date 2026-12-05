@@ -30,6 +30,9 @@ public sealed class SeedManifest
     /// <summary>The LXX tag files <c>assets/seed/lxx/tags.csv</c> and <c>links.csv</c> (roadmap 0028.8); absent until an LXX export ran.</summary>
     public SeedKind? Lxx { get; set; }
 
+    /// <summary>The word composition files <c>assets/seed/composition/checks.csv</c> and <c>links.csv</c> (roadmap 0034.4); absent until a composition export ran.</summary>
+    public SeedKind? Composition { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

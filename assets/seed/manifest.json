@@ -1012,5 +1012,21 @@
       }
     ],
     "anchorFiles": []
+  },
+  "composition": {
+    "seedVersion": "1fcf8ad20974f2c95347c7b647802c3ad5cf624227ceab69c4011915a57ee977",
+    "rows": 0,
+    "files": [
+      {
+        "path": "composition/checks.csv",
+        "rows": 0,
+        "sha256": "f36aa28175f6b3f32edb3b0a67d232a4189477d95fce50225ae64390136e4039"
+      },
+      {
+        "path": "composition/links.csv",
+        "rows": 0,
+        "sha256": "fae52782e380e1368db79308f450a318ef2e942d94f7fe95e6a5aee90af48208"
+      }
+    ]
   }
 }

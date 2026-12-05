@@ -18,7 +18,7 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
@@ -104,3 +104,14 @@ popular components skewed), 18,233 check rows, ~20 % of the lexicon unchecked. `
   fixtures and `StrongsStatsHeader.test.tsx` updated per state. No component changed, `Components.md` untouched.
 - Not verified: the live call `.../strongsSummary/strongs/G1577` (the API needs the DB password, which is not in the
   environment; Postgres requires SCRAM auth). Covered by the service tests only.
+
+### 0034.4 / 0034.4f done (2026-12-06): seed and setup step, 0.19.2
+
+- `Infrastructure/Seed/Composition`: `CompositionSeedLines` (CsvHelper maps, `Key,Outcome,Source` and `Key,Position,Kind,ComponentKey,ComponentForm,Hedged,Source`), `CompositionSeed` (export queries sorted ordinal by key then position, `BuildSets` validation, pure `Decide`, import), `CompositionSeedService` (export with the `composition` manifest part, import, `dryRun` = same import rolled back). `SeedLayout.Composition*Path`, `SeedManifest.Composition`, DI registered.
+- Import works per Strong's key (check row plus its links = one set): no local set = insert; equal = unchanged; a local set with a `human` row is kept against a seed set without one (`keptHuman`); otherwise the seed set replaces the confirmed rows of that key as a whole (a seed `human` set replaces a non-human one). Proposed rows are never touched. Counts: `inserted`, `updated`, `unchanged`, `keptHuman`, `skipped`, `unknownKeys`.
+- Deviation: an unknown key (not in `StepStrongsLexicon`) is imported anyway and counted as `unknownKeys`, as 04-seed.md says, not as `skipped`. `skipped` counts keys with an invalid or duplicate line (whole key dropped, listed in `skippedRows`).
+- Deviation: a seed set of a lower source (e.g. `text-parse`) replaces a local `ai`/`vocab` set that differs, as 04-seed.md specifies (only `human` is protected); the writer priority is not applied to the seed import.
+- SeedDb verb `composition-seed export|import [--dry-run] [--dir DIR]`; catalog step `composition-seed` (group other, requires `books`, placed after `lxx-tags`, note `nothingToImport`, resumable), runner `Seeding/Composition/CompositionSeedRunner` (idempotent, always imports). The catalog now has 25 steps. `strongs-dictionary` and `strongs-composition` do not exist yet (0034.5/0034.7), so they are not required.
+- Committed `assets/seed/composition/checks.csv` and `links.csv` (header only) and the `composition` entry in `assets/seed/manifest.json` (rows 0).
+- Setup page: `composition-seed` in `types.ts`, `testServer.ts`, `catalog.ts` (link to `/edit/imports`), i18n de ("Wortbildung (Seed)") and en ("Word composition (seed)"); counts in `testServer.test.ts`, `SetupPage.test.tsx`, `SeedCatalogTests`, `SeedRunPlannerTests`, `SetupStatusServiceDatabaseTests` raised by one.
+- Tests: `CompositionSeedFileTests` (unit: format, CRLF, empty files, validation, `Decide`) pass; `CompositionSeedDatabaseTests` (export, round trip identical and second import 0 changes, `human` kept, proposals untouched, unknown key counted, empty files) are written but could not run here (test DB host does not resolve, same as the existing `*DatabaseTests`); not yet verified against Postgres.

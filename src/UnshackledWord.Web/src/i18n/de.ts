@@ -2334,6 +2334,7 @@ export const de = {
       "ai-mappings": "KI-Zuordnungen",
       "lxx-text": "Septuaginta-Text",
       "lxx-tags": "Septuaginta-Tags",
+      "composition-seed": "Wortbildung (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",
       "verse-similarity": "Ähnliche Verse",

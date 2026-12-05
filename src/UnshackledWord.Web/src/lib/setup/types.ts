@@ -32,6 +32,7 @@ export const SETUP_STEP_KEYS = [
   "ai-mappings",
   "lxx-text",
   "lxx-tags",
+  "composition-seed",
   "revision-seed",
   "macula",
   "verse-similarity",
@@ -62,7 +63,7 @@ export interface SetupStep {
   optional?: boolean;
   /** A job for this step failed in this API process (makes it amber). */
   failed?: boolean;
-  /** Valid green with 0 rows ("nichts zu importieren"): revision-seed, lxx-tags links. */
+  /** Valid green with 0 rows ("nichts zu importieren"): revision-seed, composition-seed, lxx-tags links. */
   note?: "nothingToImport";
   tables: SetupTable[];
 }

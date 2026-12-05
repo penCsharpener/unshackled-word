@@ -2317,6 +2317,7 @@ export const en: Translation = {
       "ai-mappings": "AI mappings",
       "lxx-text": "Septuagint text",
       "lxx-tags": "Septuagint tags",
+      "composition-seed": "Word composition (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",
       "verse-similarity": "Similar verses",
