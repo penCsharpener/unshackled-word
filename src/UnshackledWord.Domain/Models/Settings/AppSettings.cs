@@ -24,6 +24,7 @@ public sealed class DatabaseSeedSettings
     public StepBibleData StepBibleData { get; set; } = default!;
     public SweteSettings Swete { get; set; } = default!;
     public MaculaSettings Macula { get; set; } = new();
+    public StrongsDictionarySettings StrongsDictionary { get; set; } = new();
 
     /// <summary>
     /// Later starts replace the mapping rows of every verse that was not changed since the last seed import with the repo's newer
@@ -93,6 +94,20 @@ public sealed class SweteSettings
 
     public string VersificationFile { get; set; } = "00-Swete_versification.csv";
     public string WordsFile { get; set; } = "01-Swete_word_with_punctuations.csv";
+}
+
+/// <summary>Strong's Greek and Hebrew dictionaries of Open Scriptures (CC-BY-SA, downloaded at a pinned commit, never redistributed; roadmap 0034.5).</summary>
+public sealed class StrongsDictionarySettings
+{
+    public string RawBaseUrl { get; set; } = "https://raw.githubusercontent.com";
+
+    public string Repo { get; set; } = "openscriptures/strongs";
+
+    /// <summary>Full commit hash of the repo. Changing it downloads and imports again.</summary>
+    public string Commit { get; set; } = string.Empty;
+
+    public string GreekPath { get; set; } = "greek/strongs-greek-dictionary.js";
+    public string HebrewPath { get; set; } = "hebrew/strongs-hebrew-dictionary.js";
 }
 
 /// <summary>

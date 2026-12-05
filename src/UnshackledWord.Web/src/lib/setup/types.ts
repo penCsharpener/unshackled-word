@@ -32,6 +32,7 @@ export const SETUP_STEP_KEYS = [
   "ai-mappings",
   "lxx-text",
   "lxx-tags",
+  "strongs-dictionary",
   "composition-seed",
   "revision-seed",
   "macula",

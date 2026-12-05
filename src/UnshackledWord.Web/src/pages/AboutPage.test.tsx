@@ -32,4 +32,12 @@ describe("AboutPage", () => {
     expect(hrefs).toContain("https://github.com/Clear-Bible/macula-greek");
     expect(hrefs).toContain("https://github.com/Clear-Bible/macula-hebrew");
   });
+
+  it("names the Strong's dictionaries of Open Scriptures with licence and link", () => {
+    render(<AboutPage />);
+    expect(screen.getByText(/Strong-Wörterbücher \(Open Scriptures\)/)).toBeTruthy();
+    expect(screen.getByText(/CC-BY-SA/)).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain("https://github.com/openscriptures/strongs");
+  });
 });

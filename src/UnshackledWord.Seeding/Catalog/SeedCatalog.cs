@@ -5,6 +5,7 @@ using UnshackledWord.Seeding.ElberfelderParser;
 using UnshackledWord.Seeding.AiMappingImport;
 using UnshackledWord.Seeding.Macula;
 using UnshackledWord.Seeding.Morphology;
+using UnshackledWord.Seeding.OpenScriptures;
 using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
 using UnshackledWord.Seeding.StatisticalRestorationGnt;
@@ -58,6 +59,8 @@ public static class SeedCatalog
         Step("lxx-text", SetupGroups.Other, SetupSources.Download, typeof(LxxTextImporter), ["step-text"], ["LxxVerses", "LxxWords"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed LXX tags and links of the repo seed (roadmap 0028.8); applied only while no tag is confirmed, links may be empty
         Step("lxx-tags", SetupGroups.Other, SetupSources.Assets, typeof(LxxTagSeedRunner), ["lxx-text"], ["LxxWordTags", "LxxHebrewLinks"], wired: true, note: SetupNotes.NothingToImport),
+        // Strong's dictionaries of Open Scriptures (roadmap 0034.5): about 3 MB, pinned commit, cached in temp/SeedData/OpenScriptures
+        Step("strongs-dictionary", SetupGroups.Other, SetupSources.Download, typeof(StrongsDictionaryImporter), ["books"], ["StrongsDictionary"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed word composition of the repo seed (roadmap 0034.4); the files may be empty, the import is idempotent
         Step("composition-seed", SetupGroups.Other, SetupSources.Assets, typeof(CompositionSeedRunner), ["books"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, note: SetupNotes.NothingToImport),
         // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for

@@ -242,7 +242,7 @@ export const en: Translation = {
     },
     sources: {
       title: "Sources",
-      lead: "The syntax relations (Satzbau) come from the MACULA datasets of Clear Bible. © Biblica, licence CC BY 4.0.",
+      lead: "The syntax relations (Satzbau) come from the MACULA datasets of Clear Bible. © Biblica, licence CC BY 4.0. The word composition comes from the Strong's dictionaries of Open Scriptures.",
       macula: {
         greek: {
           name: "MACULA Greek Linguistic Datasets",
@@ -252,6 +252,10 @@ export const en: Translation = {
           name: "MACULA Hebrew Linguistic Datasets",
           text: "Syntax trees of the Hebrew Old Testament, text base Westminster Leningrad Codex (WLC).",
         },
+      },
+      strongs: {
+        name: "Strong's dictionaries (Open Scriptures)",
+        text: "The derivations of the dictionaries by James Strong (1890/1894) supply the word composition. The JSON version is licensed CC-BY-SA; it is downloaded during setup and not redistributed.",
       },
     },
     join: {
@@ -2317,6 +2321,7 @@ export const en: Translation = {
       "ai-mappings": "AI mappings",
       "lxx-text": "Septuagint text",
       "lxx-tags": "Septuagint tags",
+      "strongs-dictionary": "Strong's dictionaries",
       "composition-seed": "Word composition (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",

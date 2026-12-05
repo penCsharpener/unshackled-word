@@ -202,6 +202,14 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     { note: "nothingToImport" },
   ),
   spec(
+    "strongs-dictionary",
+    "other",
+    "download",
+    ["books"],
+    [{ name: "StrongsDictionary", rows: 14197 }],
+    { sourceHost: "github.com", resumable: false },
+  ),
+  spec(
     "composition-seed",
     "other",
     "assets",

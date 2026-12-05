@@ -75,6 +75,13 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromMinutes(30);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
         });
+        services.TryAddScoped<UnshackledWord.Application.Features.Composition.IStrongsDictionaryRepository, UnshackledWord.Infrastructure.Composition.StrongsDictionaryRepository>();
+        services.AddHttpClient<UnshackledWord.Seeding.OpenScriptures.StrongsDictionaryDownloader>(client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(5);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
+        });
+        services.AddScoped<UnshackledWord.Seeding.OpenScriptures.StrongsDictionaryImporter>();
         services.AddScoped<MaculaAlignmentService>();
         services.AddScoped<MaculaImporter>();
         services.AddScoped<RevisionSeedRunner>();

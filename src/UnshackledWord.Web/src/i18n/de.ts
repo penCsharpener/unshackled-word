@@ -244,7 +244,7 @@ export const de = {
     },
     sources: {
       title: "Quellen",
-      lead: "Die Satzbau-Beziehungen stammen aus den MACULA-Datensätzen von Clear Bible. © Biblica, Lizenz CC BY 4.0.",
+      lead: "Die Satzbau-Beziehungen stammen aus den MACULA-Datensätzen von Clear Bible. © Biblica, Lizenz CC BY 4.0. Die Wortbildung stammt aus den Strong-Wörterbüchern von Open Scriptures.",
       macula: {
         greek: {
           name: "MACULA Greek Linguistic Datasets",
@@ -254,6 +254,10 @@ export const de = {
           name: "MACULA Hebrew Linguistic Datasets",
           text: "Syntaxbäume des hebräischen Alten Testaments, Textbasis Westminster Leningrad Codex (WLC).",
         },
+      },
+      strongs: {
+        name: "Strong-Wörterbücher (Open Scriptures)",
+        text: "Die Herleitungen der Wörterbücher von James Strong (1890/1894) liefern die Angaben zur Wortbildung. Die JSON-Fassung steht unter CC-BY-SA; sie wird beim Einrichten geladen und nicht weitergegeben.",
       },
     },
     join: {
@@ -2334,6 +2338,7 @@ export const de = {
       "ai-mappings": "KI-Zuordnungen",
       "lxx-text": "Septuaginta-Text",
       "lxx-tags": "Septuaginta-Tags",
+      "strongs-dictionary": "Strong-Wörterbücher",
       "composition-seed": "Wortbildung (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",

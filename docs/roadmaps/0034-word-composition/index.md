@@ -18,11 +18,23 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.5 done (2026-12-06): Strong's dictionary import (0.19.3)
+
+`UnshackledWord.Seeding/OpenScriptures`: `StrongsDictionaryDownloader` (cache `temp/SeedData/OpenScriptures/<commit>/`, `commit.txt` written after both
+files), pure `StrongsDictionaryParser` (also `NormalizeKey`), `StrongsDictionaryImporter` (skips when the table holds exactly the pinned commit);
+`IStrongsDictionaryRepository` (replace in one transaction). Pinned commit `0acd2f251c2d35ff8db2dece4e0593979d3ac223` in the SeedDb and WebApi
+`appsettings.json` (`StrongsDictionary:Commit`). Catalog step `strongs-dictionary` (other, download, requires `books`, not resumable) before
+`composition-seed`; setup page entry, About attribution (CC-BY-SA, link, "not redistributed"). Real files parsed with the parser: Greek 5,523 entries
+(5,510 derivations), Hebrew 8,674 entries (8,669 non-empty derivations of 8,670 keys; one is empty), 0 rejected, no letter-suffixed keys in the files,
+20 entries without `strongs_def`. Deviations: the import against the dev DB was **not run** (the host cannot resolve the DB; no credentials looked up), so
+the dev DB still has no dictionary rows; run SeedDb or the setup step once. `strongs-links` does not yet require `strongs-dictionary` (comes with the
+`strongs-dict` pairs). The dictionary files contain unpadded keys (`G489`, `H1`) and `module.exports` lines.
 
 ### 0034.1 measured (2026-12-06): keys
 

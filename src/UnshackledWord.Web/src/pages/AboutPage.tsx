@@ -9,9 +9,10 @@ const SECTIONS = [
   { id: "quality", items: ["mapping", "language", "source", "care"] },
 ] as const;
 
-const MACULA_SOURCES = [
-  { id: "greek", href: "https://github.com/Clear-Bible/macula-greek" },
-  { id: "hebrew", href: "https://github.com/Clear-Bible/macula-hebrew" },
+const SOURCES = [
+  { key: "macula.greek", href: "https://github.com/Clear-Bible/macula-greek" },
+  { key: "macula.hebrew", href: "https://github.com/Clear-Bible/macula-hebrew" },
+  { key: "strongs", href: "https://github.com/openscriptures/strongs" },
 ] as const;
 
 export function AboutPage() {
@@ -50,10 +51,10 @@ export function AboutPage() {
         </h2>
         <p className="mt-2">{t("about.sources.lead")}</p>
         <ul className="mt-2 grid gap-2">
-          {MACULA_SOURCES.map((source) => (
-            <li key={source.id}>
-              <strong>{t(`about.sources.macula.${source.id}.name`)}:</strong>{" "}
-              {t(`about.sources.macula.${source.id}.text`)}{" "}
+          {SOURCES.map((source) => (
+            <li key={source.key}>
+              <strong>{t(`about.sources.${source.key}.name`)}:</strong>{" "}
+              {t(`about.sources.${source.key}.text`)}{" "}
               <a
                 href={source.href}
                 target="_blank"
