@@ -92,6 +92,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Macula.ISyntaxChapterRepository, UnshackledWord.Infrastructure.Macula.SyntaxChapterRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Macula.ISyntaxChapterReadService, UnshackledWord.Application.Features.Macula.SyntaxChapterReadService>();
 
+        // Word composition of Strong's entries (roadmap 0034)
+        services.AddScoped<UnshackledWord.Application.Features.Composition.IStrongsCompositionRepository, UnshackledWord.Infrastructure.Composition.StrongsCompositionRepository>();
+
         // Septuagint reader (roadmap 0028.4)
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxReadRepository, UnshackledWord.Infrastructure.Lxx.LxxReadRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxStrongsOccurrenceRepository, UnshackledWord.Infrastructure.Lxx.LxxStrongsOccurrenceRepository>();

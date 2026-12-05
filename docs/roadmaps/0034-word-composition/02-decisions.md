@@ -36,6 +36,10 @@
 
 - **Two tables:** links in `StrongsCompositionLinks`, the per-entry verdict (`links` / `primitive` / `foreign` /
   `unknown`) in `StrongsCompositionChecks`. Unchecked = no check row.
+- **Check rows per key and status (0034.2):** `StrongsCompositionChecks` has PK (`Key`, `Status`), like the links, so a
+  confirmed and a proposed verdict live side by side (an `IncludeConfirmed` AI run, a review). The public state reads
+  the confirmed row only (no confirmed row = unchecked); the AI selection keeps "no check row of either status".
+  Confirm moves the proposed row over the confirmed one, reject deletes the proposed row ([03-data-model.md](03-data-model.md)).
 - **A component may be a form without an entry** (ἀ- privative, ἀμφί, Hebrew root letters without a verb).
 - **Sources:** `text-parse` (Strong's dictionary and Abbott-Smith), `vocab`, `ai`, `human`. Priority
   `human` > confirmed `ai` > `vocab` > `text-parse` > proposed `ai`; a writer never replaces a higher source.

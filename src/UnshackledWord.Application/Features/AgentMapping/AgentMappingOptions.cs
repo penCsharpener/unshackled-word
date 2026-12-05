@@ -91,6 +91,12 @@ public static class AgentModes
     /// <summary>Run mode of the vocab root fill (roadmap 0030.4); like <see cref="VocabForm"/> it has no <see cref="AgentMode"/> value.</summary>
     public const string VocabRoot = "vocab-root";
 
+    /// <summary>
+    /// Run mode of the word composition fill of Strong's entries (roadmap 0034); like <see cref="VocabRoot"/> it has no <see cref="AgentMode"/>
+    /// value. <c>BibleBookId</c> holds the lexicon <c>LanguageId</c>, <c>From/ToHebRefId</c> the priority rank range.
+    /// </summary>
+    public const string Composition = "composition";
+
     public static string ToDb(this AgentMode mode) => mode switch
     {
         AgentMode.Redo => Redo,

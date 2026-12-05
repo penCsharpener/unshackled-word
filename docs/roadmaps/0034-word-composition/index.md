@@ -18,7 +18,7 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-Planned, nothing implemented. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
@@ -60,3 +60,33 @@ popular components skewed), 18,233 check rows, ~20 % of the lexicon unchecked. `
   lexicon. Test inserts: `VocabLexiconGeneratorDatabaseTests` has a column list (fine);
   `SourceWordSearchDatabaseTests` creates its own table. `ON CONFLICT DO NOTHING` now also skips duplicate keys
   (none in the STEP data).
+
+### 0034.2 done (2026-12-06): schema and repository, 0.19.0
+
+- Migration `0063_StrongsComposition.sql`: generated `StepStrongsLexicon."StrongsKey"` + `StepStrongsLexicon_StrongsKey_UQ`
+  (DDL as measured in 0034.1), `StrongsCompositionLinks`, `StrongsCompositionChecks`, `StrongsDictionary`,
+  `StrongsCompositionRunItems`, mode `composition` in `AgentRuns_Mode_CK`, source `strongs-dict` in
+  `StrongsGreekHebrewLinks_Source_CK`. Keys without FKs to the lexicon; CHECKs on kind, status, source, outcome,
+  position, component (key or form), self link and the key pattern on every key column.
+  `MigrationsHealthCheck.ExpectedMigration` = 63 (was still 61; 0062 had not bumped it).
+- **Deviation from the sketch:** `StrongsCompositionChecks` PK is (`Key`, `Status`) instead of (`Key`), so a confirmed
+  and a proposed verdict can coexist ([03-data-model.md](03-data-model.md), [02-decisions.md](02-decisions.md)).
+  Also added beyond the sketch: `Position >= 1`, FKs of links/checks to `AgentRuns` (SET NULL) and `Users`.
+- Code: `AgentModes.Composition` (constant only, no executor yet); `Domain/Models/Dbo/Composition`
+  (`StrongsCompositionLinkDbo`, `StrongsCompositionCheckDbo`, `StrongsComposition` values, `IsValidKey`, `State`);
+  `Application/Features/Composition/IStrongsCompositionRepository` (`GetConfirmedAsync(keys)`: confirmed parts with
+  the component's lexicon entry, merged over variant keys, plus state; `GetEntryAsync(key)`: both sets and checks);
+  `Infrastructure/Composition/StrongsCompositionRepository` (Dapper, `StrongsCompositionSql`), registered scoped.
+- Tests: `StrongsCompositionTests` (Application, 18 cases: key rule, state precedence, variant merge, proposal does not
+  count); `StrongsCompositionDatabaseTests` (Infrastructure, skipped without `UNSHACKLEDWORD_TEST_POSTGRES`): unique and
+  5-digit key, the CHECKs (bad kind, missing component, self link, malformed parent/component/check key, bad outcome),
+  confirmed + proposed check on one key, confirmed read with lexicon join. The test host does not resolve here, so
+  the same cases were run by hand on the dev DB (`postgres-test-db`) in a rolled-back transaction: all rejected by
+  the named constraint, the reads return the parts in position order with lemma/gloss, the summary query uses
+  `StrongsCompositionLinks_PK` (index scan).
+- Migration applied twice by `psql` on the dev DB without error (second run: only "already exists, skipping"
+  notices); the DbUp journal there does not list 0062/0063 yet, both scripts are idempotent. 22,717 lexicon rows,
+  22,717 distinct keys.
+- STEP re-import: `StepStrongsRepository.BulkInsertAsync`'s statement shape (column list without `StrongsKey`, `UNNEST`,
+  `ON CONFLICT DO NOTHING`) inserts and fills `G29999a`; deleting a lexicon row leaves its composition rows untouched
+  (no FK). `StepStrongsLexiconDbo` deliberately has no `StrongsKey` property (reads use SQL).

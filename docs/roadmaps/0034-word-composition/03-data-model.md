@@ -3,12 +3,12 @@
 ```
 StepStrongsLexicon."StrongsKey" (generated, unique)  ◄── ParentKey ── StrongsCompositionLinks ── ComponentKey (NULL + ComponentForm)
         ▲                                                            Kind, Position, Hedged, Status, Source, AgentRunId, UserId, UpdatedAt
-        └── Key ── StrongsCompositionChecks (one row per checked entry: Outcome, Status, Source, ...)
+        └── Key ── StrongsCompositionChecks (one row per key and status: Outcome, Source, ...)
 StrongsDictionary (downloaded Strong's 1890/1894 entries, cache like the STEP tables, not in the seed)
 AgentRuns ◄── AgentRunId ── StrongsCompositionRunItems (rejected / flagged answers of one run)
 ```
 
-## Migration `0063_StrongsComposition.sql` (sketch, the opus row writes the final DDL)
+## Migration `0063_StrongsComposition.sql` (summary; the final DDL is the script, written in 0034.2)
 
 Idempotent, quoted PascalCase names, comments on table and columns, like `0056`/`0062`.
 
@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."StrongsCompositionChecks"
     "AgentRunId" int4 NULL, "UserId" int4 NULL,
     "Note"       text        NULL,       -- AI reason or maintainer note; never exported
     "UpdatedAt"  timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT "StrongsCompositionChecks_PK" PRIMARY KEY ("Key")
+    CONSTRAINT "StrongsCompositionChecks_PK" PRIMARY KEY ("Key", "Status")   -- decided in 0034.2, see below
+    -- CHECKs on Status, Outcome, Source and the key pattern; FKs to AgentRuns (ON DELETE SET NULL) and Users
 );
 CREATE INDEX IF NOT EXISTS "StrongsCompositionChecks_Outcome_idx" ON "unshackled-word"."StrongsCompositionChecks" ("Outcome", "Status");
 ```
@@ -64,6 +65,19 @@ Also in 0063: `StrongsDictionary` (`Key` PK like `G1521`, `Lemma`, `Translit`, `
 `Commit`), `StrongsCompositionRunItems` (copy of `VocabRootRunItems` with `Key` instead of entry id),
 `'composition'` in `AgentRuns_Mode_CK` (every mode of the latest definition), `'strongs-dict'` in
 `StrongsGreekHebrewLinks_Source_CK`. `MigrationsHealthCheck.ExpectedMigration` = 63.
+
+The script adds what the sketch left open: `Position >= 1`, the key pattern also on `ComponentKey`, on
+`StrongsDictionary.Key` and on `StrongsCompositionRunItems.Key` (run item kinds `rejected` / `flagged`), and FKs from
+links and checks to `AgentRuns` (`ON DELETE SET NULL`) and `Users`. `StrongsDictionary.Key` is normalized like the
+lexicon key (`H0001`, not Open Scriptures' `H1`).
+
+**Checks key (decided in 0034.2):** the sketch had `PRIMARY KEY ("Key")` and a `Status` column, so an entry could not
+hold a confirmed and a proposed verdict at once, which the AI flow needs (an `IncludeConfirmed` run proposes beside a
+confirmed set; reject deletes "the proposal and its check row" without touching the confirmed one). The PK is
+**(`Key`, `Status`)**, the same shape as the links PK (`ParentKey`, `Status`, `Position`): each check row describes the
+link set with its own status. Confirm replaces the confirmed row with the proposed one (and deletes the proposed row) in
+the same transaction as the links; reject deletes the proposed row. **Unchecked = no confirmed row**; a proposal alone
+keeps the entry unchecked for the public state.
 
 ## Keys and the fallback
 
@@ -83,6 +97,7 @@ key columns kept as a mirror that the seed import and a post-STEP-import hook us
   `derivedFrom` (one word plus suffix, reduplication), `root` (Hebrew/Aramaic root; Aramaic may point at a Hebrew
   key), `borrowedFrom` (loan from the other language, "of Hebrew origin"), `variantOf` ("a variation of").
 - **Outcomes.** `primitive` ("a primitive root/word"), `foreign` ("of foreign origin" without a key), `unknown`.
-- **One confirmed and one proposed set per parent.** Confirming replaces the confirmed set in one transaction.
+- **One confirmed and one proposed set per parent**, each with its own check row (PK `Key`, `Status`). Confirming
+  replaces the confirmed set and the confirmed check row in one transaction.
 - **Check row ↔ links:** `Outcome = 'links'` iff links with the same status exist; every writer writes both in one
   transaction; data quality flags drift. No cycles A → B → A among confirmed sets.
