@@ -14,7 +14,7 @@ All SQL below ran read-only against the dev database (`postgres001`, PG 18.6) wi
 | Concordance filter | `strongsOccurrences` gets optional `book` and `rendering` (a German key from donut 1). |
 | Book numbering | Elberfelder book of the verse, `COALESCE(Elb1871Verses.HebRefId, word.LxxRefId) / 1000000`, the same as the concordance uses today. OT = 1–39, NT = 40–66. |
 | Sections | 8, static in the frontend (`lib/bible/books.ts`). The backend returns only `bibleBookId`. |
-| "Gebildet aus" | Not returned (`composedOf` is never set and is left out of the JSON because nulls are omitted). |
+| "Gebildet aus" | Returned since roadmap 0034.3: `compositionState` and `composedOf` (see the contract below; details in `docs/roadmaps/0034-word-composition/08-api.md`). |
 
 ## Routes (contract)
 
@@ -42,7 +42,17 @@ interface GetStrongsSummaryResponse {
   variants?: {                   // only when more than one match key (number given without letter)
     strongs: string; lemma: string; transliteration?: string; gloss?: string; count: number;
   }[];
-  // composedOf: not returned yet
+  compositionState: "unchecked" | "links" | "primitive" | "foreign" | "unknown";  // confirmed check only
+  composedOf: {                  // confirmed components by position; [] when none (never omitted)
+    position: number;
+    kind: "prefix" | "stem" | "compoundPart" | "derivedFrom" | "root" | "borrowedFrom" | "variantOf";
+    hedged?: true;               // "wahrscheinlich"
+    strongs?: string;            // absent when only a form is known
+    form?: string;
+    lemma?: string; transliteration?: string; gloss?: string;
+    occurrenceCount: number; verseCount: number;   // snapshot, live fallback; 0 for forms
+    source: "text-parse" | "vocab" | "ai" | "human";
+  }[];
 }
 ```
 

@@ -98,7 +98,7 @@ describe("StrongsStatsHeader", () => {
     expect(screen.queryByTestId("roles-incomplete")).not.toBeInTheDocument();
   });
 
-  it("shows heading, glosses, stat line and the formed-from placeholder", async () => {
+  it("shows heading, glosses, stat line and the formed-from state line", async () => {
     const fetchMock = stubFetch();
     renderHeader();
 
@@ -110,12 +110,36 @@ describe("StrongsStatsHeader", () => {
     expect(screen.getByText("love")).toHaveAttribute("lang", "en");
     expect(screen.getByText("116 Vorkommen · 110 Verse · 2 von 2 Büchern")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Gebildet aus" })).toBeInTheDocument();
-    expect(screen.getByText("Die Wortbildung wird noch aufbereitet …")).toBeInTheDocument();
+    expect(screen.getByText("Noch nicht ausgewertet.")).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(([url]) =>
         String(url).endsWith("/elberfelder/strongsSummary/strongs/G26"),
       ),
     ).toBe(true);
+  });
+
+  it.each([
+    ["primitive", "Grundwort, nicht aus anderen Wörtern gebildet."],
+    ["foreign", "Fremdwort unbekannter Herkunft."],
+    ["unknown", "Keine Angaben zur Wortbildung bekannt."],
+  ] as const)("shows the formed-from state line for %s", async (compositionState, text) => {
+    stubFetch({
+      summary: () => new Response(JSON.stringify({ ...fixtureSummary, compositionState })),
+    });
+    renderHeader();
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText("Noch nicht ausgewertet.")).not.toBeInTheDocument();
+  });
+
+  it("shows no state line while the links state has no list yet", async () => {
+    stubFetch({
+      summary: () => new Response(JSON.stringify({ ...fixtureSummary, compositionState: "links" })),
+    });
+    renderHeader();
+
+    await screen.findByRole("heading", { name: "Gebildet aus" });
+    expect(screen.queryByText("Noch nicht ausgewertet.")).not.toBeInTheDocument();
   });
 
   it("charts the books and the renderings and loads the originals per testament", async () => {

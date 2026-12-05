@@ -987,7 +987,10 @@ export const de = {
       statBooks: "{{count}} von {{total}} Büchern",
       composedOf: {
         title: "Gebildet aus",
-        soon: "Die Wortbildung wird noch aufbereitet …",
+        unchecked: "Noch nicht ausgewertet.",
+        primitive: "Grundwort, nicht aus anderen Wörtern gebildet.",
+        foreign: "Fremdwort unbekannter Herkunft.",
+        unknown: "Keine Angaben zur Wortbildung bekannt.",
       },
       statsLoading: "Statistik wird geladen …",
       statsStand: "Statistik: Stand {{date}}",

@@ -1,5 +1,7 @@
+using UnshackledWord.Application.Features.Composition;
 using UnshackledWord.Application.Features.StrongsStats;
 using UnshackledWord.Application.Repositories;
+using UnshackledWord.Domain.Models.Dbo.Composition;
 using UnshackledWord.Domain.Models.Study;
 
 namespace UnshackledWord.Application.Tests.Features;
@@ -9,11 +11,13 @@ public class StrongsSummaryServiceTests
     private readonly IStrongsLexiconRepository _lexicon = Substitute.For<IStrongsLexiconRepository>();
     private readonly IStrongsStatsRepository _stats = Substitute.For<IStrongsStatsRepository>();
     private readonly IStatsRefreshStatus _refreshStatus = Substitute.For<IStatsRefreshStatus>();
+    private readonly IStrongsCompositionRepository _composition = Substitute.For<IStrongsCompositionRepository>();
     private readonly StrongsSummaryService _sut;
 
     public StrongsSummaryServiceTests()
     {
-        _sut = new StrongsSummaryService(_lexicon, _stats, _refreshStatus);
+        _composition.GetConfirmedAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(StrongsCompositionSet.Empty);
+        _sut = new StrongsSummaryService(_lexicon, _stats, _refreshStatus, _composition);
     }
 
     private static readonly DateTime StatsAt = new(2026, 11, 13, 8, 0, 0, DateTimeKind.Utc);
@@ -235,5 +239,74 @@ public class StrongsSummaryServiceTests
         _stats.GetAramaicCountAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>()).Returns(9);
 
         (await _sut.GetAsync("H426")).Response!.Language.ShouldBe("aramaic");
+    }
+
+    [Fact]
+    public async Task EntryWithoutCompositionData_IsUncheckedWithEmptyList()
+    {
+        GivenEntries(Entry(1577, null));
+        GivenBooks(new StrongsBookCountRow { BibleBookId = 44, Count = 1, VerseCount = 1 });
+
+        var r = (await _sut.GetAsync("G1577")).Response!;
+
+        r.CompositionState.ShouldBe("unchecked");
+        r.ComposedOf.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ConfirmedSet_IsReturnedInPositionOrderWithCounts_Live()
+    {
+        GivenEntries(Entry(1577, null));
+        GivenBooks(new StrongsBookCountRow { BibleBookId = 44, Count = 1, VerseCount = 1 });
+        GivenComposition();
+        _stats.GetBookCountsAsync(Arg.Is<IReadOnlyList<string>>(k => k.Single() == "G1909"), false, Arg.Any<CancellationToken>())
+            .Returns([new StrongsBookCountRow { BibleBookId = 44, Count = 9, VerseCount = 7 }, new StrongsBookCountRow { BibleBookId = 45, Count = 3, VerseCount = 2 }]);
+
+        var r = (await _sut.GetAsync("G1577")).Response!;
+
+        AssertComposition(r, 12, 9);
+    }
+
+    [Fact]
+    public async Task ConfirmedSet_IsReturnedWithSnapshotCounts()
+    {
+        GivenEntries(Entry(1577, null));
+        GivenSnapshot(new SnapshotStrongsRow { Strongs = "G1577", Occurrences = 5, BookCounts = "[{\"b\":44,\"c\":5,\"v\":4}]" });
+        GivenComposition();
+        _stats.GetSnapshotStrongsAsync(Arg.Is<IReadOnlyList<string>>(k => k.Single() == "G1909"), false, Arg.Any<CancellationToken>())
+            .Returns([new SnapshotStrongsRow { Strongs = "G1909", Occurrences = 40, BookCounts = "[{\"b\":44,\"c\":30,\"v\":20},{\"b\":45,\"c\":10,\"v\":6}]" }]);
+
+        var r = (await _sut.GetAsync("G1577")).Response!;
+
+        AssertComposition(r, 40, 26);
+    }
+
+    private void GivenComposition()
+    {
+        var parts = new[]
+        {
+            new StrongsCompositionPartRow { ParentKey = "G1577", Position = 2, ComponentKey = "G1909", Kind = "stem", Hedged = true, Source = "human", Lemma = "ἐπί", Transliteration = "epi", Gloss = "upon" },
+            new StrongsCompositionPartRow { ParentKey = "G1577", Position = 1, ComponentForm = "ἀ-", Kind = "prefix", Source = "text-parse" }
+        };
+        var checks = new[] { new StrongsCompositionCheckDbo { Key = "G1577", Status = StrongsComposition.Confirmed, Outcome = StrongsComposition.Links, Source = "human" } };
+        _composition.GetConfirmedAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(new StrongsCompositionSet(parts, checks));
+    }
+
+    private static void AssertComposition(Domain.WebApi.Elberfelder.GetStrongsSummary.GetStrongsSummaryResponse r, int occurrences, int verses)
+    {
+        r.CompositionState.ShouldBe("links");
+        r.ComposedOf.Select(x => x.Position).ShouldBe([1, 2]);
+        var form = r.ComposedOf[0];
+        form.Form.ShouldBe("ἀ-");
+        form.Strongs.ShouldBeNull();
+        form.Hedged.ShouldBeNull();
+        form.OccurrenceCount.ShouldBe(0);
+        var stem = r.ComposedOf[1];
+        stem.Strongs.ShouldBe("G1909");
+        stem.Lemma.ShouldBe("ἐπί");
+        stem.Hedged.ShouldBe(true);
+        stem.Source.ShouldBe("human");
+        stem.OccurrenceCount.ShouldBe(occurrences);
+        stem.VerseCount.ShouldBe(verses);
     }
 }

@@ -976,7 +976,10 @@ export const en: Translation = {
       statBooks: "{{count}} of {{total}} books",
       composedOf: {
         title: "Formed from",
-        soon: "Word formation data is coming …",
+        unchecked: "Not analysed yet.",
+        primitive: "Basic word, not formed from other words.",
+        foreign: "Foreign word of unknown origin.",
+        unknown: "No word formation data known.",
       },
       statsLoading: "Loading statistics …",
       statsStand: "Statistics: as of {{date}}",

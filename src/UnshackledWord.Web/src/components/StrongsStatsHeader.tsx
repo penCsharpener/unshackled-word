@@ -337,7 +337,10 @@ export function StrongsStatsHeader({
         <h2 id={composedId} className="mb-2 font-scripture text-xl font-semibold">
           {t("bible.strongs.composedOf.title")}
         </h2>
-        <EmptyState variant="comingSoon">{t("bible.strongs.composedOf.soon")}</EmptyState>
+        {/* the list of the "links" state comes with roadmap 0034.7f */}
+        {summary.compositionState === "links" ? null : (
+          <EmptyState>{t(`bible.strongs.composedOf.${summary.compositionState}`)}</EmptyState>
+        )}
       </section>
 
       {summary.occurrenceCount === 0 ? (

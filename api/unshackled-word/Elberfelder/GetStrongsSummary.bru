@@ -1,0 +1,28 @@
+meta {
+  name: GetStrongsSummary
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}elberfelder/strongsSummary/strongs/:strongs
+  body: none
+  auth: inherit
+}
+
+params:path {
+  strongs: G1577
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Counts, books, renderings and lexicon data of a Strong's number. Roadmap 0034.3 adds `compositionState`
+  ("unchecked", "links", "primitive", "foreign", "unknown"; confirmed check only) and `composedOf` (confirmed
+  components by position, each with kind, optional strongs/form/lemma/gloss, occurrenceCount, verseCount, source;
+  `[]` when none, never omitted). G1577 without composition data returns `"composedOf":[]` and
+  `"compositionState":"unchecked"`.
+}

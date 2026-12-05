@@ -1,3 +1,4 @@
+using UnshackledWord.Application.Features.Composition;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Dbo.Step;
 using UnshackledWord.Domain.Models.Study;
@@ -10,9 +11,11 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
     private readonly IStrongsLexiconRepository _lexicon;
     private readonly IStrongsStatsRepository _stats;
     private readonly IStatsRefreshStatus _refreshStatus;
+    private readonly IStrongsCompositionRepository _composition;
 
-    public StrongsSummaryService(IStrongsLexiconRepository lexicon, IStrongsStatsRepository stats, IStatsRefreshStatus refreshStatus)
+    public StrongsSummaryService(IStrongsLexiconRepository lexicon, IStrongsStatsRepository stats, IStatsRefreshStatus refreshStatus, IStrongsCompositionRepository composition)
     {
+        _composition = composition;
         _lexicon = lexicon;
         _stats = stats;
         _refreshStatus = refreshStatus;
@@ -66,6 +69,7 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
             response.Variants = keys.Select(key => ToVariant(key, entries, counts)).ToList();
         }
 
+        await ApplyCompositionAsync(response, keys, snapshot: false, token);
         return new StrongsSummaryResult(StrongsSummaryStatus.Ok, response);
     }
 
@@ -107,7 +111,46 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
             response.Variants = keys.Select(key => ToVariant(key, entries, counts)).ToList();
         }
 
+        await ApplyCompositionAsync(response, keys, snapshot: true, token);
         return new StrongsSummaryResult(StrongsSummaryStatus.Ok, response);
+    }
+
+    /// <summary>Confirmed "Gebildet aus" set and state; the component counts come from the same source as the summary (snapshot or live).</summary>
+    private async Task ApplyCompositionAsync(GetStrongsSummaryResponse response, string[] keys, bool snapshot, CancellationToken token)
+    {
+        var set = await _composition.GetConfirmedAsync(keys, token);
+        response.CompositionState = set.State;
+        foreach (var part in set.Parts)
+        {
+            var (occurrences, verses) = part.ComponentKey is null ? (0, 0) : await GetComponentCountsAsync(part.ComponentKey, snapshot, token);
+            response.ComposedOf.Add(new ComposedOfItemResponse
+            {
+                Position = part.Position,
+                Kind = part.Kind,
+                Hedged = part.Hedged ? true : null,
+                Strongs = part.ComponentKey,
+                Form = part.ComponentKey is null ? part.ComponentForm : null,
+                Lemma = part.Lemma,
+                Transliteration = part.Transliteration,
+                Gloss = part.Gloss,
+                OccurrenceCount = occurrences,
+                VerseCount = verses,
+                Source = part.Source
+            });
+        }
+    }
+
+    private async Task<(int Occurrences, int Verses)> GetComponentCountsAsync(string key, bool snapshot, CancellationToken token)
+    {
+        var hebrew = key[0] == 'H';
+        if (snapshot)
+        {
+            var rows = await _stats.GetSnapshotStrongsAsync([key], hebrew, token);
+            return (rows.Sum(r => r.Occurrences), SnapshotBookCounts.Merge(rows.Select(r => r.BookCounts)).Where(b => b.B > 0).Sum(b => b.V));
+        }
+
+        var books = (await _stats.GetBookCountsAsync([key], hebrew, token)).Where(r => r.BibleBookId > 0).ToList();
+        return (books.Sum(r => r.Count), books.Sum(r => r.VerseCount));
     }
 
     private static void ApplyLexicon(GetStrongsSummaryResponse response, IReadOnlyList<LexiconEntry> entries)

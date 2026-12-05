@@ -18,7 +18,7 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
@@ -90,3 +90,17 @@ popular components skewed), 18,233 check rows, ~20 % of the lexicon unchecked. `
 - STEP re-import: `StepStrongsRepository.BulkInsertAsync`'s statement shape (column list without `StrongsKey`, `UNNEST`,
   `ON CONFLICT DO NOTHING`) inserts and fills `G29999a`; deleting a lexicon row leaves its composition rows untouched
   (no FK). `StepStrongsLexiconDbo` deliberately has no `StrongsKey` property (reads use SQL).
+
+### 0034.3 / 0034.3f done (2026-12-06): summary contract and state lines, 0.19.1
+
+- Backend: `GetStrongsSummaryResponse` gained `compositionState` (default `unchecked`) and `composedOf` (always a list)
+  with `ComposedOfItemResponse`; `StrongsSummaryService` takes `IStrongsCompositionRepository` and fills both on the live
+  and the snapshot path (`GetConfirmedAsync` over the match keys). Component counts come per component key from the
+  snapshot (`GetSnapshotStrongsAsync`, verses from the merged book counts) or, without a snapshot, the live book counts;
+  forms get 0. `hedged` is only sent when true. Tests in `StrongsSummaryServiceTests` (unchecked, live, snapshot with
+  position order and counts). New Bruno file `Elberfelder/GetStrongsSummary.bru`; backend spec draft updated.
+- Frontend: `comingSoon` stub and `composedOf.soon` removed; `EmptyState` per state (`unchecked`, `primitive`,
+  `foreign`, `unknown`, de + en); `links` renders nothing until 0034.7f. Types `CompositionState`, `ComposedOfItem`;
+  fixtures and `StrongsStatsHeader.test.tsx` updated per state. No component changed, `Components.md` untouched.
+- Not verified: the live call `.../strongsSummary/strongs/G1577` (the API needs the DB password, which is not in the
+  environment; Postgres requires SCRAM auth). Covered by the service tests only.

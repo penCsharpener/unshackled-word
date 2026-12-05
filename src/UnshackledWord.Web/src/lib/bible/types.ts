@@ -835,6 +835,35 @@ export interface GetStrongsSummaryResponse {
   statsRefreshing: boolean;
   /** When the link-role backfill ran; absent = counts still include auxiliaries and prefixes. */
   linkRolesAppliedAt?: string | null;
+  /** Confirmed check only (a proposal counts as unchecked). */
+  compositionState: CompositionState;
+  /** Confirmed components of "Gebildet aus" by position; [] when none. */
+  composedOf: ComposedOfItem[];
+}
+
+export type CompositionState = "unchecked" | "links" | "primitive" | "foreign" | "unknown";
+export type CompositionKind =
+  | "prefix"
+  | "stem"
+  | "compoundPart"
+  | "derivedFrom"
+  | "root"
+  | "borrowedFrom"
+  | "variantOf";
+export interface ComposedOfItem {
+  position: number;
+  kind: CompositionKind;
+  /** "wahrscheinlich". */
+  hedged?: boolean;
+  /** Absent when only a form is known. */
+  strongs?: string;
+  form?: string;
+  lemma?: string;
+  transliteration?: string;
+  gloss?: string;
+  occurrenceCount: number;
+  verseCount: number;
+  source: "text-parse" | "vocab" | "ai" | "human";
 }
 
 export type WordStatsTestament = "all" | "ot" | "nt";

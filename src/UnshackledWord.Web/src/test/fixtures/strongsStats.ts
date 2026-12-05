@@ -11,6 +11,8 @@ export const fixtureSummary: GetStrongsSummaryResponse = {
   mappedCount: 113,
   unmappedCount: 3,
   statsRefreshing: false,
+  compositionState: "unchecked",
+  composedOf: [],
   byBook: [
     { bibleBookId: 40, count: 80, verseCount: 75 },
     { bibleBookId: 66, count: 36, verseCount: 35 },

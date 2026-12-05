@@ -44,6 +44,41 @@ public sealed class GetStrongsSummaryResponse
 
     /// <summary>Snapshot only: when the link-roles backfill was applied; absent = roles incomplete (UI: "Rollen unvollständig"), renderings may still contain auxiliaries and prefixes.</summary>
     public DateTime? LinkRolesAppliedAt { get; set; }
+
+    /// <summary>"unchecked", "links", "primitive", "foreign" or "unknown" (roadmap 0034): the confirmed check only, a proposal counts as unchecked.</summary>
+    public string CompositionState { get; set; } = "unchecked";
+
+    /// <summary>Confirmed components of the word ("Gebildet aus") by position; empty (never omitted) when there are none.</summary>
+    public List<ComposedOfItemResponse> ComposedOf { get; set; } = [];
+}
+
+public sealed class ComposedOfItemResponse
+{
+    public int Position { get; set; }
+
+    /// <summary>"prefix", "stem", "compoundPart", "derivedFrom", "root", "borrowedFrom" or "variantOf".</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>"wahrscheinlich"; absent when false.</summary>
+    public bool? Hedged { get; set; }
+
+    /// <summary>"G1909"; absent when only a form is known.</summary>
+    public string? Strongs { get; set; }
+
+    /// <summary>"ἀ-" or Hebrew root letters; set when no Strong's number is known.</summary>
+    public string? Form { get; set; }
+
+    public string? Lemma { get; set; }
+    public string? Transliteration { get; set; }
+    public string? Gloss { get; set; }
+
+    /// <summary>From the stats snapshot (live fallback as the summary); 0 for forms.</summary>
+    public int OccurrenceCount { get; set; }
+
+    public int VerseCount { get; set; }
+
+    /// <summary>"text-parse", "vocab", "ai" or "human".</summary>
+    public string Source { get; set; } = string.Empty;
 }
 
 public sealed class StrongsBookCountResponse
