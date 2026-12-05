@@ -77,7 +77,7 @@ public class SeedRunPlannerTests
     public void All_skips_green_steps()
     {
         var plan = Plan(States("books", "stts"), new SetupRunRequest { All = true });
-        plan.Keys.ShouldBe(["revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology", "step-lexicon", "step-relationship", "verse-similarity", "lxx-text", "lxx-tags", "step-strongs-text", "ai-mappings", "revision-seed", "stats-views"]);
+        plan.Keys.ShouldBe(["revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology", "step-lexicon", "step-relationship", "verse-similarity", "strongs-links", "lxx-text", "lxx-tags", "step-strongs-text", "ai-mappings", "revision-seed", "stats-views"]);
         plan.Kind.ShouldBe("all");
     }
 
@@ -122,10 +122,10 @@ public class SeedRunPlannerTests
     public void The_derived_group_runs_both_steps_in_order_and_a_second_run_is_rejected()
     {
         var plan = Plan(States(AllButDerived), new SetupRunRequest { Group = SetupGroups.Derived });
-        plan.Keys.ShouldBe(["verse-similarity", "stats-views"]);
+        plan.Keys.ShouldBe(["verse-similarity", "strongs-links", "stats-views"]);
         plan.Kind.ShouldBe("group:derived");
 
-        string[] allGreen = [.. AllButDerived, "verse-similarity", "stats-views"];
+        string[] allGreen = [.. AllButDerived, "verse-similarity", "strongs-links", "stats-views"];
         Plan(States(allGreen), new SetupRunRequest { Group = SetupGroups.Derived }).IsValid.ShouldBeFalse();
         Plan(States(allGreen), new SetupRunRequest { All = true }).IsValid.ShouldBeFalse();
     }
@@ -133,7 +133,7 @@ public class SeedRunPlannerTests
     [Fact]
     public void A_green_rerunnable_step_runs_again_by_key_but_a_green_normal_step_does_not()
     {
-        string[] allGreen = [.. AllButDerived, "verse-similarity", "stats-views"];
+        string[] allGreen = [.. AllButDerived, "verse-similarity", "strongs-links", "stats-views"];
         var again = Plan(States(allGreen), new SetupRunRequest { Keys = ["stats-views"] });
         again.IsValid.ShouldBeTrue();
         again.Keys.ShouldBe(["stats-views"]);

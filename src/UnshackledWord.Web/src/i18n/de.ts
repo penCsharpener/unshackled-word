@@ -2334,6 +2334,7 @@ export const de = {
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",
       "verse-similarity": "Ähnliche Verse",
+      "strongs-links": "Strong-Verknüpfungen Griechisch/Hebräisch",
       "stats-views": "Statistik-Sichten",
     },
     dot: {

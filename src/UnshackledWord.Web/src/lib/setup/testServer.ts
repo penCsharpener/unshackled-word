@@ -232,6 +232,13 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     [{ name: "VerseSimilarities", rows: 917459 }],
   ),
   spec(
+    "strongs-links",
+    "derived",
+    "assets",
+    ["step-lexicon"],
+    [{ name: "StrongsGreekHebrewLinks", rows: 250 }],
+  ),
+  spec(
     "stats-views",
     "derived",
     "assets",

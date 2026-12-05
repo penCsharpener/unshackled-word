@@ -91,6 +91,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<UnshackledWord.Application.Features.VerseSimilarity.VerseSimilarityRebuildService>();
         services.TryAddScoped<UnshackledWord.Infrastructure.Vocab.VocabRenderingsRefresher>();
         services.AddScoped<VerseSimilarityRunner>();
+        services.AddScoped<StrongsLinkRunner>();
         services.AddScoped<StatsViewsRunner>();
         return services;
     }

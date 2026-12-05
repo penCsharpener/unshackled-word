@@ -2317,6 +2317,7 @@ export const en: Translation = {
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",
       "verse-similarity": "Similar verses",
+      "strongs-links": "Greek/Hebrew Strong's links",
       "stats-views": "Statistics views",
     },
     dot: {

@@ -51,6 +51,8 @@ public static class SeedCatalog
         Step("step-relationship", SetupGroups.Step, SetupSources.Download, typeof(StepDataRelationshipImporter), ["step-text"], ["StepHebrewWordsNormalized", "StepHebrewWordsNormalizedToHebrewWords"], sourceHost: StepHost, wired: true),
         // after the Hebrew normalization above: the Old Testament tokens come from StepHebrewWordsNormalized (roadmap 0027.2)
         Step("verse-similarity", SetupGroups.Derived, SetupSources.Assets, typeof(VerseSimilarityRunner), ["step-relationship"], ["VerseSimilarities"], wired: true),
+        // Greek/Hebrew Strong's pairs of the same word, read from the STEP lexicon text (migration 0062); the table is replaced on every run
+        Step("strongs-links", SetupGroups.Derived, SetupSources.Assets, typeof(StrongsLinkRunner), ["step-lexicon"], ["StrongsGreekHebrewLinks"], wired: true),
         // after the STEP download, which holds TVTMS (roadmap 0028.3)
         Step("lxx-text", SetupGroups.Other, SetupSources.Download, typeof(LxxTextImporter), ["step-text"], ["LxxVerses", "LxxWords"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed LXX tags and links of the repo seed (roadmap 0028.8); applied only while no tag is confirmed, links may be empty

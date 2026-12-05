@@ -35,6 +35,7 @@ export const SETUP_STEP_KEYS = [
   "revision-seed",
   "macula",
   "verse-similarity",
+  "strongs-links",
   "stats-views",
 ] as const;
 export type SetupStepKey = (typeof SETUP_STEP_KEYS)[number];

@@ -11,8 +11,8 @@ public class SeedCatalogTests
     [Fact]
     public void Has_23_steps_with_unique_keys()
     {
-        SeedCatalog.Steps.Count.ShouldBe(23);
-        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(23);
+        SeedCatalog.Steps.Count.ShouldBe(24);
+        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(24);
         SeedCatalog.Steps.ShouldAllBe(s => SetupGroups.All.Contains(s.Group));
     }
 
@@ -27,7 +27,7 @@ public class SeedCatalogTests
     public void The_derived_group_has_library_runners_and_only_stats_views_is_rerunnable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Derived).ToList();
-        steps.Select(s => s.Key).ShouldBe(["verse-similarity", "stats-views"]);
+        steps.Select(s => s.Key).ShouldBe(["verse-similarity", "strongs-links", "stats-views"]);
         steps.ShouldAllBe(s => s.Runner != null && s.Runner.Namespace == "UnshackledWord.Seeding.Derived");
         SeedCatalog.Steps.Where(s => s.Rerunnable).Select(s => s.Key).ShouldBe(["stats-views"]);
         SeedCatalog.Find("stats-views")!.Tables.Select(t => t.Name).ShouldBe(["DqWordFacts", "StatsStrongsRenderings", "StatsStrongs", "StatsGermanLemma", "StatsGermanForms", "StatsVocabRenderings"]);
@@ -94,7 +94,7 @@ public class SeedCatalogTests
     [Fact]
     public void The_cli_runs_the_runners_in_catalog_order()
     {
-        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(22);
+        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(23);
         SeedCatalog.Steps.Where(s => s.Runner is null).Select(s => s.Key).ShouldBe(["books"]);
     }
 
