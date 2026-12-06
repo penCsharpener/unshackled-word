@@ -1,8 +1,6 @@
 using FastEndpoints;
-using FluentValidation;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.Composition.Review;
-using UnshackledWord.Domain.Models.Dbo.Composition;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using UnshackledWord.Tooling.WebApi.Auth;
 
@@ -44,13 +42,5 @@ public sealed class Endpoint : Endpoint<GetCompositionEntryRequest, CompositionL
         }
 
         await Send.OkAsync(result.Value!, ct);
-    }
-}
-
-public sealed class Validator : Validator<GetCompositionEntryRequest>
-{
-    public Validator()
-    {
-        RuleFor(x => x.Strongs).Must(StrongsComposition.IsValidKey).WithMessage("strongs must be a Strong's key such as G0094 or H1254A.");
     }
 }
