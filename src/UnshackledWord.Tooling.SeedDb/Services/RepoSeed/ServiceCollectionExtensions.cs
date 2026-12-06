@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISeedVerb, LxxPrefillVerb>();
         services.AddScoped<ISeedVerb, LxxSeedVerb>();
         services.AddScoped<ISeedVerb, CompositionSeedVerb>();
+        services.AddScoped<ISeedVerb, StrongsCompositionVerb>();
         services.AddScoped<ISeedVerb, SyntaxCheckVerb>();
 
         return services;

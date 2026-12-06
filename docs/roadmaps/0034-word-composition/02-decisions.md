@@ -64,3 +64,11 @@
 
 - Is the CC-BY-SA notice on the Open Scriptures JSON a problem even though we never redistribute it and only store
   facts derived from public-domain text? See [11-risks.md](11-risks.md).
+
+## Decisions of 2026-12-06 (after 0034.6)
+
+- **Precision over coverage.** Wrong data costs trust, empty values do not. The builder writes only what is certain.
+- **Ambiguous component numbers** (several STEP rows for one Strong's number, for example G3624G/G3624H) stay skipped
+  until the AI step (0034.9) can resolve them. No tie-break such as "first row of the number".
+- **Same-word phrases** stay as built: "the same as", "a form of", "for", "contracted from", "a variation of" become
+  `variantOf`; "corresponding to" and "akin to" are not written.

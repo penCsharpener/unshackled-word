@@ -63,6 +63,8 @@ public static class SeedCatalog
         Step("strongs-dictionary", SetupGroups.Other, SetupSources.Download, typeof(StrongsDictionaryImporter), ["books"], ["StrongsDictionary"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed word composition of the repo seed (roadmap 0034.4); the files may be empty, the import is idempotent
         Step("composition-seed", SetupGroups.Other, SetupSources.Assets, typeof(CompositionSeedRunner), ["books"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, note: SetupNotes.NothingToImport),
+        // word composition pre-fill from the Strong's dictionaries and Abbott-Smith (roadmap 0034.7): replaces only confirmed text-parse rows, never a higher source; also the strongs-dict Greek/Hebrew pairs
+        Step("strongs-composition", SetupGroups.Derived, SetupSources.Assets, typeof(StrongsCompositionRunner), ["step-lexicon", "strongs-dictionary", "composition-seed"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, rerunnable: true),
         // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for
         Step("macula", SetupGroups.Other, SetupSources.Download, typeof(MaculaImporter), ["books"], ["MaculaGreekTokens", "MaculaHebrewTokens"], sourceHost: GithubHost, wired: true, resumable: false, optional: true),
         Step("step-strongs-text", SetupGroups.Step, SetupSources.Download, typeof(StepStrongsImport), ["step-text", "elb1871-text"], ["StepStrongsToText"], sourceHost: StepHost, wired: true),

@@ -82,7 +82,7 @@ function inScope(step: SetupStep, scope: RunSetupRequest): boolean {
   return scope.keys.includes(step.key);
 }
 
-/** A green row that may run again on request (stats-views): its button reads "Ansicht neu berechnen". */
+/** A green row that may run again on request (stats-views, strongs-composition): its button reads "Neu berechnen". */
 export function isRerun(step: SetupStep): boolean {
   return step.status === "green" && step.rerunnable === true;
 }

@@ -100,6 +100,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<UnshackledWord.Infrastructure.Vocab.VocabRenderingsRefresher>();
         services.AddScoped<VerseSimilarityRunner>();
         services.AddScoped<StrongsLinkRunner>();
+        services.AddScoped<StrongsCompositionRunner>();
         services.AddScoped<StatsViewsRunner>();
         return services;
     }

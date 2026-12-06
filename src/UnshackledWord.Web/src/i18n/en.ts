@@ -2249,7 +2249,7 @@ export const en: Translation = {
     runGroup: "Run group",
     groupNothingToRun: "Nothing to run in this group.",
     run: "Run",
-    rerun: "Recalculate views",
+    rerun: "Recalculate",
     notWired: "not wired yet",
     fromMigration: "from migration",
     requires: "needs: {{steps}}",
@@ -2327,6 +2327,7 @@ export const en: Translation = {
       macula: "MACULA (syntax)",
       "verse-similarity": "Similar verses",
       "strongs-links": "Greek/Hebrew Strong's links",
+      "strongs-composition": "Word composition (text parse)",
       "stats-views": "Statistics views",
     },
     dot: {

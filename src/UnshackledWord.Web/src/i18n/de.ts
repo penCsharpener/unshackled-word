@@ -2266,7 +2266,7 @@ export const de = {
     runGroup: "Gruppe ausführen",
     groupNothingToRun: "In dieser Gruppe ist nichts auszuführen.",
     run: "Ausführen",
-    rerun: "Ansicht neu berechnen",
+    rerun: "Neu berechnen",
     notWired: "noch nicht angebunden",
     fromMigration: "aus Migration",
     requires: "braucht: {{steps}}",
@@ -2344,6 +2344,7 @@ export const de = {
       macula: "MACULA (Satzbau)",
       "verse-similarity": "Ähnliche Verse",
       "strongs-links": "Strong-Verknüpfungen Griechisch/Hebräisch",
+      "strongs-composition": "Wortbildung (Text-Auswertung)",
       "stats-views": "Statistik-Sichten",
     },
     dot: {

@@ -38,6 +38,7 @@ export const SETUP_STEP_KEYS = [
   "macula",
   "verse-similarity",
   "strongs-links",
+  "strongs-composition",
   "stats-views",
 ] as const;
 export type SetupStepKey = (typeof SETUP_STEP_KEYS)[number];
@@ -58,7 +59,7 @@ export interface SetupStep {
   wired: boolean;
   /** false for read-only rows (books from migration 0001). */
   runnable: boolean;
-  /** Idempotent: may run again by key while green (only stats-views, button "Ansicht neu berechnen"). Groups and "all" still take red steps only. */
+  /** Idempotent: may run again by key while green (stats-views, strongs-composition, button "Neu berechnen"). Groups and "all" still take red steps only. */
   rerunnable?: boolean;
   /** Not part of a default run: group and "all" leave it out, it runs only by key (only macula, roadmap 0033). */
   optional?: boolean;

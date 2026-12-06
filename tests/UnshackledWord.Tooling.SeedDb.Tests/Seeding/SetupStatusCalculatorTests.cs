@@ -114,7 +114,8 @@ public class SetupStatusCalculatorTests
         steps.Single(s => s.Key == "morphology").Wired.ShouldBeTrue();
         steps.Single(s => s.Key == "verse-similarity").Wired.ShouldBeTrue();
         steps.Single(s => s.Key == "stats-views").Rerunnable.ShouldBe(true);
-        steps.Where(s => s.Key != "stats-views").ShouldAllBe(s => s.Rerunnable == null);
+        steps.Where(s => s.Key is not ("stats-views" or "strongs-composition")).ShouldAllBe(s => s.Rerunnable == null);
+        steps.Single(s => s.Key == "strongs-composition").Rerunnable.ShouldBe(true);
     }
 
     [Fact]

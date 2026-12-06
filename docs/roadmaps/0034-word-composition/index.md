@@ -18,11 +18,33 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.7 done (2026-12-06): `StrongsCompositionRunner`, step `strongs-composition` (0.19.5, backend only)
+
+`Seeding/Derived/StrongsCompositionRunner` (reads `StepStrongsLexicon` incl. `StrongsKey` and `StrongsDictionary`, runs the builder, applies in ONE transaction) and the pure
+`StrongsCompositionMerge` (diff/merge, tested with fakes in `StrongsCompositionMergeTests`, 10 cases). Rules: only confirmed `text-parse` rows are deleted and rewritten (the DELETEs
+carry `Source = 'text-parse'`); a key with a confirmed set of another source (human, ai, vocab: check or links) is never written or removed (`ProtectedKeys`); proposed rows are not read; a key is
+touched only when its set differs, so a second run reports 0 changes. `RunAsync(dryRun)` returns `StrongsCompositionRunResult` (diff with added/changed/removed/protected keys, pair counts, builder
+report, `SkippedExamples(n)`) and writes nothing. SeedDb verb `strongs-composition [--dry-run] [--examples N]` logs the diff, counts by origin/kind/outcome/skip reason and skipped examples.
+Catalog step `strongs-composition` (derived, requires `step-lexicon`, `strongs-dictionary`, `composition-seed`, rerunnable, placed after `composition-seed` so a seeded `human` set exists before the parse); the catalog has 27 steps.
+Frontend setup page: type, test server, i18n de/en; the rerun button is now generic ("Neu berechnen" / "Recalculate"). Version 0.19.5.
+**Pairs:** the runner writes the builder's Greek-Hebrew pairs to `StrongsGreekHebrewLinks` (source `strongs-dict`, `ON CONFLICT DO NOTHING`): a pair `strongs-links` already holds keeps its source; stale `strongs-dict`
+rows are deleted. Order chosen: `strongs-links` first (in the catalog), but both orders work: `StrongsLinkRunner` now deletes only `Source <> 'strongs-dict'` and upserts (the text source wins on a clash). `strongs-links`
+therefore needs no new Requires.
+**Verified on the dev DB** (`postgres-test-db`, rolled back): the dictionary files parsed by `StrongsDictionaryParser` and loaded with `\copy` (14,197 rows), the runner's SELECTs return the lexicon (22,717) and
+dictionary rows, the builder output as the runner's INSERTs (9,725 keys with a result: 9,725 checks, 9,277 links, 110 pairs, 0 unmapped, same as 0034.6) went in, the DELETEs over all keys removed only the
+`text-parse` rows and left a `human` and an `ai` confirmed set and a proposed `ai` row, the `strongs-links` delete/upsert behaves as described. The C# runner itself (Dapper mapping) and the DB test
+`StrongsCompositionRunnerDatabaseTests` (dry run writes nothing, second run 0 changes, human and ai survive) could **not** run here (DNS error of the test DB host, as for the other `*DatabaseTests`).
+Deviations: (1) verb name `strongs-composition` (as requested) instead of `composition-parse`; no `temp/composition/parse-report.tsv`; the "diff to the previous run" is the diff to the stored rows. (2) The endpoint
+`api/maintainer/composition/parse` (`dryRun`) is **not** built: it belongs to the maintainer API rows (08-api.md, 0034.14), the service method `RunAsync(dryRun)` is ready for it. (3) `strongs-composition` shares its
+tables with `composition-seed` (`StrongsCompositionChecks`, `StrongsCompositionLinks`), so the setup status shows it green once those hold rows (e.g. from the seed); run it by key (rerunnable) to refresh; in a fresh "all" run
+both are red and both run in order. (4) Coverage per source/language is the 0034.6 measurement (unchanged by the runner: Greek 4,129 of 11,035 keys, Hebrew/Aramaic 5,596 of 11,682, strongs-dict 9,551, abbott-smith-hyphen 117, abbott-smith-paren 57).
+(5) `SetupStatusServiceDatabaseTests` step count set to 27 (the catalog count; the 25 there was stale). Not run: that test and the other DNS-bound DB tests.
 
 ### 0034.6 done (2026-12-06): pure `StrongsCompositionBuilder` (0.19.4)
 

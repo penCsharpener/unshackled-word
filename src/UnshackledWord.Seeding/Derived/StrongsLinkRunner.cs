@@ -7,7 +7,7 @@ namespace UnshackledWord.Seeding.Derived;
 /// <summary>
 /// Setup step <c>strongs-links</c>: fills <c>StrongsGreekHebrewLinks</c> (migration 0062) from the STEP lexicon text with <see cref="StrongsLinkBuilder"/>.
 /// It runs after the lexicon import, so a fresh database gets the table in the same pass as the STEP data. The table is derived and small (a few hundred
-/// rows), so every run replaces it in one transaction: a failed run keeps the old rows, and running again after a STEP re-import (new lexicon ids) is safe.
+/// rows), so every run replaces its own rows in one transaction (rows of source <c>strongs-dict</c>, written by <c>strongs-composition</c>, stay; a pair both steps find takes the text source): a failed run keeps the old rows, and running again after a STEP re-import (new lexicon ids) is safe.
 /// </summary>
 public sealed class StrongsLinkRunner : IRunner
 {
@@ -25,11 +25,13 @@ public sealed class StrongsLinkRunner : IRunner
 
     private const string DeleteLinks = """
         DELETE FROM "unshackled-word"."StrongsGreekHebrewLinks"
+        WHERE "Source" <> 'strongs-dict'
         """;
 
     private const string InsertLink = """
         INSERT INTO "unshackled-word"."StrongsGreekHebrewLinks" ("GreekLexiconId", "HebrewLexiconId", "Source")
         VALUES (@GreekLexiconId, @HebrewLexiconId, @Source)
+        ON CONFLICT ("GreekLexiconId", "HebrewLexiconId") DO UPDATE SET "Source" = EXCLUDED."Source"
         """;
 
     private readonly IDbConnectionFactory _connectionFactory;
