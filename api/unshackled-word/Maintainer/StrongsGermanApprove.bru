@@ -1,0 +1,23 @@
+meta {
+  name: StrongsGermanApprove
+  type: http
+  seq: 52
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/approve
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"key":"H1254A","kind":"lexicon"}
+}
+
+docs {
+  Approves the proposal of a key and kind; returns the new state {key, kind, approved, proposed}. 409 without a proposal.
+}
+
+settings {
+  encodeUrl: true
+}

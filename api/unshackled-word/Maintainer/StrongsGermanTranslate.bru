@@ -1,0 +1,23 @@
+meta {
+  name: StrongsGermanTranslate
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/translate
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"strongs":"H1254A","kinds":["lexicon","derivation","strongsDef"],"profile":"anthropic","model":null}
+}
+
+docs {
+  Translates one Strong's entry (lexicon text and the dictionary parts derivation and strongsDef; kjvDef is never translated) with the AI and stores accepted texts as proposals (roadmap 0036.2). Returns items per text: outcome proposed (with state: approved and proposed row), rejected (validator rule, not stored) or skipped. 400 bad request/unusable key, 404 no English text, 502 provider failure; maintainer only.
+}
+
+settings {
+  encodeUrl: true
+}

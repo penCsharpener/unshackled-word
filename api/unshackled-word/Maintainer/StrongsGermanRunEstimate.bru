@@ -1,0 +1,23 @@
+meta {
+  name: StrongsGermanRunEstimate
+  type: http
+  seq: 50
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/runs/estimate
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"limit":100,"includeRejected":false,"profile":"anthropic","model":null}
+}
+
+docs {
+  Dry run of a bulk translation: entries without German text, most frequent first (limit 1..500, default 100): entries, texts, tokens, cost, warnings. 404 when no entry is left.
+}
+
+settings {
+  encodeUrl: true
+}

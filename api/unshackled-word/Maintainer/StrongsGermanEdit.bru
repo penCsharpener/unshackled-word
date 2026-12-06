@@ -1,0 +1,23 @@
+meta {
+  name: StrongsGermanEdit
+  type: http
+  seq: 53
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/edit
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"key":"H1254A","kind":"lexicon","text":"1) erschaffen"}
+}
+
+docs {
+  Saves the maintainer's own German text as approved (source human) and discards the proposal; returns the new state.
+}
+
+settings {
+  encodeUrl: true
+}

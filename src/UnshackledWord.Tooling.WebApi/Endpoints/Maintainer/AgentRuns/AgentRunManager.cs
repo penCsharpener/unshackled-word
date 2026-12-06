@@ -57,6 +57,11 @@ public sealed class AgentRunManager : IHostedService
                     // Roadmap 0034.9: word composition of Strong's entries; start, cancel, resume and status are the ones of every run.
                     await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.Composition.CompositionRunExecutor>().RunAsync(runId, _shutdown.Token);
                 }
+                else if (run?.Mode == AgentModes.StrongsGerman)
+                {
+                    // Roadmap 0036.2: German translation of Strong's texts; start, cancel, resume and status are the ones of every run.
+                    await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanRunExecutor>().RunAsync(runId, _shutdown.Token);
+                }
                 else
                 {
                     await scope.ServiceProvider.GetRequiredService<AgentRunExecutor>().RunAsync(runId, _shutdown.Token);

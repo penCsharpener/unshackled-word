@@ -97,6 +97,11 @@ public static class ServiceCollectionExtensions
 
         // German texts of Strong's entries (roadmap 0036)
         services.AddScoped<UnshackledWord.Application.Features.StrongsGerman.IStrongsGermanTextRepository, UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanTextRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.StrongsGerman.StrongsGermanReviewService>();
+        services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanRunRepository>();
+        services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanTranslator>();
+        services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanTranslateService>();
+        services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanRunExecutor>();
 
         // Septuagint reader (roadmap 0028.4)
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxReadRepository, UnshackledWord.Infrastructure.Lxx.LxxReadRepository>();

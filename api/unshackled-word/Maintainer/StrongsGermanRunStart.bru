@@ -1,0 +1,23 @@
+meta {
+  name: StrongsGermanRunStart
+  type: http
+  seq: 51
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/runs
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"limit":100,"includeRejected":false,"profile":"anthropic","model":null,"maxTokens":null,"maxCostUsd":null}
+}
+
+docs {
+  Starts a bulk translation run (agent run of mode strongs-german); 202 with the run. Poll maintainer/agent-runs/{runId}; cancel and resume with the agent-run routes.
+}
+
+settings {
+  encodeUrl: true
+}

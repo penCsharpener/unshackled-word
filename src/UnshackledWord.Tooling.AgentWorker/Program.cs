@@ -7,6 +7,7 @@ using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using UnshackledWord.Infrastructure.AiKeys;
 using UnshackledWord.Infrastructure.Composition;
+using UnshackledWord.Infrastructure.StrongsGerman;
 using UnshackledWord.Infrastructure.Extensions;
 using UnshackledWord.Infrastructure.Observability;
 using UnshackledWord.Infrastructure.Repositories;
@@ -28,7 +29,9 @@ namespace UnshackledWord.Tooling.AgentWorker;
 ///          [--include-confirmed] also tags units whose words are all confirmed; [--text-form og|th] one Daniel text form (0028.7f)
 /// composition (roadmap 0034.9): estimate|run --mode composition --lang greek|hebrew|aramaic [--from-rank N --to-rank M] [--limit N] [--batch-size N]
 ///          [--include-checked] --profile ... [--model tag] [--user 4] [--max-tokens N] [--max-cost USD]; no --book/--from/--to
-/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]; picks the executor by the mode of the run (vocab-form, vocab-root, composition, else the verse runs)
+/// strongs-german (roadmap 0036.2): estimate|run --mode strongs-german [--limit N (entry cap, default 100)] [--include-rejected] --profile ... [--model tag] [--user 4]
+///          [--max-tokens N] [--max-cost USD]; entries without German text, most frequent first; no --book/--from/--to
+/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]; picks the executor by the mode of the run (vocab-form, vocab-root, composition, strongs-german, else the verse runs)
 /// list
 /// </code>
 /// </summary>
@@ -86,6 +89,46 @@ public partial class Program
 
         switch (o.Command)
         {
+            case "estimate" when o.IsStrongsGerman:
+            {
+                var result = await services.GetRequiredService<StrongsGermanTranslateService>().EstimateAsync(o.StrongsGerman(), o.Int("user"));
+                if (result.Estimate is null)
+                {
+                    Console.Error.WriteLine(result.Error);
+
+                    return 1;
+                }
+
+                var e = result.Estimate;
+                Console.WriteLine($"{e.Entries} entr(ies), {e.Texts} text(s), prompt {e.PromptVersion}");
+                Console.WriteLine($"tokens: input {e.EstimatedInputTokens}, output {e.EstimatedOutputTokens} (with 30 % margin), cost {e.EstimatedCostUsd} USD");
+                e.Warnings.ForEach(w => Console.WriteLine("warning: " + w));
+
+                return 0;
+            }
+
+            case "run" when o.IsStrongsGerman:
+            {
+                var request = o.StartStrongsGerman();
+                var userId = o.Int("user") ?? throw new ArgumentException("--user <maintainer user id> is required");
+                if (await NoKeyAsync(services, userId, request.Profile) is { } noKey)
+                {
+                    Console.Error.WriteLine(noKey);
+
+                    return 1;
+                }
+
+                var created = await services.GetRequiredService<StrongsGermanTranslateService>().CreateRunAsync(request, userId);
+                if (created.Outcome != StrongsGermanOutcome.Ok)
+                {
+                    Console.Error.WriteLine(created.Error);
+
+                    return 1;
+                }
+
+                return await ExecuteAsync(services, runs, created.RunId);
+            }
+
             case "estimate" when o.IsComposition:
             {
                 var result = await services.GetRequiredService<CompositionRunService>().EstimateAsync(o.Composition(), userId: o.Int("user"));
@@ -236,7 +279,7 @@ public partial class Program
         await RunExecutorAsync(services, mode, runId, cts.Token);
         var run = (await runs.GetRunAsync(runId))!;
 
-        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition)
+        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition or AgentModes.StrongsGerman)
         {
             // these modes have no verse counters; the status note holds their counts
             Console.WriteLine($"run #{runId} {run.Status}: tokens in {run.InputTokens} (cached {run.CachedInputTokens}) out {run.OutputTokens}, cost {run.CostUsd} USD");
@@ -263,6 +306,7 @@ public partial class Program
         AgentModes.VocabForm => services.GetRequiredService<VocabFormRunExecutor>().RunAsync(runId, token),
         AgentModes.VocabRoot => services.GetRequiredService<VocabRootRunExecutor>().RunAsync(runId, token),
         AgentModes.Composition => services.GetRequiredService<CompositionRunExecutor>().RunAsync(runId, token),
+        AgentModes.StrongsGerman => services.GetRequiredService<StrongsGermanRunExecutor>().RunAsync(runId, token),
         _ => services.GetRequiredService<AgentRunExecutor>().RunAsync(runId, token),
     };
 
@@ -296,6 +340,27 @@ public partial class Program
         public bool Flag(string key) => _values.TryGetValue(key, out var v) && !v.Equals("false", StringComparison.OrdinalIgnoreCase);
 
         public bool IsComposition => string.Equals(_values.GetValueOrDefault("mode"), AgentModes.Composition, StringComparison.OrdinalIgnoreCase);
+
+        public bool IsStrongsGerman => string.Equals(_values.GetValueOrDefault("mode"), AgentModes.StrongsGerman, StringComparison.OrdinalIgnoreCase);
+
+        public StrongsGermanRunRangeRequest StrongsGerman() => new()
+        {
+            Limit = Int("limit"),
+            IncludeRejected = Flag("include-rejected"),
+            Profile = _values.GetValueOrDefault("profile") ?? throw new ArgumentException("--profile <name> is required"),
+            Model = _values.GetValueOrDefault("model"),
+        };
+
+        public StartStrongsGermanRunRequest StartStrongsGerman()
+        {
+            var range = StrongsGerman();
+
+            return new StartStrongsGermanRunRequest
+            {
+                Limit = range.Limit, IncludeRejected = range.IncludeRejected, Profile = range.Profile, Model = range.Model,
+                MaxTokens = Long("max-tokens"), MaxCostUsd = Decimal("max-cost"),
+            };
+        }
 
         public CompositionRunRangeRequest Composition() => new()
         {

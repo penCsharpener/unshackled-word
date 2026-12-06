@@ -97,6 +97,12 @@ public static class AgentModes
     /// </summary>
     public const string Composition = "composition";
 
+    /// <summary>
+    /// Run mode of the German translation of Strong's texts (roadmap 0036.2); no <see cref="AgentMode"/> value. <c>BibleBookId</c> is 0, <c>FromRefId</c> 1 and
+    /// <c>ToRefId</c> the entry cap; <c>IncludeConfirmed</c> = also ask entries a former run had rejected.
+    /// </summary>
+    public const string StrongsGerman = "strongs-german";
+
     public static string ToDb(this AgentMode mode) => mode switch
     {
         AgentMode.Redo => Redo,

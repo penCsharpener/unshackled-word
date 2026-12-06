@@ -1,0 +1,23 @@
+meta {
+  name: StrongsGermanReject
+  type: http
+  seq: 54
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/reject
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"key":"H1254A","kind":"lexicon"}
+}
+
+docs {
+  Deletes the proposal of a key and kind; the approved text stays; returns the new state. 409 without a proposal.
+}
+
+settings {
+  encodeUrl: true
+}

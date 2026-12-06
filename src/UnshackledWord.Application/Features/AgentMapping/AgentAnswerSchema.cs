@@ -54,6 +54,11 @@ public static class AgentAnswerSchema
         {"type":"object","properties":{"packageId":{"type":"string"},"verses":{"type":"array","items":{"type":"object","properties":{"v":{"type":"string"},"note":{"type":"string"},"words":{"type":"array","items":{"type":"array","items":{"anyOf":[{"type":"string"},{"type":"integer"},{"type":"array","items":{"type":"integer"}}]}}}},"required":["v","words"]}}},"required":["packageId","verses"]}
         """;
 
+    /// <summary>Run mode <c>strongs-german</c> (roadmap 0036.2): per text its <c>kind</c> and the <c>german</c> translation.</summary>
+    public const string StrongsGermanJson = """
+        {"type":"object","properties":{"texts":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["lexicon","derivation","strongsDef"]},"german":{"type":"string"}},"required":["kind","german"]}}},"required":["texts"]}
+        """;
+
     /// <summary>The schema of a run mode.</summary>
     public static string For(AgentMode mode) => mode switch
     {
@@ -69,5 +74,6 @@ public static class AgentAnswerSchema
         : language.StartsWith(AgentPromptProvider.CompositionPrefix, StringComparison.Ordinal) ? CompositionJson
         : language.StartsWith(AgentPromptProvider.LemmaPrefix, StringComparison.Ordinal) ? LemmaJson
         : language == AgentPromptProvider.LxxTagLanguage ? LxxJson
+        : language == AgentPromptProvider.StrongsGermanLanguage ? StrongsGermanJson
         : Json;
 }

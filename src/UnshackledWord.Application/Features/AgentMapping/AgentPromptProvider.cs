@@ -47,6 +47,9 @@ public sealed partial class AgentPromptProvider : IAgentPromptProvider
     /// <summary>Prefix of the word composition prompt languages (<c>composition-greek</c>, <c>composition-hebrew</c>; roadmap 0034.8).</summary>
     public const string CompositionPrefix = "composition-";
 
+    /// <summary>Prompt language of the German Strong's text translation (roadmap 0036.2; file <c>strongs-german-v1.md</c>).</summary>
+    public const string StrongsGermanLanguage = "strongs-german";
+
     /// <summary>Prompt language of the LXX tagging mode (roadmap 0028.7; files <c>lxx-tag-v1.md</c>, <c>lxx-tag-v2.md</c>).</summary>
     public const string LxxTagLanguage = "lxx-tag";
 

@@ -1,0 +1,19 @@
+meta {
+  name: StrongsGermanRunReport
+  type: http
+  seq: 55
+}
+
+get {
+  url: {{url}}maintainer/strongs-german/runs/{{runId}}/report
+  body: none
+  auth: inherit
+}
+
+docs {
+  Run report of a strongs-german run: proposals the run wrote and items (rejected texts with the broken rule). 404 for another mode.
+}
+
+settings {
+  encodeUrl: true
+}

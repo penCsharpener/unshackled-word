@@ -61,17 +61,28 @@ plus `unknownKeys` (English source missing here). Plumbing: SeedDb verb `strongs
 setup step `strongs-german-seed` (group other, note "nothing to import"), jobs `POST api/maintainer/strongs-german/seed/export|import`,
 `GET …/import/preview` (operations `strongsGermanSeedExport` / `strongsGermanSeedImport`).
 
+Licence (decision 2026-12-06): the export keeps writing proposed (unreviewed AI) rows beside approved ones, because AI tokens cost money and a bulk
+run may not be approved at once; an approved text still always wins. `assets/seed/strongs-german/LICENSE.md` (static, committed, not touched by the
+export) says the texts are German translations of STEP lexicon texts (CC BY 4.0, Tyndale House) and of the Open Scriptures Strong's dictionary
+(public-domain Strong's text, CC-BY-SA digital files), so they carry those licences and not CC0, and that `proposed` rows are unreviewed machine
+translations. Frontend phase: add the same attribution to the About text next to the existing STEP/Open Scriptures lines (`de.ts` / `en.ts`).
+
 ## Phases
 
 | # | Phase | Depends on | Done when |
 |---|---|---|---|
 | 0036.1 | Table, repository, summary fields, seed plumbing, tests (0.20.0) | – | migration runs twice in the dev DB; summary returns `lexiconText`/`dictionary`; seed round trip test |
-| 0036.2 | AI translate job + maintainer endpoints (translate one entry, approve, edit, reject; new `AgentRuns` mode) | 0036.1 | a maintainer call writes a proposal with `SourceHash`, `Model`, `AgentRunId`; approve/edit/reject change the rows |
+| 0036.2 (done, 0.20.1) | AI translate job + maintainer endpoints (translate one entry, approve, edit, reject; new `AgentRuns` mode) | 0036.1 | a maintainer call writes a proposal with `SourceHash`, `Model`, `AgentRunId`; approve/edit/reject change the rows |
 | 0036.3 | UI: texts in `StrongsStatsHeader`, translate/approve/edit buttons for maintainers, Importe card | 0036.2 | display rule visible on the Strong's page; Importe card previews and imports the seed |
 
 ## Open questions
 
-- Licence: German translations of STEP lexicon text (CC BY) and of the Open Scriptures dictionary are derived text. The repo is CC0 and
-  STEP data is never redistributed; exporting `lexicon` rows to the seed needs a maintainer decision before the first export.
-- Should `kjvDef` be translated at all (it lists KJV renderings, German makes it a gloss list)? The table allows it.
-- Phase 2 decides what English the AI gets for long lexicon texts (full raw text vs. the 3000-character display cut).
+- Licence: decided, see the seed section (LICENSE.md in the seed folder).
+- Decided in 0036.2: `kjvDef` is not translated (the table still allows it); the AI gets the full cleaned lexicon text up to 12000 characters (a longer text is skipped, not cut; the display cut stays 3000).
+
+## Phase 2 (0036.2): AI translation
+
+- Mode `strongs-german` (migration 0065, AgentRuns `BibleBookId` 0, `FromRefId` 1, `ToRefId` = entry cap, `IncludeConfirmed` = includeRejected); prompt `strongs-german-v1.md`; answer `{"texts":[{"kind","german"}]}`. One call per entry (lexicon text plus derivation and strongsDef of its base key); rejected texts are asked once more with the problem.
+- `StrongsGermanValidator` (pure): not empty, 20000 chars max, no markup the English lacks, same non-empty line count, length ratio 0.4 to 3 (English under 20 chars: German at most 120), same Strong's numbers, `chapter:verse` references and Greek/Hebrew words (multisets, NFC), not an unchanged copy. A rejected answer is never stored; it is listed in `StrongsGermanRunItems` (bulk) or in the response (on demand).
+- Bulk selection: STEP lexicon rows with English text and no German row (any status) for lexicon, derivation or strongsDef; occurrences of `StatsStrongs` descending; entries with a run item are left out unless `includeRejected`. Dictionary parts go to the first entry of a base key. Caps: entry cap 1..500 (default 100), profile/model `MaxTokensPerRun`/`MaxCostPerRun` or the request's; the run stops before the entry whose estimate passes a cap. Resume selects again (up to the cap more entries).
+- Endpoints (maintainer, `api/maintainer/strongs-german/`): `POST translate`, `POST runs/estimate`, `POST runs`, `GET runs/{runId}/report`, `POST approve|edit|reject` (`{key, kind[, text]}` returning `{key, kind, approved, proposed}`).
