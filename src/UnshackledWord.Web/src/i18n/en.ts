@@ -1775,6 +1775,46 @@ export const en: Translation = {
         startFailed: "The run could not be started.",
         loadFailed: "The state of the job could not be loaded.",
       },
+      writeBack: {
+        title: "Write back to vocab roots",
+        intro:
+          "Writes confirmed composition into the vocab list roots where the root is missing. A different root is only replaced by a hand-confirmed set and a manual root is never touched; everything else is listed as a conflict. Sets that came from the vocab roots are not written back. Preview first, then apply.",
+        never: "Not run yet",
+        last: "Last {{time}} · {{written}} written, {{conflicts}} conflicts, {{skipped}} skipped",
+        lastPreview:
+          "Preview {{time}} · {{written}} would be written, {{conflicts}} conflicts, {{skipped}} skipped",
+        preview: "Preview",
+        apply: "Apply",
+        running: "running",
+        failed: "The run failed.",
+        conflict: "Another seed or vocabulary job is already running.",
+        startFailed: "The run could not be started.",
+        loadFailed: "The job state could not be loaded.",
+        key: "Key",
+        word: "Word",
+        change: "Root before → after",
+        action: "Action",
+        reason: "Reason",
+        actions: { insert: "insert", replace: "replace", conflict: "conflict", skip: "skipped" },
+        reasons: {
+          manual: "The vocab root is manual and stays untouched.",
+          notHuman: "The root differs; only a hand-confirmed set replaces it.",
+        },
+        counts: {
+          candidates: "Confirmed sets with a vocab entry",
+          inserted: "Inserted",
+          replaced: "Replaced",
+          unchanged: "Already equal",
+          conflicts: "Conflicts",
+          skipped: "Skipped",
+        },
+        lists: {
+          replaced: "Replaced",
+          inserted: "Inserted",
+          conflicts: "Conflicts (resolve in the vocab editor)",
+          skipped: "Skipped",
+        },
+      },
       run: {
         title: "Word formation by AI",
         intro:

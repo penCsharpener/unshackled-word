@@ -219,27 +219,7 @@ public sealed class VocabRootEditor
             return VocabEditOutcome.Invalid(problem!);
         }
 
-        var before = await c.QueryFirstOrDefaultAsync<CurrentRow>(SelectCurrent, new { Id = id }, t);
-
-        await VocabRootRepository.UpsertWordRootAsync(c, t, new VocabWordRootUpsert
-        {
-            Lang = track.ToString(),
-            StrongsKey = entry.MainKey,
-            VocabRootId = resolvedId.Value,
-            Prefixes = plan.PrefixKeys.Length == 0 ? null : plan.Prefixes,
-            PrefixKeys = plan.PrefixKeys,
-            Origin = "manual",
-            UserId = userId,
-        });
-
-        await c.ExecuteAsync(InsertChange, new
-        {
-            EntryId = entry.Id,
-            entry.ContentVersion,
-            Before = before is null ? null : JsonSerializer.Serialize(new { rootId = before.RootId, root = before.Root, rootKey = before.RootKey, prefixes = before.Prefixes, prefixKeys = before.PrefixKeys ?? [], origin = before.Origin }),
-            After = JsonSerializer.Serialize(new { rootId = resolvedId, root = plan.RootText, rootKey = plan.RootKey, prefixes = plan.Prefixes, prefixKeys = plan.PrefixKeys, origin = "manual" }),
-            UserId = userId,
-        }, t);
+        await WriteRootAsync(c, t, entry.Id, entry.ContentVersion, entry.MainKey, track, resolvedId.Value, plan, "manual", userId);
 
         return VocabEditOutcome.Ok(new VocabEditResponse { EntryId = entry.Id, ContentVersion = entry.ContentVersion, Bumped = false });
     }
@@ -323,8 +303,37 @@ public sealed class VocabRootEditor
         return new VocabRootParentOutcome(VocabEditStatus.Ok);
     }
 
+    /// <summary>
+    /// Writes the root of the entry's main key and logs the <c>root</c> change at the current content version (no bump). The one path of the maintainer edit and of the
+    /// composition write-back (roadmap 0034.11), which differ only in <paramref name="origin"/> (<c>manual</c>, <c>agent</c> or <c>prefill</c>).
+    /// </summary>
+    internal static async Task WriteRootAsync(IDbConnection c, IDbTransaction t, int entryId, int contentVersion, string mainKey, char track, int rootId, VocabRootPlan plan, string origin, int? userId)
+    {
+        var before = await c.QueryFirstOrDefaultAsync<CurrentRow>(SelectCurrent, new { Id = entryId }, t);
+
+        await VocabRootRepository.UpsertWordRootAsync(c, t, new VocabWordRootUpsert
+        {
+            Lang = track.ToString(),
+            StrongsKey = mainKey,
+            VocabRootId = rootId,
+            Prefixes = plan.PrefixKeys.Length == 0 ? null : plan.Prefixes,
+            PrefixKeys = plan.PrefixKeys,
+            Origin = origin,
+            UserId = userId,
+        });
+
+        await c.ExecuteAsync(InsertChange, new
+        {
+            EntryId = entryId,
+            ContentVersion = contentVersion,
+            Before = before is null ? null : JsonSerializer.Serialize(new { rootId = before.RootId, root = before.Root, rootKey = before.RootKey, prefixes = before.Prefixes, prefixKeys = before.PrefixKeys ?? [], origin = before.Origin }),
+            After = JsonSerializer.Serialize(new { rootId, root = plan.RootText, rootKey = plan.RootKey, prefixes = plan.Prefixes, prefixKeys = plan.PrefixKeys, origin }),
+            UserId = userId,
+        }, t);
+    }
+
     /// <summary>The root row a plan writes to: the picked one, the Greek root of the key (created from the plan when missing) or the Hebrew root of the letters.</summary>
-    private static async Task<(int? Id, string? Problem)> ResolveRootAsync(IDbConnection c, IDbTransaction t, char track, VocabRootRow? picked, VocabRootPlan plan, short? homograph, int? userId)
+    internal static async Task<(int? Id, string? Problem)> ResolveRootAsync(IDbConnection c, IDbTransaction t, char track, VocabRootRow? picked, VocabRootPlan plan, short? homograph, int? userId)
     {
         if (picked is not null)
         {

@@ -16,3 +16,20 @@ public sealed class CompositionVocabSyncStatusResponse
     /// <summary>Null when the last job was another operation or none ran since the API started.</summary>
     public SeedJobResponse? Job { get; set; }
 }
+
+/// <summary>Body of <c>POST api/maintainer/composition/to-vocab</c> (roadmap 0034.11f).</summary>
+public sealed class CompositionVocabWriteBackRequest
+{
+    /// <summary>True = preview: the job computes the per-key list and writes nothing.</summary>
+    public bool DryRun { get; set; }
+}
+
+/// <summary>The running or last composition to vocab roots job (<c>GET api/maintainer/composition/to-vocab</c>).</summary>
+public sealed class CompositionVocabWriteBackStatusResponse
+{
+    /// <summary>Operation name of the job in <see cref="SeedJobResponse.Operation"/>.</summary>
+    public const string Operation = "compositionVocabWriteBack";
+
+    /// <summary>Null when the last job was another operation or none ran since the API started.</summary>
+    public SeedJobResponse? Job { get; set; }
+}

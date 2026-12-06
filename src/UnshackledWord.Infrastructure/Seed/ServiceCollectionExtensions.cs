@@ -58,6 +58,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<VocabLexiconGenerator>();
         services.AddScoped<VocabRootPrefillService>();
         services.AddScoped<UnshackledWord.Infrastructure.Composition.VocabCompositionSync>();
+        services.AddScoped<UnshackledWord.Infrastructure.Composition.CompositionVocabWriteBack>();
         services.AddScoped<VocabRenderingsRefresher>();
         services.AddScoped<VocabMeaningDeriver>();
 

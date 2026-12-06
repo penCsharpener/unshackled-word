@@ -1790,6 +1790,51 @@ export const de = {
         startFailed: "Der Lauf konnte nicht gestartet werden.",
         loadFailed: "Der Stand des Auftrags konnte nicht geladen werden.",
       },
+      writeBack: {
+        title: "In Vokabelwurzeln übertragen",
+        intro:
+          "Trägt bestätigte Wortbildung in die Wurzeln der Vokabelliste ein, wo dort die Wurzel fehlt. Eine andere Wurzel wird nur durch eine von Hand bestätigte Angabe ersetzt, eine manuelle Wurzel nie angetastet; alles andere erscheint als Konflikt. Angaben aus den Vokabelwurzeln selbst werden nicht zurückgeschrieben. Erst die Vorschau, dann Übernehmen.",
+        never: "Noch nicht gelaufen",
+        last: "Zuletzt {{time}} · {{written}} geschrieben, {{conflicts}} Konflikte, {{skipped}} übersprungen",
+        lastPreview:
+          "Vorschau {{time}} · {{written}} würden geschrieben, {{conflicts}} Konflikte, {{skipped}} übersprungen",
+        preview: "Vorschau",
+        apply: "Übernehmen",
+        running: "läuft",
+        failed: "Der Lauf ist fehlgeschlagen.",
+        conflict: "Es läuft bereits ein Seed- oder Vokabel-Auftrag.",
+        startFailed: "Der Lauf konnte nicht gestartet werden.",
+        loadFailed: "Der Stand des Auftrags konnte nicht geladen werden.",
+        key: "Schlüssel",
+        word: "Wort",
+        change: "Wurzel vorher → nachher",
+        action: "Aktion",
+        reason: "Grund",
+        actions: {
+          insert: "einfügen",
+          replace: "ersetzen",
+          conflict: "Konflikt",
+          skip: "übersprungen",
+        },
+        reasons: {
+          manual: "Die Wurzel in den Vokabeln ist manuell gesetzt und bleibt unberührt.",
+          notHuman: "Die Wurzel weicht ab; nur eine von Hand bestätigte Angabe ersetzt sie.",
+        },
+        counts: {
+          candidates: "Bestätigte Angaben mit Vokabeleintrag",
+          inserted: "Eingefügt",
+          replaced: "Ersetzt",
+          unchanged: "Schon gleich",
+          conflicts: "Konflikte",
+          skipped: "Übersprungen",
+        },
+        lists: {
+          replaced: "Ersetzt",
+          inserted: "Eingefügt",
+          conflicts: "Konflikte (im Vokabel-Editor klären)",
+          skipped: "Übersprungen",
+        },
+      },
       run: {
         title: "Wortbildung per KI",
         intro:
