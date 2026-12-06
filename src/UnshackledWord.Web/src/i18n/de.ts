@@ -1774,6 +1774,22 @@ export const de = {
       title: "Wortbildung",
       intro:
         'Woraus ein Strong\'s-Eintrag gebildet ist ("Gebildet aus"). Die KI schlägt nur vor; ein Vorschlag wird erst nach der Prüfung öffentlich. Im Zweifel antwortet sie "unbekannt".',
+      vocabSync: {
+        title: "Aus Vokabelwurzeln übernehmen",
+        intro:
+          "Übersetzt sichere Wurzeln und Präfixe der Vokabelliste in Wortbildung (Quelle Vokabeln). Bestätigte Angaben von Hand oder KI bleiben unberührt; widerspricht die Text-Auswertung, entsteht nur ein Vorschlag. Die Vorschau schreibt nichts.",
+        never: "Noch nicht gelaufen",
+        last: "Zuletzt {{time}} · {{written}} geschrieben, {{proposed}} Vorschläge, {{skipped}} übersprungen",
+        lastPreview:
+          "Vorschau {{time}} · {{written}} würden geschrieben, {{proposed}} Vorschläge, {{skipped}} übersprungen",
+        preview: "Vorschau",
+        start: "Aus Vokabelwurzeln übernehmen",
+        running: "läuft",
+        failed: "Der Lauf ist fehlgeschlagen.",
+        conflict: "Es läuft bereits ein Seed- oder Vokabel-Auftrag.",
+        startFailed: "Der Lauf konnte nicht gestartet werden.",
+        loadFailed: "Der Stand des Auftrags konnte nicht geladen werden.",
+      },
       run: {
         title: "Wortbildung per KI",
         intro:
@@ -1839,6 +1855,7 @@ export const de = {
         notes: "Notizen",
         tsk: "TSK-Kuratierung",
         lxx: "LXX-Tags",
+        composition: "Wortbildung",
       },
       export: "Seed exportieren",
       exporting: "wird erstellt …",
@@ -2046,7 +2063,13 @@ export const de = {
         lxxSeedExport:
           "Schreibt alle bestätigten LXX-Tags und Hebräisch-Verknüpfungen nach assets/seed/lxx/tags.csv und links.csv, ohne Griechisch-Text und ohne Nutzerdaten. Vorschläge werden nicht exportiert.",
       },
-      actions: { import: "Import", update: "Aktualisierung", export: "Export" },
+      actions: {
+        import: "Import",
+        update: "Aktualisierung",
+        export: "Export",
+        vocabSync: "Aus Vokabelwurzeln",
+        vocabSyncPreview: "Aus Vokabelwurzeln (Vorschau)",
+      },
       skipped: "Übersprungen: {{reason}}",
       skip: {
         "no-seed": "Im Seed-Ordner liegt kein Seed dieser Art.",
@@ -2083,6 +2106,11 @@ export const de = {
         tags: "Tags",
         links: "Verknüpfungen",
         anchorMismatch: "Anker passt nicht mehr",
+        candidates: "Vokabelschlüssel mit Wurzel",
+        proposed: "Vorschläge",
+        disagreements: "Abweichung zur Text-Auswertung",
+        primitive: "davon ursprünglich",
+        stale: "veraltet (Vokabeln)",
       },
       lists: {
         orphans: "Nicht zuordenbar",
@@ -2093,6 +2121,7 @@ export const de = {
         skipped: "Übersprungen (Autor unbekannt)",
         skippedRows: "Übersprungen",
         newerInDatabase: "In der Datenbank neuer, behalten",
+        disagreements: "Abweichung zur Text-Auswertung (als Vorschlag)",
       },
       severity: { check: "Prüfen" },
       more: "… und {{count}} weitere (siehe Berichtsdatei)",

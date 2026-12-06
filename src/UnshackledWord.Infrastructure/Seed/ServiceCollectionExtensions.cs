@@ -57,6 +57,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SeedImportsRepository>();
         services.AddScoped<VocabLexiconGenerator>();
         services.AddScoped<VocabRootPrefillService>();
+        services.AddScoped<UnshackledWord.Infrastructure.Composition.VocabCompositionSync>();
         services.AddScoped<VocabRenderingsRefresher>();
         services.AddScoped<VocabMeaningDeriver>();
 

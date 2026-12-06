@@ -98,7 +98,7 @@ public sealed partial class CompositionLexiconIndex
 /// Pure builder of <see cref="CompositionInput"/> (roadmap 0034.9): maps the Strong's numbers of the derivation text to STEP keys (a number with several
 /// STEP rows becomes an <see cref="CompositionAmbiguity"/>, never a guess), collects the candidate entries (Strong's numbers of the derivation first, then the
 /// vocab roots, Greek prepositions and spelling parts, cut to <see cref="CompositionPackage.MaxCandidates"/> by the package) and the existing confirmed set.
-/// Root siblings are not filled here: that is 0034.10 (<c>Siblings</c> stays null).
+/// Root siblings are filled by <c>CompositionRunRepository</c> (0034.10), not here.
 /// </summary>
 public static partial class CompositionInputBuilder
 {

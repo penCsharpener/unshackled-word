@@ -31,6 +31,11 @@ const COUNT_ORDER = [
   "kept",
   "unchanged",
   "alignedChapters",
+  "candidates",
+  "proposed",
+  "disagreements",
+  "primitive",
+  "stale",
 ];
 
 /** A capped list of entries; the total says how many more there are (all of them are in the report file). */
@@ -152,7 +157,7 @@ function RoundTrip({ result }: { result: SeedRoundTripResult }) {
 }
 
 /** The result of a finished job: export diff, per-kind import/update reports, rebase counts or the round-trip verdict. */
-export function SeedJobResultView({ job }: { job: SeedJob }) {
+export function SeedJobResultView({ job }: { job: Pick<SeedJob, "result"> }) {
   const { t, i18n } = useTranslation();
   const result = job.result;
   if (!result) return null;

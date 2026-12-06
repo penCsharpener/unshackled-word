@@ -1759,6 +1759,22 @@ export const en: Translation = {
       title: "Word formation",
       intro:
         'What a Strong\'s entry is formed from ("Formed from"). The AI only proposes; a proposal becomes public after review. When unsure it answers "unknown".',
+      vocabSync: {
+        title: "Take over from vocab roots",
+        intro:
+          "Translates the certain roots and prefixes of the vocab list into word formation (source: vocab). Confirmed human or AI sets stay untouched; where the text parse disagrees, only a proposal is made. The preview writes nothing.",
+        never: "Not run yet",
+        last: "Last {{time}} · {{written}} written, {{proposed}} proposals, {{skipped}} skipped",
+        lastPreview:
+          "Preview {{time}} · {{written}} would be written, {{proposed}} proposals, {{skipped}} skipped",
+        preview: "Preview",
+        start: "Take over from vocab roots",
+        running: "running",
+        failed: "The run failed.",
+        conflict: "Another seed or vocabulary job is already running.",
+        startFailed: "The run could not be started.",
+        loadFailed: "The state of the job could not be loaded.",
+      },
       run: {
         title: "Word formation by AI",
         intro:
@@ -1824,6 +1840,7 @@ export const en: Translation = {
         notes: "Notes",
         tsk: "TSK curation",
         lxx: "LXX tags",
+        composition: "Word formation",
       },
       export: "Export seed",
       exporting: "Building …",
@@ -2030,7 +2047,13 @@ export const en: Translation = {
         lxxSeedExport:
           "Writes every confirmed LXX tag and Hebrew link to assets/seed/lxx/tags.csv and links.csv, without Greek text and without user data. Proposals are not exported.",
       },
-      actions: { import: "Import", update: "Update", export: "Export" },
+      actions: {
+        import: "Import",
+        update: "Update",
+        export: "Export",
+        vocabSync: "From vocab roots",
+        vocabSyncPreview: "From vocab roots (preview)",
+      },
       skipped: "Skipped: {{reason}}",
       skip: {
         "no-seed": "The seed folder holds no seed of this kind.",
@@ -2067,6 +2090,11 @@ export const en: Translation = {
         tags: "tags",
         links: "links",
         anchorMismatch: "anchor no longer matches",
+        candidates: "Vocab keys with a root",
+        proposed: "Proposals",
+        disagreements: "Differs from the text parse",
+        primitive: "of these primitive",
+        stale: "outdated (vocab)",
       },
       lists: {
         orphans: "Orphaned",
@@ -2077,6 +2105,7 @@ export const en: Translation = {
         skipped: "Skipped (unknown author)",
         skippedRows: "Skipped",
         newerInDatabase: "Newer in the database, kept",
+        disagreements: "Differs from the text parse (as a proposal)",
       },
       severity: { check: "Check" },
       more: "… and {{count}} more (see the report file)",

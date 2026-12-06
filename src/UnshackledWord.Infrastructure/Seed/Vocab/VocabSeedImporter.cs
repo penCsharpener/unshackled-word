@@ -7,6 +7,7 @@ using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Domain.Models.Settings;
 using UnshackledWord.Domain.Models.Vocab;
 using UnshackledWord.Domain.WebApi.Maintainer;
+using UnshackledWord.Infrastructure.Composition;
 
 namespace UnshackledWord.Infrastructure.Seed.Vocab;
 
@@ -377,6 +378,9 @@ public sealed class VocabSeedImporter
 
         var roots = await VocabRootSeedSync.ApplyAsync(c, t, seed);
 
+        // roadmap 0034.10: the (new) vocab roots become composition links with Source 'vocab'; never touches a human or confirmed AI set
+        var composition = (await VocabCompositionSync.RunAsync(c, t, dryRun: false, progress: null)).Counts;
+
         return new SeedStepReport { Kind = Kind, Action = "import" }
             .WithCount("rootsNew", roots.RootsNew)
             .WithCount("rootsChanged", roots.RootsChanged)
@@ -388,7 +392,9 @@ public sealed class VocabSeedImporter
             .WithCount("updated", updated)
             .WithCount("bumped", bumped)
             .WithCount("unchanged", unchanged)
-            .WithCount("keyConflicts", keyConflicts);
+            .WithCount("keyConflicts", keyConflicts)
+            .WithCount("compositionWritten", composition.GetValueOrDefault("inserted") + composition.GetValueOrDefault("replaced"))
+            .WithCount("compositionProposed", composition.GetValueOrDefault("proposed"));
     }
 
     private static bool EntryColumnsEqual(DbEntry e, VocabSeedEntryLine l, string? audio) =>

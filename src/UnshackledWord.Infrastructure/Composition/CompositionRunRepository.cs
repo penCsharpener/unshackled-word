@@ -83,6 +83,43 @@ public sealed class CompositionRunRepository
         WHERE sr."StrongsKey" = ANY(@Keys)
         """;
 
+    // 0034.10: tier 1 = FrequencyRank of the vocab entry of the key, tier 2 = occurrences of the stats snapshot (07-vocab.md, "Priority"); computed per run, never stored
+    private const string SelectPriority = """
+        SELECT l."StrongsKey"           AS "Key"
+             , ve."FrequencyRank"       AS "Rank"
+             , st."Occurrences"
+        FROM "unshackled-word"."StepStrongsLexicon" l
+            LEFT JOIN "unshackled-word"."VocabStrongs" vs ON vs."Lang" = CASE WHEN l."LanguageId" = 2 THEN 'G' ELSE 'H' END AND vs."StrongsKey" = l."StrongsKey"
+            LEFT JOIN "unshackled-word"."VocabEntries" ve ON ve."Id" = vs."VocabEntryId" AND ve."RetiredAt" IS NULL
+            LEFT JOIN "unshackled-word"."StatsStrongs" st ON st."Lang" = CASE WHEN l."LanguageId" = 2 THEN 'G' ELSE 'H' END AND st."StrongsKey" = l."StrongsKey"
+        WHERE 1=1
+            AND l."LanguageId" = @LanguageId
+            AND (ve."FrequencyRank" IS NOT NULL OR st."Occurrences" > 0)
+        """;
+
+    // the other keys of the vocab root family of the entry keys (root row, or the root's own key), with their rank for the order
+    private const string SelectFamily = """
+        SELECT me."StrongsKey"      AS "Key"
+             , m."StrongsKey"       AS "SiblingKey"
+             , ve."FrequencyRank"   AS "Rank"
+             , st."Occurrences"
+        FROM "unshackled-word"."VocabStrongsRoots" me
+            CROSS JOIN LATERAL
+            (
+                SELECT x."StrongsKey"
+                FROM "unshackled-word"."VocabStrongsRoots" x
+                WHERE x."Lang" = me."Lang" AND x."VocabRootId" = me."VocabRootId" AND x."StrongsKey" <> me."StrongsKey"
+                UNION
+                SELECT r."StrongsKey"
+                FROM "unshackled-word"."VocabRoots" r
+                WHERE r."Id" = me."VocabRootId" AND r."StrongsKey" IS NOT NULL AND r."StrongsKey" <> me."StrongsKey"
+            ) m
+            LEFT JOIN "unshackled-word"."VocabStrongs" vs ON vs."Lang" = me."Lang" AND vs."StrongsKey" = m."StrongsKey"
+            LEFT JOIN "unshackled-word"."VocabEntries" ve ON ve."Id" = vs."VocabEntryId" AND ve."RetiredAt" IS NULL
+            LEFT JOIN "unshackled-word"."StatsStrongs" st ON st."Lang" = me."Lang" AND st."StrongsKey" = m."StrongsKey"
+        WHERE me."StrongsKey" = ANY(@Keys)
+        """;
+
     private const string SelectConfirmedChecks = """
         SELECT c."Key"
              , c."Outcome"
@@ -182,9 +219,12 @@ public sealed class CompositionRunRepository
             .GroupBy(c => c.ParentKey, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(c => c.ComponentKey).Distinct(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
 
+        var priorities = (await connection.QueryAsync<PriorityRow>(new CommandDefinition(SelectPriority, new { LanguageId = languageId }, commandTimeout: 120, cancellationToken: token)))
+            .ToDictionary(r => r.Key, r => CompositionPriority.Of(r.Rank, r.Occurrences), StringComparer.Ordinal);
+
         var selectables = lexicon
             .Where(e => e.LanguageId == languageId)
-            .Select(e => new CompositionSelectable(e.Key, e.LanguageId, CompositionProperName.Is(e.Morphology), checks.GetValueOrDefault(e.Key) ?? [], null))
+            .Select(e => new CompositionSelectable(e.Key, e.LanguageId, CompositionProperName.Is(e.Morphology), checks.GetValueOrDefault(e.Key) ?? [], priorities.GetValueOrDefault(e.Key)))
             .ToList();
 
         return new CompositionRunData
@@ -230,6 +270,7 @@ public sealed class CompositionRunRepository
             }
         }
 
+        var siblings = await LoadSiblingsAsync(connection, data, keys, token);
         var inputs = new List<CompositionInput>();
 
         foreach (var key in keys)
@@ -242,17 +283,63 @@ public sealed class CompositionRunRepository
             var existing = confirmed.TryGetValue(key, out var check) ? CompositionInputBuilder.ExistingOf(check, links.GetValueOrDefault(key) ?? []) : null;
             var baseKey = BaseKey(key);
 
-            inputs.Add(CompositionInputBuilder.Build(
+            var input = CompositionInputBuilder.Build(
                 entry,
                 texts.GetValueOrDefault(key),
                 baseKey is not null ? dictionary.GetValueOrDefault(baseKey) : null,
                 vocab.GetValueOrDefault(key),
                 existing,
                 data.Index,
-                problems?.GetValueOrDefault(key)));
+                problems?.GetValueOrDefault(key));
+
+            inputs.Add(siblings.TryGetValue(key, out var family) ? input with { Siblings = family } : input);
         }
 
         return inputs;
+    }
+
+    /// <summary>
+    /// Root siblings (07-vocab.md, section 3): up to 8 other keys of the entry's vocab root family, most frequent first, each with its confirmed composition as text.
+    /// Only keys with a vocab root row have a family; a key without one gets none.
+    /// </summary>
+    private static async Task<Dictionary<string, IReadOnlyList<CompositionSibling>>> LoadSiblingsAsync(System.Data.IDbConnection connection, CompositionRunData data, string[] keys, CancellationToken token)
+    {
+        var rows = (await connection.QueryAsync<FamilyRow>(new CommandDefinition(SelectFamily, new { Keys = keys }, cancellationToken: token))).ToList();
+
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        // the cut of 8 per entry is applied before the sets are loaded, so a large family does not load hundreds of sets
+        var perEntry = rows
+            .GroupBy(r => r.Key, StringComparer.Ordinal)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Where(r => data.Index.TryGet(r.SiblingKey, out _))
+                    .OrderBy(r => CompositionPriority.Of(r.Rank, r.Occurrences) ?? long.MaxValue)
+                    .ThenBy(r => r.SiblingKey, StringComparer.Ordinal)
+                    .Take(CompositionPackage.MaxSiblings)
+                    .ToList(),
+                StringComparer.Ordinal);
+        var siblingKeys = perEntry.Values.SelectMany(l => l).Select(r => r.SiblingKey).Distinct(StringComparer.Ordinal).ToArray();
+        var sets = (await connection.QueryAsync<ConfirmedLinkRow>(new CommandDefinition(SelectConfirmedLinks, new { Keys = siblingKeys }, cancellationToken: token)))
+            .GroupBy(r => r.ParentKey, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.OrderBy(r => r.Position).Select(r => (r.ComponentKey, r.ComponentForm)).ToList(), StringComparer.Ordinal);
+
+        string? WordOf(string key) => data.Index.TryGet(key, out var entry) ? entry.Word : null;
+
+        return perEntry.ToDictionary(
+            p => p.Key,
+            p => CompositionSiblings.Build(
+                p.Key,
+                p.Value.Select(r =>
+                {
+                    data.Index.TryGet(r.SiblingKey, out var entry);
+
+                    return new CompositionFamilyMember(r.SiblingKey, entry!.Word, entry.Gloss, CompositionPriority.Of(r.Rank, r.Occurrences), sets.TryGetValue(r.SiblingKey, out var parts) ? CompositionSiblings.Render(parts, WordOf) : null);
+                })),
+            StringComparer.Ordinal);
     }
 
     /// <summary>The dictionary key of a STEP key: letter and the number padded to four digits, without the STEP letter (<c>G3624G</c> → <c>G3624</c>).</summary>
@@ -338,6 +425,21 @@ public sealed class CompositionRunRepository
         public string? Transliteration { get; set; }
         public string? Gloss { get; set; }
         public string? Morphology { get; set; }
+    }
+
+    private sealed class PriorityRow
+    {
+        public string Key { get; set; } = string.Empty;
+        public int? Rank { get; set; }
+        public int? Occurrences { get; set; }
+    }
+
+    private sealed class FamilyRow
+    {
+        public string Key { get; set; } = string.Empty;
+        public string SiblingKey { get; set; } = string.Empty;
+        public int? Rank { get; set; }
+        public int? Occurrences { get; set; }
     }
 
     private sealed class CheckRow

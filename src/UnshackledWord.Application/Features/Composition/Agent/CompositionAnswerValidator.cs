@@ -54,6 +54,9 @@ public sealed class CompositionValidationContext
 
     public bool TryLanguage(string key, out int languageId) => _languages.TryGetValue(key, out languageId);
 
+    /// <summary>Records the confirmed components of a parent a writer has just stored (so a later check of the same run sees them); replaces the earlier ones.</summary>
+    public void SetConfirmed(string parent, IReadOnlyList<string> components) => _confirmed[parent] = components;
+
     /// <summary>True when <paramref name="target"/> can be reached from <paramref name="start"/> through confirmed links (a new link to it would close a cycle).</summary>
     public bool Reaches(string start, string target)
     {
