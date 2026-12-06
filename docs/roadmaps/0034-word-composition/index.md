@@ -29,6 +29,8 @@ Seed import priority (0.19.16, maintainer decision): `CompositionSeed.Decide` re
 
 Seed with proposals (0.19.17, maintainer decision 2026-12-07): `checks.csv` and `links.csv` get a `Status` column (`confirmed` | `proposed`) and export proposed rows too; `CompositionSeed.Plan` imports per key (a proposal never replaces or touches a confirmed set, a written confirmed set discards the local proposal; counts `proposalsInserted`, `proposalsKept`, `keptLocalProposal`, `skippedProposal`); old files without `Status` read as `confirmed`; see [04-seed.md](04-seed.md) and [02-decisions.md](02-decisions.md).
 
+Prompt v2 (0.19.19): composition prompts tightened after the first gemma4:31b run, validator unchanged, see [06-ai-mode.md](06-ai-mode.md).
+
 ### Review UX follow-up (0.19.18)
 
 - Run report (`pages/CompositionRunReport.tsx`, moved out of `VocabAgentRunCard`): collapsible `<details open>`, word filter, table with fixed height (`max-h-96`), own scrollbar and sticky header; memoized rows.
@@ -165,7 +167,7 @@ No real model call was made.
 ambiguous[{ref,candidates[key,word,gloss,extra]}], siblings (max 8), candidates (max 12, deduped, without the entry and the ambiguity rows), existing, problem}]}`, objects instead of the tuple rows of the
 vocab modes because of the nested fields), `CompositionPrompt.UserMessage`, `CompositionAnswerValidator` + `CompositionAnswerParser` (answer `{"answers":[{key,outcome,confidence,parts[{kind,key|form,position,hedged}],note}]}`),
 `CompositionBatchOrder` (selection: language, no proper name, no check row of either status; `includeChecked` admits rows without a `human` one; order seam `IComparer`, default priority then key, 0034.10 fills `Priority`).
-Prompts `assets/agent-prompts/composition-greek-v1.md` / `composition-hebrew-v1.md` (`AgentPromptProvider.CompositionPrefix`, `AgentAnswerSchema.CompositionJson`). 52 tests in `CompositionAgentTests` (one per rule, parser, package, prompts, batch order).
+Prompts `assets/agent-prompts/composition-greek-v2.md` / `composition-hebrew-v2.md` (v2 from 0.19.19; v1 kept) (`AgentPromptProvider.CompositionPrefix`, `AgentAnswerSchema.CompositionJson`). 52 tests in `CompositionAgentTests` (one per rule, parser, package, prompts, batch order).
 Verdicts as in vocab-root: `Accept` / `Dropped` / `Rejected` (retry, then run report) / `Flagged` (not written). Rejected: invented/malformed/own key, outcome without parts or links without parts or evidence note, kind not for the language (Greek `root`, Hebrew `stem`),
 form outside the closed prefix table (`ἀ- δυσ- ἀρχι- ἡμι- νη- ἀμφί-`) or not 2-4 Hebrew consonants, prefix key not a preposition or G2095, stem not last / twice, wrong positions, language mismatch (Aramaic -> Hebrew allowed for `root`,
 cross-language only for `borrowedFrom`), cycle with confirmed links, note over 300 characters. Flagged: `low`, key outside the package candidates, contradiction of a confirmed set. Dropped: human set, answer equal to the confirmed set, `unknown` over a confirmed set.

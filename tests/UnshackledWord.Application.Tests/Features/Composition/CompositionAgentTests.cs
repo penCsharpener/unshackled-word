@@ -381,8 +381,8 @@ public class CompositionAgentTests
     private static AgentPromptProvider Provider() => new(AgentPromptProvider.ResolveDirectory(new TestConfiguration(new Dictionary<string, string?>())));
 
     [Theory]
-    [InlineData("composition-greek", "composition-greek-v1")]
-    [InlineData("composition-hebrew", "composition-hebrew-v1")]
+    [InlineData("composition-greek", "composition-greek-v2")]
+    [InlineData("composition-hebrew", "composition-hebrew-v2")]
     public void Prompt_LoadsWithTheAnswerSchemaAndTheRules(string language, string version)
     {
         var prompt = Provider().Get(language);
@@ -403,6 +403,31 @@ public class CompositionAgentTests
             // every kind of the schema enum is explained for the language that may use it
             AgentAnswerSchema.CompositionJson.ShouldContain($"\"{kind}\"");
         }
+    }
+
+    [Theory]
+    [InlineData("composition-greek")]
+    [InlineData("composition-hebrew")]
+    public void PromptV2_RequiresAnAnswerPerEntry_AndKeysForParts(string language)
+    {
+        var prompt = Provider().Get(language).StaticPrefix;
+
+        prompt.ShouldContain("never skip an entry");
+        prompt.ShouldContain("Never write `unknown`");
+        prompt.ShouldContain("never an outcome");
+        prompt.ShouldContain("Wrong:");
+        prompt.ShouldContain("`parts: []`");
+        Provider().GetVersion(language, language + "-v1").StaticPrefix.ShouldNotContain("never skip an entry");
+    }
+
+    [Fact]
+    public void PromptV2_WrongExamplesAreRejected_ByTheUnchangedValidator()
+    {
+        Check(new CompositionInput("G1234", Greek, "x", Candidates: [Cand("G0575", "x")]),
+            Answer("G1234", parts: [Part("prefix", "G0575", position: 1), Part("stem", form: "λαυσις", position: 2)])).Kind.ShouldNotBe(CompositionVerdictKind.Accept);
+        Check(new CompositionInput("G1234", Greek, "x"), Answer("G1234", parts: [Part("compoundPart", form: "βαθυ-", position: 1)])).Kind.ShouldNotBe(CompositionVerdictKind.Accept);
+        Check(new CompositionInput("G1234", Greek, "x"), Answer("G1234", parts: [Part("prefix", form: "τρι-", position: 1)])).Kind.ShouldNotBe(CompositionVerdictKind.Accept);
+        Check(new CompositionInput("G1234", Greek, "x"), Answer("G1234", "unknown")).Kind.ShouldBe(CompositionVerdictKind.Accept);
     }
 
     [Fact]

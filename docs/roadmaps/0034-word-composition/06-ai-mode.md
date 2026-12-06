@@ -34,8 +34,12 @@ vocab uses for `IsProperName`) are left out; their etymology is out of scope.
   spelling is a substring or prefix-stripped form of the word, the preposition and prefix tables, and the vocab
   root and root siblings ([07-vocab.md](07-vocab.md#3-prompt-context)).
 
-The static prompt prefix (rules, kinds, prefix table, examples) is cached; prompts `composition-greek-v1.md`
-and `composition-hebrew-v1.md` (Hebrew also serves Aramaic, with a note).
+The static prompt prefix (rules, kinds, prefix table, examples) is cached; prompts `composition-greek-v2.md`
+and `composition-hebrew-v2.md` (Hebrew also serves Aramaic, with a note). v2 (0.19.19) follows the first real run with
+gemma4:31b (~270 rejected items: stems/compound parts without a key, `unknown` as a key, invented prefix forms, `foreign`
+with parts, non-Hebrew root letters, ~800 skipped entries). It adds, without loosening the validator: every entry gets
+an answer (`unknown` when unsure), a part needs a given key, no key for a part means `unknown` for the entry, wrong/right
+examples. v1 files stay for history (runs record the prompt version); the newest file is used.
 
 ## Answer (JSON per entry)
 
