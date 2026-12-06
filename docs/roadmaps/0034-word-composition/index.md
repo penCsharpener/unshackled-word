@@ -18,11 +18,29 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f done (0.19.6); 0034.8 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.7f done (2026-12-06): the "Gebildet aus" list (0.19.6)
+
+- `StrongsStatsHeader`: for `compositionState: "links"` a page-local `ComposedOfList` / `ComposedOfRow` (`<ol>` sorted by
+  `position`): kind label (`composedOf.kind.*`, de + en), "wahrscheinlich {{kind}}" / "probably {{kind}}" when `hedged`,
+  `StatusBadge` "KI" / "AI" (tone `info`) for `source: "ai"`, Strong's number + lemma as a link to `/bible/strongs/{key}`
+  (lemma in `font-original` with `lang`; G = Greek, H = Hebrew/Aramaic as the word), transliteration, gloss (`lang="en"`)
+  and the count line `composedOf.count`; a form-only part (ἀ-) shows kind + form, no link, no count line. Phone: count on
+  its own line; from `@3xl` right-aligned in the row.
+- Deviation: the draft's `LemmaRow` was not built as a shared component (it was to be proposed in chat first and the
+  row has no interactive state); the row lives page-local in `StrongsStatsHeader.tsx`, `Components.md` describes it in
+  the `StrongsStatsHeader` entry. No render-count test (no interactive state). Can become `LemmaRow` when the lemma
+  page lists need it.
+- Tests: fixture `fixtureComposedOf` (out of order, hedged AI root, form-only part); position order, links, form-only,
+  hedged + KI badge, all seven kinds in de and en with the English count line.
+- Visual check: desktop and 375 px in the built-in browser with a mocked summary response (G1521 εἰς · ἄγω, a form-only
+  ἀ- and a hedged AI γένος), since the API cannot run locally without the DB password; rows briefly inserted in the dev
+  DB were deleted again (tables empty).
 
 ### 0034.7 done (2026-12-06): `StrongsCompositionRunner`, step `strongs-composition` (0.19.5, backend only)
 

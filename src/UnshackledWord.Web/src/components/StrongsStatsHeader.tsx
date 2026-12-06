@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
 import { useBibleStructure } from "@/lib/bible/queries";
@@ -14,6 +15,7 @@ import {
   useWordStats,
 } from "@/lib/bible/strongsStats";
 import type {
+  ComposedOfItem,
   GetStrongsSummaryResponse,
   OriginalLanguage,
   StrongsRendering,
@@ -27,6 +29,7 @@ import { Button } from "./Button";
 import { DonutChart, type DonutSlice } from "./DonutChart";
 import { EmptyState } from "./EmptyState";
 import { FormError } from "./FormError";
+import { StatusBadge } from "./StatusBadge";
 import { StrongsRenderings } from "./StrongsRenderings";
 
 const DONUT_TESTAMENTS: readonly Testament[] = ["ot", "nt"];
@@ -63,6 +66,93 @@ function originalSlice(
       </span>,
     ],
   };
+}
+
+/** Language of a component: the Strong's prefix decides, a form-only part has the word's own language. */
+function componentLanguage(item: ComposedOfItem, wordLanguage: OriginalLanguage): OriginalLanguage {
+  if (item.strongs?.startsWith("G")) return "greek";
+  if (item.strongs?.startsWith("H")) return wordLanguage === "greek" ? "hebrew" : wordLanguage;
+  return wordLanguage;
+}
+
+/**
+ * One part of "Gebildet aus": kind label, Strong's number and lemma as a link to its Strong's page (a form-only
+ * part such as ἀ- has no link and no count), transliteration, gloss, "KI" for AI rows and the count line, which
+ * moves to its own line on narrow screens and is right-aligned from the wide layout on.
+ */
+function ComposedOfRow({ item, language }: { item: ComposedOfItem; language: OriginalLanguage }) {
+  const { t } = useTranslation();
+  const kind = t(`bible.strongs.composedOf.kind.${item.kind}`);
+  const original = item.lemma ?? item.form;
+  return (
+    <li
+      className="grid gap-1 py-2 @3xl:flex @3xl:items-baseline @3xl:justify-between @3xl:gap-4"
+      data-testid="composed-of-item"
+    >
+      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-sm text-fg-muted">
+          {item.hedged ? t("bible.strongs.composedOf.hedged", { kind }) : kind}
+        </span>
+        {item.source === "ai" ? (
+          <StatusBadge tone="info">{t("bible.strongs.composedOf.ai")}</StatusBadge>
+        ) : null}
+        {item.strongs ? (
+          <Link
+            to={`/bible/strongs/${encodeURIComponent(item.strongs)}`}
+            className="text-accent underline"
+          >
+            <span className="font-medium">{item.strongs}</span>
+            {original ? (
+              <>
+                {" "}
+                <OriginalText language={componentLanguage(item, language)}>{original}</OriginalText>
+              </>
+            ) : null}
+          </Link>
+        ) : original ? (
+          <span className="font-medium">
+            <OriginalText language={componentLanguage(item, language)}>{original}</OriginalText>
+          </span>
+        ) : null}
+        {item.transliteration ? <i>{item.transliteration}</i> : null}
+        {item.gloss ? (
+          <span className="text-fg-muted">
+            – <span lang="en">{item.gloss}</span>
+          </span>
+        ) : null}
+      </span>
+      {item.strongs ? (
+        <span className="text-sm text-fg-muted @3xl:shrink-0 @3xl:text-right">
+          {t("bible.strongs.composedOf.count", {
+            count: item.occurrenceCount,
+            verses: item.verseCount,
+          })}
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/** The confirmed parts of a word in position order. */
+function ComposedOfList({
+  items,
+  language,
+}: {
+  items: ComposedOfItem[];
+  language: OriginalLanguage;
+}) {
+  const sorted = [...items].sort((a, b) => a.position - b.position);
+  return (
+    <ol className="divide-y divide-border" data-testid="composed-of">
+      {sorted.map((item) => (
+        <ComposedOfRow
+          key={`${item.position}-${item.strongs ?? item.form ?? ""}`}
+          item={item}
+          language={language}
+        />
+      ))}
+    </ol>
+  );
 }
 
 /** Part-of-speech tag as a label (`VERB` becomes "Verb"); unknown tags are shown as they are. */
@@ -224,7 +314,7 @@ export interface StrongsStatsHeaderProps {
 }
 
 /**
- * Top of the Strong's page: heading with lemma and glosses, stat line, "formed from" placeholder,
+ * Top of the Strong's page: heading with lemma and glosses, stat line, "formed from" (state line or parts),
  * occurrences per book and the translation donuts. Clicking a bar or a rendering slice reports the
  * filter for the concordance below.
  */
@@ -337,8 +427,9 @@ export function StrongsStatsHeader({
         <h2 id={composedId} className="mb-2 font-scripture text-xl font-semibold">
           {t("bible.strongs.composedOf.title")}
         </h2>
-        {/* the list of the "links" state comes with roadmap 0034.7f */}
-        {summary.compositionState === "links" ? null : (
+        {summary.compositionState === "links" ? (
+          <ComposedOfList items={summary.composedOf} language={summary.language} />
+        ) : (
           <EmptyState>{t(`bible.strongs.composedOf.${summary.compositionState}`)}</EmptyState>
         )}
       </section>

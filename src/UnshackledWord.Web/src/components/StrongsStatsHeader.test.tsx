@@ -5,9 +5,14 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import type { GetStrongsSummaryResponse, GetWordStatsResponse } from "@/lib/bible/types";
+import type {
+  ComposedOfItem,
+  GetStrongsSummaryResponse,
+  GetWordStatsResponse,
+} from "@/lib/bible/types";
 import { fixtureStructure } from "@/test/fixtures/bibleStructure";
 import {
+  fixtureComposedOf,
   fixtureSnapshotSummary,
   fixtureSummary,
   fixtureWordStats,
@@ -132,14 +137,76 @@ describe("StrongsStatsHeader", () => {
     expect(screen.queryByText("Noch nicht ausgewertet.")).not.toBeInTheDocument();
   });
 
-  it("shows no state line while the links state has no list yet", async () => {
-    stubFetch({
-      summary: () => new Response(JSON.stringify({ ...fixtureSummary, compositionState: "links" })),
-    });
-    renderHeader();
+  describe("formed-from list", () => {
+    async function renderList() {
+      stubFetch({
+        summary: () =>
+          json({ ...fixtureSummary, compositionState: "links", composedOf: fixtureComposedOf }),
+      });
+      renderHeader();
+      await screen.findByTestId("composed-of");
+      const rows = screen.getAllByTestId("composed-of-item");
+      expect(rows).toHaveLength(4);
+      return rows as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    }
 
-    await screen.findByRole("heading", { name: "Gebildet aus" });
-    expect(screen.queryByText("Noch nicht ausgewertet.")).not.toBeInTheDocument();
+    it("lists the parts in position order instead of a state line", async () => {
+      const rows = await renderList();
+      expect(rows[0]).toHaveTextContent("Vorsilbeἀ-");
+      expect(
+        rows.slice(1).map((row) => within(row).getByRole("link").getAttribute("href")),
+      ).toEqual(["/bible/strongs/G1519", "/bible/strongs/G71", "/bible/strongs/G1085"]);
+      expect(rows[1]).toHaveTextContent("Vorsilbe");
+      expect(within(rows[1]).getByText("eis")).toBeInTheDocument();
+      expect(within(rows[1]).getByText("1767 Mal in 1500 Versen")).toBeInTheDocument();
+      expect(within(rows[2]).getByText("69 Mal in 67 Versen")).toBeInTheDocument();
+      expect(screen.queryByText("Noch nicht ausgewertet.")).not.toBeInTheDocument();
+    });
+
+    it("links each part with a Strong's number to its Strong's page", async () => {
+      const rows = await renderList();
+      const link = within(rows[1]).getByRole("link");
+      expect(link).toHaveAttribute("href", "/bible/strongs/G1519");
+      expect(link).toHaveTextContent("G1519 εἰς");
+      expect(within(link).getByText("εἰς")).toHaveAttribute("lang", "el");
+      expect(within(rows[2]).getByRole("link")).toHaveAttribute("href", "/bible/strongs/G71");
+      expect(within(rows[1]).getByText("into")).toHaveAttribute("lang", "en");
+    });
+
+    it("shows a form-only part without link and count line", async () => {
+      const rows = await renderList();
+      expect(within(rows[0]).queryByRole("link")).not.toBeInTheDocument();
+      expect(within(rows[0]).getByText("ἀ-")).toHaveAttribute("lang", "el");
+      expect(within(rows[0]).queryByText(/Mal in/)).not.toBeInTheDocument();
+    });
+
+    it("labels hedged parts as probable and AI rows with a badge", async () => {
+      const rows = await renderList();
+      expect(within(rows[3]).getByText("wahrscheinlich abgeleitet von")).toBeInTheDocument();
+      expect(within(rows[3]).getByText("KI")).toBeInTheDocument();
+      expect(within(rows[2]).queryByText("KI")).not.toBeInTheDocument();
+      expect(within(rows[2]).getByText("Stamm")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["prefix", "Vorsilbe", "prefix"],
+      ["stem", "Stamm", "stem"],
+      ["compoundPart", "Wortteil", "compound part"],
+      ["derivedFrom", "abgeleitet von", "derived from"],
+      ["root", "Wurzel", "root"],
+      ["borrowedFrom", "entlehnt aus", "borrowed from"],
+      ["variantOf", "Nebenform von", "variant of"],
+    ] as const)("labels the kind %s in German and English", async (kind, de, en) => {
+      const item: ComposedOfItem = { ...(fixtureComposedOf[2] as ComposedOfItem), kind };
+      stubFetch({
+        summary: () => json({ ...fixtureSummary, compositionState: "links", composedOf: [item] }),
+      });
+      renderHeader();
+      expect(await screen.findByText(de)).toBeInTheDocument();
+      await i18n.changeLanguage("en");
+      expect(await screen.findByText(en)).toBeInTheDocument();
+      expect(screen.getByText("1767 times in 1500 verses")).toBeInTheDocument();
+    });
   });
 
   it("charts the books and the renderings and loads the originals per testament", async () => {

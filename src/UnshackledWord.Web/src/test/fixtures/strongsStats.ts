@@ -1,4 +1,8 @@
-import type { GetStrongsSummaryResponse, GetWordStatsResponse } from "@/lib/bible/types";
+import type {
+  ComposedOfItem,
+  GetStrongsSummaryResponse,
+  GetWordStatsResponse,
+} from "@/lib/bible/types";
 
 export const fixtureSummary: GetStrongsSummaryResponse = {
   strongs: "G26",
@@ -61,3 +65,42 @@ export const fixtureWordStats: GetWordStatsResponse = {
     },
   ],
 };
+
+/** "Gebildet aus" parts, deliberately out of position order: a hedged AI root, a stem, a prefix, a form-only part. */
+export const fixtureComposedOf: ComposedOfItem[] = [
+  {
+    position: 4,
+    kind: "derivedFrom",
+    hedged: true,
+    strongs: "G1085",
+    lemma: "γένος",
+    transliteration: "genos",
+    gloss: "kind",
+    occurrenceCount: 20,
+    verseCount: 19,
+    source: "ai",
+  },
+  {
+    position: 3,
+    kind: "stem",
+    strongs: "G71",
+    lemma: "ἄγω",
+    transliteration: "agō",
+    gloss: "to lead",
+    occurrenceCount: 69,
+    verseCount: 67,
+    source: "text-parse",
+  },
+  {
+    position: 2,
+    kind: "prefix",
+    strongs: "G1519",
+    lemma: "εἰς",
+    transliteration: "eis",
+    gloss: "into",
+    occurrenceCount: 1767,
+    verseCount: 1500,
+    source: "text-parse",
+  },
+  { position: 1, kind: "prefix", form: "ἀ-", occurrenceCount: 0, verseCount: 0, source: "human" },
+];
