@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Seeding\Golden\composition-golden-pairs.csv" LogicalName="composition-golden-pairs.csv" />
   </ItemGroup>
 
   <ItemGroup>

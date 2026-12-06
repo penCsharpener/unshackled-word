@@ -81,6 +81,21 @@ public static class VocabRootPrefill
     /// <summary>True when the key is one of the proper prepositions of the closed table (the only keys a prefix may have, roadmap 0030.4).</summary>
     public static bool IsPrepositionKey(string? key) => key is not null && Prepositions.Values.Any(p => p.Key == key);
 
+    /// <summary>The preposition key of a normalized written form (<c>εισ</c> gives <c>G1519</c>, <c>αφ</c> gives <c>G0575</c>); false for any other form (roadmap 0034.6).</summary>
+    public static bool TryPrepositionKey(string normalizedForm, out string key)
+    {
+        if (Prepositions.TryGetValue(normalizedForm, out var preposition))
+        {
+            key = preposition.Key;
+
+            return true;
+        }
+
+        key = string.Empty;
+
+        return false;
+    }
+
     /// <summary>Dictionary form of a preposition key (<c>G4862</c> gives <c>σύν</c>); null for any other key.</summary>
     public static string? PrepositionDictionaryForm(string? key) => key is null ? null : Prepositions.Values.FirstOrDefault(p => p.Key == key)?.Dictionary;
 
@@ -188,7 +203,7 @@ public static class VocabRootPrefill
     /// The lemma part as one key. The middle voice is normalized (πορεύω and πορεύομαι are one verb): all forms are looked up, a
     /// match that is also a vocab entry wins, and more than one key left over leaves the part unresolved.
     /// </summary>
-    private static VocabRootLexiconLemma? ResolveRoot(string part, ILookup<string, VocabRootLexiconLemma> lexicon, out string reason)
+    public static VocabRootLexiconLemma? ResolveRoot(string part, ILookup<string, VocabRootLexiconLemma> lexicon, out string reason)
     {
         var normalized = VocabText.Normalize(part);
         var exact = lexicon[normalized].ToList();

@@ -18,11 +18,31 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.6 done (2026-12-06): pure `StrongsCompositionBuilder` (0.19.4)
+
+`UnshackledWord.Seeding/Derived/StrongsCompositionBuilder` (pure; `Build(lexicon rows, dictionary entries)` returns `Links`, `Checks`, `Pairs`, `Report`; origins
+`strongs-dict`, `abbott-smith-paren`, `abbott-smith-hyphen`). Tests: `StrongsCompositionBuilderTests` (43: per phrase, per mapping step, Abbott-Smith, report) and the golden
+file `tests/UnshackledWord.Tooling.SeedDb.Tests/Seeding/Golden/composition-golden-pairs.csv` (41 rows, keys only, embedded resource). The real-data golden test runs when
+`UNSHACKLEDWORD_COMPOSITION_GOLDEN_DIR` points to a folder with `lexicon.json` (JSON export of `StepStrongsLexicon`), `greek.js`, `hebrew.js`; it passed on the dev DB export (all 41).
+**Measured** on the dev DB lexicon (22,717 entries) and the pinned dictionaries (14,197 entries): 9,277 links on 9,725 keys with a result (42.8 %): Greek 4,129 of 11,035 keys
+(many keys are extended entries G9xxx without a dictionary entry), Hebrew/Aramaic 5,596 of 11,682. Keys per origin: strongs-dict 9,551, abbott-smith-hyphen 117, abbott-smith-paren 57.
+Links per kind: derivedFrom 4,964, prefix 1,307, stem 1,291, compoundPart 971, variantOf 633, borrowedFrom 111. Checks: links 7,482, primitive 1,800, foreign 443. Greek-Hebrew pairs: 110.
+Skipped: ambiguous 1,816 (1,730 are a component number with several STEP rows, 620 numbers, 3 parent side; typical `G3624G`/`G3624H` both οἶκος), unparsed 1,424 (akin to, corresponding to,
+cross-language numbers, uncertain), partial 507 (a part without a number: `and (to rub)`), open 236 (`from the same as` target without components), unmapped 146 (number without row).
+Source 1 and source 2 disagree on 305 keys (source 1 wins; list in `Report.Disagreements`).
+Deviations / decisions to confirm: (1) the five-step rule leaves many components ambiguous because STEP splits a number into rows that all have an `Extra` letter and the same spelling;
+a tie-break (e.g. the first row of the number) would raise coverage a lot but is a guess, so it is not built. (2) `the same as`, `a form of`, `for`, `contracted from`, `a variation of` etc.
+are written as `variantOf` (633 links); `corresponding to` (Aramaic, 409) and `akin to` are not written. (3) `G1` (Α) becomes the form `ἀ-` (prefix, no key) because G0001G/G0001H are the
+letter alpha. (4) Hedged primitive/foreign phrases (`apparently a primary word`) still write the check (checks carry no Hedged flag). (5) Abbott-Smith (a) takes the Greek words of the
+parenthesis up to the first non-Greek piece (a gloss ends it); all must resolve to one key, else the entry is skipped; (b) `ἀν-` is skipped as ambiguous (privative or ἀνά). Source 2 only
+fills Greek keys without a source-1 result. (6) `VocabRootPrefill.ResolveRoot` is now public and `TryPrepositionKey` is new (reuse, no behaviour change). (7) The prefix table in code is
+ἀ- (form), εὐ- (G2095), δυσ-, ἀρχι-, ἡμι-, νη-, ἀμφί- (forms); not yet shared with the AI validator (0034.8). The tests ran on the host runner; DB-dependent tests fail with the pre-existing DNS error.
 
 ### 0034.5 done (2026-12-06): Strong's dictionary import (0.19.3)
 
