@@ -18,11 +18,24 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f done (0.19.6); 0034.8 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f done (0.19.6); 0034.8 done (0.19.7); 0034.9 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.8 done (2026-12-06): pure package, validator, prompts, batch order (0.19.7)
+
+`Application/Features/Composition/Agent/`: `CompositionPackage` (JSON `{"lang","entries":[{key, word, translit, gloss, pos, lexicon (tags stripped, 600 chars), derivation, def, parse{reason,phrase,detail},
+ambiguous[{ref,candidates[key,word,gloss,extra]}], siblings (max 8), candidates (max 12, deduped, without the entry and the ambiguity rows), existing, problem}]}`, objects instead of the tuple rows of the
+vocab modes because of the nested fields), `CompositionPrompt.UserMessage`, `CompositionAnswerValidator` + `CompositionAnswerParser` (answer `{"answers":[{key,outcome,confidence,parts[{kind,key|form,position,hedged}],note}]}`),
+`CompositionBatchOrder` (selection: language, no proper name, no check row of either status; `includeChecked` admits rows without a `human` one; order seam `IComparer`, default priority then key, 0034.10 fills `Priority`).
+Prompts `assets/agent-prompts/composition-greek-v1.md` / `composition-hebrew-v1.md` (`AgentPromptProvider.CompositionPrefix`, `AgentAnswerSchema.CompositionJson`). 52 tests in `CompositionAgentTests` (one per rule, parser, package, prompts, batch order).
+Verdicts as in vocab-root: `Accept` / `Dropped` / `Rejected` (retry, then run report) / `Flagged` (not written). Rejected: invented/malformed/own key, outcome without parts or links without parts or evidence note, kind not for the language (Greek `root`, Hebrew `stem`),
+form outside the closed prefix table (`ἀ- δυσ- ἀρχι- ἡμι- νη- ἀμφί-`) or not 2-4 Hebrew consonants, prefix key not a preposition or G2095, stem not last / twice, wrong positions, language mismatch (Aramaic -> Hebrew allowed for `root`,
+cross-language only for `borrowedFrom`), cycle with confirmed links, note over 300 characters. Flagged: `low`, key outside the package candidates, contradiction of a confirmed set. Dropped: human set, answer equal to the confirmed set, `unknown` over a confirmed set.
+Deviations: (1) the answer is keyed by entry `key` (no local ids `e1`). (2) A key outside the candidates the package sent is flagged, not rejected (the lexicon check rejects invented keys). (3) No repository method was needed: the package takes plain inputs,
+the executor (0034.9) maps `StrongsCompositionBuilder` skips (reason/detail, ambiguity candidates) and the vocab roots into `CompositionInput`. (4) The package has no `existing` column unless the run option "Geprüfte erneut prüfen" supplies it. DB-bound tests were not run (DNS).
 
 ### 0034.7f done (2026-12-06): the "Gebildet aus" list (0.19.6)
 

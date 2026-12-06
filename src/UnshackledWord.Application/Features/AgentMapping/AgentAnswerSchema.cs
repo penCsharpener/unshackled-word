@@ -38,6 +38,14 @@ public static class AgentAnswerSchema
         """;
 
     /// <summary>
+    /// Run mode <c>composition</c> (roadmap 0034.8): per answered entry <c>key</c>, <c>outcome</c>, <c>confidence</c>, <c>parts</c> (<c>kind</c>, <c>key</c> or <c>form</c>,
+    /// <c>position</c>, <c>hedged</c>) and a short <c>note</c>; an entry the model cannot decide is answered <c>unknown</c> or left out.
+    /// </summary>
+    public const string CompositionJson = """
+        {"type":"object","properties":{"answers":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string"},"outcome":{"type":"string","enum":["links","primitive","foreign","unknown"]},"confidence":{"type":"string","enum":["high","low"]},"parts":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["prefix","stem","compoundPart","derivedFrom","root","borrowedFrom","variantOf"]},"key":{"type":"string"},"form":{"type":"string"},"position":{"type":"integer"},"hedged":{"type":"boolean"}},"required":["kind","position"]}},"note":{"type":"string"}},"required":["key","outcome","confidence"]}}},"required":["answers"]}
+        """;
+
+    /// <summary>
     /// Run mode <c>lxx-tag</c> (roadmap 0028.7, prompts <c>lxx-tag-v1</c>/<c>v2</c>; <c>note</c> before <c>words</c> since v2): per verse <c>words</c> rows
     /// <c>[position, lemma, strongs, morph, heb, confidence]</c> (<c>heb</c> an array of Hebrew positions, <c>confidence</c> <c>high</c>/<c>low</c>),
     /// every LXX word exactly once, and an optional <c>note</c>. The row rules are checked by <see cref="Lxx.LxxAgentAnswerParser"/> and the validator.
@@ -58,6 +66,7 @@ public static class AgentAnswerSchema
     public static string ForLanguage(string language) =>
         language.StartsWith(AgentPromptProvider.VocabFormPrefix, StringComparison.Ordinal) ? VocabFormJson
         : language.StartsWith(AgentPromptProvider.VocabRootPrefix, StringComparison.Ordinal) ? VocabRootJson
+        : language.StartsWith(AgentPromptProvider.CompositionPrefix, StringComparison.Ordinal) ? CompositionJson
         : language.StartsWith(AgentPromptProvider.LemmaPrefix, StringComparison.Ordinal) ? LemmaJson
         : language == AgentPromptProvider.LxxTagLanguage ? LxxJson
         : Json;
