@@ -2193,6 +2193,8 @@ export const en: Translation = {
         lxxSeedImport: "Import LXX tags",
         compositionSeedExport: "Export word formation",
         compositionSeedImport: "Import word formation",
+        strongsGermanSeedExport: "Export German Strong's texts",
+        strongsGermanSeedImport: "Import German Strong's texts",
       },
       hints: {
         export:
@@ -2577,6 +2579,7 @@ export const en: Translation = {
       "lxx-tags": "Septuagint tags",
       "strongs-dictionary": "Strong's dictionaries",
       "composition-seed": "Word composition (seed)",
+      "strongs-german-seed": "German Strong's texts (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",
       "verse-similarity": "Similar verses",

@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<TskCurationSeedService>();
         services.AddScoped<LxxSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.Composition.CompositionSeedService>();
+        services.AddScoped<UnshackledWord.Infrastructure.Seed.StrongsGerman.StrongsGermanSeedService>();
 
         return services;
     }

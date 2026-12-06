@@ -50,6 +50,62 @@ public sealed class GetStrongsSummaryResponse
 
     /// <summary>Confirmed components of the word ("Gebildet aus") by position; empty (never omitted) when there are none.</summary>
     public List<ComposedOfItemResponse> ComposedOf { get; set; } = [];
+
+    /// <summary>
+    /// STEP lexicon description of the entry (roadmap 0036) with its German text; <see cref="StrongsTextResponse.Key"/> is the lexicon key. Absent when the request
+    /// matched no single lexicon entry (a number without letter with several variants) or the entry has neither English nor visible German text.
+    /// </summary>
+    public StrongsTextResponse? LexiconText { get; set; }
+
+    /// <summary>Open Scriptures Strong's dictionary entry of the base number (roadmap 0036) with its German texts; absent when the dictionary has no row.</summary>
+    public StrongsDictionaryTextsResponse? Dictionary { get; set; }
+}
+
+/// <summary>
+/// One English text with its German translation (roadmap 0036). Display rule (the frontend applies it): <see cref="GermanStatus"/> <c>approved</c> = German only;
+/// <c>proposed</c> = English and German, the German marked as unapproved AI text; no German = English only. Proposals are only sent to maintainers.
+/// </summary>
+public sealed class StrongsTextResponse
+{
+    /// <summary>Strong's key of the text; set on <see cref="GetStrongsSummaryResponse.LexiconText"/> only (dictionary parts: <see cref="StrongsDictionaryTextsResponse.Key"/>).</summary>
+    public string? Key { get; set; }
+
+    /// <summary>Plain text, no markup; lines separated by <c>\n</c> (the lexicon's <c>&lt;br&gt;</c>). Lexicon text shortened to 3000 characters.</summary>
+    public string? English { get; set; }
+
+    /// <summary>True when <see cref="English"/> was shortened.</summary>
+    public bool? EnglishTruncated { get; set; }
+
+    /// <summary>Plain German text: the approved one, for maintainers the proposal when nothing is approved.</summary>
+    public string? German { get; set; }
+
+    /// <summary><c>approved</c> or <c>proposed</c>; absent when <see cref="German"/> is.</summary>
+    public string? GermanStatus { get; set; }
+
+    /// <summary><c>ai</c> or <c>human</c>; absent when <see cref="German"/> is.</summary>
+    public string? GermanSource { get; set; }
+
+    /// <summary>True when the English text changed since <see cref="German"/> was translated (stored source hash differs).</summary>
+    public bool? GermanOutdated { get; set; }
+
+    /// <summary>Maintainers only: an approved text is shown and a newer proposal waits for review.</summary>
+    public bool? ProposalPending { get; set; }
+}
+
+/// <summary>The Open Scriptures Strong's dictionary row of a base number (G1521, H1254) with the German text of each part (roadmap 0036).</summary>
+public sealed class StrongsDictionaryTextsResponse
+{
+    /// <summary>Dictionary key: base number without letter.</summary>
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>"from G1519 (εἰς) and G71 (ἄγω);"</summary>
+    public StrongsTextResponse? Derivation { get; set; }
+
+    /// <summary>Strong's definition.</summary>
+    public StrongsTextResponse? StrongsDef { get; set; }
+
+    /// <summary>KJV renderings.</summary>
+    public StrongsTextResponse? KjvDef { get; set; }
 }
 
 public sealed class ComposedOfItemResponse

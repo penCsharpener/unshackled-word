@@ -34,6 +34,7 @@ export const SETUP_STEP_KEYS = [
   "lxx-tags",
   "strongs-dictionary",
   "composition-seed",
+  "strongs-german-seed",
   "revision-seed",
   "macula",
   "verse-similarity",

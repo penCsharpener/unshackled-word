@@ -1,6 +1,7 @@
 using FastEndpoints;
 using UnshackledWord.Application.Features.StrongsStats;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetStrongsSummary;
+using UnshackledWord.Tooling.WebApi.Auth;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.Elberfelder.GetStrongsSummary;
 
@@ -23,7 +24,9 @@ public class Endpoint : Endpoint<GetStrongsSummaryRequest, GetStrongsSummaryResp
 
     public override async Task HandleAsync(GetStrongsSummaryRequest req, CancellationToken ct)
     {
-        var result = await _service.GetAsync(req.Strongs, ct);
+        // maintainers also get unapproved German texts (roadmap 0036), so their response must never land in a shared cache
+        var maintainer = User.HasWriteRole();
+        var result = await _service.GetAsync(req.Strongs, maintainer, ct);
         switch (result.Status)
         {
             case StrongsSummaryStatus.Invalid:
@@ -35,7 +38,7 @@ public class Endpoint : Endpoint<GetStrongsSummaryRequest, GetStrongsSummaryResp
         }
 
         // Short cache: the frontend polls this while a stats refresh runs and must see the new timestamp soon after it finished.
-        HttpContext.Response.Headers.CacheControl = result.Response!.StatsRefreshing ? "no-store" : "public, max-age=60";
+        HttpContext.Response.Headers.CacheControl = result.Response!.StatsRefreshing || maintainer ? "no-store" : "public, max-age=60";
         await Send.OkAsync(result.Response!, ct);
     }
 }

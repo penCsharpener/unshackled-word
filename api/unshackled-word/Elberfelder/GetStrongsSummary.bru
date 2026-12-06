@@ -25,4 +25,11 @@ docs {
   components by position, each with kind, optional strongs/form/lemma/gloss, occurrenceCount, verseCount, source;
   `[]` when none, never omitted). G1577 without composition data returns `"composedOf":[]` and
   `"compositionState":"unchecked"`.
+
+  Roadmap 0036 adds `lexiconText` (STEP lexicon text of the single matching entry: `key`, `english` plain text with
+  `\n` line breaks, max 3000 chars, `englishTruncated`; absent for a number with several variants) and `dictionary`
+  (Open Scriptures row of the base number: `key`, `derivation`, `strongsDef`, `kjvDef`). Each text has `english`
+  and, when a German text exists, `german`, `germanStatus` ("approved" | "proposed"), `germanSource` ("ai" | "human"),
+  `germanOutdated` (English changed since the translation). Display: approved = German only; proposed = both;
+  none = English. Proposals and `proposalPending` only for Admin/Maintainer (their response is `no-store`).
 }

@@ -1,0 +1,19 @@
+meta {
+  name: StrongsGermanSeedExport
+  type: http
+  seq: 46
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/seed/export
+  body: none
+  auth: inherit
+}
+
+docs {
+  Exports the approved and proposed German Strong's texts (column Status; roadmap 0036) in the background to assets/seed/strongs-german/texts.csv plus the strongsGerman manifest part. Key, kind, source, source hash and the German text only: no English, user, run, model or date. 202 with the job (operation strongsGermanSeedExport, kind strongs-german, counts.texts); poll maintainer/seed/status. 409 while another seed job runs; 422 when the assets folder is not reachable; 401 anonymous; 403 other roles.
+}
+
+settings {
+  encodeUrl: true
+}

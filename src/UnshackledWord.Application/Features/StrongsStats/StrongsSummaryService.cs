@@ -1,6 +1,8 @@
 using UnshackledWord.Application.Features.Composition;
+using UnshackledWord.Application.Features.StrongsGerman;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Dbo.Step;
+using UnshackledWord.Domain.Models.Dbo.StrongsGerman;
 using UnshackledWord.Domain.Models.Study;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetStrongsSummary;
 
@@ -12,16 +14,19 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
     private readonly IStrongsStatsRepository _stats;
     private readonly IStatsRefreshStatus _refreshStatus;
     private readonly IStrongsCompositionRepository _composition;
+    private readonly IStrongsGermanTextRepository _germanTexts;
 
-    public StrongsSummaryService(IStrongsLexiconRepository lexicon, IStrongsStatsRepository stats, IStatsRefreshStatus refreshStatus, IStrongsCompositionRepository composition)
+    public StrongsSummaryService(IStrongsLexiconRepository lexicon, IStrongsStatsRepository stats, IStatsRefreshStatus refreshStatus, IStrongsCompositionRepository composition,
+        IStrongsGermanTextRepository germanTexts)
     {
         _composition = composition;
+        _germanTexts = germanTexts;
         _lexicon = lexicon;
         _stats = stats;
         _refreshStatus = refreshStatus;
     }
 
-    public async Task<StrongsSummaryResult> GetAsync(string strongs, CancellationToken token = default)
+    public async Task<StrongsSummaryResult> GetAsync(string strongs, bool includeProposals = false, CancellationToken token = default)
     {
         if (!StrongsNumber.TryNormalize(strongs, out var normalized, out var hebrew))
         {
@@ -35,7 +40,13 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
         var statsRefreshedAt = await _stats.GetSnapshotRefreshedAtAsync(token);
         if (statsRefreshedAt is not null)
         {
-            return await GetFromSnapshotAsync(normalized, hebrew, keys, entries, statsRefreshedAt.Value, token);
+            var snapshotResult = await GetFromSnapshotAsync(normalized, hebrew, keys, entries, statsRefreshedAt.Value, token);
+            if (snapshotResult.Response is not null)
+            {
+                await ApplyTextsAsync(snapshotResult.Response, normalized, parsed, hebrew, entries, includeProposals, token);
+            }
+
+            return snapshotResult;
         }
 
         var bookRows = (await _stats.GetBookCountsAsync(keys, hebrew, token)).Where(r => r.BibleBookId > 0).ToList();
@@ -70,6 +81,7 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
         }
 
         await ApplyCompositionAsync(response, keys, snapshot: false, token);
+        await ApplyTextsAsync(response, normalized, parsed, hebrew, entries, includeProposals, token);
         return new StrongsSummaryResult(StrongsSummaryStatus.Ok, response);
     }
 
@@ -138,6 +150,30 @@ public sealed class StrongsSummaryService : IStrongsSummaryService
                 Source = part.Source
             });
         }
+    }
+
+    /// <summary>
+    /// English lexicon and dictionary texts with their German translations (roadmap 0036). The lexicon text belongs to one entry: the one whose key is the request, else
+    /// the only entry; a number with several variants gets none (each variant page shows its own). The dictionary is keyed by the base number; when it is not imported,
+    /// German dictionary texts are still shown without English.
+    /// </summary>
+    private async Task ApplyTextsAsync(GetStrongsSummaryResponse response, string normalized, StrongsNumber parsed, bool hebrew, IReadOnlyList<LexiconEntry> entries,
+        bool includeProposals, CancellationToken token)
+    {
+        var entry = entries.FirstOrDefault(e => Matches(normalized, e)) ?? (entries.Count == 1 ? entries[0] : null);
+        var lexiconKey = entry is null ? null : StrongsGermanText.LexiconKey(entry.LanguageId, entry.Number, entry.Extra);
+        var dictionaryKey = StrongsGermanText.DictionaryKey(hebrew, parsed.Number);
+
+        string[] textKeys = lexiconKey is null || lexiconKey == dictionaryKey ? [dictionaryKey] : [lexiconKey, dictionaryKey];
+        var rows = await _germanTexts.GetByKeysAsync(textKeys, token);
+        if (entry is not null)
+        {
+            response.LexiconText = StrongsGermanTextView.BuildLexicon(entry, rows, includeProposals);
+        }
+
+        var dictionary = await _germanTexts.GetDictionaryEntryAsync(dictionaryKey, token)
+                         ?? new StrongsDictionaryEntry(dictionaryKey, string.Empty, null, null, null, null);
+        response.Dictionary = StrongsGermanTextView.BuildDictionary(dictionary, rows, includeProposals);
     }
 
     private async Task<(int Occurrences, int Verses)> GetComponentCountsAsync(string key, bool snapshot, CancellationToken token)

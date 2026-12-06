@@ -221,6 +221,14 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     { note: "nothingToImport" },
   ),
   spec(
+    "strongs-german-seed",
+    "other",
+    "assets",
+    ["books"],
+    [{ name: "StrongsGermanTexts", rows: 0 }],
+    { note: "nothingToImport" },
+  ),
+  spec(
     "revision-seed",
     "other",
     "assets",

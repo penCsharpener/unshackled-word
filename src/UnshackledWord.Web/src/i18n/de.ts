@@ -2219,6 +2219,8 @@ export const de = {
         lxxSeedImport: "LXX-Tags importieren",
         compositionSeedExport: "Wortbildung exportieren",
         compositionSeedImport: "Wortbildung importieren",
+        strongsGermanSeedExport: "Deutsche Strong-Texte exportieren",
+        strongsGermanSeedImport: "Deutsche Strong-Texte importieren",
       },
       hints: {
         export:
@@ -2604,6 +2606,7 @@ export const de = {
       "lxx-tags": "Septuaginta-Tags",
       "strongs-dictionary": "Strong-Wörterbücher",
       "composition-seed": "Wortbildung (Seed)",
+      "strongs-german-seed": "Deutsche Strong-Texte (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",
       "verse-similarity": "Ähnliche Verse",

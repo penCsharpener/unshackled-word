@@ -839,6 +839,39 @@ export interface GetStrongsSummaryResponse {
   compositionState: CompositionState;
   /** Confirmed components of "Gebildet aus" by position; [] when none. */
   composedOf: ComposedOfItem[];
+  /** STEP lexicon text of the single matching entry with its German text (roadmap 0036); absent for a number with several variants. */
+  lexiconText?: StrongsText;
+  /** Open Scriptures Strong's dictionary row of the base number with German texts (roadmap 0036). */
+  dictionary?: StrongsDictionaryTexts;
+}
+
+export type StrongsGermanStatus = "approved" | "proposed";
+
+/**
+ * An English text and its German translation (roadmap 0036). Display rule: germanStatus "approved" = German only;
+ * "proposed" (maintainers only) = English and German, the German marked as unapproved AI text; no German = English only.
+ */
+export interface StrongsText {
+  /** Lexicon key (H1254A); only on lexiconText. */
+  key?: string;
+  /** Plain text, no markup; lines separated by "\n" (render with pre-line). */
+  english?: string;
+  englishTruncated?: boolean;
+  german?: string;
+  germanStatus?: StrongsGermanStatus;
+  germanSource?: "ai" | "human";
+  /** The English changed since the German was translated. */
+  germanOutdated?: boolean;
+  /** Maintainers only: an approved text is shown and a newer proposal waits for review. */
+  proposalPending?: boolean;
+}
+
+export interface StrongsDictionaryTexts {
+  /** Base number without letter (G1521, H1254). */
+  key: string;
+  derivation?: StrongsText;
+  strongsDef?: StrongsText;
+  kjvDef?: StrongsText;
 }
 
 export type CompositionState = "unchecked" | "links" | "primitive" | "foreign" | "unknown";

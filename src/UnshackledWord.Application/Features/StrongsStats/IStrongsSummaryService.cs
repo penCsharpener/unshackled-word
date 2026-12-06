@@ -13,5 +13,6 @@ public sealed record StrongsSummaryResult(StrongsSummaryStatus Status, GetStrong
 
 public interface IStrongsSummaryService
 {
-    Task<StrongsSummaryResult> GetAsync(string strongs, CancellationToken token = default);
+    /// <summary>The summary of a Strong's number; <paramref name="includeProposals"/> (maintainers) adds unapproved German texts (roadmap 0036).</summary>
+    Task<StrongsSummaryResult> GetAsync(string strongs, bool includeProposals = false, CancellationToken token = default);
 }

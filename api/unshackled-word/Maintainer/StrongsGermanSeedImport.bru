@@ -1,0 +1,19 @@
+meta {
+  name: StrongsGermanSeedImport
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{url}}maintainer/strongs-german/seed/import
+  body: none
+  auth: inherit
+}
+
+docs {
+  Imports assets/seed/strongs-german/texts.csv in the background (roadmap 0036), per key and kind: an approved seed text is inserted, unchanged, replaces a differing local approved text of an equal or lower source rank (human > ai) or is not applied (keptHuman); a written approved text discards the local proposal. A proposed seed text never replaces or touches an approved text (proposalsInserted, keptLocalProposal, skippedProposal). unknownKeys counts keys without English source here. A second import changes nothing. 202 with the job (operation strongsGermanSeedImport); poll maintainer/seed/status. 409 while another seed job runs; 422 when the assets folder is not reachable; 401 anonymous; 403 other roles.
+}
+
+settings {
+  encodeUrl: true
+}

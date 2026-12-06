@@ -33,6 +33,9 @@ public sealed class SeedManifest
     /// <summary>The word composition files <c>assets/seed/composition/checks.csv</c> and <c>links.csv</c> (roadmap 0034.4); absent until a composition export ran.</summary>
     public SeedKind? Composition { get; set; }
 
+    /// <summary>The German Strong's texts <c>assets/seed/strongs-german/texts.csv</c> (roadmap 0036); absent until an export ran.</summary>
+    public SeedKind? StrongsGerman { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

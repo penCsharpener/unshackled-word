@@ -1,0 +1,19 @@
+meta {
+  name: StrongsGermanSeedImportPreview
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{url}}maintainer/strongs-german/seed/import/preview
+  body: none
+  auth: inherit
+}
+
+docs {
+  Dry run of the seed import of the German Strong's texts in a rolled-back transaction (roadmap 0036): counts inserted, updated, unchanged, keptHuman, proposalsInserted, proposalsKept, keptLocalProposal, skippedProposal, skipped, unknownKeys and lists.skippedRows. skipped true with reason noSeed when the file does not exist. 422 when the assets folder is not reachable; 401 anonymous; 403 other roles.
+}
+
+settings {
+  encodeUrl: true
+}

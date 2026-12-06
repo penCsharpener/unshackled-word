@@ -40,6 +40,10 @@ public sealed class SeedLayout
     public const string CompositionChecksPath = CompositionFolder + "/checks.csv";
     public const string CompositionLinksPath = CompositionFolder + "/links.csv";
 
+    /// <summary>German Strong's texts (roadmap 0036), below the seed root: <c>strongs-german/texts.csv</c> (approved and proposed German texts, keyed by Strong's key and kind, no English).</summary>
+    public const string StrongsGermanFolder = "strongs-german";
+    public const string StrongsGermanTextsPath = StrongsGermanFolder + "/texts.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

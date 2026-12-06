@@ -1,7 +1,9 @@
 using UnshackledWord.Application.Features.Composition;
+using UnshackledWord.Application.Features.StrongsGerman;
 using UnshackledWord.Application.Features.StrongsStats;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Dbo.Composition;
+using UnshackledWord.Domain.Models.Dbo.StrongsGerman;
 using UnshackledWord.Domain.Models.Study;
 
 namespace UnshackledWord.Application.Tests.Features;
@@ -12,12 +14,14 @@ public class StrongsSummaryServiceTests
     private readonly IStrongsStatsRepository _stats = Substitute.For<IStrongsStatsRepository>();
     private readonly IStatsRefreshStatus _refreshStatus = Substitute.For<IStatsRefreshStatus>();
     private readonly IStrongsCompositionRepository _composition = Substitute.For<IStrongsCompositionRepository>();
+    private readonly IStrongsGermanTextRepository _germanTexts = Substitute.For<IStrongsGermanTextRepository>();
     private readonly StrongsSummaryService _sut;
 
     public StrongsSummaryServiceTests()
     {
         _composition.GetConfirmedAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(StrongsCompositionSet.Empty);
-        _sut = new StrongsSummaryService(_lexicon, _stats, _refreshStatus, _composition);
+        _germanTexts.GetByKeysAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _sut = new StrongsSummaryService(_lexicon, _stats, _refreshStatus, _composition, _germanTexts);
     }
 
     private static readonly DateTime StatsAt = new(2026, 11, 13, 8, 0, 0, DateTimeKind.Utc);
@@ -308,5 +312,67 @@ public class StrongsSummaryServiceTests
         stem.Source.ShouldBe("human");
         stem.OccurrenceCount.ShouldBe(occurrences);
         stem.VerseCount.ShouldBe(verses);
+    }
+
+    // ---- German texts (roadmap 0036) ---------------------------------------------------------------------------------------------
+
+    private static StrongsGermanTextDbo German(string key, string kind, string status, string text) =>
+        new() { Key = key, Kind = kind, Status = status, Text = text, Source = "ai" };
+
+    [Fact]
+    public async Task Texts_LexiconOfTheEntry_AndDictionaryOfTheBaseNumber_ProposalsOnlyForMaintainers()
+    {
+        GivenEntries(new LexiconEntry { LanguageId = 0, Number = 1254, Extra = "A", OriginalWord = "בָּרָא", Transliteration = "bara", Gloss = "to create", Lexicon = "1) to create<br>1a) (Qal)" });
+        GivenBooks();
+        _germanTexts.GetByKeysAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([
+            German("H1254A", "lexicon", "proposed", "1) erschaffen"),
+            German("H1254", "derivation", "approved", "eine Grundwurzel;"),
+        ]);
+        _germanTexts.GetDictionaryEntryAsync("H1254", Arg.Any<CancellationToken>())
+            .Returns(new StrongsDictionaryEntry("H1254", "בָּרָא", "bârâʼ", "a primitive root;", "(absolutely) to create", "choose, create"));
+
+        var pub = (await _sut.GetAsync("H1254A")).Response!;
+
+        pub.LexiconText!.Key.ShouldBe("H1254A");
+        pub.LexiconText.English.ShouldBe("1) to create\n1a) (Qal)");
+        pub.LexiconText.German.ShouldBeNull();
+        pub.Dictionary!.Key.ShouldBe("H1254");
+        pub.Dictionary.Derivation!.German.ShouldBe("eine Grundwurzel;");
+        pub.Dictionary.Derivation.GermanStatus.ShouldBe("approved");
+        pub.Dictionary.KjvDef!.English.ShouldBe("choose, create");
+        await _germanTexts.Received().GetByKeysAsync(Arg.Is<IReadOnlyCollection<string>>(k => k.SequenceEqual(new[] { "H1254A", "H1254" })), Arg.Any<CancellationToken>());
+
+        var maintainer = (await _sut.GetAsync("H1254A", includeProposals: true)).Response!;
+
+        maintainer.LexiconText!.German.ShouldBe("1) erschaffen");
+        maintainer.LexiconText.GermanStatus.ShouldBe("proposed");
+    }
+
+    [Fact]
+    public async Task Texts_ANumberWithSeveralVariants_HasNoLexiconText_ButTheDictionary()
+    {
+        GivenEntries(Entry(3004, "G", "λέγω", "say"), Entry(3004, "H", "λέγω", "tell"));
+        GivenBooks();
+        _germanTexts.GetDictionaryEntryAsync("G3004", Arg.Any<CancellationToken>()).Returns(new StrongsDictionaryEntry("G3004", "λέγω", "légō", null, "to lay forth", "say"));
+
+        var r = (await _sut.GetAsync("G3004")).Response!;
+
+        r.LexiconText.ShouldBeNull();
+        r.Dictionary!.StrongsDef!.English.ShouldBe("to lay forth");
+    }
+
+    [Fact]
+    public async Task Texts_WithoutDictionaryRow_ShowApprovedGermanDictionaryTextsAnyway()
+    {
+        GivenEntries(Entry(1521, null, "εἰσάγω", "to bring in"));
+        GivenBooks();
+        _germanTexts.GetByKeysAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([German("G1521", "strongsDef", "approved", "hineinführen")]);
+
+        var r = (await _sut.GetAsync("G1521")).Response!;
+
+        r.LexiconText.ShouldBeNull();
+        r.Dictionary!.StrongsDef!.German.ShouldBe("hineinführen");
+        r.Dictionary.StrongsDef.English.ShouldBeNull();
+        await _germanTexts.Received().GetByKeysAsync(Arg.Is<IReadOnlyCollection<string>>(k => k.SequenceEqual(new[] { "G1521" })), Arg.Any<CancellationToken>());
     }
 }

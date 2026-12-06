@@ -112,7 +112,10 @@ public sealed class MorphologyExporter
             Morphology = kind,
             Mappings = existing?.Mappings,
             Revision = existing?.Revision,
-            Tsk = existing?.Tsk
+            Tsk = existing?.Tsk,
+            Lxx = existing?.Lxx,
+            Composition = existing?.Composition,
+            StrongsGerman = existing?.StrongsGerman
         };
 
         await _manifestStore.WriteKeepingExportTimeAsync(layout.ManifestPath, manifest, token);
