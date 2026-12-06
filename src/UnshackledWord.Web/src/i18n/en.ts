@@ -2226,6 +2226,10 @@ export const en: Translation = {
         checks: "check rows",
         keptHuman: "manual kept",
         keptHigher: "higher-ranked kept",
+        proposalsInserted: "proposals new",
+        proposalsKept: "proposals not applied",
+        keptLocalProposal: "local proposal kept",
+        skippedProposal: "proposal dropped (confirmed set exists)",
         unknownKeys: "keys not in the lexicon",
       },
       lists: {
@@ -2380,11 +2384,11 @@ export const en: Translation = {
     },
     composition: {
       title: "Word formation",
-      what: 'Imports the confirmed "Formed from" data from assets/seed/composition (checks.csv, links.csv). One key is one set of check row and parts. It is exported here or under “Maintenance”.',
+      what: 'Imports the confirmed and proposed "Formed from" data from assets/seed/composition (checks.csv, links.csv); the Status column says per row whether it is confirmed or a proposal. A set is a check row and its parts, per key and status. It is exported here or under “Maintenance”.',
       rules:
-        "A key without a local set is added, an equal set is skipped, a differing seed set replaces the confirmed rows of that key only when its source ranks equal or higher (manual > confirmed AI > vocab > text parse), otherwise the local set is kept. Proposals are always left alone.",
+        "A key without a local set is added, an equal set is skipped, a differing seed set replaces the confirmed rows of that key only when its source ranks equal or higher (manual > confirmed AI > vocab > text parse), otherwise the local set is kept; when it is replaced, a local proposal for that key is dropped. A proposal from the seed never replaces a confirmed set: it is only added when the key is neither confirmed nor proposed, and a differing local proposal is kept.",
       preview:
-        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{keptHuman}} manual kept, {{keptHigher}} higher-ranked kept, {{unknownKeys}} keys not in the lexicon.",
+        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{keptHuman}} manual kept, {{keptHigher}} higher-ranked kept, {{proposalsInserted}} proposals new, {{proposalsKept}} proposals not applied, {{unknownKeys}} keys not in the lexicon.",
       previewFailed: "The preview could not be loaded.",
       noSeed: "There are no word formation files in the seed folder.",
       import: "Import word formation",

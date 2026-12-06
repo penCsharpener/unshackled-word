@@ -11,7 +11,7 @@ post {
 }
 
 docs {
-  Exports the confirmed composition checks and links (roadmap 0034.14) in the background to assets/seed/composition/checks.csv and links.csv plus the composition part of manifest.json; keys only, no user ids, notes or dates, no proposals. 202 with the job (operation compositionSeedExport, counts checks and links); 409 while another seed job runs; 422 assets folder not reachable; 401 anonymous; 403 other roles. Poll SeedStatus.
+  Exports the confirmed and proposed composition checks and links (column Status) (roadmap 0034.14) in the background to assets/seed/composition/checks.csv and links.csv plus the composition part of manifest.json; keys only, no user ids, run ids, notes or dates. 202 with the job (operation compositionSeedExport, counts checks and links); 409 while another seed job runs; 422 assets folder not reachable; 401 anonymous; 403 other roles. Poll SeedStatus.
 }
 
 settings {

@@ -30,7 +30,16 @@ function renderPage() {
 const preview = {
   kind: "composition",
   action: "preview",
-  counts: { inserted: 12, updated: 3, unchanged: 400, keptHuman: 2, skipped: 0, unknownKeys: 1 },
+  counts: {
+    inserted: 12,
+    updated: 3,
+    unchanged: 400,
+    keptHuman: 2,
+    proposalsInserted: 5,
+    proposalsKept: 4,
+    skipped: 0,
+    unknownKeys: 1,
+  },
   lists: {},
   reportFiles: [],
 };
@@ -82,7 +91,7 @@ describe("SeedImportsPage Wortbildung card (0034.14f)", () => {
 
     expect(
       await within(card()).findByText(
-        "Vorschau: 12 neu, 3 geändert, 400 unverändert, 2 manuell behalten, 0 höherwertig behalten, 1 Schlüssel nicht im Lexikon.",
+        "Vorschau: 12 neu, 3 geändert, 400 unverändert, 2 manuell behalten, 0 höherwertig behalten, 5 Vorschläge neu, 4 Vorschläge nicht übernommen, 1 Schlüssel nicht im Lexikon.",
       ),
     ).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);

@@ -13,7 +13,7 @@ using UnshackledWord.Infrastructure.Services;
 namespace UnshackledWord.Infrastructure.Tests;
 
 /// <summary>
-/// Roadmap 0034.4 against a real Postgres: export of the confirmed composition rows to <c>composition/*.csv</c> plus the manifest part, import (round trip,
+/// Roadmap 0034.4 against a real Postgres: export of the confirmed and proposed composition rows to <c>composition/*.csv</c> plus the manifest part, import (round trip,
 /// a second import changes nothing, a local <c>human</c> set is kept, a key outside the lexicon is imported and counted). Every test runs in one rolled-back
 /// transaction and writes its files to a temp folder, never to <c>assets/seed</c>. Skipped without <c>UNSHACKLEDWORD_TEST_POSTGRES</c>.
 /// </summary>
@@ -25,6 +25,7 @@ public class CompositionSeedDatabaseTests
     private const string KeyLinks = "G99001";
     private const string KeyPrimitive = "G99002";
     private const string KeyHuman = "H99003";
+    private const string KeyProposal = "G99004";
 
     private static async Task WithTransactionAsync(Func<IDbConnection, IDbTransaction, SeedLayout, CompositionSeedService, Task> test)
     {
@@ -86,16 +87,16 @@ public class CompositionSeedDatabaseTests
         await AddCheckAsync(c, t, KeyHuman, "links", "human");
         await AddLinkAsync(c, t, KeyHuman, 1, "prefix", null, "ἀ-", "human");
         await AddLinkAsync(c, t, KeyHuman, 2, "stem", "G1342", null, "human");
-        // proposals are not exported and not touched
-        await AddCheckAsync(c, t, KeyPrimitive, "links", "ai", status: "proposed");
-        await AddLinkAsync(c, t, KeyPrimitive, 1, "stem", "G0071", null, "ai", status: "proposed");
+        // a key that only has a proposal (exported with Status proposed)
+        await AddCheckAsync(c, t, KeyProposal, "links", "ai", status: "proposed");
+        await AddLinkAsync(c, t, KeyProposal, 1, "stem", "G0071", null, "ai", status: "proposed", hedged: true);
     }
 
     private static async Task<(string Checks, string Links)> ReadFilesAsync(SeedLayout layout, CancellationToken token) =>
         (await File.ReadAllTextAsync(layout.Resolve(SeedLayout.CompositionChecksPath), token), await File.ReadAllTextAsync(layout.Resolve(SeedLayout.CompositionLinksPath), token));
 
     [Fact]
-    public async Task Export_WritesSortedConfirmedRowsOnly_AndTheManifestPart()
+    public async Task Export_WritesSortedConfirmedAndProposedRows_AndTheManifestPart()
     {
         await WithTransactionAsync(async (c, t, layout, service) =>
         {
@@ -105,12 +106,13 @@ public class CompositionSeedDatabaseTests
             var report = await service.ExportAsync(c, t, layout, null, TestContext.Current.CancellationToken);
 
             var (checks, links) = await ReadFilesAsync(layout, TestContext.Current.CancellationToken);
-            checks.ShouldBe("Key,Outcome,Source\nG99001,links,text-parse\nG99002,primitive,ai\nH99003,links,human\n");
-            links.ShouldBe("Key,Position,Kind,ComponentKey,ComponentForm,Hedged,Source\nG99001,1,prefix,G1519,,0,text-parse\nG99001,2,stem,G0071,,1,text-parse\nH99003,1,prefix,,ἀ-,0,human\nH99003,2,stem,G1342,,0,human\n");
-            report.Counts[CompositionSeed.ChecksCount].ShouldBe(3);
-            report.Counts[CompositionSeed.LinksCount].ShouldBe(4);
+            checks.ShouldBe("Key,Status,Outcome,Source\nG99001,confirmed,links,text-parse\nG99002,confirmed,primitive,ai\nG99004,proposed,links,ai\nH99003,confirmed,links,human\n");
+            links.ShouldBe("Key,Status,Position,Kind,ComponentKey,ComponentForm,Hedged,Source\nG99001,confirmed,1,prefix,G1519,,0,text-parse\nG99001,confirmed,2,stem,G0071,,1,text-parse\n"
+                + "G99004,proposed,1,stem,G0071,,1,ai\nH99003,confirmed,1,prefix,,ἀ-,0,human\nH99003,confirmed,2,stem,G1342,,0,human\n");
+            report.Counts[CompositionSeed.ChecksCount].ShouldBe(4);
+            report.Counts[CompositionSeed.LinksCount].ShouldBe(5);
             var manifest = await new SeedManifestStore(new FileService()).ReadAsync(layout.ManifestPath, TestContext.Current.CancellationToken);
-            manifest!.Composition!.Rows.ShouldBe(7);
+            manifest!.Composition!.Rows.ShouldBe(9);
             manifest.Composition.Files.Select(f => f.Path).ShouldBe([SeedLayout.CompositionChecksPath, SeedLayout.CompositionLinksPath]);
         });
     }
@@ -133,19 +135,21 @@ public class CompositionSeedDatabaseTests
 
             after.ShouldBe(before);
             first.Counts[CompositionSeed.Inserted].ShouldBe(3);
+            first.Counts[CompositionSeed.ProposalsInserted].ShouldBe(1);
             first.Counts[CompositionSeed.Skipped].ShouldBe(0);
 
             var second = await service.ImportAsync(c, t, layout, null, token);
             second.Counts[CompositionSeed.Inserted].ShouldBe(0);
             second.Counts[CompositionSeed.Updated].ShouldBe(0);
-            second.Counts[CompositionSeed.Unchanged].ShouldBe(3);
+            second.Counts[CompositionSeed.ProposalsInserted].ShouldBe(0);
+            second.Counts[CompositionSeed.Unchanged].ShouldBe(4);
             await service.ExportAsync(c, t, layout, null, token);
             (await ReadFilesAsync(layout, token)).ShouldBe(before);
         });
     }
 
     [Fact]
-    public async Task Import_KeepsALocalHumanSet_ReplacesANonHumanOne_AndLeavesProposalsAlone()
+    public async Task Import_KeepsALocalHumanSet_ReplacesANonHumanOne_AndKeepsTheLocalProposal()
     {
         await WithTransactionAsync(async (c, t, layout, service) =>
         {
@@ -166,11 +170,11 @@ public class CompositionSeedDatabaseTests
             report.Counts[CompositionSeed.KeptHuman].ShouldBe(1);
             report.Counts[CompositionSeed.KeptHigher].ShouldBe(0);
             report.Counts[CompositionSeed.Updated].ShouldBe(1);
-            report.Counts[CompositionSeed.Unchanged].ShouldBe(1);
+            report.Counts[CompositionSeed.Unchanged].ShouldBe(2); // the human set and the equal proposal
             (await c.QuerySingleAsync<string>("""SELECT "ComponentKey" FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Position" = 2 AND "Status" = 'confirmed'""", new { k = KeyLinks }, t)).ShouldBe("G0002");
             (await c.QuerySingleAsync<string>("""SELECT "Outcome" FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @k AND "Status" = 'confirmed'""", new { k = KeyPrimitive }, t)).ShouldBe("primitive");
-            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Status" = 'proposed'""", new { k = KeyPrimitive }, t)).ShouldBe(1);
-            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @k AND "Status" = 'proposed'""", new { k = KeyPrimitive }, t)).ShouldBe(1);
+            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Status" = 'proposed'""", new { k = KeyProposal }, t)).ShouldBe(1);
+            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @k AND "Status" = 'proposed'""", new { k = KeyProposal }, t)).ShouldBe(1);
         });
     }
 
@@ -208,9 +212,75 @@ public class CompositionSeedDatabaseTests
 
             var report = await service.ImportAsync(c, t, layout, null, token);
 
-            report.Counts[CompositionSeed.UnknownKeys].ShouldBe(3);
+            report.Counts[CompositionSeed.UnknownKeys].ShouldBe(4);
             (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Status" = 'confirmed'""", null, t)).ShouldBe(3);
         });
+    }
+
+    [Fact]
+    public async Task Import_NeverLetsAProposalReplaceOrTouchALocalConfirmedSet_AndKeepsADifferingLocalProposal()
+    {
+        await WithTransactionAsync(async (c, t, layout, service) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            await ClearAsync(c, t);
+            await SeedRowsAsync(c, t);
+            await service.ExportAsync(c, t, layout, null, token);
+
+            // KeyProposal: the local proposal now differs (kept); KeyPrimitive: only a local proposal, the seed has a confirmed set (inserted, the proposal is discarded)
+            await ExecAsync(c, t, """UPDATE "unshackled-word"."StrongsCompositionLinks" SET "ComponentKey" = 'G0002' WHERE "ParentKey" = @k AND "Status" = 'proposed'""", new { k = KeyProposal });
+            await ClearKeyAsync(c, t, KeyPrimitive);
+            await AddCheckAsync(c, t, KeyPrimitive, "links", "ai", status: "proposed");
+            await AddLinkAsync(c, t, KeyPrimitive, 1, "stem", "G0071", null, "ai", status: "proposed");
+
+            var report = await service.ImportAsync(c, t, layout, null, token);
+
+            report.Counts[CompositionSeed.KeptLocalProposal].ShouldBe(1);
+            report.Counts[CompositionSeed.ProposalsKept].ShouldBe(1);
+            report.Counts[CompositionSeed.ProposalsInserted].ShouldBe(0);
+            report.Counts[CompositionSeed.Inserted].ShouldBe(1);
+            (await c.QuerySingleAsync<string>("""SELECT "ComponentKey" FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Status" = 'proposed'""", new { k = KeyProposal }, t)).ShouldBe("G0002");
+            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @k AND "Status" = 'proposed'""", new { k = KeyPrimitive }, t)).ShouldBe(0);
+            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Status" = 'proposed'""", new { k = KeyPrimitive }, t)).ShouldBe(0);
+        });
+    }
+
+    [Fact]
+    public async Task Import_ASeedProposalIsDropped_WhenAConfirmedSetExists_LocallyOrInTheSameSeed()
+    {
+        await WithTransactionAsync(async (c, t, layout, service) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            await ClearAsync(c, t);
+            // seed: KeyLinks has a confirmed set and a proposal; KeyProposal only a proposal
+            await AddCheckAsync(c, t, KeyLinks, "links", "ai");
+            await AddLinkAsync(c, t, KeyLinks, 1, "stem", "G0071", null, "ai");
+            await AddCheckAsync(c, t, KeyLinks, "links", "ai", status: "proposed");
+            await AddLinkAsync(c, t, KeyLinks, 1, "stem", "G0002", null, "ai", status: "proposed");
+            await AddCheckAsync(c, t, KeyProposal, "links", "ai", status: "proposed");
+            await AddLinkAsync(c, t, KeyProposal, 1, "stem", "G0071", null, "ai", status: "proposed");
+            await service.ExportAsync(c, t, layout, null, token);
+
+            // local: KeyLinks empty, KeyProposal has a confirmed human set
+            await ClearAsync(c, t);
+            await AddCheckAsync(c, t, KeyProposal, "links", "human");
+            await AddLinkAsync(c, t, KeyProposal, 1, "stem", "G0003", null, "human");
+
+            var report = await service.ImportAsync(c, t, layout, null, token);
+
+            report.Counts[CompositionSeed.Inserted].ShouldBe(1);
+            report.Counts[CompositionSeed.ProposalsInserted].ShouldBe(0);
+            report.Counts[CompositionSeed.SkippedProposal].ShouldBe(2);
+            report.Counts[CompositionSeed.ProposalsKept].ShouldBe(2);
+            (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Status" = 'proposed'""", null, t)).ShouldBe(0);
+            (await c.QuerySingleAsync<string>("""SELECT "ComponentKey" FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Status" = 'confirmed'""", new { k = KeyProposal }, t)).ShouldBe("G0003");
+        });
+    }
+
+    private static async Task ClearKeyAsync(IDbConnection c, IDbTransaction t, string key)
+    {
+        await ExecAsync(c, t, """DELETE FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @key""", new { key });
+        await ExecAsync(c, t, """DELETE FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @key""", new { key });
     }
 
     [Fact]

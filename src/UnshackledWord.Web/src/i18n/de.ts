@@ -2251,6 +2251,10 @@ export const de = {
         checks: "Prüfzeilen",
         keptHuman: "manuell behalten",
         keptHigher: "höherwertig behalten",
+        proposalsInserted: "Vorschläge neu",
+        proposalsKept: "Vorschläge nicht übernommen",
+        keptLocalProposal: "lokaler Vorschlag behalten",
+        skippedProposal: "Vorschlag verworfen (bestätigter Satz vorhanden)",
         unknownKeys: "Schlüssel nicht im Lexikon",
       },
       lists: {
@@ -2406,11 +2410,11 @@ export const de = {
     },
     composition: {
       title: "Wortbildung",
-      what: "Spielt die bestätigten Angaben zu „Gebildet aus“ aus assets/seed/composition (checks.csv, links.csv) ein. Ein Schlüssel ist ein Satz aus Prüfzeile und Bestandteilen. Exportiert wird er hier oder unter „Wartung“.",
+      what: "Spielt die bestätigten und vorgeschlagenen Angaben zu „Gebildet aus“ aus assets/seed/composition (checks.csv, links.csv) ein; die Spalte Status sagt je Zeile, ob sie bestätigt oder ein Vorschlag ist. Ein Satz besteht aus Prüfzeile und Bestandteilen, je Schlüssel und Status. Exportiert wird er hier oder unter „Wartung“.",
       rules:
-        "Ein Schlüssel ohne lokalen Satz kommt neu dazu, ein gleicher Satz wird übersprungen, ein abweichender Seed-Satz ersetzt die bestätigten Zeilen dieses Schlüssels nur, wenn seine Quelle gleich oder höher steht (von Hand > KI bestätigt > Vokabeln > Textanalyse), sonst bleibt der lokale Satz erhalten. Vorschläge bleiben immer unberührt.",
+        "Ein Schlüssel ohne lokalen Satz kommt neu dazu, ein gleicher Satz wird übersprungen, ein abweichender Seed-Satz ersetzt die bestätigten Zeilen dieses Schlüssels nur, wenn seine Quelle gleich oder höher steht (von Hand > KI bestätigt > Vokabeln > Textanalyse), sonst bleibt der lokale Satz erhalten; wird er ersetzt, entfällt ein lokaler Vorschlag zu diesem Schlüssel. Ein Vorschlag aus dem Seed ersetzt nie einen bestätigten Satz: Er kommt nur neu dazu, wenn der Schlüssel weder bestätigt noch vorgeschlagen ist, ein abweichender lokaler Vorschlag bleibt erhalten.",
       preview:
-        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{keptHuman}} manuell behalten, {{keptHigher}} höherwertig behalten, {{unknownKeys}} Schlüssel nicht im Lexikon.",
+        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{keptHuman}} manuell behalten, {{keptHigher}} höherwertig behalten, {{proposalsInserted}} Vorschläge neu, {{proposalsKept}} Vorschläge nicht übernommen, {{unknownKeys}} Schlüssel nicht im Lexikon.",
       previewFailed: "Die Vorschau konnte nicht geladen werden.",
       noSeed: "Im Seed-Ordner liegen keine Wortbildungs-Dateien.",
       import: "Wortbildung importieren",

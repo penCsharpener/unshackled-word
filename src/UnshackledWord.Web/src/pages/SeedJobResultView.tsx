@@ -39,6 +39,10 @@ const COUNT_ORDER = [
   "checks",
   "keptHuman",
   "keptHigher",
+  "proposalsInserted",
+  "proposalsKept",
+  "keptLocalProposal",
+  "skippedProposal",
   "unknownKeys",
 ];
 

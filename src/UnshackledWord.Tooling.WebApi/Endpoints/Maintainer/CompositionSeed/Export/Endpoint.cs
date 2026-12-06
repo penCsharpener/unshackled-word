@@ -24,7 +24,7 @@ public sealed class Endpoint : EndpointWithoutRequest<SeedJobResponse>
         Post("composition/seed/export");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Starts the word composition seed export in the background (roadmap 0034.14): every confirmed check goes to `assets/seed/composition/checks.csv`, every confirmed link to `links.csv` (Strong's keys only; no user ids, run ids, notes or dates) and the `composition` part of `assets/seed/manifest.json`. Proposals are never exported. Returns the job with status 202 (operation `compositionSeedExport`, kind `composition`; `result.steps[0].counts` checks/links); poll GET maintainer/seed/status. 409 while another seed job runs, 422 when the assets folder is not reachable.");
+        Summary(s => s.Summary = "Starts the word composition seed export in the background (roadmap 0034.14): every check goes to `assets/seed/composition/checks.csv`, every link to `links.csv`, confirmed and proposed rows alike (column `Status`; Strong's keys only; no user ids, run ids, notes or dates) and the `composition` part of `assets/seed/manifest.json`. Returns the job with status 202 (operation `compositionSeedExport`, kind `composition`; `result.steps[0].counts` checks/links); poll GET maintainer/seed/status. 409 while another seed job runs, 422 when the assets folder is not reachable.");
     }
 
     public override async Task HandleAsync(CancellationToken ct)

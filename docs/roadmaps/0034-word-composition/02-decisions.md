@@ -72,3 +72,11 @@
   until the AI step (0034.9) can resolve them. No tie-break such as "first row of the number".
 - **Same-word phrases** stay as built: "the same as", "a form of", "for", "contracted from", "a variation of" become
   `variantOf`; "corresponding to" and "akin to" are not written.
+
+## Decision of 2026-12-07 (seed contents, 0.19.17)
+
+- **The seed exports proposed rows too and says per row whether it is a proposal or confirmed** (`Status` column in `checks.csv` and `links.csv`),
+  because the AI run cost real money and a fresh install should not pay for it again. This supersedes the earlier "only confirmed rows are
+  exported" ([04-seed.md](04-seed.md)). An import never lets a proposal replace or touch a confirmed set; a proposal is only inserted for a key
+  with neither a confirmed set nor a proposal, and a confirmed seed set that is written discards the local proposal. Old files without `Status`
+  count as `confirmed`. The files carry no run id, user id, note or date; the tables have no confidence column.

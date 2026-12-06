@@ -27,6 +27,8 @@ The roadmap starts at version 0.19.0 with 0034.2.
 
 Seed import priority (0.19.16, maintainer decision): `CompositionSeed.Decide` replaces a differing local confirmed set only when the seed set's source ranks equal or higher (`human` > `ai` > `vocab` > `text-parse`); otherwise it is kept and counted as `keptHuman` (local `human`) or the new `keptHigher`; result view, preview text and i18n de+en extended.
 
+Seed with proposals (0.19.17, maintainer decision 2026-12-07): `checks.csv` and `links.csv` get a `Status` column (`confirmed` | `proposed`) and export proposed rows too; `CompositionSeed.Plan` imports per key (a proposal never replaces or touches a confirmed set, a written confirmed set discards the local proposal; counts `proposalsInserted`, `proposalsKept`, `keptLocalProposal`, `skippedProposal`); old files without `Status` read as `confirmed`; see [04-seed.md](04-seed.md) and [02-decisions.md](02-decisions.md).
+
 ### Review of 0034.1-0034.14f (2026-12-06, 0.19.15)
 
 Opus review of `3787ce7..b4cda96` against the design files and decisions; 0034.15 (first real AI run) is open on purpose.

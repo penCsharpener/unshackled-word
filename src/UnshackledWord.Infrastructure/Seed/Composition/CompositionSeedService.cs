@@ -56,10 +56,10 @@ public sealed class CompositionSeedService
         return await ExportAsync(connection, null, layout, progress, token);
     }
 
-    /// <summary>Writes every confirmed check to <c>composition/checks.csv</c>, every confirmed link to <c>composition/links.csv</c> and the <c>composition</c> part of <c>manifest.json</c>.</summary>
+    /// <summary>Writes every check (confirmed and proposed) to <c>composition/checks.csv</c>, every link to <c>composition/links.csv</c> and the <c>composition</c> part of <c>manifest.json</c>.</summary>
     public async Task<SeedStepReport> ExportAsync(IDbConnection connection, IDbTransaction? transaction, SeedLayout layout, IProgress<string>? progress, CancellationToken token)
     {
-        progress?.Report("Exporting the confirmed word composition");
+        progress?.Report("Exporting the word composition (confirmed and proposed)");
         var checks = await CompositionSeed.ReadChecksAsync(connection, transaction, token);
         var links = await CompositionSeed.ReadLinksAsync(connection, transaction, token);
         var (checkBytes, checkHash) = CompositionSeed.SerializeChecks(checks);

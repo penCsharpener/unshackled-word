@@ -11,7 +11,7 @@ post {
 }
 
 docs {
-  Imports the composition seed files in the background: one Strong's key is one set; human sets are kept against a seed set without a human row; proposals are never touched; a second import changes 0 rows. 202 with the job (operation compositionSeedImport); 409 while another seed job runs; 422 assets folder not reachable; 401 anonymous; 403 other roles. Poll SeedStatus.
+  Imports the composition seed files in the background: one set per Strong's key and Status (confirmed | proposed); a confirmed seed set follows the source rank rule (human sets are kept against a lower-ranked seed set) and discards the local proposal when written; a proposed seed set never replaces or touches a confirmed set and is only inserted when the key has neither a confirmed set nor a proposal; a second import changes 0 rows. 202 with the job (operation compositionSeedImport); 409 while another seed job runs; 422 assets folder not reachable; 401 anonymous; 403 other roles. Poll SeedStatus.
 }
 
 settings {
