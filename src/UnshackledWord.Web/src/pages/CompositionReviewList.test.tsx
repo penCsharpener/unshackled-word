@@ -189,4 +189,115 @@ describe("CompositionReviewList", () => {
     expect(await screen.findByText("2 übernommen, 1 übersprungen.")).toBeInTheDocument();
     await waitFor(() => expect(proposalCalls(mock).length).toBeGreaterThan(callsBefore));
   });
+
+  it("filters the page by a word typed without accents or by a Strong's key; kept rows do not re-render", async () => {
+    const user = userEvent.setup();
+    const mock = stubFetch(defaultHandlers());
+    renderList();
+    await screen.findAllByTestId("composition-review-row");
+    const before = new Map(partListRenders);
+    const callsBefore = proposalCalls(mock).length;
+
+    await user.type(screen.getByLabelText("Wort filtern"), "πιστ");
+    await waitFor(() => expect(screen.getAllByTestId("composition-review-row")).toHaveLength(2));
+    expect(row("G2564")).toBeUndefined();
+    expect(partListRenders.get("G4102")).toBe(before.get("G4102"));
+    expect(partListRenders.get("G3982")).toBe(before.get("G3982"));
+    expect(screen.getByText(/2 passen auf dieser Seite/)).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Wort filtern"));
+    await user.type(screen.getByLabelText("Wort filtern"), "g2564");
+    await waitFor(() => expect(screen.getAllByTestId("composition-review-row")).toHaveLength(1));
+    expect(row("G2564")).toBeDefined();
+
+    await user.clear(screen.getByLabelText("Wort filtern"));
+    await user.type(screen.getByLabelText("Wort filtern"), "ζζζ");
+    expect(
+      await screen.findByText("Kein Vorschlag auf dieser Seite passt zum Filter."),
+    ).toBeInTheDocument();
+    expect(proposalCalls(mock)).toHaveLength(callsBefore);
+  });
+
+  it("shows the row actions as icon buttons with names and tooltips", async () => {
+    stubFetch(defaultHandlers());
+    renderList();
+    await screen.findAllByTestId("composition-review-row");
+    for (const name of ["Bearbeiten", "Verwerfen", "Übernehmen"]) {
+      const button = within(row("G4100")).getByRole("button", { name });
+      expect(button).toHaveAttribute("title", name);
+      expect(button.querySelector("svg")).not.toBeNull();
+    }
+  });
+
+  it("Bearbeiten opens a dialog with the entry at a glance; Übernehmen there closes it and updates only that row", async () => {
+    const user = userEvent.setup();
+    stubFetch(
+      defaultHandlers({
+        "GET /maintainer/composition/entries/G4102/lexicon": () =>
+          json({
+            key: "G4102",
+            definition: "persuasion, i.e. credence; moral conviction",
+            derivation: "from G3982",
+            strongsDef: "faith",
+            kjvDef: "assurance, belief",
+          }),
+        "GET /elberfelder/strongsSummary/strongs/G4102": () =>
+          json({ strongs: "G4102", occurrenceCount: 243, verseCount: 228 }),
+        "POST /maintainer/composition/proposals/confirm": (body) => {
+          expect(body).toEqual({ keys: ["G4102"] });
+          return json({ done: ["G4102"], skipped: [], entries: [] });
+        },
+      }),
+    );
+    renderList();
+    await screen.findAllByTestId("composition-review-row");
+    const before = new Map(partListRenders);
+
+    await user.click(within(row("G4102")).getByRole("button", { name: "Bearbeiten" }));
+    const dialog = await screen.findByRole("dialog", { name: "Vorschlag prüfen: G4102" });
+    expect(within(dialog).getByText("πίστις", { selector: "span" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: /G4102/ })).toHaveAttribute("target", "_blank");
+    expect(await within(dialog).findByText("from G3982")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("persuasion, i.e. credence; moral conviction"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("assurance, belief")).toBeInTheDocument();
+    expect(await within(dialog).findByText("243 Vorkommen in 228 Versen")).toBeInTheDocument();
+    expect(within(dialog).getByText("Bisher bestätigt (Text)")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("form", { name: "Wortbildung bearbeiten" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Übernehmen" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(row("G4102")).getByText("Übernommen")).toBeInTheDocument();
+    expect(partListRenders.get("G4102")).toBe(before.get("G4102"));
+    expect(partListRenders.get("G2821")).toBe(before.get("G2821"));
+  });
+
+  it("saving the editor in the dialog closes it and marks the row as saved", async () => {
+    const user = userEvent.setup();
+    const saved = vi.fn();
+    stubFetch(
+      defaultHandlers({
+        "PUT /maintainer/composition/entries/G2564": (body) => {
+          saved(body);
+          return json({ key: "G2564", state: "links" });
+        },
+      }),
+    );
+    renderList();
+    await screen.findAllByTestId("composition-review-row");
+    await user.click(within(row("G2564")).getByRole("button", { name: "Bearbeiten" }));
+    const dialog = await screen.findByRole("dialog", { name: "Vorschlag prüfen: G2564" });
+    await user.click(within(dialog).getByRole("button", { name: "Als manuelle Angabe speichern" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: "links",
+        parts: [expect.objectContaining({ key: "G2821" })],
+      }),
+    );
+    expect(within(row("G2564")).getByText("Gespeichert")).toBeInTheDocument();
+  });
 });

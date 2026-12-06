@@ -61,6 +61,18 @@ export interface CompositionEntry {
   proposed?: CompositionSet;
 }
 
+/** `GET .../entries/{strongs}/lexicon`: the English lexicon texts of an entry for the review dialog. */
+export interface CompositionLexiconText {
+  key: string;
+  /** STEP lexicon text without markup, shortened. */
+  definition?: string;
+  definitionTruncated?: boolean;
+  /** Strong's dictionary (Open Scriptures) of the base number. */
+  derivation?: string;
+  strongsDef?: string;
+  kjvDef?: string;
+}
+
 /** Body of `PUT .../entries/{strongs}`: a `human` set, confirmed at once; it discards an open proposal of the key. */
 export interface SaveCompositionBody {
   outcome: CompositionOutcome;
@@ -107,6 +119,8 @@ export interface ConfirmCompositionBody {
 export const compositionReviewKeys = {
   all: ["maintainer", "composition", "review"] as const,
   entry: (strongs: string) => ["maintainer", "composition", "review", "entry", strongs] as const,
+  lexicon: (strongs: string) =>
+    ["maintainer", "composition", "review", "lexicon", strongs] as const,
   proposalsAll: ["maintainer", "composition", "review", "proposals"] as const,
   proposals: (query: CompositionProposalsQuery) =>
     ["maintainer", "composition", "review", "proposals", query] as const,
@@ -116,6 +130,12 @@ export const compositionReviewApi = {
   /** `GET .../entries/{strongs}`: 404 when the key is not in the lexicon. */
   entry: (strongs: string, signal?: AbortSignal) =>
     api.get<CompositionEntry>(`${BASE}/entries/${encodeURIComponent(strongs)}`, signal),
+  /** `GET .../entries/{strongs}/lexicon`: 404 when the entry has neither a STEP nor a dictionary text. */
+  lexicon: (strongs: string, signal?: AbortSignal) =>
+    api.get<CompositionLexiconText>(
+      `${BASE}/entries/${encodeURIComponent(strongs)}/lexicon`,
+      signal,
+    ),
   /** `PUT .../entries/{strongs}`: 400 with the reason (validator rules, cycle). */
   save: (strongs: string, body: SaveCompositionBody) =>
     api.put<CompositionEntry>(`${BASE}/entries/${encodeURIComponent(strongs)}`, body),
@@ -140,6 +160,16 @@ export function useCompositionEntry(strongs: string, enabled: boolean) {
     queryKey: compositionReviewKeys.entry(strongs),
     queryFn: ({ signal }) => compositionReviewApi.entry(strongs, signal),
     enabled,
+    retry: false,
+  });
+}
+
+/** Lexicon texts of one key for the review dialog; they do not change while the page is open. */
+export function useCompositionLexicon(strongs: string) {
+  return useQuery({
+    queryKey: compositionReviewKeys.lexicon(strongs),
+    queryFn: ({ signal }) => compositionReviewApi.lexicon(strongs, signal),
+    staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
 }

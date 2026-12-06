@@ -23,11 +23,9 @@ import {
 import { type AgentRun, canResumeRun, isRunActive } from "@/lib/agent/types";
 import { ApiError } from "@/lib/api";
 import {
-  type CompositionRunItemKind,
   type CompositionRunLanguage,
   type CompositionRunRange,
   estimateCompositionRun,
-  getCompositionRunReport,
   startCompositionRun,
 } from "@/lib/composition/runApi";
 import { vocabEditorKeys } from "@/lib/vocab/editorApi";
@@ -43,6 +41,7 @@ import {
   type VocabRootRunItemKind,
   type VocabRootRunRange,
 } from "@/lib/vocab/rootRunApi";
+import { CompositionRunReport } from "./CompositionRunReport";
 
 /**
  * The agent runs shown as a card: dictionary forms (roadmap 0022.13) and roots (roadmap 0030.4) in the vocab jobs section, word composition of
@@ -212,96 +211,6 @@ function RootRunReport({ runId, status }: { runId: number; status: string }) {
                   <td className="py-2 pr-4">
                     <StatusBadge tone={ITEM_TONE[item.kind]}>
                       {t(`vocab.jobs.rootRun.report.kinds.${item.kind}`)}
-                    </StatusBadge>
-                  </td>
-                  <td className="py-2 pr-4">{item.answer ?? "–"}</td>
-                  <td className="py-2 text-fg-muted">{item.reason}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-const COMPOSITION_ITEM_TONE: Record<CompositionRunItemKind, StatusTone> = {
-  rejected: "error",
-  flagged: "warning",
-};
-
-/** Entries the composition run did not write: rejected and flagged, linked to the Strong's page (where the maintainer edits). */
-function CompositionRunReport({ runId, status }: { runId: number; status: string }) {
-  const { t, i18n } = useTranslation();
-  const report = useQuery({
-    queryKey: ["maintainer", "composition", "runs", runId, "report", status],
-    queryFn: ({ signal }) => getCompositionRunReport(runId, signal),
-    staleTime: 0,
-  });
-
-  if (report.isError) return <FormError message={t("maintainer.composition.run.report.failed")} />;
-  const data = report.data;
-  if (!data) return null;
-  if (data.items.length === 0) {
-    return (
-      <span className="text-fg-muted">
-        {isRunActive(status) ? null : t("maintainer.composition.run.report.empty")}
-      </span>
-    );
-  }
-
-  return (
-    <div className="grid gap-2">
-      <span className="font-medium">
-        {t("maintainer.composition.run.report.title", {
-          rejected: data.rejected.toLocaleString(i18n.language),
-          flagged: data.flagged.toLocaleString(i18n.language),
-        })}
-      </span>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-border">
-              <th className="py-1 pr-4 font-medium">
-                {t("maintainer.composition.run.report.entry")}
-              </th>
-              <th className="py-1 pr-4 font-medium">
-                {t("maintainer.composition.run.report.kind")}
-              </th>
-              <th className="py-1 pr-4 font-medium">
-                {t("maintainer.composition.run.report.answer")}
-              </th>
-              <th className="py-1 font-medium">{t("maintainer.composition.run.report.reason")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((item) => {
-              const hebrew = item.key.startsWith("H");
-              return (
-                <tr key={item.key} className="border-b border-border/50 align-top">
-                  <td className="py-2 pr-4">
-                    <Link
-                      to={`/bible/strongs/${item.key}`}
-                      className="text-accent underline"
-                      aria-label={item.lemma ? `${item.lemma} ${item.key}` : item.key}
-                    >
-                      {item.lemma ? (
-                        <span
-                          lang={hebrew ? "he" : "grc"}
-                          dir={hebrew ? "rtl" : undefined}
-                          className="font-original text-base"
-                        >
-                          {item.lemma}
-                        </span>
-                      ) : null}
-                      {item.lemma ? " " : null}
-                      <span>{item.key}</span>
-                    </Link>
-                  </td>
-                  <td className="py-2 pr-4">
-                    <StatusBadge tone={COMPOSITION_ITEM_TONE[item.kind]}>
-                      {t(`maintainer.composition.run.report.kinds.${item.kind}`)}
                     </StatusBadge>
                   </td>
                   <td className="py-2 pr-4">{item.answer ?? "–"}</td>

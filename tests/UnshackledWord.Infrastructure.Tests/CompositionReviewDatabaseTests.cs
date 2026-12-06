@@ -187,6 +187,22 @@ public class CompositionReviewDatabaseTests
         });
     }
 
+    [Fact]
+    public async Task LexiconText_AnswersOneRow_WithTheStepTextAndNullsForAMissingDictionaryRow()
+    {
+        await WithTransactionAsync(async (c, t, _) =>
+        {
+            var found = await c.QuerySingleAsync<CompositionLexiconText>(CompositionReviewSql.LexiconText, new { Key = "G0094", BaseKey = "G0094" }, t);
+            found.Lexicon.ShouldNotBeNullOrWhiteSpace();
+
+            var missing = await c.QuerySingleAsync<CompositionLexiconText>(CompositionReviewSql.LexiconText, new { Key = "G9999X", BaseKey = (string?)null }, t);
+            missing.Lexicon.ShouldBeNull();
+            missing.Derivation.ShouldBeNull();
+            missing.StrongsDef.ShouldBeNull();
+            missing.KjvDef.ShouldBeNull();
+        });
+    }
+
     private sealed class TestDbReader(IDbConnection connection, IDbTransaction transaction) : IDbReader
     {
         public Task<T?> ReadFirstOrDefaultAsync<T>(string sql, object? param = null) => connection.QueryFirstOrDefaultAsync<T>(sql, param, transaction);

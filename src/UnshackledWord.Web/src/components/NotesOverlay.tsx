@@ -32,6 +32,7 @@ import {
 import { Button, buttonClasses } from "./Button";
 import { Dialog } from "./Dialog";
 import { EmptyState } from "./EmptyState";
+import { Icon } from "./Icon";
 import { Switch } from "./Switch";
 
 // MDXEditor is heavy: both components are separate chunks, loaded only once a note is shown or written.
@@ -151,40 +152,6 @@ function VerseExcerpt({
         </Fragment>
       ))}
     </p>
-  );
-}
-
-function PencilIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
-    </svg>
   );
 }
 
@@ -485,7 +452,7 @@ function NotesOverlayBody({
                   setMode("edit");
                 }}
               >
-                <PencilIcon />
+                <Icon name="pen" />
               </Button>
               <Button
                 variant="ghost"
@@ -498,7 +465,7 @@ function NotesOverlayBody({
                   setConfirmDelete(selected);
                 }}
               >
-                <TrashIcon />
+                <Icon name="bin" />
               </Button>
             </>
           )}

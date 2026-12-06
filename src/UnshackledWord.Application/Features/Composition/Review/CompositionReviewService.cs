@@ -1,5 +1,6 @@
 using UnshackledWord.Application.Features.Composition.Agent;
 using UnshackledWord.Domain.Models.Dbo.Composition;
+using UnshackledWord.Domain.Models.Study;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Features.Composition.Review;
@@ -53,6 +54,9 @@ public sealed class CompositionReviewService
     public const int MaxKeys = 500;
     public const int MaxParts = 10;
 
+    /// <summary>The STEP lexicon text of the review dialog is shortened to this many characters.</summary>
+    public const int MaxDefinitionLength = 3000;
+
     /// <summary>The answer validator wants a note for links; a maintainer need not give one, so the validator sees this and the stored note stays empty.</summary>
     private const string NoteForValidator = "maintainer";
 
@@ -77,6 +81,36 @@ public sealed class CompositionReviewService
         return entry.Language is null && entry.Confirmed is null && entry.Proposed is null
             ? CompositionReviewResult<CompositionEntryResponse>.Fail(CompositionReviewOutcome.NotFound, $"{key} is not in the lexicon.")
             : CompositionReviewResult<CompositionEntryResponse>.Ok(entry);
+    }
+
+    /// <summary>The English lexicon texts of one entry for the review dialog: STEP lexicon text (markup stripped, shortened) and the Strong's dictionary row of the base number.</summary>
+    public async Task<CompositionReviewResult<CompositionLexiconTextResponse>> GetLexiconTextAsync(string key, CancellationToken token = default)
+    {
+        if (!StrongsComposition.IsValidKey(key))
+        {
+            return CompositionReviewResult<CompositionLexiconTextResponse>.Fail(CompositionReviewOutcome.Invalid, $"'{key}' is not a Strong's key (G0094, H1254A).");
+        }
+
+        var baseKey = CompositionLexiconIndex.TryNumber(key, out var letter, out var number) ? $"{letter}{number:D4}" : null;
+        var text = await _repository.GetLexiconTextAsync(key, baseKey, token);
+        var (definition, truncated) = LexiconTextCleaner.Clean(text.Lexicon, MaxDefinitionLength);
+
+        if (definition.Length == 0 && text.Derivation is null && text.StrongsDef is null && text.KjvDef is null)
+        {
+            return CompositionReviewResult<CompositionLexiconTextResponse>.Fail(CompositionReviewOutcome.NotFound, $"{key} has no lexicon text.");
+        }
+
+        return CompositionReviewResult<CompositionLexiconTextResponse>.Ok(new CompositionLexiconTextResponse
+        {
+            Key = key,
+            Definition = definition.Length == 0 ? null : definition,
+            DefinitionTruncated = truncated ? true : null,
+            Derivation = Blank(text.Derivation),
+            StrongsDef = Blank(text.StrongsDef),
+            KjvDef = Blank(text.KjvDef),
+        });
+
+        static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     public async Task<CompositionReviewResult<ListCompositionProposalsResponse>> ListAsync(ListCompositionProposalsRequest request, CancellationToken token = default)

@@ -29,6 +29,13 @@ Seed import priority (0.19.16, maintainer decision): `CompositionSeed.Decide` re
 
 Seed with proposals (0.19.17, maintainer decision 2026-12-07): `checks.csv` and `links.csv` get a `Status` column (`confirmed` | `proposed`) and export proposed rows too; `CompositionSeed.Plan` imports per key (a proposal never replaces or touches a confirmed set, a written confirmed set discards the local proposal; counts `proposalsInserted`, `proposalsKept`, `keptLocalProposal`, `skippedProposal`); old files without `Status` read as `confirmed`; see [04-seed.md](04-seed.md) and [02-decisions.md](02-decisions.md).
 
+### Review UX follow-up (0.19.18)
+
+- Run report (`pages/CompositionRunReport.tsx`, moved out of `VocabAgentRunCard`): collapsible `<details open>`, word filter, table with fixed height (`max-h-96`), own scrollbar and sticky header; memoized rows.
+- Word filter (`lib/composition/wordFilter.ts`, client side): Greek/Hebrew without accents or points (`foldGrammar` + final letters), transliteration, gloss, Strong's key (`g619`, `G0619`, letter variants). In "Vorschläge prüfen" it filters the loaded page (50 rows), not the whole proposal list.
+- "Vorschläge prüfen": icon buttons (pen, bin, check; shared `Icon`); "Bearbeiten" no longer navigates to the Strong's page but opens `CompositionReviewDialog` inside the row (info left, `CompositionEditor` right, "Übernehmen" / "Verwerfen" in the footer); a confirm, reject or save there updates only that row.
+- New read endpoint `GET api/maintainer/composition/entries/{strongs}/lexicon` (`CompositionReviewService.GetLexiconTextAsync`): STEP lexicon text (cleaned, max 3000 characters) and the `StrongsDictionary` row of the base number (derivation, definition, KJV); 404 when neither exists. Bruno `Maintainer/CompositionLexiconText.bru`.
+
 ### Review of 0034.1-0034.14f (2026-12-06, 0.19.15)
 
 Opus review of `3787ce7..b4cda96` against the design files and decisions; 0034.15 (first real AI run) is open on purpose.

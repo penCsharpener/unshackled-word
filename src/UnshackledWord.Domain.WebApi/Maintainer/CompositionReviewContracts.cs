@@ -77,6 +77,27 @@ public sealed class GetCompositionEntryRequest
     public string Strongs { get; set; } = string.Empty;
 }
 
+/// <summary>The English lexicon texts of one entry for the review dialog: the STEP lexicon text (markup stripped) and the Open Scriptures Strong's dictionary row of its base number.</summary>
+public sealed class CompositionLexiconTextResponse
+{
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>STEP lexicon text without markup, shortened to <c>CompositionReviewService.MaxDefinitionLength</c>; null when the lexicon has none.</summary>
+    public string? Definition { get; set; }
+
+    /// <summary>True when <see cref="Definition"/> was shortened.</summary>
+    public bool? DefinitionTruncated { get; set; }
+
+    /// <summary>Strong's dictionary (Open Scriptures): the derivation phrase, e.g. "from G0001 (as a negative particle) and G1343".</summary>
+    public string? Derivation { get; set; }
+
+    /// <summary>Strong's dictionary: the short definition.</summary>
+    public string? StrongsDef { get; set; }
+
+    /// <summary>Strong's dictionary: the KJV renderings.</summary>
+    public string? KjvDef { get; set; }
+}
+
 /// <summary>Saves a <c>human</c> set, confirmed at once. It replaces the confirmed set and discards a proposal of the key. Same shape as the AI answer.</summary>
 public sealed class PutCompositionEntryRequest
 {

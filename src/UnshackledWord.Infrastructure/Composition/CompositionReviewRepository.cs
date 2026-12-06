@@ -35,6 +35,13 @@ public sealed class CompositionReviewRepository : ICompositionReviewRepository
         return await ReadConfirmedGraphAsync(connection, null, from);
     }
 
+    public async Task<CompositionLexiconText> GetLexiconTextAsync(string key, string? baseKey, CancellationToken token = default)
+    {
+        using var connection = await _connectionFactory.CreateDbConnectionAsync(token);
+
+        return await connection.QuerySingleAsync<CompositionLexiconText>(new CommandDefinition(CompositionReviewSql.LexiconText, new { Key = key, BaseKey = baseKey }, cancellationToken: token));
+    }
+
     public async Task<IReadOnlyList<StrongsCompositionEntry>> GetEntriesAsync(IReadOnlyCollection<string> keys, CancellationToken token = default)
     {
         using var connection = await _connectionFactory.CreateDbConnectionAsync(token);
@@ -208,6 +215,19 @@ public static class CompositionReviewSql
                                   FROM "unshackled-word"."StepStrongsLexicon" l
                                   WHERE l."StrongsKey" = ANY(@Keys)
                                   """;
+
+    // one row always: the subselects answer null when the key or the dictionary row is missing
+    public const string LexiconText = """
+                                      SELECT (SELECT l."Lexicon"
+                                              FROM "unshackled-word"."StepStrongsLexicon" l
+                                              WHERE l."StrongsKey" = @Key
+                                              LIMIT 1) AS "Lexicon"
+                                           , d."Derivation"
+                                           , d."StrongsDef"
+                                           , d."KjvDef"
+                                      FROM (SELECT CAST(@BaseKey AS text) AS "Key") k
+                                          LEFT JOIN "unshackled-word"."StrongsDictionary" d ON d."Key" = k."Key"
+                                      """;
 
     // UNION (not UNION ALL) drops repeated edges, so the recursion ends even when the data holds a cycle
     public const string ConfirmedGraph = """

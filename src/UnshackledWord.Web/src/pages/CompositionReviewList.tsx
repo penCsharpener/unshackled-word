@@ -1,14 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { memo, useCallback, useId, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
-import { CompositionProposal } from "@/components/CompositionProposal";
+import {
+  CompositionProposal,
+  type CompositionProposalEditControls,
+} from "@/components/CompositionProposal";
 import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
 import { Pagination } from "@/components/Pagination";
 import { Select } from "@/components/Select";
+import { TextField } from "@/components/TextField";
 import { useAgentRuns } from "@/lib/agent/queries";
 import { describeApiErrors } from "@/lib/api";
 import {
@@ -20,13 +23,20 @@ import {
   compositionReviewKeys,
   useCompositionProposals,
 } from "@/lib/composition/reviewApi";
+import { wordMatcher } from "@/lib/composition/wordFilter";
 import { formatStamp } from "@/lib/format";
+import { CompositionReviewDialog } from "./CompositionReviewDialog";
 
 const PAGE_SIZE = 50;
 const ALL = "all";
 const LANGUAGES: readonly CompositionLanguage[] = ["greek", "hebrew", "aramaic"];
 
 type StateFilter = typeof ALL | "new" | "replaces";
+
+/** "Bearbeiten" of a row: the review dialog, rendered inside the row (module-level, so the prop stays stable). */
+const renderEditDialog = (controls: CompositionProposalEditControls) => (
+  <CompositionReviewDialog {...controls} />
+);
 
 /** Throws when a confirm or reject of one key came back without doing it (the API answers such a key with an error, this is a safety net). */
 function ensureDone(result: CompositionReviewResult, key: string) {
@@ -168,13 +178,14 @@ function BulkConfirm({
 export function CompositionReviewList() {
   const { t } = useTranslation();
   const titleId = useId();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [lang, setLang] = useState<string>(ALL);
   const [runId, setRunId] = useState<string>(ALL);
   const [confidence, setConfidence] = useState<string>(ALL);
   const [state, setState] = useState<StateFilter>(ALL);
   const [page, setPage] = useState(1);
+  const [word, setWord] = useState("");
+  const deferredWord = useDeferredValue(word);
 
   const query = useMemo<CompositionProposalsQuery>(
     () => ({
@@ -189,13 +200,16 @@ export function CompositionReviewList() {
   const proposals = useCompositionProposals(query);
   const data = proposals.data;
   const entries = useMemo(() => {
-    const list: CompositionEntry[] = (data?.entries ?? []).filter((entry) =>
-      state === "new" ? !entry.confirmed : state === "replaces" ? !!entry.confirmed : true,
+    const match = wordMatcher(deferredWord);
+    const list: CompositionEntry[] = (data?.entries ?? []).filter(
+      (entry) =>
+        (state === "new" ? !entry.confirmed : state === "replaces" ? !!entry.confirmed : true) &&
+        (!match || match(entry)),
     );
     // Sorted by confidence (high first); the API's key order stays within one level.
     const rank = (entry: CompositionEntry) => (entry.proposed?.confidence === "high" ? 0 : 1);
     return list.sort((a, b) => rank(a) - rank(b));
-  }, [data, state]);
+  }, [data, state, deferredWord]);
 
   const refreshEntry = useCallback(
     (key: string) => {
@@ -217,11 +231,6 @@ export function CompositionReviewList() {
       refreshEntry(key);
     },
     [refreshEntry],
-  );
-  const edit = useCallback(
-    (key: string) =>
-      navigate(`/bible/strongs/${encodeURIComponent(key)}`, { state: { compositionEdit: true } }),
-    [navigate],
   );
   const reload = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: compositionReviewKeys.proposalsAll });
@@ -281,6 +290,16 @@ export function CompositionReviewList() {
             { value: "replaces", label: t("maintainer.composition.review.stateReplaces") },
           ]}
         />
+        <TextField
+          size="sm"
+          type="search"
+          required={false}
+          label={t("maintainer.composition.review.filter")}
+          placeholder={t("maintainer.composition.review.filterPlaceholder")}
+          title={t("maintainer.composition.review.filterHint")}
+          value={word}
+          onChange={setWord}
+        />
         <Button size="sm" variant="ghost" onClick={reload}>
           {t("maintainer.composition.review.reload")}
         </Button>
@@ -291,11 +310,18 @@ export function CompositionReviewList() {
       ) : proposals.isLoading ? (
         <p className="text-fg-muted">{t("maintainer.composition.review.loading")}</p>
       ) : entries.length === 0 ? (
-        <EmptyState>{t("maintainer.composition.review.empty")}</EmptyState>
+        <EmptyState>
+          {deferredWord.trim() !== ""
+            ? t("maintainer.composition.review.noMatch")
+            : t("maintainer.composition.review.empty")}
+        </EmptyState>
       ) : (
         <>
           <p className="text-sm text-fg-muted">
             {t("maintainer.composition.review.count", { count: data?.total ?? 0 })}
+            {deferredWord.trim() !== ""
+              ? ` · ${t("maintainer.composition.review.filtered", { count: entries.length })}`
+              : null}
           </p>
           <ol
             className="divide-y divide-border"
@@ -308,7 +334,7 @@ export function CompositionReviewList() {
                 variant="row"
                 onConfirm={confirm}
                 onReject={reject}
-                onEdit={edit}
+                renderEdit={renderEditDialog}
               />
             ))}
           </ol>

@@ -18,6 +18,9 @@ public enum CompositionMoveStatus
     HumanProtected,
 }
 
+/// <summary>The raw lexicon texts of one entry: the STEP lexicon text of the key and the Strong's dictionary row of its base number (all null when missing).</summary>
+public sealed record CompositionLexiconText(string? Lexicon, string? Derivation, string? StrongsDef, string? KjvDef);
+
 /// <summary>A page of proposed keys with the total.</summary>
 public sealed record CompositionProposalPage(int Total, IReadOnlyList<string> Keys);
 
@@ -28,6 +31,9 @@ public interface ICompositionReviewRepository
 
     /// <summary>The confirmed component edges reachable from <paramref name="from"/> (parent to its components, transitively), for the cycle check.</summary>
     Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> GetConfirmedGraphAsync(IReadOnlyCollection<string> from, CancellationToken token = default);
+
+    /// <summary>The STEP lexicon text of <paramref name="key"/> and the dictionary row of <paramref name="baseKey"/> (<c>G0906G</c> → <c>G0906</c>); every field null when nothing is stored.</summary>
+    Task<CompositionLexiconText> GetLexiconTextAsync(string key, string? baseKey, CancellationToken token = default);
 
     Task<IReadOnlyList<StrongsCompositionEntry>> GetEntriesAsync(IReadOnlyCollection<string> keys, CancellationToken token = default);
 

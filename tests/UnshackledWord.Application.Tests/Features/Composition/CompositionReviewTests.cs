@@ -333,6 +333,39 @@ public class CompositionReviewTests
         (await service.GetEntryAsync("G9998")).Outcome.ShouldBe(CompositionReviewOutcome.NotFound);
         (await service.GetEntryAsync("nope")).Outcome.ShouldBe(CompositionReviewOutcome.Invalid);
     }
+
+    [Fact]
+    public async Task GetLexiconText_CleansTheStepText_AndReadsTheDictionaryOfTheBaseNumber()
+    {
+        var (service, repository) = Create();
+        repository.LexiconTexts["G0906G"] = "<b>βάλλω</b><br/>to  throw";
+        repository.DictionaryTexts["G0906"] = new CompositionLexiconText(null, " a primary verb ", "to throw", "");
+
+        var text = (await service.GetLexiconTextAsync("G0906G")).Value!;
+
+        text.Key.ShouldBe("G0906G");
+        text.Definition.ShouldBe("βάλλω to throw");
+        text.DefinitionTruncated.ShouldBeNull();
+        text.Derivation.ShouldBe("a primary verb");
+        text.StrongsDef.ShouldBe("to throw");
+        text.KjvDef.ShouldBeNull();
+        repository.LastLexiconBaseKey.ShouldBe("G0906");
+    }
+
+    [Fact]
+    public async Task GetLexiconText_ShortensALongText_AndAnswersNotFoundWithoutAnyText()
+    {
+        var (service, repository) = Create();
+        repository.LexiconTexts["G1342"] = string.Join(' ', Enumerable.Repeat("righteous", 600));
+
+        var text = (await service.GetLexiconTextAsync("G1342")).Value!;
+        text.Definition!.Length.ShouldBeLessThanOrEqualTo(CompositionReviewService.MaxDefinitionLength + 1);
+        text.DefinitionTruncated.ShouldBe(true);
+        text.Derivation.ShouldBeNull();
+
+        (await service.GetLexiconTextAsync("G9998")).Outcome.ShouldBe(CompositionReviewOutcome.NotFound);
+        (await service.GetLexiconTextAsync("nope")).Outcome.ShouldBe(CompositionReviewOutcome.Invalid);
+    }
 }
 
 /// <summary>In-memory repository with the semantics of <c>CompositionReviewRepository</c> (confirm moves, reject deletes the proposal, human replaces both).</summary>
@@ -384,6 +417,22 @@ internal sealed class FakeReviewRepository : ICompositionReviewRepository
         }
 
         return Task.FromResult<IReadOnlyDictionary<string, IReadOnlyList<string>>>(result);
+    }
+
+    /// <summary>STEP lexicon text by key.</summary>
+    public Dictionary<string, string> LexiconTexts { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Dictionary rows by base key (the <c>Lexicon</c> field is ignored).</summary>
+    public Dictionary<string, CompositionLexiconText> DictionaryTexts { get; } = new(StringComparer.Ordinal);
+
+    public string? LastLexiconBaseKey { get; private set; }
+
+    public Task<CompositionLexiconText> GetLexiconTextAsync(string key, string? baseKey, CancellationToken token = default)
+    {
+        LastLexiconBaseKey = baseKey;
+        var dictionary = baseKey is not null && DictionaryTexts.TryGetValue(baseKey, out var row) ? row : null;
+
+        return Task.FromResult(new CompositionLexiconText(LexiconTexts.GetValueOrDefault(key), dictionary?.Derivation, dictionary?.StrongsDef, dictionary?.KjvDef));
     }
 
     public Task<IReadOnlyList<StrongsCompositionEntry>> GetEntriesAsync(IReadOnlyCollection<string> keys, CancellationToken token = default) =>

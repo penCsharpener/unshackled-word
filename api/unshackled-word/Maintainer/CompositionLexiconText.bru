@@ -1,0 +1,19 @@
+meta {
+  name: CompositionLexiconText
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{url}}maintainer/composition/entries/G0094/lexicon
+  body: none
+  auth: inherit
+}
+
+docs {
+  Lexicon texts of one entry for the composition review dialog: STEP lexicon text (markup stripped, shortened to 3000 characters) and the Open Scriptures Strong's dictionary row of the base number (derivation, strongsDef, kjvDef). 400 malformed key; 404 when neither text exists.
+}
+
+settings {
+  encodeUrl: true
+}
