@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wortbildung Click-Dummy</title>
+<!--
+  Roadmap 0034.12: click dummy of the review and edit UI of word composition ("Gebildet aus"), see 09-ui.md.
+  Self-contained, fake data, no build step, no external request. Colours, spacing and type mirror the app tokens in
+  src/UnshackledWord.Web/src/styles/index.css (--uw-*, Tailwind spacing/text scale). Rows of the Strong's page
+  mirror ComposedOfRow in components/StrongsStatsHeader.tsx. Component reuse and proposals: section at the end.
+-->
+<style>
+/* ---------- Tokens (mirror of styles/index.css) ---------- */
+:root {
+  color-scheme: light;
+  --uw-bg: oklch(0.99 0.004 85);
+  --uw-surface: oklch(1 0 0);
+  --uw-surface-muted: oklch(0.96 0.006 85);
+  --uw-fg: oklch(0.22 0.01 60);
+  --uw-fg-muted: oklch(0.48 0.01 60);
+  --uw-border: oklch(0.88 0.008 80);
+  --uw-accent: oklch(0.42 0.1 30);
+  --uw-accent-fg: oklch(0.99 0.004 85);
+  --uw-focus: oklch(0.6 0.15 250);
+  --uw-mark-same: oklch(0.88 0.08 240);
+  --uw-sev-error: #d03b3b;
+  --uw-sev-warning: #c98a00;
+  --uw-sev-info: #2a78d6;
+  --uw-sev-ok: #0b8a0b;
+  --spacing: 0.25rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-original: "SBL BibLit", "Noto Serif Hebrew", "Noto Serif", "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --uw-bg: oklch(0.18 0.008 60);
+    --uw-surface: oklch(0.22 0.01 60);
+    --uw-surface-muted: oklch(0.27 0.012 60);
+    --uw-fg: oklch(0.94 0.005 85);
+    --uw-fg-muted: oklch(0.7 0.01 70);
+    --uw-border: oklch(0.34 0.012 60);
+    --uw-accent: oklch(0.78 0.1 50);
+    --uw-accent-fg: oklch(0.2 0.01 60);
+    --uw-focus: oklch(0.72 0.14 250);
+    --uw-mark-same: oklch(0.42 0.09 240);
+    --uw-sev-error: #d03b3b;
+    --uw-sev-warning: #fab219;
+    --uw-sev-info: #3987e5;
+    --uw-sev-ok: #0ca30c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --uw-bg: oklch(0.18 0.008 60);
+  --uw-surface: oklch(0.22 0.01 60);
+  --uw-surface-muted: oklch(0.27 0.012 60);
+  --uw-fg: oklch(0.94 0.005 85);
+  --uw-fg-muted: oklch(0.7 0.01 70);
+  --uw-border: oklch(0.34 0.012 60);
+  --uw-accent: oklch(0.78 0.1 50);
+  --uw-accent-fg: oklch(0.2 0.01 60);
+  --uw-focus: oklch(0.72 0.14 250);
+  --uw-mark-same: oklch(0.42 0.09 240);
+  --uw-sev-error: #d03b3b;
+  --uw-sev-warning: #fab219;
+  --uw-sev-info: #3987e5;
+  --uw-sev-ok: #0ca30c;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--uw-bg); color: var(--uw-fg); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+:focus-visible { outline: 2px solid var(--uw-focus); outline-offset: 2px; }
+a { color: var(--uw-accent); }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+.muted { color: var(--uw-fg-muted); }
+.sm { font-size: var(--text-sm); }
+.xs { font-size: var(--text-xs); }
+.orig { font-family: var(--font-original); }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Dummy chrome (not part of the design) ---------- */
+.dummy-bar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  background: var(--uw-surface-muted); border-bottom: 1px dashed var(--uw-border);
+  font-size: var(--text-xs);
+}
+.dummy-bar strong { margin-inline-end: auto; font-size: var(--text-sm); }
+.dgroup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing); }
+.dgroup > span { color: var(--uw-fg-muted); margin-inline-end: var(--spacing); }
+.dbtn { border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius-md); padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2); cursor: pointer; font-size: var(--text-xs); }
+.dbtn[aria-pressed="true"] { background: var(--uw-accent); color: var(--uw-accent-fg); border-color: var(--uw-accent); }
+
+.stage { padding: calc(var(--spacing) * 4); }
+.frame { container: page / inline-size; max-width: 72rem; margin-inline: auto; }
+.stage.phone .frame { max-width: 375px; border: 1px solid var(--uw-border); border-radius: var(--radius-lg); background: var(--uw-bg); }
+
+/* ---------- App shell ---------- */
+.app-head { display: flex; align-items: center; gap: calc(var(--spacing) * 3); padding: calc(var(--spacing) * 3) calc(var(--spacing) * 4); border-bottom: 1px solid var(--uw-border); background: var(--uw-surface); }
+.app-head .title { font-family: var(--font-scripture); font-weight: 600; font-size: var(--text-lg); margin-inline-end: auto; }
+.app-main { padding: calc(var(--spacing) * 6) calc(var(--spacing) * 4); display: grid; gap: calc(var(--spacing) * 8); }
+@container page (min-width: 48rem) { .app-main { padding-inline: calc(var(--spacing) * 8); } }
+
+/* ---------- Button (variants primary / secondary / ghost, sizes sm / md) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--spacing) * 1.5);
+  border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius-md);
+  padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3); font-size: var(--text-sm); font-weight: 500; cursor: pointer;
+  min-height: calc(var(--spacing) * 9);
+}
+.btn:hover { background: var(--uw-surface-muted); }
+.btn.primary { background: var(--uw-accent); color: var(--uw-accent-fg); border-color: var(--uw-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: var(--uw-surface-muted); }
+.btn.sm { min-height: calc(var(--spacing) * 8); padding: var(--spacing) calc(var(--spacing) * 2.5); }
+.btn.icon { min-width: calc(var(--spacing) * 8); padding-inline: var(--spacing); }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.btn[aria-pressed="true"] { background: var(--uw-mark-same); border-color: var(--uw-accent); }
+
+/* ---------- StatusBadge ---------- */
+.badge { display: inline-flex; align-items: center; gap: var(--spacing); border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius-md); padding: 0 calc(var(--spacing) * 2); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; }
+.badge.info { border-color: var(--uw-sev-info); }
+.badge.ok { border-color: var(--uw-sev-ok); }
+.badge.warning { border-color: var(--uw-sev-warning); }
+.badge.error { border-color: var(--uw-sev-error); }
+
+/* ---------- EmptyState ---------- */
+.empty { border: 1px dashed var(--uw-border); border-radius: var(--radius-lg); padding: calc(var(--spacing) * 4); font-size: var(--text-sm); color: var(--uw-fg-muted); }
+
+/* ---------- Strong's page ---------- */
+.lemma-h1 { font-family: var(--font-original); font-size: var(--text-3xl); font-weight: 600; line-height: 1.2; }
+.lemma-h1 small { font-family: var(--font-sans); font-size: var(--text-base); font-weight: 400; color: var(--uw-fg-muted); margin-inline-start: calc(var(--spacing) * 2); }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 2); }
+.section-head h2 { font-family: var(--font-scripture); font-size: var(--text-xl); font-weight: 600; }
+.scenarios { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 1.5); }
+.scenarios .btn { font-weight: 400; }
+
+/* ComposedOfRow: phone = two lines, from 48rem the count is right-aligned */
+.co-list { list-style: none; margin: 0; padding: 0; }
+.co-list > li + li { border-top: 1px solid var(--uw-border); }
+.co-row { display: grid; gap: var(--spacing); padding: calc(var(--spacing) * 2) 0; }
+.co-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing) calc(var(--spacing) * 2); }
+.co-count { font-size: var(--text-sm); color: var(--uw-fg-muted); }
+@container page (min-width: 48rem) {
+  .co-row { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--spacing) * 4); }
+  .co-count { flex-shrink: 0; text-align: right; }
+}
+.outcome-line { font-size: var(--text-sm); }
+
+/* Proposal panel (new: CompositionProposal variant="panel") */
+.proposal { border: 1px solid var(--uw-border); border-left: 4px solid var(--uw-sev-info); border-radius: var(--radius-md); background: var(--uw-surface); padding: calc(var(--spacing) * 3); display: grid; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 3); }
+.proposal-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); }
+.proposal-head b { font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); }
+
+/* Inline editor (new: CompositionEditor) */
+.editor { border: 1px solid var(--uw-border); border-radius: var(--radius-md); background: var(--uw-surface); padding: calc(var(--spacing) * 3); display: grid; gap: calc(var(--spacing) * 3); }
+.radios { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--uw-border); border-radius: var(--radius-md); overflow: hidden; width: fit-content; max-width: 100%; }
+.radios label { display: inline-flex; align-items: center; gap: var(--spacing); padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3); font-size: var(--text-sm); cursor: pointer; border-inline-end: 1px solid var(--uw-border); }
+.radios label:last-child { border-inline-end: 0; }
+.radios input { position: absolute; opacity: 0; pointer-events: none; }
+.radios label:has(input:checked) { background: var(--uw-accent); color: var(--uw-accent-fg); }
+.radios label:has(input:focus-visible) { outline: 2px solid var(--uw-focus); outline-offset: -2px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { font-size: var(--text-sm); font-weight: 500; margin-bottom: var(--spacing); padding: 0; }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--spacing) * 2); }
+.part {
+  display: grid; gap: calc(var(--spacing) * 2); grid-template-columns: auto 1fr; align-items: start;
+  border: 1px solid var(--uw-border); border-radius: var(--radius-md); padding: calc(var(--spacing) * 2); background: var(--uw-bg);
+}
+.part-pos { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--uw-fg-muted); padding-top: calc(var(--spacing) * 1.5); min-width: calc(var(--spacing) * 4); }
+.part-body { display: grid; gap: calc(var(--spacing) * 2); min-width: 0; }
+.part-target { display: grid; gap: calc(var(--spacing) * 2); min-width: 0; }
+.part-line { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); }
+.part-tools { display: flex; gap: var(--spacing); margin-inline-start: auto; }
+@container page (min-width: 48rem) {
+  .part-body { grid-template-columns: 11rem minmax(0, 1fr) auto; align-items: start; }
+}
+.field { display: grid; gap: var(--spacing); font-size: var(--text-sm); min-width: 0; position: relative; }
+.field > span { color: var(--uw-fg-muted); }
+.input, .select { border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius-md); padding: var(--spacing) calc(var(--spacing) * 2); min-height: calc(var(--spacing) * 8); font-size: var(--text-sm); width: 100%; min-width: 0; }
+.input[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--uw-sev-error); }
+.seg { justify-self: start; width: fit-content; display: inline-flex; border: 1px solid var(--uw-border); border-radius: var(--radius-md); overflow: hidden; }
+.seg .btn { border: 0; border-radius: 0; min-height: calc(var(--spacing) * 7); font-size: var(--text-xs); }
+.seg .btn + .btn { border-inline-start: 1px solid var(--uw-border); }
+.picked { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing) calc(var(--spacing) * 2); font-size: var(--text-sm); padding: var(--spacing) 0; }
+/* SuggestionList */
+.suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; list-style: none; margin: var(--spacing) 0 0; padding: var(--spacing); background: var(--uw-surface); border: 1px solid var(--uw-border); border-radius: var(--radius-md); box-shadow: 0 4px 16px oklch(0 0 0 / 0.12); max-height: 16rem; overflow: auto; }
+.suggest li { display: flex; gap: calc(var(--spacing) * 2); align-items: baseline; padding: var(--spacing) calc(var(--spacing) * 2); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-sm); }
+.suggest li:hover, .suggest li[aria-selected="true"] { background: var(--uw-surface-muted); }
+.suggest .trail { margin-inline-start: auto; color: var(--uw-fg-muted); font-variant-numeric: tabular-nums; }
+/* Switch */
+.switch { display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); cursor: pointer; background: none; border: 0; padding: var(--spacing) 0; }
+.switch-track { width: calc(var(--spacing) * 7); height: calc(var(--spacing) * 4); border-radius: 9999px; background: var(--uw-border); position: relative; flex-shrink: 0; }
+.switch-track::after { content: ""; position: absolute; top: calc(var(--spacing) * 0.5); left: calc(var(--spacing) * 0.5); width: calc(var(--spacing) * 3); height: calc(var(--spacing) * 3); border-radius: 9999px; background: var(--uw-surface); transition: left 0.15s; }
+.switch[aria-checked="true"] .switch-track { background: var(--uw-accent); }
+.switch[aria-checked="true"] .switch-track::after { left: calc(var(--spacing) * 3.5); }
+.alert { border: 1px solid var(--uw-sev-error); border-left-width: 4px; border-radius: var(--radius-md); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3); font-size: var(--text-sm); background: var(--uw-surface); }
+.alert ul { margin: var(--spacing) 0 0; padding-inline-start: calc(var(--spacing) * 5); }
+
+/* ---------- Wartung ---------- */
+.tabs { display: flex; gap: var(--spacing); overflow-x: auto; border-bottom: 1px solid var(--uw-border); }
+.tabs .btn { border: 0; border-radius: 0; border-bottom: 2px solid transparent; background: none; white-space: nowrap; font-weight: 400; }
+.tabs .btn[aria-selected="true"] { border-bottom-color: var(--uw-accent); font-weight: 600; }
+.block { display: grid; gap: calc(var(--spacing) * 3); }
+.block > h3 { font-size: var(--text-lg); font-weight: 600; }
+.lang-cov { display: grid; gap: calc(var(--spacing) * 2); border: 1px solid var(--uw-border); border-radius: var(--radius-md); padding: calc(var(--spacing) * 3); background: var(--uw-surface); }
+.lang-cov h4 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.progress-cap { display: flex; justify-content: space-between; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); }
+.progress { height: calc(var(--spacing) * 2); border-radius: 9999px; background: var(--uw-surface-muted); overflow: hidden; display: flex; }
+.progress span { display: block; height: 100%; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--spacing) * 2); }
+@container page (min-width: 48rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tile { display: flex; flex-direction: column; gap: var(--spacing); border: 1px solid var(--uw-border); border-left-width: 4px; border-radius: var(--radius-md); background: var(--uw-surface); padding: calc(var(--spacing) * 3); min-width: 0; }
+.tile .t-title { font-size: var(--text-sm); color: var(--uw-fg-muted); }
+.tile .t-value { font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .t-delta { font-size: var(--text-xs); color: var(--uw-fg-muted); }
+.tile.ok { border-left-color: var(--uw-sev-ok); }
+.tile.info { border-left-color: var(--uw-sev-info); }
+.tile.warning { border-left-color: var(--uw-sev-warning); }
+.cards { list-style: none; margin: 0; padding: 0; }
+.cards > li { display: grid; gap: calc(var(--spacing) * 3); padding: calc(var(--spacing) * 3) 0; }
+.cards > li + li { border-top: 1px solid var(--uw-border); }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--spacing) * 3); }
+.card-text { display: grid; gap: var(--spacing); max-width: 65ch; }
+.card-text .name { font-weight: 500; }
+.counts { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); list-style: none; margin: 0; padding: 0; }
+.counts li { border: 1px solid var(--uw-border); border-radius: var(--radius-md); padding: var(--spacing) calc(var(--spacing) * 2.5); font-size: var(--text-sm); background: var(--uw-surface); }
+.counts b { font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); text-align: left; }
+th { font-weight: 500; color: var(--uw-fg-muted); padding: 0 calc(var(--spacing) * 3) var(--spacing) 0; white-space: nowrap; }
+td { border-top: 1px solid var(--uw-border); padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3) calc(var(--spacing) * 1.5) 0; vertical-align: top; }
+details.existing { border: 1px solid var(--uw-border); border-radius: var(--radius-md); background: var(--uw-surface); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3); }
+details.existing summary { cursor: pointer; font-size: var(--text-sm); font-weight: 500; }
+
+/* Review list (new: CompositionReviewList with CompositionProposal variant="row") */
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: calc(var(--spacing) * 3); }
+.filters .field { width: 10rem; }
+.filters .grow { margin-inline-start: auto; display: grid; gap: var(--spacing); justify-items: end; }
+@container page (max-width: 47.99rem) { .filters .field { width: calc(50% - var(--spacing) * 1.5); } .filters .grow { margin-inline-start: 0; justify-items: start; width: 100%; } }
+.review { list-style: none; margin: 0; padding: 0; }
+.review > li { display: grid; gap: calc(var(--spacing) * 2); padding: calc(var(--spacing) * 3) 0; border-top: 1px solid var(--uw-border); }
+.review > li:last-child { border-bottom: 1px solid var(--uw-border); }
+@container page (min-width: 48rem) {
+  .review > li { grid-template-columns: 13rem minmax(0, 1fr) auto; align-items: start; gap: calc(var(--spacing) * 4); }
+}
+.rv-word { display: grid; gap: 0; }
+.rv-word .lemma { font-family: var(--font-original); font-size: var(--text-lg); }
+.rv-parts { display: grid; gap: var(--spacing); font-size: var(--text-sm); min-width: 0; }
+.chain { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing) calc(var(--spacing) * 1.5); }
+.chain .plus { color: var(--uw-fg-muted); }
+.rv-meta { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); align-items: center; }
+.rv-actions { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); align-items: center; }
+@container page (min-width: 48rem) { .rv-actions { justify-content: flex-end; max-width: 15rem; } }
+.review > li.done { opacity: 0.7; }
+.render-count { display: none; font-size: var(--text-xs); font-family: ui-monospace, monospace; color: var(--uw-sev-info); }
+.show-renders .render-count { display: inline; }
+.pager { display: flex; gap: var(--spacing); align-items: center; justify-content: center; font-size: var(--text-sm); }
+
+/* Dialog */
+dialog { border: 1px solid var(--uw-border); border-radius: var(--radius-lg); background: var(--uw-surface); color: var(--uw-fg); padding: calc(var(--spacing) * 5); max-width: 32rem; width: calc(100% - 2rem); }
+dialog::backdrop { background: oklch(0 0 0 / 0.4); }
+dialog h2 { font-size: var(--text-lg); font-weight: 600; margin-bottom: calc(var(--spacing) * 2); }
+dialog p { font-size: var(--text-sm); margin-bottom: calc(var(--spacing) * 2); }
+dialog .actions { justify-content: flex-end; margin-top: calc(var(--spacing) * 4); }
+
+/* Toast */
+.toasts { position: fixed; bottom: calc(var(--spacing) * 4); right: calc(var(--spacing) * 4); left: calc(var(--spacing) * 4); display: grid; gap: calc(var(--spacing) * 2); justify-items: end; z-index: 40; pointer-events: none; }
+.toast { border: 1px solid var(--uw-sev-ok); border-left-width: 4px; border-radius: var(--radius-md); background: var(--uw-surface); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3); font-size: var(--text-sm); box-shadow: 0 4px 16px oklch(0 0 0 / 0.15); max-width: 28rem; }
+.toast.info { border-color: var(--uw-sev-info); }
+
+/* Notes section */
+.notes { max-width: 72rem; margin: calc(var(--spacing) * 8) auto calc(var(--spacing) * 4); padding: 0 calc(var(--spacing) * 4); font-size: var(--text-sm); }
+.notes h2 { font-size: var(--text-lg); margin: calc(var(--spacing) * 4) 0 calc(var(--spacing) * 2); }
+.notes code { font-size: 0.9em; background: var(--uw-surface-muted); padding: 0 var(--spacing); border-radius: var(--radius-sm); }
+.notes td, .notes th { white-space: normal; }
+</style>
+</head>
+<body>
+
+<div class="dummy-bar" role="toolbar" aria-label="Steuerung des Click-Dummys">
+  <strong>Click-Dummy 0034.12 · Wortbildung</strong>
+  <div class="dgroup"><span>Seite</span>
+    <button class="dbtn" data-action="view" data-value="strongs" aria-pressed="true">Strong's-Seite</button>
+    <button class="dbtn" data-action="view" data-value="maint" aria-pressed="false">Wartung · Wortbildung</button>
+  </div>
+  <div class="dgroup"><span>Rolle</span>
+    <button class="dbtn" data-action="role" data-value="maintainer" aria-pressed="true">Maintainer</button>
+    <button class="dbtn" data-action="role" data-value="anon" aria-pressed="false">Abgemeldet</button>
+  </div>
+  <div class="dgroup"><span>Breite</span>
+    <button class="dbtn" data-action="width" data-value="full" aria-pressed="true">Desktop</button>
+    <button class="dbtn" data-action="width" data-value="phone" aria-pressed="false">375 px</button>
+  </div>
+  <div class="dgroup"><span>Thema</span>
+    <button class="dbtn" data-action="theme" data-value="system" aria-pressed="true">System</button>
+    <button class="dbtn" data-action="theme" data-value="light" aria-pressed="false">Hell</button>
+    <button class="dbtn" data-action="theme" data-value="dark" aria-pressed="false">Dunkel</button>
+  </div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="frame">
+    <header class="app-head">
+      <span class="title">Unshackled Word</span>
+      <span class="muted sm" id="user-label">Maintainer</span>
+    </header>
+    <main class="app-main" id="view"></main>
+  </div>
+</div>
+
+<dialog id="bulk-dialog" aria-labelledby="bulk-title" aria-describedby="bulk-desc">
+  <h2 id="bulk-title">Sichere Vorschläge übernehmen?</h2>
+  <p id="bulk-desc"></p>
+  <p class="muted">Vorher eine Stichprobe des Laufs prüfen. Übernommene Angaben sind sofort öffentlich.</p>
+  <div class="actions">
+    <button class="btn" data-action="bulk-cancel">Abbrechen</button>
+    <button class="btn primary" data-action="bulk-ok" id="bulk-ok">Übernehmen</button>
+  </div>
+</dialog>
+
+<div class="toasts" role="status" aria-live="polite" id="toasts"></div>
+
+<section class="notes" aria-labelledby="notes-title">
+  <h2 id="notes-title">Für die Umsetzung (0034.13f, 0034.14f)</h2>
+  <p class="muted">Zum Ausprobieren: Szenario "Vorschlag (KI)" übernehmen, verwerfen oder bearbeiten; in γάζα das Ergebnis ändern; in μάρτυς G3144 "Bestandteile" wählen und μαρτυρέω G3140 als "abgeleitet von" eintragen (Kreis); in συμμαρτυρέω G4828 den Eintrag selbst wählen; auf Wartung "Render-Zähler" einschalten und einen Vorschlag übernehmen (nur diese Zeile zählt hoch).</p>
+
+  <h2>Wiederverwendete Komponenten</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Komponente</th><th>Wo</th></tr></thead>
+    <tbody>
+      <tr><td><code>Button</code></td><td>alle Knöpfe (primary / secondary / ghost, sm), Stift im Abschnittskopf, ↑ ↓ ✕ der Teilzeilen, Ergebnis als gedrückte <code>secondary</code>-Knöpfe falls kein Radio gewünscht</td></tr>
+      <tr><td><code>StatusBadge</code></td><td>"KI", Sicherheit hoch (ok) / mittel (warning), "Übernommen", "Verworfen"</td></tr>
+      <tr><td><code>EmptyState</code></td><td>Zustandszeile ungeprüft / Grundwort / Fremdwort / unbekannt (wie heute)</td></tr>
+      <tr><td><code>Select</code></td><td>Art des Teils, Vorsilbe aus der Tabelle, Filter Sprache / Lauf / Sicherheit / Zustand</td></tr>
+      <tr><td><code>TextField</code> + <code>SuggestionList</code></td><td>Suche nach Schlüssel oder Lemma (wie die Lemma-Suche in <code>LemmaBulkEdit</code>), hebräische Wurzelbuchstaben</td></tr>
+      <tr><td><code>Switch</code></td><td>"wahrscheinlich", "nur Vorschau", "Render-Zähler" (nur Dummy)</td></tr>
+      <tr><td><code>StatTile</code>, <code>ProgressBar</code></td><td>Abdeckung je Sprache (Kacheln, Anteil geprüft)</td></tr>
+      <tr><td><code>Dialog</code></td><td>Bestätigung "Alle sicheren übernehmen"</td></tr>
+      <tr><td><code>Pagination</code>, <code>Toast</code></td><td>Prüfliste seitenweise; Rückmeldung nach Übernehmen / Verwerfen / Speichern</td></tr>
+      <tr><td><code>CompositionVocabSyncCard</code>, <code>CompositionVocabWriteBackCard</code>, <code>VocabAgentRunCard</code></td><td>bestehende Karten im Tab, unverändert</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Neue Komponenten (Vorschlag, noch nicht gebaut)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Props</th><th>Warum</th></tr></thead>
+    <tbody>
+      <tr><td><code>CompositionPartList</code> (components/)</td><td><code>parts</code>, <code>language</code>, <code>variant</code> <code>"list"</code> | <code>"inline"</code></td><td>Das heute seitenlokale <code>ComposedOfList</code>/<code>ComposedOfRow</code> aus <code>StrongsStatsHeader</code> herausgelöst: dieselbe Darstellung (Art, "wahrscheinlich", KI, Link, Zählung) braucht der Vorschlag auf der Strong's-Seite und die Prüfliste (<code>inline</code>: "Vorsilbe ἐπί G1909 + Stamm …" in einer Zeile, ohne Zählung).</td></tr>
+      <tr><td><code>CompositionProposal</code> (components/)</td><td><code>entry</code> (Schlüssel, Lemma, Glosse, Rang), <code>proposal</code> (Ergebnis, Teile, Sicherheit, Notiz, Lauf), <code>confirmed?</code>, <code>status</code> <code>"open"</code> | <code>"confirmed"</code> | <code>"rejected"</code> | <code>"busy"</code>, <code>variant</code> <code>"panel"</code> | <code>"row"</code>, <code>onConfirm</code>, <code>onReject</code>, <code>onEdit</code></td><td>Ein Vorschlag mit Übernehmen / Verwerfen / Bearbeiten an zwei Orten; <code>row</code> ist die <code>memo</code>-Zeile der Prüfliste und hält ihren Zustand selbst (nur die bestätigte Zeile rendert neu).</td></tr>
+      <tr><td><code>CompositionEditor</code> (components/)</td><td><code>strongs</code>, <code>language</code>, <code>initial</code> (<code>{ outcome, parts }</code>), <code>saving</code>, <code>error</code> (Meldungen des Servers, z. B. Kreis), <code>onSave(answer)</code>, <code>onCancel</code></td><td>Inline-Editor: Ergebnis, Teilzeilen, Hinzufügen, Speichern als manuelle Angabe. Die Teilzeile <code>CompositionPartRow</code> (<code>memo</code>, Props <code>part</code>, <code>index</code>, <code>count</code>, <code>language</code>, <code>onChange(index, part)</code>, <code>onMove(index, dir)</code>, <code>onRemove(index)</code>) bleibt in derselben Datei, damit nur die geänderte Zeile rendert.</td></tr>
+      <tr><td><code>StrongsKeyPicker</code> (components/)</td><td><code>label</code>, <code>value</code> (<code>{ strongs, lemma, gloss }</code>), <code>languages</code> (erlaubte Sprachen), <code>excludeKey</code>, <code>onChange</code></td><td>Schlüssel- oder Lemmasuche auf <code>TextField</code> + <code>SuggestionList</code>; prüfen, ob die Lemma-Suche von <code>LemmaBulkEdit</code> sich als Prop-Variante herauslösen lässt, sonst neu.</td></tr>
+      <tr><td><code>CompositionCoverage</code>, <code>CompositionParseCard</code>, <code>CompositionReviewList</code> (pages/)</td><td>keine (laden selbst)</td><td>Seitenlokale Teile des Tabs "Wortbildung" wie die bestehenden Karten: Kacheln je Sprache; "Text neu auswerten" mit Vorschau-Diff; Prüfliste mit Filtern, Sammelbestätigung, Seiten.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Offene Punkte zur Abnahme</h2>
+  <ul>
+    <li>Speichern einer manuellen Angabe verwirft einen offenen Vorschlag desselben Eintrags (im Dummy so umgesetzt).</li>
+    <li>Ein Vorschlag neben einer bestätigten Angabe zählt in der Abdeckung als "bestätigt", nicht als "vorgeschlagen" (sonst stimmt die Summe nicht).</li>
+    <li>"Alle sicheren übernehmen" nur mit gewähltem Lauf (API: <code>runId</code> + <code>confidence: "high"</code>).</li>
+    <li>Übernommene und verworfene Zeilen bleiben bis zum nächsten Laden sichtbar (abgeblendet), damit die Liste nicht springt.</li>
+  </ul>
+</section>
+
+<script>
+"use strict";
+/* ---------- Fake data ---------- */
+const LEX = {
+  G1909: { lemma: "ἐπί", tr: "epi", de: "auf, über", en: "on, upon", lang: "greek", occ: 890, vs: 832 },
+  G1108: { lemma: "γνῶσις", tr: "gnōsis", de: "Erkenntnis", en: "knowledge", lang: "greek", occ: 29, vs: 27 },
+  G1097: { lemma: "γινώσκω", tr: "ginōskō", de: "erkennen", en: "to know", lang: "greek", occ: 222, vs: 205 },
+  G1921: { lemma: "ἐπιγινώσκω", tr: "epiginōskō", de: "genau erkennen", en: "to know fully", lang: "greek", occ: 44, vs: 42 },
+  G1922: { lemma: "ἐπίγνωσις", tr: "epignōsis", de: "Erkenntnis", en: "full knowledge", lang: "greek", occ: 20, vs: 20, books: 15 },
+  G4862: { lemma: "σύν", tr: "syn", de: "mit", en: "with", lang: "greek", occ: 128, vs: 124 },
+  G3140: { lemma: "μαρτυρέω", tr: "martyreō", de: "bezeugen", en: "to testify", lang: "greek", occ: 76, vs: 71 },
+  G3144: { lemma: "μάρτυς", tr: "martys", de: "Zeuge", en: "witness", lang: "greek", occ: 35, vs: 34, books: 15 },
+  G4828: { lemma: "συμμαρτυρέω", tr: "symmartyreō", de: "mitbezeugen", en: "to testify with", lang: "greek", occ: 4, vs: 4, books: 1 },
+  G0094: { lemma: "ἄδικος", tr: "adikos", de: "ungerecht", en: "unjust", lang: "greek", occ: 12, vs: 12, books: 8 },
+  G1342: { lemma: "δίκαιος", tr: "dikaios", de: "gerecht", en: "righteous", lang: "greek", occ: 79, vs: 77 },
+  G3056: { lemma: "λόγος", tr: "logos", de: "Wort", en: "word", lang: "greek", occ: 330, vs: 316, books: 25 },
+  G3004: { lemma: "λέγω", tr: "legō", de: "sagen", en: "to say", lang: "greek", occ: 2354, vs: 2104 },
+  G2316: { lemma: "θεός", tr: "theos", de: "Gott", en: "God", lang: "greek", occ: 1317, vs: 1199, books: 27 },
+  G1047: { lemma: "γάζα", tr: "gaza", de: "Schatz", en: "treasure", lang: "greek", occ: 1, vs: 1, books: 1 },
+  G1537: { lemma: "ἐκ", tr: "ek", de: "aus", en: "out of", lang: "greek", occ: 914, vs: 850 },
+  G2564: { lemma: "καλέω", tr: "kaleō", de: "rufen", en: "to call", lang: "greek", occ: 148, vs: 138, books: 20 },
+  G1577: { lemma: "ἐκκλησία", tr: "ekklēsia", de: "Versammlung", en: "assembly", lang: "greek", occ: 114, vs: 109, books: 20 },
+  G4100: { lemma: "πιστεύω", tr: "pisteuō", de: "glauben", en: "to believe", lang: "greek", occ: 241, vs: 225, books: 22 },
+  G4102: { lemma: "πίστις", tr: "pistis", de: "Glaube", en: "faith", lang: "greek", occ: 243, vs: 229, books: 24 },
+  G4103: { lemma: "πιστός", tr: "pistos", de: "treu", en: "faithful", lang: "greek", occ: 67, vs: 63 },
+  G3982: { lemma: "πείθω", tr: "peithō", de: "überzeugen", en: "to persuade", lang: "greek", occ: 52, vs: 50 },
+  G0571: { lemma: "ἄπιστος", tr: "apistos", de: "ungläubig", en: "unbelieving", lang: "greek", occ: 23, vs: 22, books: 8 },
+  H0001: { lemma: "אָב", tr: "av", de: "Vater", en: "father", lang: "hebrew", occ: 1210, vs: 1066, books: 35 },
+  H0014: { lemma: "אָבָה", tr: "avah", de: "wollen", en: "to be willing", lang: "hebrew", occ: 54, vs: 52 },
+  H0016: { lemma: "אֵבֶה", tr: "evèh", de: "Papyrus", en: "papyrus", lang: "hebrew", occ: 1, vs: 1, books: 1 },
+  H1121: { lemma: "בֵּן", tr: "ben", de: "Sohn", en: "son", lang: "hebrew", occ: 4906, vs: 3880, books: 39 },
+  H1129: { lemma: "בָּנָה", tr: "banah", de: "bauen", en: "to build", lang: "hebrew", occ: 377, vs: 353 },
+  H1247: { lemma: "בַּר", tr: "bar", de: "Sohn", en: "son", lang: "aramaic", occ: 8, vs: 7, books: 2 },
+  H1262: { lemma: "בָּרָה", tr: "barah", de: "essen", en: "to eat", lang: "hebrew", occ: 7, vs: 7 },
+  H1285: { lemma: "בְּרִית", tr: "berit", de: "Bund", en: "covenant", lang: "hebrew", occ: 287, vs: 264, books: 31 },
+  H6662: { lemma: "צַדִּיק", tr: "tsaddiq", de: "gerecht", en: "righteous", lang: "hebrew", occ: 206, vs: 200, books: 19 },
+  H6663: { lemma: "צָדַק", tr: "tsadaq", de: "gerecht sein", en: "to be righteous", lang: "hebrew", occ: 41, vs: 40 },
+  H6664: { lemma: "צֶדֶק", tr: "tsedeq", de: "Gerechtigkeit", en: "righteousness", lang: "hebrew", occ: 116, vs: 113, books: 17 },
+};
+const LANG_DE = { greek: "Griechisch", hebrew: "Hebräisch", aramaic: "Aramäisch" };
+const KIND_DE = { prefix: "Vorsilbe", stem: "Stamm", compoundPart: "Wortteil", derivedFrom: "abgeleitet von", root: "Wurzel", borrowedFrom: "entlehnt aus", variantOf: "Nebenform von" };
+const KINDS_BY_LANG = { greek: ["prefix", "stem", "compoundPart", "derivedFrom", "borrowedFrom", "variantOf"], hebrew: ["root", "derivedFrom", "borrowedFrom", "variantOf"], aramaic: ["root", "derivedFrom", "borrowedFrom", "variantOf"] };
+const OUTCOME_DE = { links: "Bestandteile", primitive: "Grundwort", foreign: "Fremdwort", unknown: "unbekannt" };
+const STATE_LINE = { unchecked: "Noch nicht ausgewertet.", primitive: "Grundwort, nicht aus anderen Wörtern gebildet.", foreign: "Fremdwort unbekannter Herkunft.", unknown: "Keine Angaben zur Wortbildung bekannt." };
+const SOURCE_DE = { "text-parse": "Text", vocab: "Vokabeln", ai: "KI", human: "manuell" };
+const PREFIX_FORMS = ["ἀ-", "ἀν-", "εὐ-", "δυσ-", "ἀρχι-", "ἡμι-", "νη-"];
+const RANK = { G4100: 88, G4102: 86, G2564: 140, G1577: 151, G0571: 802, G1922: 640, G3144: 512, H6662: 233, H1285: 121, H1247: 1840, H0016: 6120 };
+
+const P = (kind, key, extra) => Object.assign({ kind, key }, extra || {});
+const F = (kind, form, extra) => Object.assign({ kind, form }, extra || {});
+const entries = {
+  G1922: { confirmed: null, proposal: { outcome: "links", confidence: "medium", run: 12, note: "ἐπί + γνῶσις; wohl über ἐπιγινώσκω (G1921) gebildet.", parts: [P("prefix", "G1909"), P("stem", "G1108", { hedged: true })] } },
+  G0094: { confirmed: { outcome: "links", source: "ai", parts: [F("prefix", "ἀ-"), P("stem", "G1342")] }, proposal: null },
+  G4828: { confirmed: { outcome: "links", source: "human", parts: [P("prefix", "G4862"), P("stem", "G3140")] }, proposal: null },
+  H1121: { confirmed: { outcome: "links", source: "text-parse", parts: [P("root", "H1129", { hedged: true })] }, proposal: null },
+  H6664: { confirmed: null, proposal: null },
+  H0001: { confirmed: { outcome: "primitive", source: "text-parse", parts: [] }, proposal: null },
+  G1047: { confirmed: { outcome: "foreign", source: "text-parse", parts: [] }, proposal: null },
+  G2316: { confirmed: { outcome: "unknown", source: "text-parse", parts: [] }, proposal: null },
+  G3140: { confirmed: { outcome: "links", source: "text-parse", parts: [P("derivedFrom", "G3144")] }, proposal: null },
+  G3144: { confirmed: null, proposal: { outcome: "unknown", confidence: "medium", run: 12, note: "Herkunft unsicher; Strong's: \"of uncertain affinity\".", parts: [] } },
+  G0571: { confirmed: null, proposal: { outcome: "links", confidence: "high", run: 12, note: "verneinendes ἀ- + πιστός.", parts: [F("prefix", "ἀ-"), P("stem", "G4103")] } },
+  G1577: { confirmed: { outcome: "links", source: "text-parse", parts: [P("compoundPart", "G1537"), P("compoundPart", "G2564")] }, proposal: { outcome: "links", confidence: "high", run: 12, note: "ἐκ + καλέω: Vorsilbe und Stamm statt zweier Wortteile.", parts: [P("prefix", "G1537"), P("stem", "G2564")] } },
+  G4102: { confirmed: null, proposal: { outcome: "links", confidence: "high", run: 12, note: "Verbalnomen zu πείθω.", parts: [P("derivedFrom", "G3982")] } },
+  G4100: { confirmed: null, proposal: { outcome: "links", confidence: "high", run: 12, note: "Denominativ von πίστις.", parts: [P("derivedFrom", "G4102")] } },
+  G2564: { confirmed: null, proposal: { outcome: "primitive", confidence: "high", run: 12, note: "Grundverb.", parts: [] } },
+  G3056: { confirmed: { outcome: "links", source: "vocab", parts: [P("derivedFrom", "G3004")] }, proposal: null },
+  H6662: { confirmed: null, proposal: { outcome: "links", confidence: "high", run: 13, note: "Adjektiv der Wurzel צדק.", parts: [P("root", "H6663")] } },
+  H1285: { confirmed: null, proposal: { outcome: "links", confidence: "medium", run: 13, note: "Herkunft umstritten (בָּרָה essen oder בָּרָא schaffen).", parts: [P("root", "H1262", { hedged: true })] } },
+  H1247: { confirmed: null, proposal: { outcome: "links", confidence: "medium", run: 13, note: "Aramäisch; hebräische Wurzel בנה wie bei בֵּן.", parts: [P("root", "H1129", { hedged: true })] } },
+  H0016: { confirmed: null, proposal: { outcome: "links", confidence: "medium", run: 13, note: "Vielleicht zu אָבָה.", parts: [P("derivedFrom", "H0014", { hedged: true })] } },
+};
+const SCENARIOS = [
+  ["G1922", "Vorschlag (KI)"], ["G0094", "bestätigt, KI"], ["G4828", "bestätigt, manuell"], ["H1121", "bestätigt, wahrscheinlich"],
+  ["H6664", "ungeprüft"], ["H0001", "Grundwort"], ["G1047", "Fremdwort"], ["G2316", "unbekannt"], ["G3144", "Kreis testen"],
+];
+/* Coverage outside the fake entries (the fake entries are counted live on top). */
+const base = {
+  greek: { size: 11035, links: 4870, primitive: 1602, foreign: 211, unknown: 218, proposed: 1214, src: { "text-parse": 5123, vocab: 1366, ai: 398, human: 14 } },
+  hebrew: { size: 11013, links: 6402, primitive: 1880, foreign: 95, unknown: 140, proposed: 388, src: { "text-parse": 7210, vocab: 1012, ai: 281, human: 14 } },
+  aramaic: { size: 669, links: 301, primitive: 70, foreign: 10, unknown: 16, proposed: 42, src: { "text-parse": 352, vocab: 0, ai: 41, human: 4 } },
+};
+const PARSE_DIFF = [
+  ["G1342", "δίκαιος", "ungeprüft", "abgeleitet von G1349 δίκη", "neu", "Strong's (Open Scriptures)"],
+  ["G1343", "δικαιοσύνη", "ungeprüft", "abgeleitet von G1342 δίκαιος", "neu", "Strong's (Open Scriptures)"],
+  ["G4893", "συνείδησις", "Wortteil G4862 + Wortteil G1492", "Vorsilbe G4862 + Stamm G1492", "geändert", "Abbott-Smith (Bindestrich)"],
+  ["G0026", "ἀγάπη", "abgeleitet von G0025 ἀγαπάω", "ungeprüft", "entfällt", "Quelle nennt keine Herleitung mehr"],
+  ["H6666", "צְדָקָה", "ungeprüft", "Wurzel H6663 צָדַק", "neu", "Strong's (Open Scriptures)"],
+  ["G1577", "ἐκκλησία", "Wortteil G1537 + Wortteil G2564", "unverändert", "behalten", "KI-Vorschlag offen, nur Text-Satz wird nie ersetzt"],
+];
+
+/* ---------- State ---------- */
+const ui = {
+  view: "strongs", role: "maintainer", key: "G1922", editor: null,
+  filters: { lang: "all", run: "all", conf: "all", state: "all" },
+  rowStatus: {}, renders: {}, listRenders: 0, showRenders: false,
+  parse: { dryRun: true, phase: "idle", last: null, previewReady: false },
+  vocab: { phase: "idle", last: null },
+};
+let partSeq = 0;
+
+/* ---------- Helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n) => n.toLocaleString("de-DE");
+const isMaint = () => ui.role === "maintainer";
+const dirOf = (key) => (LEX[key] && LEX[key].lang !== "greek" ? "rtl" : "ltr");
+const kindText = (p) => (p.hedged ? "wahrscheinlich " + KIND_DE[p.kind] : KIND_DE[p.kind]);
+const stateOf = (key) => { const e = entries[key]; return e && e.confirmed ? e.confirmed.outcome : "unchecked"; };
+function toast(msg, tone) {
+  const el = document.createElement("div");
+  el.className = "toast" + (tone ? " " + tone : "");
+  el.textContent = msg;
+  $("#toasts").append(el);
+  setTimeout(() => el.remove(), 3200);
+}
+function origSpan(key, text) { return `<span class="orig" lang="${LEX[key] && LEX[key].lang === "greek" ? "grc" : "he"}" dir="${dirOf(key)}">${esc(text)}</span>`; }
+function keyLink(key, withLemma = true) {
+  const l = LEX[key];
+  return `<a href="#" data-action="open" data-key="${key}"><span style="font-weight:500">${key}</span>${withLemma && l ? " " + origSpan(key, l.lemma) : ""}</a>`;
+}
+
+/* ComposedOfRow mirror */
+function partRowHtml(p, source) {
+  const l = p.key && LEX[p.key];
+  const ai = source === "ai" ? '<span class="badge info"><span aria-hidden="true">○</span>KI</span>' : "";
+  const word = p.key ? keyLink(p.key) : `<span style="font-weight:500">${origSpan("G0001", p.form)}</span>`;
+  return `<li class="co-row"><span class="co-main"><span class="sm muted">${esc(kindText(p))}</span>${ai}${word}${l ? ` <i>${esc(l.tr)}</i> <span class="muted">– <span lang="en">${esc(l.en)}</span></span>` : ""}</span>${l ? `<span class="co-count">${fmt(l.occ)} Mal in ${fmt(l.vs)} Versen</span>` : ""}</li>`;
+}
+function partsListHtml(parts, source) { return `<ol class="co-list">${parts.map((p) => partRowHtml(p, source)).join("")}</ol>`; }
+/* CompositionPartList variant="inline" */
+function chainHtml(set) {
+  if (!set) return "";
+  if (set.outcome !== "links") return `<span>${OUTCOME_DE[set.outcome]}</span>`;
+  return `<span class="chain">${set.parts.map((p) => {
+    const w = p.key ? `${LEX[p.key] ? origSpan(p.key, LEX[p.key].lemma) : ""} ${keyLink(p.key, false)}` : origSpan("G0001", p.form);
+    return `<span><span class="muted xs">${esc(kindText(p))}</span> ${w}</span>`;
+  }).join('<span class="plus" aria-hidden="true">+</span>')}</span>`;
+}
+const confBadge = (c) => (c === "high" ? '<span class="badge ok"><span aria-hidden="true">✓</span>Sicherheit hoch</span>' : '<span class="badge warning"><span aria-hidden="true">▲</span>Sicherheit mittel</span>');
+
+/* ---------- Strong's page ---------- */
+function renderStrongs() {
+  const key = ui.key, l = LEX[key], e = entries[key] || { confirmed: null, proposal: null };
+  const state = stateOf(key);
+  const head = `
+    <section aria-label="Beispieleinträge" class="block">
+      <p class="muted xs">Beispieleinträge (nur Dummy)</p>
+      <div class="scenarios">${SCENARIOS.map(([k, label]) => `<button class="btn sm" data-action="open" data-key="${k}" aria-pressed="${k === key}">${origSpan(k, LEX[k].lemma)} <span class="muted xs">${label}</span></button>`).join("")}</div>
+    </section>
+    <header>
+      <h1 class="lemma-h1">${origSpan(key, l.lemma)}<small>${key} · ${esc(l.tr)}</small></h1>
+      <p class="muted" style="margin-top:.5rem">${LANG_DE[l.lang]} – ${esc(l.de)} (<span lang="en">${esc(l.en)}</span>)</p>
+      <p class="muted" style="margin-top:.25rem">${fmt(l.occ)} Vorkommen · ${fmt(l.vs)} Verse · ${l.books ?? 1} von ${l.lang === "greek" ? 27 : 39} Büchern</p>
+    </header>`;
+  let body = "";
+  const showProposal = isMaint() && e.proposal && !(ui.editor && ui.editor.key === key);
+  if (showProposal) body += proposalPanelHtml(key, e);
+  if (isMaint() && ui.editor && ui.editor.key === key) body += editorHtml();
+  else if (state === "links") body += partsListHtml(e.confirmed.parts, e.confirmed.source);
+  else body += `<div class="empty">${STATE_LINE[state]}</div>`;
+  if (state !== "unchecked" && isMaint() && !(ui.editor && ui.editor.key === key)) body += `<p class="muted xs" style="margin-top:.5rem">Quelle: ${SOURCE_DE[e.confirmed.source]} · bestätigt</p>`;
+  const pencil = isMaint() && !(ui.editor && ui.editor.key === key)
+    ? `<button class="btn ghost sm" data-action="edit" aria-label="Wortbildung bearbeiten"><span aria-hidden="true">✎</span> Bearbeiten</button>` : "";
+  $("#view").innerHTML = `${head}
+    <section aria-labelledby="co-title">
+      <div class="section-head"><h2 id="co-title">Gebildet aus</h2>${pencil}</div>
+      ${body}
+    </section>
+    <section aria-label="Statistik"><div class="empty">Statistik, Wiedergaben und Bücher wie heute (hier ausgelassen).</div></section>`;
+}
+function proposalPanelHtml(key, e) {
+  const p = e.proposal;
+  const body = p.outcome === "links" ? partsListHtml(p.parts, null) : `<p class="outcome-line">Ergebnis: <b>${OUTCOME_DE[p.outcome]}</b></p>`;
+  return `<div class="proposal" role="group" aria-label="Offener Vorschlag">
+    <div class="proposal-head"><b>Vorschlag</b><span class="badge info"><span aria-hidden="true">○</span>KI</span>${confBadge(p.confidence)}<span class="muted">Lauf #${p.run}</span></div>
+    ${p.note ? `<p class="sm muted">${esc(p.note)}</p>` : ""}
+    ${body}
+    ${e.confirmed ? `<p class="sm muted">Ersetzt beim Übernehmen die bestätigte Angabe darunter.</p>` : `<p class="sm muted">Noch nicht öffentlich: Leser sehen "Noch nicht ausgewertet."</p>`}
+    <div class="actions">
+      <button class="btn primary sm" data-action="p-confirm" data-key="${key}">Übernehmen</button>
+      <button class="btn sm" data-action="p-reject" data-key="${key}">Verwerfen</button>
+      <button class="btn ghost sm" data-action="p-edit" data-key="${key}">Bearbeiten</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- Editor ---------- */
+function openEditor(key, fromProposal) {
+  const e = entries[key] || (entries[key] = { confirmed: null, proposal: null });
+  const src = (fromProposal && e.proposal) || e.confirmed || e.proposal;
+  const outcome = src ? src.outcome : "links";
+  const parts = (src && src.outcome === "links" ? src.parts : []).map((p) => ({ id: ++partSeq, kind: p.kind, key: p.key || null, form: p.form || null, hedged: !!p.hedged, mode: p.form ? "form" : "key", query: "" }));
+  if (outcome === "links" && parts.length === 0) parts.push(newPart(key));
+  ui.editor = { key, outcome, parts, errors: [] };
+}
+function newPart(key) { return { id: ++partSeq, kind: KINDS_BY_LANG[LEX[key].lang][0] === "prefix" ? "stem" : KINDS_BY_LANG[LEX[key].lang][0], key: null, form: null, hedged: false, mode: "key", query: "" }; }
+function editorHtml() {
+  const ed = ui.editor, lang = LEX[ed.key].lang;
+  const radios = Object.keys(OUTCOME_DE).map((o) => `<label><input type="radio" name="outcome" value="${o}" ${ed.outcome === o ? "checked" : ""} data-action="outcome">${OUTCOME_DE[o]}</label>`).join("");
+  const parts = ed.outcome === "links" ? `
+    <fieldset><legend>Teile in Reihenfolge</legend>
+      <ol class="parts" id="parts">${ed.parts.map((p, i) => partEditHtml(p, i, ed.parts.length, lang)).join("")}</ol>
+    </fieldset>
+    <div><button class="btn ghost sm" data-action="part-add"><span aria-hidden="true">+</span> Teil hinzufügen</button></div>`
+    : `<p class="sm muted">Speichert "${OUTCOME_DE[ed.outcome]}" ohne Teile. Die Seite zeigt dann: ${STATE_LINE[ed.outcome]}</p>`;
+  const errs = ed.errors.length ? `<div class="alert" role="alert"><b>Nicht gespeichert.</b><ul>${ed.errors.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
+  return `<form class="editor" aria-label="Wortbildung bearbeiten" data-form="editor">
+    <fieldset><legend>Ergebnis</legend><div class="radios">${radios}</div></fieldset>
+    ${parts}
+    ${errs}
+    <p class="xs muted">Speichern bestätigt sofort als manuelle Angabe (Quelle: manuell) und verwirft einen offenen Vorschlag.</p>
+    <div class="actions">
+      <button class="btn primary" data-action="save">Als manuelle Angabe speichern</button>
+      <button class="btn" data-action="cancel">Abbrechen</button>
+    </div>
+  </form>`;
+}
+function partEditHtml(p, i, count, lang) {
+  const kinds = KINDS_BY_LANG[lang].map((k) => `<option value="${k}" ${p.kind === k ? "selected" : ""}>${KIND_DE[k]}</option>`).join("");
+  let target;
+  if (p.mode === "form") {
+    target = lang === "greek"
+      ? `<label class="field"><span>Vorsilbe aus der Tabelle</span><select class="select" data-action="part-form" data-i="${i}"><option value="">– wählen –</option>${PREFIX_FORMS.map((f) => `<option ${p.form === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>`
+      : `<label class="field"><span>Wurzelbuchstaben (2–4)</span><input class="input orig" dir="rtl" data-action="part-form" data-i="${i}" value="${esc(p.form || "")}" placeholder="בנה"></label>`;
+  } else if (p.key) {
+    const l = LEX[p.key];
+    target = `<div class="field"><span>Eintrag</span><div class="picked">${keyLink(p.key)} <i>${esc(l.tr)}</i> <span class="muted">– ${esc(l.de)}</span><button class="btn ghost sm" data-action="part-clear" data-i="${i}">Ändern</button></div></div>`;
+  } else {
+    target = `<label class="field"><span>Eintrag suchen (Schlüssel oder Lemma)</span><input class="input" data-action="part-search" data-i="${i}" value="${esc(p.query)}" placeholder="z. B. G1909, ἐπί, Wurzel" autocomplete="off" role="combobox" aria-expanded="${p.query ? "true" : "false"}">${p.query ? suggestHtml(p, i, lang) : ""}</label>`;
+  }
+  return `<li class="part" data-part="${p.id}">
+    <span class="part-pos" aria-label="Position ${i + 1}">${i + 1}</span>
+    <div class="part-body">
+      <label class="field"><span>Art</span><select class="select" data-action="part-kind" data-i="${i}">${kinds}</select></label>
+      <div class="part-target">
+        <div class="seg" role="group" aria-label="Teil angeben als"><button class="btn sm" data-action="part-mode" data-mode="key" data-i="${i}" aria-pressed="${p.mode === "key"}">Eintrag</button><button class="btn sm" data-action="part-mode" data-mode="form" data-i="${i}" aria-pressed="${p.mode === "form"}">nur Form</button></div>
+        ${target}
+      </div>
+      <div class="part-line">
+        <button type="button" class="switch" role="switch" aria-checked="${p.hedged}" data-action="part-hedge" data-i="${i}"><span class="switch-track" aria-hidden="true"></span>wahrscheinlich</button>
+        <span class="part-tools">
+          <button class="btn ghost icon sm" data-action="part-up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Teil ${i + 1} nach oben">↑</button>
+          <button class="btn ghost icon sm" data-action="part-down" data-i="${i}" ${i === count - 1 ? "disabled" : ""} aria-label="Teil ${i + 1} nach unten">↓</button>
+          <button class="btn ghost icon sm" data-action="part-remove" data-i="${i}" aria-label="Teil ${i + 1} entfernen">✕</button>
+        </span>
+      </div>
+    </div>
+  </li>`;
+}
+function suggestHtml(p, i, lang) {
+  const q = p.query.trim().toLowerCase();
+  const strip = (s) => s.normalize("NFD").replace(/[̀-֑ͯ-ׇ]/g, "").toLowerCase();
+  const hits = Object.entries(LEX).filter(([k, l]) => k !== "" && (k.toLowerCase().includes(q) || strip(l.lemma).includes(strip(q)) || l.tr.includes(q) || l.de.toLowerCase().includes(q))).slice(0, 8);
+  if (!hits.length) return `<ul class="suggest" role="listbox"><li aria-disabled="true" class="muted">Kein Eintrag gefunden.</li></ul>`;
+  return `<ul class="suggest" role="listbox">${hits.map(([k, l]) => `<li role="option" data-action="part-pick" data-i="${i}" data-key="${k}"><span>${origSpan(k, l.lemma)}</span><span class="muted">${k} · ${esc(l.de)}${l.lang !== lang ? " · " + LANG_DE[l.lang] : ""}</span><span class="trail">${fmt(l.occ)}</span></li>`).join("")}</ul>`;
+}
+function rerenderPart(i) {
+  const ed = ui.editor, li = document.querySelector(`[data-part="${ed.parts[i].id}"]`);
+  if (!li) return renderStrongs();
+  const tmp = document.createElement("ol");
+  tmp.innerHTML = partEditHtml(ed.parts[i], i, ed.parts.length, LEX[ed.key].lang);
+  li.replaceWith(tmp.firstElementChild);
+}
+
+/* Validator mirror (CompositionAnswerValidator rules the dummy can show) */
+function validate(ed) {
+  const errs = [], lang = LEX[ed.key].lang;
+  if (ed.outcome !== "links") return errs;
+  if (!ed.parts.length) errs.push("Mindestens ein Teil, oder ein anderes Ergebnis wählen.");
+  ed.parts.forEach((p, i) => {
+    const n = `Teil ${i + 1}`;
+    if (p.mode === "key" && !p.key) errs.push(`${n}: Eintrag wählen oder "nur Form" angeben.`);
+    if (p.mode === "form") {
+      if (!p.form) errs.push(`${n}: Form fehlt.`);
+      else if (lang !== "greek" && !/^[א-ת]{2,4}$/.test(p.form.replace(/[֑-ׇ]/g, ""))) errs.push(`${n}: Wurzel aus 2 bis 4 hebräischen Konsonanten angeben.`);
+      else if (lang !== "greek" && p.kind !== "root") errs.push(`${n}: Wurzelbuchstaben nur bei der Art "Wurzel".`);
+    }
+    if (p.key === ed.key) errs.push(`${n}: Ein Wort kann nicht aus sich selbst gebildet sein.`);
+    if (p.key) {
+      const cl = LEX[p.key].lang;
+      const ok = cl === lang || (lang === "aramaic" && cl === "hebrew" && p.kind === "root") || (lang !== cl && p.kind === "borrowedFrom" && (lang === "greek" || cl === "greek"));
+      if (!ok) errs.push(`${n}: ${LANG_DE[cl]}er Eintrag nur als "entlehnt aus" erlaubt.`);
+    }
+  });
+  const stems = ed.parts.map((p, i) => (p.kind === "stem" ? i : -1)).filter((i) => i >= 0);
+  if (stems.length > 1) errs.push("Nur ein Stamm erlaubt.");
+  if (stems.length === 1 && stems[0] !== ed.parts.length - 1) errs.push("Der Stamm steht zuletzt; Vorsilben davor.");
+  ed.parts.forEach((p, i) => { if (p.kind === "prefix" && stems.length && i > stems[0]) errs.push(`Teil ${i + 1}: Vorsilbe nach dem Stamm.`); });
+  for (const p of ed.parts) {
+    if (!p.key || p.key === ed.key) continue;
+    const path = cyclePath(p.key, ed.key, [ed.key, p.key]);
+    if (path) errs.push(`Bildet einen Kreis mit bestätigten Angaben: ${path.join(" → ")}. Ein Teil darf nicht wieder auf diesen Eintrag führen.`);
+  }
+  return errs;
+}
+function cyclePath(from, target, path) {
+  const e = entries[from];
+  if (!e || !e.confirmed || e.confirmed.outcome !== "links") return null;
+  for (const p of e.confirmed.parts) {
+    if (!p.key) continue;
+    if (p.key === target) return [...path, target];
+    if (path.includes(p.key)) continue;
+    const r = cyclePath(p.key, target, [...path, p.key]);
+    if (r) return r;
+  }
+  return null;
+}
+
+/* ---------- Wartung ---------- */
+function coverage(lang) {
+  const b = base[lang];
+  const c = { size: b.size, links: b.links, primitive: b.primitive, foreign: b.foreign, unknown: b.unknown, proposed: b.proposed, src: { ...b.src } };
+  for (const [k, e] of Object.entries(entries)) {
+    if (LEX[k].lang !== lang) continue;
+    if (e.confirmed) { c[e.confirmed.outcome]++; c.src[e.confirmed.source]++; }
+    else if (e.proposal) c.proposed++;
+  }
+  c.none = c.primitive + c.foreign + c.unknown;
+  c.unchecked = c.size - c.links - c.none - c.proposed;
+  return c;
+}
+function coverageHtml() {
+  return ["greek", "hebrew", "aramaic"].map((lang) => {
+    const c = coverage(lang), checked = c.links + c.none, pct = (n) => (100 * n / c.size).toFixed(2) + "%";
+    return `<div class="lang-cov" data-cov="${lang}">
+      <h4>${LANG_DE[lang]} · ${fmt(c.size)} Einträge</h4>
+      <div class="progress-cap"><span>geprüft</span><span class="num muted">${fmt(checked)} / ${fmt(c.size)}</span></div>
+      <div class="progress" role="progressbar" aria-label="${LANG_DE[lang]} geprüft" aria-valuemin="0" aria-valuemax="${c.size}" aria-valuenow="${checked}"><span style="width:${pct(c.links)};background:var(--uw-sev-ok)"></span><span style="width:${pct(c.none)};background:var(--uw-fg-muted)"></span><span style="width:${pct(c.proposed)};background:var(--uw-sev-info)"></span></div>
+      <div class="tiles">
+        <div class="tile ok"><span class="t-title">bestätigt</span><span class="t-value">${fmt(c.links)}</span><span class="t-delta">mit Bestandteilen</span></div>
+        <div class="tile info"><span class="t-title">vorgeschlagen</span><span class="t-value">${fmt(c.proposed)}</span><span class="t-delta">wartet auf Prüfung</span></div>
+        <div class="tile"><span class="t-title">ohne Daten</span><span class="t-value">${fmt(c.none)}</span><span class="t-delta">Grundwort ${fmt(c.primitive)} · Fremdwort ${fmt(c.foreign)} · unbekannt ${fmt(c.unknown)}</span></div>
+        <div class="tile warning"><span class="t-title">ungeprüft</span><span class="t-value">${fmt(c.unchecked)}</span><span class="t-delta">noch keine Auswertung</span></div>
+      </div>
+      <p class="xs muted">Summe ${fmt(c.links + c.proposed + c.none + c.unchecked)} = Lexikon · bestätigt nach Quelle: ${Object.entries(c.src).map(([s, n]) => `${SOURCE_DE[s]} ${fmt(n)}`).join(" · ")}</p>
+    </div>`;
+  }).join("");
+}
+function parseCardHtml() {
+  const s = ui.parse;
+  const stateLine = s.phase === "running" ? '<span class="badge info"><span aria-hidden="true">○</span>läuft</span>'
+    : s.last ? `<span class="sm muted num">${s.last}</span>` : '<span class="sm muted">Zuletzt beim Seed · 05.12. 21:14</span>';
+  const counts = [["neu", 42], ["geändert", 17], ["entfallen", 3], ["unverändert", 13210], ["behalten (Vokabeln, KI, manuell)", 1401]];
+  const diff = s.previewReady ? `
+    <div class="block" aria-live="polite">
+      <p class="sm"><b>Vorschau</b> · nichts geschrieben. Unterschied zum letzten Lauf:</p>
+      <ul class="counts">${counts.map(([l, n]) => `<li>${l} <b>${fmt(n)}</b></li>`).join("")}</ul>
+      <div class="table-wrap"><table aria-label="Unterschiede zur letzten Auswertung">
+        <thead><tr><th>Schlüssel</th><th>Wort</th><th>vorher → nachher</th><th>Änderung</th><th>Quelle / Grund</th></tr></thead>
+        <tbody>${PARSE_DIFF.map(([k, w, a, b, ch, src]) => `<tr><td><a href="#" data-action="open-ext" data-key="${k}">${k}</a></td><td>${origSpan(k.startsWith("H") ? "H0001" : "G0001", w)}</td><td>${esc(a)} → <b>${esc(b)}</b></td><td>${ch}</td><td class="muted">${esc(src)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="xs muted">6 von 62 Änderungen · vollständige Liste im Bericht des Laufs</p>
+    </div>` : "";
+  return `<li>
+    <div class="card-head">
+      <div class="card-text"><span class="name">Text neu auswerten</span><span class="sm muted">Liest die Herleitungen aus den Strong's-Wörterbüchern und Abbott-Smith erneut. Ersetzt nur Angaben der Text-Auswertung; Vokabeln, KI und manuelle Angaben bleiben. Erst die Vorschau, dann Übernehmen.</span>${stateLine}</div>
+      <div class="actions">
+        <button class="btn sm" data-action="parse-preview" ${s.phase === "running" ? "disabled" : ""}>Vorschau</button>
+        <button class="btn primary sm" data-action="parse-apply" ${s.phase === "running" || !s.previewReady ? "disabled" : ""}>Übernehmen</button>
+      </div>
+    </div>${diff}
+  </li>`;
+}
+function vocabCardHtml() {
+  const s = ui.vocab;
+  const line = s.phase === "running" ? '<span class="badge info"><span aria-hidden="true">○</span>läuft</span>' : `<span class="sm muted num">${s.last || "Noch nicht gelaufen"}</span>`;
+  return `<li>
+    <div class="card-head">
+      <div class="card-text"><span class="name">Aus Vokabelwurzeln übernehmen <span class="badge">bestehend</span></span><span class="sm muted">Übersetzt sichere Wurzeln und Präfixe der Vokabelliste in Wortbildung (Quelle Vokabeln). Bestätigte Angaben von Hand oder KI bleiben unberührt. Die Vorschau schreibt nichts.</span>${line}</div>
+      <div class="actions">
+        <button class="btn sm" data-action="vocab-run" data-dry="1" ${s.phase === "running" ? "disabled" : ""}>Vorschau</button>
+        <button class="btn primary sm" data-action="vocab-run" data-dry="0" ${s.phase === "running" ? "disabled" : ""}>Aus Vokabelwurzeln übernehmen</button>
+      </div>
+    </div>
+  </li>`;
+}
+function renderMaint() {
+  if (!isMaint()) {
+    $("#view").innerHTML = `<h1 class="lemma-h1" style="font-family:var(--font-scripture)">Wartung</h1><div class="empty">Diese Seite ist nur für Maintainer. Bitte anmelden.</div>`;
+    return;
+  }
+  $("#view").innerHTML = `
+    <div class="block">
+      <h1 style="font-family:var(--font-scripture);font-size:var(--text-2xl)">Wartung</h1>
+      <div class="tabs" role="tablist" aria-label="Wartung">${["Datenqualität", "Seed-Export", "KI-Beispiele", "Vokabeln", "Wortbildung"].map((t) => `<button class="btn" role="tab" aria-selected="${t === "Wortbildung"}" ${t !== "Wortbildung" ? 'tabindex="-1"' : ""}>${t}</button>`).join("")}</div>
+    </div>
+    <div class="block">
+      <h2 style="font-size:var(--text-lg);font-weight:600">Wortbildung</h2>
+      <p class="muted">Woraus ein Strong's-Eintrag gebildet ist ("Gebildet aus"). Die KI schlägt nur vor; ein Vorschlag wird erst nach der Prüfung öffentlich. Im Zweifel antwortet sie "unbekannt".</p>
+    </div>
+    <section class="block" aria-labelledby="cov-h"><h3 id="cov-h">Abdeckung</h3><div class="block" id="coverage">${coverageHtml()}</div></section>
+    <section class="block" aria-labelledby="jobs-h"><h3 id="jobs-h">Aufträge</h3>
+      <ul class="cards" id="jobs">${parseCardHtml()}${vocabCardHtml()}</ul>
+      <details class="existing"><summary>In Vokabelwurzeln übertragen (bestehend, unverändert)</summary><p class="sm muted" style="margin-top:.5rem">CompositionVocabWriteBackCard: Vorschau, Übernehmen, Tabellen Schlüssel · Wort · Wurzel vorher → nachher · Aktion · Grund.</p></details>
+      <details class="existing"><summary>KI-Lauf (bestehend, unverändert)</summary><p class="sm muted" style="margin-top:.5rem">VocabAgentRunCard kind="composition": Sprache, Rangbereich, Limit, Profil, Schätzung, Start, Bericht.</p></details>
+    </section>
+    <section class="block" aria-labelledby="rv-h"><h3 id="rv-h">Vorschläge prüfen</h3>
+      <div class="filters">
+        ${filterSelect("lang", "Sprache", [["all", "alle"], ["greek", "Griechisch"], ["hebrew", "Hebräisch"], ["aramaic", "Aramäisch"]])}
+        ${filterSelect("run", "Lauf", [["all", "alle Läufe"], ["12", "#12 · Griechisch · 28.11."], ["13", "#13 · Hebräisch · 02.12."]])}
+        ${filterSelect("conf", "Sicherheit", [["all", "alle"], ["high", "hoch"], ["medium", "mittel"]])}
+        ${filterSelect("state", "Zustand", [["all", "alle"], ["new", "neu (nichts bestätigt)"], ["replaces", "ersetzt Bestätigtes"]])}
+        <div class="grow">
+          <button class="btn primary sm" data-action="bulk" id="bulk-btn"></button>
+          <span class="xs muted" id="bulk-hint"></span>
+        </div>
+      </div>
+      <div class="part-line"><span class="sm muted" id="rv-count"></span><button type="button" class="switch" role="switch" aria-checked="${ui.showRenders}" data-action="renders" style="margin-inline-start:auto"><span class="switch-track" aria-hidden="true"></span>Render-Zähler (Dummy)</button></div>
+      <ol class="review ${ui.showRenders ? "show-renders" : ""}" id="review" aria-label="Offene Vorschläge"></ol>
+      <nav class="pager" aria-label="Seiten"><button class="btn ghost sm" disabled aria-label="Vorherige Seite">‹</button><button class="btn sm" aria-current="page" aria-pressed="true">1</button><button class="btn ghost sm" disabled aria-label="Nächste Seite">›</button></nav>
+    </section>`;
+  renderReviewList();
+}
+function filterSelect(name, label, opts) {
+  return `<label class="field"><span>${label}</span><select class="select" data-action="filter" data-name="${name}">${opts.map(([v, t]) => `<option value="${v}" ${ui.filters[name] === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+}
+function reviewKeys() {
+  const f = ui.filters;
+  return Object.keys(entries).filter((k) => {
+    const e = entries[k], st = ui.rowStatus[k];
+    if (!e.proposal && !st) return false;
+    const p = e.proposal || (st && st.proposal);
+    if (f.lang !== "all" && LEX[k].lang !== f.lang) return false;
+    if (f.run !== "all" && String(p.run) !== f.run) return false;
+    if (f.conf !== "all" && p.confidence !== f.conf) return false;
+    const replaces = st ? st.replaces : !!e.confirmed;
+    if (f.state === "new" && replaces) return false;
+    if (f.state === "replaces" && !replaces) return false;
+    return true;
+  }).sort((a, b) => {
+    const pa = entries[a].proposal || ui.rowStatus[a].proposal, pb = entries[b].proposal || ui.rowStatus[b].proposal;
+    return (pa.confidence === "high" ? 0 : 1) - (pb.confidence === "high" ? 0 : 1) || (RANK[a] ?? 9e9) - (RANK[b] ?? 9e9);
+  });
+}
+function renderReviewList() {
+  ui.listRenders++;
+  const keys = reviewKeys(), ol = $("#review");
+  ol.innerHTML = keys.length ? "" : '<li><div class="empty">Keine offenen Vorschläge für diese Filter.</div></li>';
+  for (const k of keys) { const li = document.createElement("li"); li.dataset.row = k; ol.append(li); renderRow(k); }
+  $("#rv-count").textContent = `${keys.length} Vorschläge · sortiert nach Sicherheit, dann Häufigkeit` + (ui.showRenders ? ` · Liste gerendert: ${ui.listRenders}×` : "");
+  updateBulk();
+}
+function updateBulk() {
+  const btn = $("#bulk-btn"); if (!btn) return;
+  const n = bulkKeys().length;
+  btn.textContent = `Alle sicheren übernehmen (${n})`;
+  btn.disabled = ui.filters.run === "all" || n === 0;
+  $("#bulk-hint").textContent = ui.filters.run === "all" ? "Für die Sammelbestätigung einen Lauf wählen." : n ? `Sicherheit hoch, Lauf #${ui.filters.run}` : "Keine offenen sicheren Vorschläge.";
+}
+const bulkKeys = () => Object.keys(entries).filter((k) => { const p = entries[k].proposal; return p && p.confidence === "high" && String(p.run) === ui.filters.run && (ui.filters.lang === "all" || LEX[k].lang === ui.filters.lang); });
+/* One row = CompositionProposal variant="row"; re-rendered alone on confirm / reject. */
+function renderRow(k) {
+  const li = document.querySelector(`[data-row="${k}"]`); if (!li) return;
+  ui.renders[k] = (ui.renders[k] || 0) + 1;
+  const e = entries[k], st = ui.rowStatus[k], l = LEX[k];
+  const p = e.proposal || st.proposal;
+  const before = st ? st.before : e.confirmed;
+  let actions;
+  if (st && st.status === "confirmed") actions = '<span class="badge ok"><span aria-hidden="true">✓</span>Übernommen</span>';
+  else if (st && st.status === "rejected") actions = '<span class="badge"><span aria-hidden="true">•</span>Verworfen</span>';
+  else actions = `<button class="btn primary sm" data-action="r-confirm" data-key="${k}">Übernehmen</button><button class="btn sm" data-action="r-reject" data-key="${k}">Verwerfen</button><button class="btn ghost sm" data-action="r-edit" data-key="${k}">Bearbeiten</button>`;
+  li.className = st ? "done" : "";
+  li.innerHTML = `
+    <div class="rv-word"><a href="#" data-action="open-ext" data-key="${k}" class="lemma">${origSpan(k, l.lemma)}</a><span class="sm">${k} · <i>${esc(l.tr)}</i></span><span class="sm muted">${esc(l.de)} · ${LANG_DE[l.lang]}${RANK[k] ? ` · Rang ${fmt(RANK[k])}` : ""}</span></div>
+    <div class="rv-parts">
+      <div><span class="muted xs">Vorschlag:</span> ${chainHtml(p)}</div>
+      ${before ? `<div class="muted"><span class="xs">bisher (${SOURCE_DE[before.source]}):</span> ${chainHtml(before)}</div>` : ""}
+      ${p.note ? `<div class="muted">${esc(p.note)}</div>` : ""}
+      <div class="rv-meta">${confBadge(p.confidence)}<span class="xs muted">Lauf #${p.run}</span><span class="render-count">render ${ui.renders[k]}×</span></div>
+    </div>
+    <div class="rv-actions">${actions}</div>`;
+}
+
+/* ---------- Actions ---------- */
+function confirmProposal(k) {
+  const e = entries[k];
+  ui.rowStatus[k] = { status: "confirmed", proposal: e.proposal, before: e.confirmed, replaces: !!e.confirmed };
+  e.confirmed = { outcome: e.proposal.outcome, source: "ai", parts: e.proposal.parts };
+  e.proposal = null;
+}
+function rejectProposal(k) {
+  const e = entries[k];
+  ui.rowStatus[k] = { status: "rejected", proposal: e.proposal, before: e.confirmed, replaces: !!e.confirmed };
+  e.proposal = null;
+}
+function refreshCoverage() { const c = $("#coverage"); if (c) c.innerHTML = coverageHtml(); }
+function refreshJobs() { const j = $("#jobs"); if (j) j.innerHTML = parseCardHtml() + vocabCardHtml(); }
+function render() {
+  document.getElementById("user-label").textContent = isMaint() ? "Maintainer" : "Anmelden";
+  if (ui.view === "strongs") renderStrongs(); else renderMaint();
+}
+const now = () => new Date().toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest("[data-action]"); if (!t) return;
+  const a = t.dataset.action, k = t.dataset.key, i = Number(t.dataset.i);
+  if (["outcome", "part-kind", "part-form", "part-search", "filter"].includes(a)) return;
+  ev.preventDefault();
+  const ed = ui.editor;
+  switch (a) {
+    case "view": case "role": case "width": case "theme":
+      t.parentElement.querySelectorAll(".dbtn").forEach((b) => b.setAttribute("aria-pressed", String(b === t)));
+      if (a === "view") ui.view = t.dataset.value;
+      if (a === "role") { ui.role = t.dataset.value; if (!isMaint()) ui.editor = null; }
+      if (a === "width") $("#stage").classList.toggle("phone", t.dataset.value === "phone");
+      if (a === "theme") { if (t.dataset.value === "system") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = t.dataset.value; return; }
+      if (a !== "width") render();
+      return;
+    case "open": if (ed && ed.key !== k) ui.editor = null; ui.key = k; ui.view = "strongs"; syncViewButtons(); renderStrongs(); return;
+    case "open-ext": ui.key = k in LEX ? k : ui.key; if (!(k in LEX)) { toast(`${k}: Strong's-Seite (im Dummy nicht enthalten)`, "info"); return; } ui.editor = null; ui.view = "strongs"; syncViewButtons(); renderStrongs(); window.scrollTo(0, 0); return;
+    case "edit": openEditor(ui.key, false); renderStrongs(); return;
+    case "p-edit": openEditor(k, true); renderStrongs(); return;
+    case "p-confirm": confirmProposal(k); renderStrongs(); toast("Vorschlag übernommen. Die Angabe ist jetzt öffentlich."); return;
+    case "p-reject": rejectProposal(k); renderStrongs(); toast("Vorschlag verworfen.", "info"); return;
+    case "cancel": ui.editor = null; renderStrongs(); return;
+    case "save": {
+      ed.errors = validate(ed);
+      if (ed.errors.length) { renderStrongs(); return; }
+      const e = entries[ed.key];
+      e.confirmed = { outcome: ed.outcome, source: "human", parts: ed.outcome === "links" ? ed.parts.map((p) => (p.mode === "form" ? F(p.kind, p.form, p.hedged ? { hedged: true } : null) : P(p.kind, p.key, p.hedged ? { hedged: true } : null))) : [] };
+      e.proposal = null; ui.editor = null; renderStrongs(); toast("Als manuelle Angabe gespeichert und bestätigt."); return;
+    }
+    case "part-add": ed.parts.push(newPart(ed.key)); ed.errors = []; renderStrongs(); return;
+    case "part-remove": ed.parts.splice(i, 1); ed.errors = []; renderStrongs(); return;
+    case "part-up": case "part-down": { const j = a === "part-up" ? i - 1 : i + 1; [ed.parts[i], ed.parts[j]] = [ed.parts[j], ed.parts[i]]; ed.errors = []; renderStrongs(); return; }
+    case "part-hedge": ed.parts[i].hedged = !ed.parts[i].hedged; rerenderPart(i); return;
+    case "part-mode": ed.parts[i].mode = t.dataset.mode; ed.parts[i].key = null; ed.parts[i].form = null; if (t.dataset.mode === "form" && LEX[ed.key].lang === "greek") ed.parts[i].kind = "prefix"; rerenderPart(i); return;
+    case "part-pick": ed.parts[i].key = k; ed.parts[i].query = ""; ed.errors = []; rerenderPart(i); return;
+    case "part-clear": ed.parts[i].key = null; rerenderPart(i); document.querySelector(`[data-action="part-search"][data-i="${i}"]`)?.focus(); return;
+    case "r-confirm": confirmProposal(k); renderRow(k); refreshCoverage(); updateBulk(); toast(`${k} übernommen.`); return;
+    case "r-reject": rejectProposal(k); renderRow(k); refreshCoverage(); updateBulk(); toast(`${k}: Vorschlag verworfen.`, "info"); return;
+    case "r-edit": ui.key = k; openEditor(k, true); ui.view = "strongs"; syncViewButtons(); renderStrongs(); window.scrollTo(0, 0); return;
+    case "renders": ui.showRenders = !ui.showRenders; t.setAttribute("aria-checked", String(ui.showRenders)); $("#review").classList.toggle("show-renders", ui.showRenders); $("#rv-count").textContent = `${reviewKeys().length} Vorschläge · sortiert nach Sicherheit, dann Häufigkeit` + (ui.showRenders ? ` · Liste gerendert: ${ui.listRenders}×` : ""); return;
+    case "bulk": {
+      const n = bulkKeys().length, repl = bulkKeys().filter((x) => entries[x].confirmed).length;
+      $("#bulk-desc").textContent = `${n} Vorschläge mit Sicherheit hoch aus Lauf #${ui.filters.run} übernehmen.` + (repl ? ` ${repl} davon ${repl === 1 ? "ersetzt" : "ersetzen"} eine bestätigte Angabe.` : "");
+      $("#bulk-dialog").showModal(); return;
+    }
+    case "bulk-cancel": $("#bulk-dialog").close(); return;
+    case "bulk-ok": { const ks = bulkKeys(); ks.forEach((x) => { confirmProposal(x); renderRow(x); }); $("#bulk-dialog").close(); refreshCoverage(); updateBulk(); toast(`${ks.length} Vorschläge übernommen.`); return; }
+    case "parse-preview": case "parse-apply": {
+      const apply = a === "parse-apply";
+      ui.parse.phase = "running"; refreshJobs();
+      setTimeout(() => {
+        ui.parse.phase = "idle";
+        if (apply) {
+          base.greek.links += 35; base.greek.src["text-parse"] += 35; base.hebrew.links += 4; base.hebrew.src["text-parse"] += 4;
+          ui.parse.previewReady = false; ui.parse.last = `Zuletzt ${now()} · 42 neu, 17 geändert, 3 entfallen`;
+          refreshCoverage(); toast("Text-Auswertung übernommen: ungeprüft sinkt um 39.");
+        } else { ui.parse.previewReady = true; ui.parse.last = `Vorschau ${now()} · 42 neu, 17 geändert, 3 entfallen`; }
+        refreshJobs();
+      }, 900);
+      return;
+    }
+    case "vocab-run": {
+      const dry = t.dataset.dry === "1";
+      ui.vocab.phase = "running"; refreshJobs();
+      setTimeout(() => {
+        ui.vocab.phase = "idle";
+        if (dry) ui.vocab.last = `Vorschau ${now()} · 118 würden geschrieben, 9 Vorschläge, 64 übersprungen`;
+        else { base.greek.links += 96; base.greek.src.vocab += 96; base.hebrew.links += 22; base.hebrew.src.vocab += 22; base.greek.proposed += 9; ui.vocab.last = `Zuletzt ${now()} · 118 geschrieben, 9 Vorschläge, 64 übersprungen`; refreshCoverage(); }
+        refreshJobs();
+      }, 900);
+      return;
+    }
+  }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target, a = t.dataset.action, i = Number(t.dataset.i), ed = ui.editor;
+  if (a === "outcome") { ed.outcome = t.value; ed.errors = []; if (ed.outcome === "links" && !ed.parts.length) ed.parts.push(newPart(ed.key)); renderStrongs(); $(`input[name="outcome"][value="${t.value}"]`)?.focus(); }
+  if (a === "part-kind") { ed.parts[i].kind = t.value; ed.errors = []; }
+  if (a === "part-form") ed.parts[i].form = t.value;
+  if (a === "filter") { ui.filters[t.dataset.name] = t.value; renderReviewList(); }
+});
+document.addEventListener("input", (ev) => {
+  const t = ev.target, a = t.dataset.action, i = Number(t.dataset.i), ed = ui.editor;
+  if (a === "part-form") ed.parts[i].form = t.value;
+  if (a === "part-search") {
+    ed.parts[i].query = t.value;
+    const field = t.closest(".field"); field.querySelector(".suggest")?.remove();
+    if (t.value.trim()) field.insertAdjacentHTML("beforeend", suggestHtml(ed.parts[i], i, LEX[ed.key].lang));
+    t.setAttribute("aria-expanded", String(!!t.value.trim()));
+  }
+});
+document.addEventListener("submit", (ev) => ev.preventDefault());
+function syncViewButtons() { document.querySelectorAll('[data-action="view"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === ui.view))); }
+
+render();
+</script>
+</body>
+</html>
