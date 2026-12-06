@@ -1,0 +1,28 @@
+meta {
+  name: CompositionProposalsConfirm
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{url}}maintainer/composition/proposals/confirm
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "keys": ["G0094"],
+    "runId": null,
+    "confidence": null,
+    "replaceHuman": false
+  }
+}
+
+docs {
+  Confirms proposals: the proposed set moves over the confirmed one in one transaction per key. Body: keys[] (max 500) or runId + confidence high (bulk of one run; a bulk never replaces a human set). One key that cannot be confirmed answers 409 (no proposal, human set; send replaceHuman true to replace it on purpose) or 400 (cycle); several keys or a bulk answer 200 with done, skipped and the new state of each done entry.
+}
+
+settings {
+  encodeUrl: true
+}

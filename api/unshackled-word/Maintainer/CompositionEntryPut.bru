@@ -1,0 +1,30 @@
+meta {
+  name: CompositionEntryPut
+  type: http
+  seq: 35
+}
+
+put {
+  url: {{url}}maintainer/composition/entries/G0094
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "outcome": "links",
+    "parts": [
+      { "kind": "prefix", "form": "ἀ-" },
+      { "kind": "stem", "key": "G1342", "hedged": false }
+    ],
+    "note": "privative ἀ- + δίκαιος"
+  }
+}
+
+docs {
+  Saves a human set, confirmed at once (source human, signed-in user); replaces the confirmed set of any source and discards a proposal of the key. Same shape as the AI answer; validated by the answer validator and the cycle check. 400 broken set or cycle (messages in errors); 404 key outside the lexicon. Later AI runs and text re-parses never touch it.
+}
+
+settings {
+  encodeUrl: true
+}

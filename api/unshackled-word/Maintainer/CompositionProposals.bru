@@ -1,0 +1,19 @@
+meta {
+  name: CompositionProposals
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{url}}maintainer/composition/proposals?lang=greek&page=1&pageSize=50
+  body: none
+  auth: inherit
+}
+
+docs {
+  Entries with a proposed set, by key, each with the confirmed set beside it. Filters: lang (greek, hebrew, aramaic), runId, confidence (high only: every stored proposal is high), page, pageSize (1..200).
+}
+
+settings {
+  encodeUrl: true
+}

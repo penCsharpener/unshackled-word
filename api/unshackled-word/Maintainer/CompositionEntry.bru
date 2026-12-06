@@ -1,0 +1,19 @@
+meta {
+  name: CompositionEntry
+  type: http
+  seq: 34
+}
+
+get {
+  url: {{url}}maintainer/composition/entries/G0094
+  body: none
+  auth: inherit
+}
+
+docs {
+  Editor read of one entry: lexicon data, public state (confirmed check only) and both sets (confirmed, proposed) with source, note, run, user and parts with their lexicon words. 400 malformed key; 404 key not in the lexicon.
+}
+
+settings {
+  encodeUrl: true
+}

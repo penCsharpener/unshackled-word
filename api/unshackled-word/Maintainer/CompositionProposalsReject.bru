@@ -1,0 +1,25 @@
+meta {
+  name: CompositionProposalsReject
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{url}}maintainer/composition/proposals/reject
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "keys": ["G0094"]
+  }
+}
+
+docs {
+  Rejects proposals: deletes only the proposed links and the proposed check row of each key; the confirmed set stays. One key without a proposal answers 409; several keys answer 200 with done, skipped and the new state.
+}
+
+settings {
+  encodeUrl: true
+}

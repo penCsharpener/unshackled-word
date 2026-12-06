@@ -15,6 +15,7 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 | [09-ui.md](09-ui.md) | "Gebildet aus" list, review and edit, coverage view, seed jobs |
 | [10-tasks.md](10-tasks.md) | Task table (backend and frontend woven, model tier per row) |
 | [11-risks.md](11-risks.md) | Risks worth naming before starting |
+| [click-dummy.html](click-dummy.html) | Click dummy (0034.12): "Gebildet aus" with proposal, editor, states; Wartung tab with coverage, jobs, review list; reused and proposed components |
 
 ## Status (2026-12-06)
 
@@ -23,6 +24,19 @@ first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): sta
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.13 done, backend only (2026-12-06): review and edit endpoints (0.19.11; 0034.13f waits for the click dummy)
+
+Pure and service, `Application/Features/Composition/Review/`: `CompositionCycleCheck` (chain `A -> B -> A` with the path for the message), `CompositionReviewMapper`, `CompositionReviewService` over `ICompositionReviewRepository` (fakes in the tests). Infrastructure `Composition/CompositionReviewRepository` (Dapper, static methods on a connection and transaction like `StrongsCompositionRepository`; confirm and save run in one transaction). Contracts `Domain.WebApi/Maintainer/CompositionReviewContracts.cs`. Endpoints under `Endpoints/Maintainer/CompositionReview/` (Admin/Maintainer): `GET composition/entries/{strongs}`, `PUT composition/entries/{strongs}`, `GET composition/proposals`, `POST composition/proposals/confirm`, `POST composition/proposals/reject`; Bruno files `Composition*.bru`.
+
+Decisions and deviations:
+1. **PUT** runs the same `CompositionAnswerValidator` as the AI (kinds, language, closed prefix table, stem last, no self part), but a human is not held to the package candidates and needs no note (the validator sees a placeholder, the stored note stays empty). It writes source `human`, the user, `confirmed` at once, replaces the confirmed set of any source and **discards a proposal of the key** (the human decided; it also keeps "proposal beside a human set" from arising). Max 10 parts.
+2. **Confirm** moves the proposal over the confirmed set (links by `UPDATE ... Status`, check likewise, after deleting the confirmed rows; check rows locked `FOR UPDATE`). The confirmed row keeps source `ai` and the run id; `UserId` becomes the reviewer (no audit table: the roadmap asks for none, links and checks carry `UserId`/`UpdatedAt`, the run holds the history of the proposal). **Over a `human` set it is refused** (409, message names `replaceHuman`); `replaceHuman: true` is explicit and allowed only with exactly one key; a bulk never replaces a human set (skipped with reason).
+3. **Cycle check** on PUT and on every confirm (against today's confirmed sets, recursive CTE from the new components, `UNION` so it ends on a loop); refused with `Cycle: G0094 -> G1342 -> G0094. A component chain must never lead back to the word itself.` (400).
+4. **Confidence**: the check row stores none and low answers are never written (flagged in the run report), so every proposal is `high`. The `confidence` filter and the bulk accept only `high`; the bulk needs `runId` + `confidence: high` and is therefore every proposal of the run that passes the human and cycle checks.
+5. **Responses**: one key that cannot be confirmed or rejected answers 404/409/400; several keys or a bulk answer 200 `{done, skipped[{key, reason}], entries}` (entries = new state of each done entry for a key list, empty for the run bulk). Confirm and reject are one transaction per key, not one for the whole bulk (a skipped key must not undo the others).
+6. Not in this row: coverage `status`, parse, seed and data-quality endpoints (0034.14).
+Tests: `CompositionReviewTests` (21, fake repository: cycle rule, editor rules, human set protected from selection and validator, confirm, human refusal and `replaceHuman`, cycle on confirm, bulk, reject, list, entry read), `CompositionReviewValidatorTests` (22, WebApi), `CompositionReviewDatabaseTests` (7, cannot run here: DNS). The SQL was run by hand in a rolled-back transaction on the dev DB (lexicon read, recursive graph, count and filter, lock, confirm moves G0094 so the check is `confirmed`/`ai` with both parts, reject keeps a confirmed human row). The text re-parse protection is `StrongsCompositionMerge` (tests with source `human` exist), the AI protection `CompositionBatchOrder` and the validator (tested again in `CompositionReviewTests`).
 
 ### 0034.11 and 0034.11f done (2026-12-06): composition to vocab roots, preview, apply, result list (0.19.10)
 

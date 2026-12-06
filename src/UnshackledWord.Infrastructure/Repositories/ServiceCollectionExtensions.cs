@@ -139,6 +139,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Infrastructure.Vocab.VocabRootRunExecutor>();
         // Word composition by agent (roadmap 0034.9).
         services.AddScoped<UnshackledWord.Infrastructure.Composition.CompositionRunRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Composition.Review.ICompositionReviewRepository, UnshackledWord.Infrastructure.Composition.CompositionReviewRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Composition.Review.CompositionReviewService>();
         services.AddScoped<UnshackledWord.Infrastructure.Composition.CompositionRunService>();
         services.AddScoped<UnshackledWord.Infrastructure.Composition.CompositionRunExecutor>();
         services.AddSingleton<UnshackledWord.Infrastructure.AgentModels.AgentModelClientFactory>();
