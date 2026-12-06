@@ -38,6 +38,7 @@ const COUNT_ORDER = [
   "stale",
   "checks",
   "keptHuman",
+  "keptHigher",
   "unknownKeys",
 ];
 

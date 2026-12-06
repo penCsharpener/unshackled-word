@@ -21,7 +21,7 @@ public sealed class Endpoint : EndpointWithoutRequest<SeedStepReport>
         Get("composition/seed/import/preview");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Dry run of the word composition seed import (roadmap 0034.14): the same import as POST composition/seed/import in a transaction that is rolled back, so nothing is written. `counts` show `inserted`, `updated`, `unchanged`, `keptHuman`, `skipped`, `unknownKeys`; `lists.skippedRows` the dropped lines. `skipped: true` with reason `noSeed` when the files do not exist. 422 when the assets folder is not reachable.");
+        Summary(s => s.Summary = "Dry run of the word composition seed import (roadmap 0034.14): the same import as POST composition/seed/import in a transaction that is rolled back, so nothing is written. `counts` show `inserted`, `updated`, `unchanged`, `keptHuman`, `keptHigher`, `skipped`, `unknownKeys`; `lists.skippedRows` the dropped lines. `skipped: true` with reason `noSeed` when the files do not exist. 422 when the assets folder is not reachable.");
     }
 
     public override async Task HandleAsync(CancellationToken ct)

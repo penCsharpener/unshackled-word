@@ -2250,6 +2250,7 @@ export const de = {
         stale: "veraltet (Vokabeln)",
         checks: "Prüfzeilen",
         keptHuman: "manuell behalten",
+        keptHigher: "höherwertig behalten",
         unknownKeys: "Schlüssel nicht im Lexikon",
       },
       lists: {
@@ -2407,9 +2408,9 @@ export const de = {
       title: "Wortbildung",
       what: "Spielt die bestätigten Angaben zu „Gebildet aus“ aus assets/seed/composition (checks.csv, links.csv) ein. Ein Schlüssel ist ein Satz aus Prüfzeile und Bestandteilen. Exportiert wird er hier oder unter „Wartung“.",
       rules:
-        "Ein Schlüssel ohne lokalen Satz kommt neu dazu, ein gleicher Satz wird übersprungen, ein lokaler Satz von Hand bleibt gegen einen Seed-Satz ohne Handangabe erhalten, sonst ersetzt der Seed-Satz die bestätigten Zeilen dieses Schlüssels. Vorschläge bleiben immer unberührt.",
+        "Ein Schlüssel ohne lokalen Satz kommt neu dazu, ein gleicher Satz wird übersprungen, ein abweichender Seed-Satz ersetzt die bestätigten Zeilen dieses Schlüssels nur, wenn seine Quelle gleich oder höher steht (von Hand > KI bestätigt > Vokabeln > Textanalyse), sonst bleibt der lokale Satz erhalten. Vorschläge bleiben immer unberührt.",
       preview:
-        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{keptHuman}} manuell behalten, {{unknownKeys}} Schlüssel nicht im Lexikon.",
+        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{keptHuman}} manuell behalten, {{keptHigher}} höherwertig behalten, {{unknownKeys}} Schlüssel nicht im Lexikon.",
       previewFailed: "Die Vorschau konnte nicht geladen werden.",
       noSeed: "Im Seed-Ordner liegen keine Wortbildungs-Dateien.",
       import: "Wortbildung importieren",

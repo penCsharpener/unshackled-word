@@ -121,25 +121,37 @@ public class CompositionSeedFileTests
         CompositionSeed.Decide(local, seed).ShouldBe(CompositionSeed.Decision.Unchanged);
     }
 
-    [Fact]
-    public void Decide_KeepsALocalHumanSetAgainstAnotherSource_ButASeedHumanSetReplacesNonHuman()
+    [Theory]
+    [InlineData("human", "human", "Replace")]
+    [InlineData("human", "ai", "KeepHuman")]
+    [InlineData("human", "vocab", "KeepHuman")]
+    [InlineData("human", "text-parse", "KeepHuman")]
+    [InlineData("ai", "human", "Replace")]
+    [InlineData("ai", "ai", "Replace")]
+    [InlineData("ai", "vocab", "KeepHigher")]
+    [InlineData("ai", "text-parse", "KeepHigher")]
+    [InlineData("vocab", "human", "Replace")]
+    [InlineData("vocab", "ai", "Replace")]
+    [InlineData("vocab", "vocab", "Replace")]
+    [InlineData("vocab", "text-parse", "KeepHigher")]
+    [InlineData("text-parse", "human", "Replace")]
+    [InlineData("text-parse", "ai", "Replace")]
+    [InlineData("text-parse", "vocab", "Replace")]
+    [InlineData("text-parse", "text-parse", "Replace")]
+    public void Decide_ReplacesADifferingSetOnlyWhenTheSeedSourceRanksEqualOrHigher(string localSource, string seedSource, string expected)
     {
-        var human = Set("G1074", Check("G1074", source: "human"), Link("G1074", 1, source: "human"));
-        var parse = Set("G1074", Check("G1074"), Link("G1074", 1, "root", "G0001"));
-        var humanOther = Set("G1074", Check("G1074", source: "human"), Link("G1074", 1, "stem", "G0002", source: "human"));
+        var local = Set("G1074", Check("G1074", source: localSource), Link("G1074", 1, "root", "G0001", source: localSource));
+        var seed = Set("G1074", Check("G1074", source: seedSource), Link("G1074", 1, "stem", "G0002", source: seedSource));
 
-        CompositionSeed.Decide(human, parse).ShouldBe(CompositionSeed.Decision.KeepHuman);
-        CompositionSeed.Decide(parse, human).ShouldBe(CompositionSeed.Decision.Replace);
-        CompositionSeed.Decide(human, humanOther).ShouldBe(CompositionSeed.Decision.Replace);
+        CompositionSeed.Decide(local, seed).ToString().ShouldBe(expected);
     }
 
     [Fact]
-    public void Decide_ReplacesADifferingNonHumanSet()
+    public void Decide_EqualSetsStayUnchangedWhateverTheSources()
     {
-        var ai = Set("G1074", Check("G1074", source: "ai"), Link("G1074", 1, source: "ai"));
-        var parse = Set("G1074", Check("G1074"), Link("G1074", 1), Link("G1074", 2, "prefix", "G1519"));
+        var local = Set("G1074", Check("G1074", source: "human"), Link("G1074", 1, source: "human"));
 
-        CompositionSeed.Decide(ai, parse).ShouldBe(CompositionSeed.Decision.Replace);
+        CompositionSeed.Decide(local, Set("G1074", Check("G1074", source: "human"), Link("G1074", 1, source: "human"))).ShouldBe(CompositionSeed.Decision.Unchanged);
     }
 
     [Fact]

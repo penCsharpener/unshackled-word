@@ -164,12 +164,34 @@ public class CompositionSeedDatabaseTests
             var report = await service.ImportAsync(c, t, layout, null, token);
 
             report.Counts[CompositionSeed.KeptHuman].ShouldBe(1);
+            report.Counts[CompositionSeed.KeptHigher].ShouldBe(0);
             report.Counts[CompositionSeed.Updated].ShouldBe(1);
             report.Counts[CompositionSeed.Unchanged].ShouldBe(1);
             (await c.QuerySingleAsync<string>("""SELECT "ComponentKey" FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Position" = 2 AND "Status" = 'confirmed'""", new { k = KeyLinks }, t)).ShouldBe("G0002");
             (await c.QuerySingleAsync<string>("""SELECT "Outcome" FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @k AND "Status" = 'confirmed'""", new { k = KeyPrimitive }, t)).ShouldBe("primitive");
             (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Status" = 'proposed'""", new { k = KeyPrimitive }, t)).ShouldBe(1);
             (await c.QuerySingleAsync<int>("""SELECT count(*) FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @k AND "Status" = 'proposed'""", new { k = KeyPrimitive }, t)).ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task Import_KeepsALocalAiSetAgainstALowerRankedSeedSet()
+    {
+        await WithTransactionAsync(async (c, t, layout, service) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            await ClearAsync(c, t);
+            await SeedRowsAsync(c, t);
+            await service.ExportAsync(c, t, layout, null, token);
+
+            // the seed set of KeyLinks is text-parse; locally it becomes a differing ai set (higher rank, kept)
+            await ExecAsync(c, t, """UPDATE "unshackled-word"."StrongsCompositionLinks" SET "ComponentKey" = 'G0002', "Source" = 'ai' WHERE "ParentKey" = @k AND "Position" = 2 AND "Status" = 'confirmed'""", new { k = KeyLinks });
+
+            var report = await service.ImportAsync(c, t, layout, null, token);
+
+            report.Counts[CompositionSeed.KeptHigher].ShouldBe(1);
+            report.Counts[CompositionSeed.KeptHuman].ShouldBe(0);
+            (await c.QuerySingleAsync<string>("""SELECT "ComponentKey" FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @k AND "Position" = 2 AND "Status" = 'confirmed'""", new { k = KeyLinks }, t)).ShouldBe("G0002");
         });
     }
 

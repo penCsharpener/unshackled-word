@@ -30,8 +30,9 @@ G0094,2,stem,G1342,,0,ai
 - Text-parse rows are exported too: a fresh install gets them from the seed even before its own builder runs,
   and a diff of the seed shows what a builder change did.
 - Import: a key missing in this installation's lexicon is imported anyway (keys do not depend on the lexicon) and
-  counted as "n Schlüssel nicht im Lexikon". A local `human` set is kept against a seed set of another source; a
-  seed `human` set replaces a local non-human one; equal sets are skipped. A second import changes 0 rows.
+  counted as "n Schlüssel nicht im Lexikon". A differing seed set follows the source
+  priority `human` > confirmed `ai` > `vocab` > `text-parse` (rank of a set = its highest row): it replaces the local confirmed set only when its rank is equal or
+  higher; otherwise the local set is kept and counted in `keptHuman` (local `human`) or `keptHigher` (local `ai`/`vocab`/`text-parse`). Equal sets are skipped. A second import changes 0 rows.
 
 ## Code (copy the LXX seed shape)
 

@@ -2225,6 +2225,7 @@ export const en: Translation = {
         stale: "outdated (vocab)",
         checks: "check rows",
         keptHuman: "manual kept",
+        keptHigher: "higher-ranked kept",
         unknownKeys: "keys not in the lexicon",
       },
       lists: {
@@ -2381,9 +2382,9 @@ export const en: Translation = {
       title: "Word formation",
       what: 'Imports the confirmed "Formed from" data from assets/seed/composition (checks.csv, links.csv). One key is one set of check row and parts. It is exported here or under “Maintenance”.',
       rules:
-        "A key without a local set is added, an equal set is skipped, a local set by hand is kept against a seed set without one, otherwise the seed set replaces the confirmed rows of that key. Proposals are always left alone.",
+        "A key without a local set is added, an equal set is skipped, a differing seed set replaces the confirmed rows of that key only when its source ranks equal or higher (manual > confirmed AI > vocab > text parse), otherwise the local set is kept. Proposals are always left alone.",
       preview:
-        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{keptHuman}} manual kept, {{unknownKeys}} keys not in the lexicon.",
+        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{keptHuman}} manual kept, {{keptHigher}} higher-ranked kept, {{unknownKeys}} keys not in the lexicon.",
       previewFailed: "The preview could not be loaded.",
       noSeed: "There are no word formation files in the seed folder.",
       import: "Import word formation",

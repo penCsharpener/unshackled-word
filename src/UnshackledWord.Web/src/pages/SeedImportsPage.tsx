@@ -139,6 +139,7 @@ function CompositionSeedCard({ blocked }: { blocked: boolean }) {
             updated: counts.updated ?? 0,
             unchanged: counts.unchanged ?? 0,
             keptHuman: counts.keptHuman ?? 0,
+            keptHigher: counts.keptHigher ?? 0,
             unknownKeys: counts.unknownKeys ?? 0,
           })}
         </p>

@@ -22,8 +22,11 @@ public static class CompositionSeed
     public const string Updated = "updated";
     public const string Unchanged = "unchanged";
 
-    /// <summary>A local <c>human</c> set that a seed set of another source did not replace.</summary>
+    /// <summary>A local <c>human</c> set that a differing, lower-ranked seed set did not replace.</summary>
     public const string KeptHuman = "keptHuman";
+
+    /// <summary>A local <c>ai</c>, <c>vocab</c> or <c>text-parse</c> set that a differing seed set of a lower source rank did not replace.</summary>
+    public const string KeptHigher = "keptHigher";
 
     /// <summary>Keys with an invalid or duplicate line in the files; the whole key is skipped.</summary>
     public const string Skipped = "skipped";
@@ -112,12 +115,25 @@ public static class CompositionSeed
         /// <summary>True when the check or one link has source <c>human</c>.</summary>
         public bool IsHuman => Check?.Source == StrongsComposition.SourceHuman || Links.Any(l => l.Source == StrongsComposition.SourceHuman);
 
+        /// <summary>Source rank of the set (human &gt; ai &gt; vocab &gt; text-parse): the highest rank of its check and links; -1 for an empty set.</summary>
+        public int Rank => Links.Select(l => SourceRank(l.Source)).Concat(Check is null ? [] : [SourceRank(Check.Source)]).DefaultIfEmpty(-1).Max();
+
         /// <summary>Same check (outcome, source) and the same links in the same order, empty and missing component values being equal.</summary>
         public bool SameAs(KeySet other) =>
             (Check is null && other.Check is null || Check is not null && other.Check is not null && Check.Outcome == other.Check.Outcome && Check.Source == other.Check.Source)
             && Links.Count == other.Links.Count
             && Links.Zip(other.Links).All(p => LinkIdentity(p.First) == LinkIdentity(p.Second));
     }
+
+    /// <summary>Priority of a source for the import: human 3, confirmed ai 2, vocab 1, text-parse 0 (unknown values rank below text-parse).</summary>
+    public static int SourceRank(string? source) => source switch
+    {
+        StrongsComposition.SourceHuman => 3,
+        StrongsComposition.SourceAi => 2,
+        StrongsComposition.SourceVocab => 1,
+        StrongsComposition.SourceTextParse => 0,
+        _ => -1,
+    };
 
     private static (int, string, string, string, int, string) LinkIdentity(CompositionLinkSeedLine l) =>
         (l.Position, l.Kind, l.ComponentKey ?? string.Empty, l.ComponentForm ?? string.Empty, l.Hedged, l.Source);
@@ -128,11 +144,13 @@ public static class CompositionSeed
         Replace,
         Unchanged,
         KeepHuman,
+        KeepHigher,
     }
 
     /// <summary>
-    /// What an import does with the seed set of a key: no local set = insert; equal sets = unchanged; a local set with a <c>human</c> row is kept against a seed set
-    /// without one; otherwise the seed set replaces the local one (a seed set with <c>human</c> replaces a local non-human set).
+    /// What an import does with the seed set of a key: no local set = insert; equal sets = unchanged; a differing seed set replaces the local one only when its source rank
+    /// (<see cref="KeySet.Rank"/>: human &gt; ai &gt; vocab &gt; text-parse) is equal or higher, otherwise the local set is kept (<see cref="Decision.KeepHuman"/> for a local
+    /// <c>human</c> set, <see cref="Decision.KeepHigher"/> for the others).
     /// </summary>
     public static Decision Decide(KeySet? local, KeySet seed)
     {
@@ -146,7 +164,12 @@ public static class CompositionSeed
             return Decision.Unchanged;
         }
 
-        return local.IsHuman && !seed.IsHuman ? Decision.KeepHuman : Decision.Replace;
+        if (seed.Rank >= local.Rank)
+        {
+            return Decision.Replace;
+        }
+
+        return local.IsHuman ? Decision.KeepHuman : Decision.KeepHigher;
     }
 
     /// <summary>
@@ -342,7 +365,7 @@ public static class CompositionSeed
                     AND s."StrongsKey" = ANY(@Keys)
                 """, new { Keys = keys }, transaction, cancellationToken: token))).ToHashSet(StringComparer.Ordinal);
 
-        int inserted = 0, updated = 0, unchanged = 0, keptHuman = 0;
+        int inserted = 0, updated = 0, unchanged = 0, keptHuman = 0, keptHigher = 0;
         var write = new List<KeySet>();
         var replace = new List<string>();
         foreach (var set in sets)
@@ -361,8 +384,11 @@ public static class CompositionSeed
                 case Decision.Unchanged:
                     unchanged++;
                     break;
-                default:
+                case Decision.KeepHuman:
                     keptHuman++;
+                    break;
+                default:
+                    keptHigher++;
                     break;
             }
         }
@@ -410,6 +436,7 @@ public static class CompositionSeed
             .WithCount(Updated, updated)
             .WithCount(Unchanged, unchanged)
             .WithCount(KeptHuman, keptHuman)
+            .WithCount(KeptHigher, keptHigher)
             .WithCount(Skipped, problems.Count)
             .WithCount(UnknownKeys, unknown.Count);
         if (problems.Count > 0)
