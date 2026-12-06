@@ -18,11 +18,36 @@ Folder roadmap (see `.claude/skills/roadmap-folder`): open only the file you nee
 
 ## Status (2026-12-06)
 
-In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f done (0.19.6); 0034.8 done (0.19.7); 0034.9 next. Written from the maintainer's written requirements; the six open questions of the
+In progress: 0034.1 (measurement) and 0034.2 (schema, repository, 0.19.0) done; 0034.3 and 0034.3f done (0.19.1); 0034.4 and 0034.4f done (0.19.2); 0034.5 done (0.19.3); 0034.6 done (0.19.4); 0034.7 done (0.19.5, backend); 0034.7f done (0.19.6); 0034.8 done (0.19.7); 0034.9 and 0034.9f done (0.19.8); 0034.10 next. Written from the maintainer's written requirements; the six open questions of the
 first draft were decided on 2026-12-06 ([02-decisions.md](02-decisions.md)): state line for unchecked entries,
 Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first text source, text-parse confirmed
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
+
+### 0034.9 and 0034.9f done (2026-12-06): composition run, executor, endpoints, worker, tab "Wortbildung" (0.19.8)
+
+Backend (`Infrastructure/Composition/`): `CompositionRunRepository` (selection data, per-batch inputs, `WriteProposalAsync`, run items, report), `CompositionRunService` (estimate/start, run row `AgentModes.Composition`:
+`BibleBookId` = lexicon language id, From/ToRefId = rank range, `IncludeConfirmed` = "Geprüfte erneut prüfen", `BatchSize`, caps), `CompositionRunExecutor` (loop as vocab-root: cap check before a batch, key check, one retry
+of rejected rows with the problem, `flagged`/`rejected` run items, usage and cost per call, resume re-selects within the run's rank range and skips keys the run already proposed). Pure, in `Application/Features/Composition/Agent/`:
+`CompositionInputBuilder` (+ `CompositionLexiconIndex`, `CompositionProperName`), `CompositionBatchOrder.Rank/Select`. Endpoints `POST api/maintainer/composition/runs/estimate`, `POST .../runs`, `GET .../runs/{runId}/report`
+(status/list/cancel/resume are the existing agent-run routes); `AgentRunManager` dispatches `composition`; AgentWorker: `estimate|run --mode composition --lang ... [--from-rank --to-rank --limit --batch-size --include-checked]`,
+and `resume` (and every run) now picks the executor by the run's mode (vocab-form, vocab-root, composition, else verse runs). Frontend: `VocabAgentRunCard kind="composition"` (language select, ranks, batch size, profile/model,
+switch "Geprüfte erneut prüfen", estimate, start, run status, report with links to `/bible/strongs/{key}`), `CompositionSection` = tab "Wortbildung" (`composition` in `MaintainerPage`), `lib/composition/runApi.ts`, i18n de + en.
+Writes only `proposed` rows (Source `ai`, run id); never a confirmed row; blocked by a `human` row, and without the option by any check row that appeared since the selection.
+
+Decisions and deviations:
+1. **Rank** = 1-based position among ALL non-proper-name entries of the language in run order (priority, then key), independent of check state, so a rank range and a resumed run keep their meaning. Until 0034.10 fills `Priority` the order is the key (seam: `CompositionBatchOrder` comparer, `CompositionSelectable.Priority` is set to null in `CompositionRunRepository.LoadAsync`, TODO 0034.10).
+2. **Proper names** (`CompositionProperName`): STEP codes `N:N|A-[MF]?-[PLT]G?` (persons, places, tribes) and `G:N-PRI`; 3,677 of 22,717 lexicon rows on the dev DB.
+3. **Builder skip detail not mapped.** `StrongsCompositionBuilder` lives in `Seeding`, which references Infrastructure, so the executor cannot call it. Instead `CompositionInputBuilder` maps the derivation text itself: a Strong's number with one STEP row becomes its key and a
+   `strongs-number` candidate; a number with several rows (`G3624` = `G3624G`/`G3624H`) becomes a `CompositionAmbiguity` (`parse.reason = ambiguous`) and is never guessed; unknown numbers stay as written. The text parse's `unparsed/partial/open` phrase and detail
+   are NOT sent (`Parse` is only set for ambiguities). Candidates in order: derivation numbers, vocab root/prefix keys/parent root (`vocab-root`, `vocab-parent`, from `VocabStrongsRoots`/`VocabRoots`), Greek prepositions the word starts with, up to four spelling parts (>= 3 letters).
+4. **Root siblings left as a seam for 0034.10:** `CompositionInput.Siblings` stays null (needs the confirmed composition text of the family, which is 0034.10's sync).
+5. `Dropped` also covers a write that was skipped because the entry changed after the selection; the status note counts these as "skipped".
+6. Estimate tokens use the real package JSON per batch (candidates and lexicon text included), output 60 tokens per entry, `AgentRunBudget.RetryMargin` as the other modes.
+7. No `Components.md` entry: nothing under `components/` is new (page-level card extended, `CompositionSection` is a page section like `VocabJobsSection`).
+Tests: `CompositionRunInputTests` (27: proper names, rank/select, input builder), `CompositionRunStaticTests` (18), `CompositionRunValidatorTests` (15), `CompositionSection.test.tsx` (3: estimate then start, language + option body, empty selection) and `MaintainerPage` tab list;
+`CompositionRunDatabaseTests` (writer rules, stub-model executor with retry/flag/cap) are written but cannot run here (DNS, like all DB tests). SQL checked by hand on the dev DB in a rolled-back transaction (selects, the write path, the block rule).
+No real model call was made.
 
 ### 0034.8 done (2026-12-06): pure package, validator, prompts, batch order (0.19.7)
 

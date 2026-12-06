@@ -11,6 +11,9 @@ public sealed record CompositionCheckRef(string Status, string Source);
 /// </summary>
 public sealed record CompositionSelectable(string Key, int LanguageId, bool IsProperName, IReadOnlyList<CompositionCheckRef> Checks, long? Priority = null);
 
+/// <summary>An entry with its rank in the run order (<see cref="CompositionBatchOrder.Rank"/>).</summary>
+public sealed record CompositionRanked(int Rank, CompositionSelectable Entry);
+
 /// <summary>Pure selection and ordering of the entries of a <c>composition</c> run (docs/roadmaps/0034-word-composition/06-ai-mode.md, "Selection").</summary>
 public static class CompositionBatchOrder
 {
@@ -34,6 +37,32 @@ public static class CompositionBatchOrder
     /// <summary>The selectable entries in run order.</summary>
     public static List<CompositionSelectable> Order(IEnumerable<CompositionSelectable> entries, int languageId, bool includeChecked = false, IComparer<CompositionSelectable>? order = null) =>
         entries.Where(e => IsSelectable(e, languageId, includeChecked)).OrderBy(e => e, order ?? ByPriorityThenKey).ToList();
+
+    /// <summary>
+    /// The 1-based rank of every entry of the language that is not a proper name, in run order and independent of the check state, so a rank range keeps
+    /// its meaning while entries get checked (and for a resumed run). The order seam (<paramref name="order"/>) is the one of <see cref="Order"/>.
+    /// </summary>
+    public static List<CompositionRanked> Rank(IEnumerable<CompositionSelectable> entries, int languageId, IComparer<CompositionSelectable>? order = null)
+    {
+        var ranked = new List<CompositionRanked>();
+
+        foreach (var entry in entries.Where(e => e.LanguageId == languageId && !e.IsProperName).OrderBy(e => e, order ?? ByPriorityThenKey))
+        {
+            ranked.Add(new CompositionRanked(ranked.Count + 1, entry));
+        }
+
+        return ranked;
+    }
+
+    /// <summary>
+    /// The entries of a run: the selectable ones (<see cref="IsSelectable"/>) whose rank is in <paramref name="fromRank"/>..<paramref name="toRank"/>
+    /// (open end when null), in rank order, cut to <paramref name="limit"/>.
+    /// </summary>
+    public static List<CompositionRanked> Select(IEnumerable<CompositionSelectable> entries, int languageId, int fromRank, int? toRank, int limit, bool includeChecked, IComparer<CompositionSelectable>? order = null) =>
+        Rank(entries, languageId, order)
+            .Where(r => r.Rank >= fromRank && (toRank is null || r.Rank <= toRank) && IsSelectable(r.Entry, languageId, includeChecked))
+            .Take(Math.Max(limit, 0))
+            .ToList();
 
     /// <summary>The next batch: the first <paramref name="batchSize"/> selectable entries that are not in <paramref name="alreadySent"/> (keys of earlier batches of this run).</summary>
     public static List<CompositionSelectable> NextBatch(

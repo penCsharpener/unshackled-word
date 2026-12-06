@@ -1751,8 +1751,37 @@ export const en: Translation = {
       data: "Derived data",
       lxx: "LXX",
       vocab: "Vocabulary",
+      composition: "Word formation",
       ai: "AI",
       examples: "AI examples",
+    },
+    composition: {
+      title: "Word formation",
+      intro:
+        'What a Strong\'s entry is formed from ("Formed from"). The AI only proposes; a proposal becomes public after review. When unsure it answers "unknown".',
+      run: {
+        title: "Word formation by AI",
+        intro:
+          "Asks the unchecked entries and stores proposals (never confirmed rows). Proper names and entries with a manual answer are left out. The rank counts every entry of the language in run order, checked ones too.",
+        language: "Language",
+        languages: { greek: "Greek", hebrew: "Hebrew", aramaic: "Aramaic" },
+        noEntries: "No entry in this range is unchecked.",
+        start: "Start word formation run",
+        startFailed: "The run could not be started.",
+        includeChecked: "Check checked entries again",
+        includeCheckedHint:
+          "Also asks entries with a check row (except manually confirmed ones). The answer is only a proposal beside the confirmed one.",
+        report: {
+          title: "Report: {{rejected}} rejected, {{flagged}} flagged",
+          entry: "Entry",
+          kind: "Kind",
+          answer: "AI answer",
+          reason: "Reason",
+          empty: "The run reported nothing unusual.",
+          failed: "The report could not be loaded.",
+          kinds: { rejected: "Rejected", flagged: "Flagged" },
+        },
+      },
     },
     examples: {
       title: "Examples for the AI prompts",

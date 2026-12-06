@@ -52,6 +52,11 @@ public sealed class AgentRunManager : IHostedService
                     // Roadmap 0030.4: roots and stripped prepositions of vocab entries; start, cancel, resume and status are the ones of every run.
                     await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.Vocab.VocabRootRunExecutor>().RunAsync(runId, _shutdown.Token);
                 }
+                else if (run?.Mode == AgentModes.Composition)
+                {
+                    // Roadmap 0034.9: word composition of Strong's entries; start, cancel, resume and status are the ones of every run.
+                    await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.Composition.CompositionRunExecutor>().RunAsync(runId, _shutdown.Token);
+                }
                 else
                 {
                     await scope.ServiceProvider.GetRequiredService<AgentRunExecutor>().RunAsync(runId, _shutdown.Token);

@@ -1766,8 +1766,37 @@ export const de = {
       data: "Abgeleitete Daten",
       lxx: "LXX",
       vocab: "Vokabeln",
+      composition: "Wortbildung",
       ai: "KI",
       examples: "KI-Beispiele",
+    },
+    composition: {
+      title: "Wortbildung",
+      intro:
+        'Woraus ein Strong\'s-Eintrag gebildet ist ("Gebildet aus"). Die KI schlägt nur vor; ein Vorschlag wird erst nach der Prüfung öffentlich. Im Zweifel antwortet sie "unbekannt".',
+      run: {
+        title: "Wortbildung per KI",
+        intro:
+          "Fragt Einträge ohne Prüfung ab und legt Vorschläge an (nie bestätigte Zeilen). Eigennamen und Einträge mit manueller Angabe bleiben außen vor. Der Rang zählt alle Einträge der Sprache in Laufreihenfolge, auch bereits geprüfte.",
+        language: "Sprache",
+        languages: { greek: "Griechisch", hebrew: "Hebräisch", aramaic: "Aramäisch" },
+        noEntries: "Im gewählten Bereich ist kein Eintrag ungeprüft.",
+        start: "Wortbildungs-Lauf starten",
+        startFailed: "Der Lauf konnte nicht gestartet werden.",
+        includeChecked: "Geprüfte erneut prüfen",
+        includeCheckedHint:
+          "Fragt auch Einträge mit Prüfzeile ab (außer manuell bestätigte). Die Antwort ist nur ein Vorschlag neben der bestätigten Angabe.",
+        report: {
+          title: "Bericht: {{rejected}} abgelehnt, {{flagged}} markiert",
+          entry: "Eintrag",
+          kind: "Art",
+          answer: "Antwort der KI",
+          reason: "Grund",
+          empty: "Der Lauf hat nichts Auffälliges gemeldet.",
+          failed: "Der Bericht konnte nicht geladen werden.",
+          kinds: { rejected: "Abgelehnt", flagged: "Markiert" },
+        },
+      },
     },
     examples: {
       title: "Beispiele für die KI-Prompts",

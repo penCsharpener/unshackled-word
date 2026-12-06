@@ -106,6 +106,7 @@ describe("MaintainerPage", () => {
       "Derived data",
       "LXX",
       "Vocabulary",
+      "Word formation",
       "AI",
       "AI examples",
     ]);

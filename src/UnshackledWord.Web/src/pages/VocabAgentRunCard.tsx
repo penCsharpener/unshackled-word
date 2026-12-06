@@ -22,6 +22,14 @@ import {
 } from "@/lib/agent/queries";
 import { type AgentRun, canResumeRun, isRunActive } from "@/lib/agent/types";
 import { ApiError } from "@/lib/api";
+import {
+  type CompositionRunItemKind,
+  type CompositionRunLanguage,
+  type CompositionRunRange,
+  estimateCompositionRun,
+  getCompositionRunReport,
+  startCompositionRun,
+} from "@/lib/composition/runApi";
 import { vocabEditorKeys } from "@/lib/vocab/editorApi";
 import {
   estimateVocabFormRun,
@@ -36,8 +44,20 @@ import {
   type VocabRootRunRange,
 } from "@/lib/vocab/rootRunApi";
 
-/** The two agent runs of the vocab jobs section: dictionary forms (roadmap 0022.13) and roots (roadmap 0030.4). */
-export type VocabAgentRunKind = "form" | "root";
+/**
+ * The agent runs shown as a card: dictionary forms (roadmap 0022.13) and roots (roadmap 0030.4) in the vocab jobs section, word composition of
+ * Strong's entries (roadmap 0034.9) in the tab "Wortbildung".
+ */
+export type VocabAgentRunKind = "form" | "root" | "composition";
+
+/** What the three kinds send; the composition run has a language instead of a course. */
+type RunRequest = VocabRootRunRange | CompositionRunRange;
+
+/** The estimate of every kind has the same figures; only the form and root runs name a course. */
+type RunEstimate = Omit<VocabFormRunEstimate, "course">;
+
+/** Language of a composition run. */
+const COMPOSITION_LANGUAGES: CompositionRunLanguage[] = ["greek", "hebrew", "aramaic"];
 
 /** Course of a run: the NT or the AT (a run always has one course). */
 type RunScope = "nt" | "at";
@@ -54,17 +74,60 @@ const KIND_CONFIG = {
     prefix: "vocab.jobs.forms",
     mode: "vocab-form",
     estimatePath: ["maintainer", "vocab", "form-runs", "estimate"],
-    estimate: (body: VocabRootRunRange, signal?: AbortSignal) => estimateVocabFormRun(body, signal),
-    start: (body: VocabRootRunRange) => startVocabFormRun(body),
+    estimate: (body: RunRequest, signal?: AbortSignal) =>
+      estimateVocabFormRun(body as VocabRootRunRange, signal),
+    start: (body: RunRequest) => startVocabFormRun(body as VocabRootRunRange),
   },
   root: {
     prefix: "vocab.jobs.rootRun",
     mode: "vocab-root",
     estimatePath: ["maintainer", "vocab", "root-runs", "estimate"],
-    estimate: (body: VocabRootRunRange, signal?: AbortSignal) => estimateVocabRootRun(body, signal),
-    start: (body: VocabRootRunRange) => startVocabRootRun(body),
+    estimate: (body: RunRequest, signal?: AbortSignal) =>
+      estimateVocabRootRun(body as VocabRootRunRange, signal),
+    start: (body: RunRequest) => startVocabRootRun(body as VocabRootRunRange),
+  },
+  composition: {
+    prefix: "maintainer.composition.run",
+    mode: "composition",
+    estimatePath: ["maintainer", "composition", "runs", "estimate"],
+    estimate: (body: RunRequest, signal?: AbortSignal) =>
+      estimateCompositionRun(body as CompositionRunRange, signal),
+    start: (body: RunRequest) => startCompositionRun(body as CompositionRunRange),
   },
 } as const;
+
+/** The body of an estimate or start: the vocab runs name a course, the composition run a language; each has its own option. */
+function buildRequest(
+  kind: VocabAgentRunKind,
+  base: { fromRank: number; toRank: number; batchSize: number; profile: string; model: string },
+  options: {
+    scope: RunScope;
+    language: CompositionRunLanguage;
+    checkPrefill: boolean;
+    includeChecked: boolean;
+  },
+): RunRequest {
+  const { fromRank, toRank, batchSize, profile, model } = base;
+  const common = {
+    fromRank,
+    toRank,
+    batchSize,
+    profile,
+    ...(model !== DEFAULT_MODEL ? { model } : {}),
+  };
+  if (kind === "composition") {
+    return {
+      ...common,
+      language: options.language,
+      ...(options.includeChecked ? { includeChecked: true } : {}),
+    };
+  }
+  return {
+    ...common,
+    course: RUN_COURSE[options.scope],
+    ...(kind === "root" && options.checkPrefill ? { checkPrefill: true } : {}),
+  };
+}
 
 /** A rank typed into a field: a whole number from 1, otherwise null. */
 function parseRank(text: string): number | null {
@@ -163,6 +226,96 @@ function RootRunReport({ runId, status }: { runId: number; status: string }) {
   );
 }
 
+const COMPOSITION_ITEM_TONE: Record<CompositionRunItemKind, StatusTone> = {
+  rejected: "error",
+  flagged: "warning",
+};
+
+/** Entries the composition run did not write: rejected and flagged, linked to the Strong's page (where the maintainer edits). */
+function CompositionRunReport({ runId, status }: { runId: number; status: string }) {
+  const { t, i18n } = useTranslation();
+  const report = useQuery({
+    queryKey: ["maintainer", "composition", "runs", runId, "report", status],
+    queryFn: ({ signal }) => getCompositionRunReport(runId, signal),
+    staleTime: 0,
+  });
+
+  if (report.isError) return <FormError message={t("maintainer.composition.run.report.failed")} />;
+  const data = report.data;
+  if (!data) return null;
+  if (data.items.length === 0) {
+    return (
+      <span className="text-fg-muted">
+        {isRunActive(status) ? null : t("maintainer.composition.run.report.empty")}
+      </span>
+    );
+  }
+
+  return (
+    <div className="grid gap-2">
+      <span className="font-medium">
+        {t("maintainer.composition.run.report.title", {
+          rejected: data.rejected.toLocaleString(i18n.language),
+          flagged: data.flagged.toLocaleString(i18n.language),
+        })}
+      </span>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              <th className="py-1 pr-4 font-medium">
+                {t("maintainer.composition.run.report.entry")}
+              </th>
+              <th className="py-1 pr-4 font-medium">
+                {t("maintainer.composition.run.report.kind")}
+              </th>
+              <th className="py-1 pr-4 font-medium">
+                {t("maintainer.composition.run.report.answer")}
+              </th>
+              <th className="py-1 font-medium">{t("maintainer.composition.run.report.reason")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.items.map((item) => {
+              const hebrew = item.key.startsWith("H");
+              return (
+                <tr key={item.key} className="border-b border-border/50 align-top">
+                  <td className="py-2 pr-4">
+                    <Link
+                      to={`/bible/strongs/${item.key}`}
+                      className="text-accent underline"
+                      aria-label={item.lemma ? `${item.lemma} ${item.key}` : item.key}
+                    >
+                      {item.lemma ? (
+                        <span
+                          lang={hebrew ? "he" : "grc"}
+                          dir={hebrew ? "rtl" : undefined}
+                          className="font-original text-base"
+                        >
+                          {item.lemma}
+                        </span>
+                      ) : null}
+                      {item.lemma ? " " : null}
+                      <span>{item.key}</span>
+                    </Link>
+                  </td>
+                  <td className="py-2 pr-4">
+                    <StatusBadge tone={COMPOSITION_ITEM_TONE[item.kind]}>
+                      {t(`maintainer.composition.run.report.kinds.${item.kind}`)}
+                    </StatusBadge>
+                  </td>
+                  <td className="py-2 pr-4">{item.answer ?? "–"}</td>
+                  <td className="py-2 text-fg-muted">{item.reason}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /**
  * One agent run of the vocab jobs section: course, rank range, profile (and for roots the option "Vorbefüllung prüfen"), a dry-run estimate
  * the start depends on, and the newest run of its mode with cancel/resume. The root run adds the run report with links to the editor.
@@ -174,12 +327,14 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
   const number = (value: number) => value.toLocaleString(i18n.language);
 
   const [scope, setScope] = useState<RunScope>("nt");
+  const [language, setLanguage] = useState<CompositionRunLanguage>("greek");
   const [profile, setProfile] = useState<string>();
   const [model, setModel] = useState(DEFAULT_MODEL);
   const [from, setFrom] = useState("1");
   const [to, setTo] = useState(String(RUN_TO_RANK));
   const [batch, setBatch] = useState(String(DEFAULT_BATCH_SIZE));
   const [checkPrefill, setCheckPrefill] = useState(false);
+  const [includeChecked, setIncludeChecked] = useState(false);
   /** The run started in this view; before that the newest run of this mode is shown. */
   const [startedRunId, setStartedRunId] = useState<number>();
 
@@ -195,27 +350,23 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
   const fromRank = parseRank(from);
   const toRank = parseRank(to);
   const batchSize = parseBatchSize(batch);
-  const request: VocabRootRunRange | null =
+  const request: RunRequest | null =
     profileUsable &&
     fromRank !== null &&
     toRank !== null &&
     toRank >= fromRank &&
     batchSize !== null
-      ? {
-          course: RUN_COURSE[scope],
-          fromRank,
-          toRank,
-          batchSize,
-          profile: profileName,
-          ...(model !== DEFAULT_MODEL ? { model } : {}),
-          ...(kind === "root" && checkPrefill ? { checkPrefill: true } : {}),
-        }
+      ? buildRequest(
+          kind,
+          { fromRank, toRank, batchSize, profile: profileName, model },
+          { scope, language, checkPrefill, includeChecked },
+        )
       : null;
 
   /** Dry run of the range (no model, nothing written); the start is only enabled for the estimate shown. */
-  const estimate = useQuery<VocabFormRunEstimate>({
+  const estimate = useQuery<RunEstimate>({
     queryKey: [...config.estimatePath, request],
-    queryFn: ({ signal }) => config.estimate(request as VocabRootRunRange, signal),
+    queryFn: ({ signal }) => config.estimate(request as RunRequest, signal),
     enabled: request !== null,
     retry: false,
     staleTime: 30_000,
@@ -233,7 +384,7 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
   const resumeRun = useResumeAgentRun();
 
   const startRun = useMutation({
-    mutationFn: (body: VocabRootRunRange) => config.start(body),
+    mutationFn: (body: RunRequest) => config.start(body),
     onSuccess: (started: AgentRun) => {
       queryClient.setQueryData<AgentRun>(agentKeys.run(started.id), started);
       setStartedRunId(started.id);
@@ -243,10 +394,16 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
 
   useEffect(() => {
     // A finished run has written forms or roots: the editor lists (filters "von KI", "ohne Wurzel") must read them again.
-    if (runId !== null && runStatus !== undefined && !isRunActive(runStatus)) {
+    // A composition run only writes proposals, which no list of the editor shows.
+    if (
+      kind !== "composition" &&
+      runId !== null &&
+      runStatus !== undefined &&
+      !isRunActive(runStatus)
+    ) {
       void queryClient.invalidateQueries({ queryKey: vocabEditorKeys.all });
     }
-  }, [runId, runStatus, queryClient]);
+  }, [kind, runId, runStatus, queryClient]);
 
   const busy = runActive || startRun.isPending;
   const estimateData = estimate.isPlaceholderData ? undefined : estimate.data;
@@ -263,16 +420,29 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
         <span className="text-sm text-fg-muted">{t(`${config.prefix}.intro`)}</span>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Select
-          label={t("vocab.jobs.forms.course")}
-          value={scope}
-          onChange={(value) => setScope(value as RunScope)}
-          disabled={busy}
-          options={RUN_SCOPES.map((value) => ({
-            value,
-            label: t(`vocab.jobs.meanings.scopes.${value}`),
-          }))}
-        />
+        {kind === "composition" ? (
+          <Select
+            label={t("maintainer.composition.run.language")}
+            value={language}
+            onChange={(value) => setLanguage(value as CompositionRunLanguage)}
+            disabled={busy}
+            options={COMPOSITION_LANGUAGES.map((value) => ({
+              value,
+              label: t(`maintainer.composition.run.languages.${value}`),
+            }))}
+          />
+        ) : (
+          <Select
+            label={t("vocab.jobs.forms.course")}
+            value={scope}
+            onChange={(value) => setScope(value as RunScope)}
+            disabled={busy}
+            options={RUN_SCOPES.map((value) => ({
+              value,
+              label: t(`vocab.jobs.meanings.scopes.${value}`),
+            }))}
+          />
+        )}
         <TextField
           type="number"
           size="sm"
@@ -338,6 +508,16 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
             title={t("vocab.jobs.rootRun.checkPrefillHint")}
           >
             {t("vocab.jobs.rootRun.checkPrefill")}
+          </Switch>
+        ) : null}
+        {kind === "composition" ? (
+          <Switch
+            checked={includeChecked}
+            onCheckedChange={setIncludeChecked}
+            disabled={busy}
+            title={t("maintainer.composition.run.includeCheckedHint")}
+          >
+            {t("maintainer.composition.run.includeChecked")}
           </Switch>
         ) : null}
         <Button variant="primary" size="sm" disabled={!ready} onClick={start}>
@@ -436,6 +616,9 @@ export function VocabAgentRunCard({ kind }: { kind: VocabAgentRunKind }) {
             ) : null}
           </div>
           {kind === "root" ? <RootRunReport runId={runData.id} status={runData.status} /> : null}
+          {kind === "composition" ? (
+            <CompositionRunReport runId={runData.id} status={runData.status} />
+          ) : null}
         </div>
       ) : null}
     </li>

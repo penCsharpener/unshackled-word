@@ -15,6 +15,7 @@ import { exportSeed, type SeedKind } from "@/lib/maintainer/api";
 import { AgentExampleSection } from "./agent/AgentExampleSection";
 import { AgentRunsSection } from "./agent/AgentRunsSection";
 import { ApiTokensSection } from "./agent/ApiTokensSection";
+import { CompositionSection } from "./CompositionSection";
 import { LinkRolesSection } from "./LinkRolesSection";
 import { LxxSection } from "./LxxSection";
 import { RevisionLevelsSection } from "./RevisionLevelsSection";
@@ -26,7 +27,16 @@ import { VocabJobsSection } from "./VocabJobsSection";
 const KINDS: SeedKind[] = ["all", "morphology", "mappings", "revision", "vocab"];
 
 /** Tabs of the page in display order; the active one is kept in the `tab` search param. */
-const MAINTAINER_TABS = ["seed", "revision", "data", "lxx", "vocab", "ai", "examples"] as const;
+const MAINTAINER_TABS = [
+  "seed",
+  "revision",
+  "data",
+  "lxx",
+  "vocab",
+  "composition",
+  "ai",
+  "examples",
+] as const;
 type MaintainerTab = (typeof MAINTAINER_TABS)[number];
 
 /** Reviewers only see the revision overview; maintainers and admins see every tab. */
@@ -125,6 +135,7 @@ export function MaintainerPage() {
     ),
     lxx: <LxxSection />,
     vocab: <VocabJobsSection />,
+    composition: <CompositionSection />,
     ai: (
       <>
         <AgentRunsSection />

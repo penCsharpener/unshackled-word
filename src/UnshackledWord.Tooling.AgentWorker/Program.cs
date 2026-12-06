@@ -6,9 +6,11 @@ using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using UnshackledWord.Infrastructure.AiKeys;
+using UnshackledWord.Infrastructure.Composition;
 using UnshackledWord.Infrastructure.Extensions;
 using UnshackledWord.Infrastructure.Observability;
 using UnshackledWord.Infrastructure.Repositories;
+using UnshackledWord.Infrastructure.Vocab;
 using UnshackledWord.Persistence.Postgres.Extensions;
 
 namespace UnshackledWord.Tooling.AgentWorker;
@@ -24,7 +26,9 @@ namespace UnshackledWord.Tooling.AgentWorker;
 /// --model: must be one of the profile's curated models (default model or AgentMapping:Profiles:*:Models); a free tag is rejected.
 /// lxx-tag (roadmap 0028.7): an OT book, chapters and verses in Rahlfs numbering, e.g. --book 8 --from 1:1 --to 4:22 --mode lxx-tag
 ///          [--include-confirmed] also tags units whose words are all confirmed; [--text-form og|th] one Daniel text form (0028.7f)
-/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]
+/// composition (roadmap 0034.9): estimate|run --mode composition --lang greek|hebrew|aramaic [--from-rank N --to-rank M] [--limit N] [--batch-size N]
+///          [--include-checked] --profile ... [--model tag] [--user 4] [--max-tokens N] [--max-cost USD]; no --book/--from/--to
+/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]; picks the executor by the mode of the run (vocab-form, vocab-root, composition, else the verse runs)
 /// list
 /// </code>
 /// </summary>
@@ -82,6 +86,46 @@ public partial class Program
 
         switch (o.Command)
         {
+            case "estimate" when o.IsComposition:
+            {
+                var result = await services.GetRequiredService<CompositionRunService>().EstimateAsync(o.Composition(), userId: o.Int("user"));
+                if (result.Estimate is null)
+                {
+                    Console.Error.WriteLine(result.Error);
+
+                    return 1;
+                }
+
+                var e = result.Estimate;
+                Console.WriteLine($"{e.Entries} entr(ies) of ranks {e.FromRank}-{e.ToRank} in {e.Batches} batch(es) of {e.BatchSize}, prompt {e.PromptVersion}");
+                Console.WriteLine($"tokens: input {e.EstimatedInputTokens}, output {e.EstimatedOutputTokens} (with 30 % margin), cost {e.EstimatedCostUsd} USD");
+                e.Warnings.ForEach(w => Console.WriteLine("warning: " + w));
+
+                return 0;
+            }
+
+            case "run" when o.IsComposition:
+            {
+                var request = o.StartComposition();
+                var userId = o.Int("user") ?? throw new ArgumentException("--user <maintainer user id> is required");
+                if (await NoKeyAsync(services, userId, request.Profile) is { } noKey)
+                {
+                    Console.Error.WriteLine(noKey);
+
+                    return 1;
+                }
+
+                var created = await services.GetRequiredService<CompositionRunService>().CreateRunAsync(request, userId);
+                if (created.Outcome != AgentRunPrepareOutcome.Ok)
+                {
+                    Console.Error.WriteLine(created.Error);
+
+                    return 1;
+                }
+
+                return await ExecuteAsync(services, runs, created.RunId);
+            }
+
             case "estimate":
             {
                 var result = await service.EstimateAsync(o.Range(), o.Int("user"));
@@ -188,8 +232,22 @@ public partial class Program
             cts.Cancel();
         };
 
-        await services.GetRequiredService<AgentRunExecutor>().RunAsync(runId, cts.Token);
+        var mode = (await runs.GetRunAsync(runId))?.Mode;
+        await RunExecutorAsync(services, mode, runId, cts.Token);
         var run = (await runs.GetRunAsync(runId))!;
+
+        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition)
+        {
+            // these modes have no verse counters; the status note holds their counts
+            Console.WriteLine($"run #{runId} {run.Status}: tokens in {run.InputTokens} (cached {run.CachedInputTokens}) out {run.OutputTokens}, cost {run.CostUsd} USD");
+            if (!string.IsNullOrEmpty(run.StatusNote))
+            {
+                Console.WriteLine(run.StatusNote);
+            }
+
+            return run.Status is AgentRunStatuses.Completed ? 0 : 1;
+        }
+
         Console.WriteLine($"run #{runId} {run.Status}: {run.ProposedVerses} verse(s) proposed ({run.FlaggedVerses} flagged), tokens in {run.InputTokens} (cached {run.CachedInputTokens}) out {run.OutputTokens}, cost {run.CostUsd} USD");
         if (!string.IsNullOrEmpty(run.StatusNote))
         {
@@ -198,6 +256,15 @@ public partial class Program
 
         return run.Status is AgentRunStatuses.Completed ? 0 : 1;
     }
+
+    /// <summary>The executor of a run's mode (the same dispatch as the API's <c>AgentRunManager</c>); the verse modes use <see cref="AgentRunExecutor"/>.</summary>
+    private static Task RunExecutorAsync(IServiceProvider services, string? mode, int runId, CancellationToken token) => mode switch
+    {
+        AgentModes.VocabForm => services.GetRequiredService<VocabFormRunExecutor>().RunAsync(runId, token),
+        AgentModes.VocabRoot => services.GetRequiredService<VocabRootRunExecutor>().RunAsync(runId, token),
+        AgentModes.Composition => services.GetRequiredService<CompositionRunExecutor>().RunAsync(runId, token),
+        _ => services.GetRequiredService<AgentRunExecutor>().RunAsync(runId, token),
+    };
 
     static partial void AddLocalSecrets(ConfigurationManager builder);
 
@@ -227,6 +294,32 @@ public partial class Program
         public decimal? Decimal(string key) => _values.TryGetValue(key, out var v) ? decimal.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : null;
 
         public bool Flag(string key) => _values.TryGetValue(key, out var v) && !v.Equals("false", StringComparison.OrdinalIgnoreCase);
+
+        public bool IsComposition => string.Equals(_values.GetValueOrDefault("mode"), AgentModes.Composition, StringComparison.OrdinalIgnoreCase);
+
+        public CompositionRunRangeRequest Composition() => new()
+        {
+            Language = _values.GetValueOrDefault("lang") ?? throw new ArgumentException("--lang greek|hebrew|aramaic is required"),
+            FromRank = Int("from-rank") ?? 1,
+            ToRank = Int("to-rank"),
+            Limit = Int("limit"),
+            BatchSize = Int("batch-size"),
+            Profile = _values.GetValueOrDefault("profile") ?? throw new ArgumentException("--profile <name> is required"),
+            Model = _values.GetValueOrDefault("model"),
+            IncludeChecked = Flag("include-checked"),
+        };
+
+        public StartCompositionRunRequest StartComposition()
+        {
+            var range = Composition();
+
+            return new StartCompositionRunRequest
+            {
+                Language = range.Language, FromRank = range.FromRank, ToRank = range.ToRank, Limit = range.Limit, BatchSize = range.BatchSize,
+                Profile = range.Profile, Model = range.Model, IncludeChecked = range.IncludeChecked,
+                MaxTokens = Long("max-tokens"), MaxCostUsd = Decimal("max-cost"),
+            };
+        }
 
         public AgentRunRangeRequest Range()
         {
