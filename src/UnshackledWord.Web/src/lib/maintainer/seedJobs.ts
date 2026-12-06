@@ -14,6 +14,8 @@ export type SeedOperation =
   | "tskImport"
   | "lxxSeedExport"
   | "lxxSeedImport"
+  | "compositionSeedExport"
+  | "compositionSeedImport"
   | "verseSimilarity"
   | "lxxPrefill";
 export type SeedJobState = "running" | "succeeded" | "failed";
@@ -84,7 +86,7 @@ export interface SeedJobResult {
 export interface SeedJob {
   id: string;
   operation: SeedOperation;
-  kind: SeedKind | "notes" | "tsk" | "lxx";
+  kind: SeedKind | "notes" | "tsk" | "lxx" | "composition";
   status: SeedJobState;
   startedAt: string;
   finishedAt?: string;

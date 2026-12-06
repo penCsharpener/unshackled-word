@@ -71,6 +71,12 @@ describe("checks", () => {
     expect(hrefs.target).toBe("/bible/1/2#v7");
   });
 
+  it("groups W checks as word composition", () => {
+    expect(checkGroup("W1")).toBe("composition");
+    expect(checkGroup("W4")).toBe("composition");
+    expect(checkGroup("V1")).toBe("vocab");
+  });
+
   it("groups G checks as editions and links the verse of the word", () => {
     expect(checkGroup("G1")).toBe("editions");
     expect(

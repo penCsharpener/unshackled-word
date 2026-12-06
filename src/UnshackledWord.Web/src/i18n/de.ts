@@ -1774,6 +1774,41 @@ export const de = {
       title: "Wortbildung",
       intro:
         'Woraus ein Strong\'s-Eintrag gebildet ist ("Gebildet aus"). Die KI schlägt nur vor; ein Vorschlag wird erst nach der Prüfung öffentlich. Im Zweifel antwortet sie "unbekannt".',
+      review: {
+        title: "Vorschläge prüfen",
+        language: "Sprache",
+        run: "Lauf",
+        allRuns: "alle Läufe",
+        runOption: "#{{id}} · {{date}}",
+        confidence: "Sicherheit",
+        state: "Zustand",
+        all: "alle",
+        stateNew: "neu (nichts bestätigt)",
+        stateReplaces: "ersetzt Bestätigtes",
+        reload: "Neu laden",
+        loading: "Vorschläge werden geladen …",
+        failed: "Vorschläge konnten nicht geladen werden.",
+        empty: "Keine offenen Vorschläge für diese Filter.",
+        count_one: "{{count}} Vorschlag · sortiert nach Sicherheit",
+        count_other: "{{count}} Vorschläge · sortiert nach Sicherheit",
+        listLabel: "Offene Vorschläge",
+        bulk: {
+          button: "Alle sicheren übernehmen",
+          buttonCount: "Alle sicheren übernehmen ({{count}})",
+          needsRun: "Für die Sammelbestätigung einen Lauf wählen.",
+          hint: "Sicherheit hoch, Lauf #{{id}}",
+          title: "Sichere Vorschläge übernehmen?",
+          description:
+            "Alle Vorschläge mit hoher Sicherheit aus Lauf #{{id}} werden übernommen. Manuelle Angaben und Kreise werden übersprungen.",
+          warning:
+            "Vorher eine Stichprobe des Laufs prüfen. Übernommene Angaben sind sofort öffentlich.",
+          cancel: "Abbrechen",
+          confirm: "Übernehmen",
+          running: "Wird übernommen …",
+          failed: "Sammelbestätigung fehlgeschlagen.",
+          result: "{{done}} übernommen, {{skipped}} übersprungen.",
+        },
+      },
       vocabSync: {
         title: "Aus Vokabelwurzeln übernehmen",
         intro:
@@ -1834,6 +1869,61 @@ export const de = {
           conflicts: "Konflikte (im Vokabel-Editor klären)",
           skipped: "Übersprungen",
         },
+      },
+      coverage: {
+        title: "Abdeckung",
+        failed: "Die Abdeckung konnte nicht geladen werden.",
+        languages: { greek: "Griechisch", hebrew: "Hebräisch", aramaic: "Aramäisch" },
+        heading: "{{language}} · {{entries}} Einträge",
+        checked: "geprüft",
+        confirmed: "bestätigt",
+        confirmedSub: "mit Bestandteilen",
+        proposed: "vorgeschlagen",
+        proposedSub: "wartet auf Prüfung",
+        noData: "ohne Daten",
+        noDataSub: "Grundwort {{primitive}} · Fremdwort {{foreign}} · unbekannt {{unknown}}",
+        unchecked: "ungeprüft",
+        uncheckedSub: "noch keine Auswertung",
+        sum: "Summe {{sum}} = Lexikon {{lexicon}} · bestätigt nach Quelle: {{sources}}",
+        sources: { "text-parse": "Text", vocab: "Vokabeln", ai: "KI", human: "manuell" },
+        outside:
+          "{{number}} Prüfzeilen gehören zu Schlüsseln, die nicht im Lexikon stehen (Datenqualität, Gruppe Wortbildung).",
+      },
+      parse: {
+        title: "Text neu auswerten",
+        intro:
+          "Liest die Herleitungen aus den Strong's-Wörterbüchern und Abbott-Smith erneut. Ersetzt nur Angaben der Text-Auswertung; Vokabeln, KI und manuelle Angaben bleiben. Erst die Vorschau, dann Übernehmen.",
+        never: "Noch nicht gelaufen",
+        last: "Zuletzt {{time}} · {{added}} neu, {{changed}} geändert, {{removed}} entfallen",
+        lastPreview:
+          "Vorschau {{time}} · {{added}} neu, {{changed}} geändert, {{removed}} entfallen",
+        preview: "Vorschau",
+        apply: "Übernehmen",
+        running: "läuft",
+        failed: "Der Lauf ist fehlgeschlagen.",
+        conflict: "Es läuft bereits ein Seed- oder Vokabel-Auftrag.",
+        startFailed: "Der Lauf konnte nicht gestartet werden.",
+        loadFailed: "Der Stand des Auftrags konnte nicht geladen werden.",
+        previewNote:
+          "Vorschau, nichts geschrieben. Unterschied zu den gespeicherten Angaben der Text-Auswertung:",
+        doneNote:
+          "Geschrieben. Änderung gegenüber den vorher gespeicherten Angaben der Text-Auswertung:",
+        counts: {
+          added: "neu",
+          changed: "geändert",
+          removed: "entfallen",
+          unchanged: "unverändert",
+          protected: "behalten (Vokabeln, KI, manuell)",
+        },
+        lists: {
+          added: "Neu",
+          changed: "Geändert",
+          removed: "Entfallen",
+          protected: "Behalten (Vokabeln, KI, manuell)",
+          disagreements: "Abweichung zwischen Wörterbuch und Abbott-Smith",
+          skippedExamples: "Übersprungen (Beispiele je Grund)",
+        },
+        more: "… und {{count}} weitere (siehe Berichtsdatei)",
       },
       run: {
         title: "Wortbildung per KI",
@@ -2091,6 +2181,8 @@ export const de = {
         tskImport: "TSK-Kuratierung importieren",
         lxxSeedExport: "LXX-Tags exportieren",
         lxxSeedImport: "LXX-Tags importieren",
+        compositionSeedExport: "Wortbildung exportieren",
+        compositionSeedImport: "Wortbildung importieren",
       },
       hints: {
         export:
@@ -2156,6 +2248,9 @@ export const de = {
         disagreements: "Abweichung zur Text-Auswertung",
         primitive: "davon ursprünglich",
         stale: "veraltet (Vokabeln)",
+        checks: "Prüfzeilen",
+        keptHuman: "manuell behalten",
+        unknownKeys: "Schlüssel nicht im Lexikon",
       },
       lists: {
         orphans: "Nicht zuordenbar",
@@ -2306,6 +2401,19 @@ export const de = {
       wouldDelete_other: "{{count}} Einträge werden gelöscht.",
       confirmRun: "Importieren",
       cancel: "Abbrechen",
+      startFailed: "Der Auftrag konnte nicht gestartet werden.",
+    },
+    composition: {
+      title: "Wortbildung",
+      what: "Spielt die bestätigten Angaben zu „Gebildet aus“ aus assets/seed/composition (checks.csv, links.csv) ein. Ein Schlüssel ist ein Satz aus Prüfzeile und Bestandteilen. Exportiert wird er hier oder unter „Wartung“.",
+      rules:
+        "Ein Schlüssel ohne lokalen Satz kommt neu dazu, ein gleicher Satz wird übersprungen, ein lokaler Satz von Hand bleibt gegen einen Seed-Satz ohne Handangabe erhalten, sonst ersetzt der Seed-Satz die bestätigten Zeilen dieses Schlüssels. Vorschläge bleiben immer unberührt.",
+      preview:
+        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{keptHuman}} manuell behalten, {{unknownKeys}} Schlüssel nicht im Lexikon.",
+      previewFailed: "Die Vorschau konnte nicht geladen werden.",
+      noSeed: "Im Seed-Ordner liegen keine Wortbildungs-Dateien.",
+      import: "Wortbildung importieren",
+      export: "Wortbildung exportieren",
       startFailed: "Der Auftrag konnte nicht gestartet werden.",
     },
     lxx: {
@@ -3014,6 +3122,7 @@ export const de = {
       tsk: "TSK-Kuratierung",
       editions: "Textausgaben",
       vocab: "Vokabel-Wurzeln",
+      composition: "Wortbildung",
     },
     severity: { error: "Fehler", warning: "Prüfen", info: "Hinweis", ok: "Unauffällig" },
     delta: "{{sign}}{{count}} seit letzter Berechnung",
@@ -3052,6 +3161,10 @@ export const de = {
       V1: { title: "Schlüssel eines Eintrags mit verschiedenen Wurzeln" },
       V2: { title: "Wurzel-Schlüssel fehlt im Lexikon" },
       V3: { title: "Eigener Schlüssel der Wurzel gehört zu anderer Wurzel" },
+      W1: { title: "Prüfzeile und Bestandteile widersprechen sich" },
+      W2: { title: "Bestandteil in falscher Sprache" },
+      W3: { title: "Bestätigter Kreis" },
+      W4: { title: "Schlüssel fehlt im Lexikon" },
     },
     help: {
       toggle: "Was prüft dieser Bereich?",
@@ -3069,6 +3182,8 @@ export const de = {
           "Textausgaben – prüft die Angaben, in welchen griechischen Ausgaben ein Wort steht (Roadmap 0025).",
         vocab:
           "Vokabel-Wurzeln – prüft die Wurzeln der Vokabel-Einträge (Roadmap 0030) auf widersprüchliche Schlüssel und fehlende Lexikon-Einträge.",
+        composition:
+          "Wortbildung – prüft die Angaben zu „Gebildet aus“ (Roadmap 0034) auf Widersprüche zwischen Prüfzeile und Bestandteilen, Sprache, Kreise und fehlende Lexikon-Einträge.",
       },
       checks: {
         U1: {
@@ -3182,6 +3297,22 @@ export const de = {
         V3: {
           what: "Die Wurzel hat einen eigenen Strong's-Schlüssel, aber die Wurzel-Zeile dieses Schlüssels zeigt auf eine andere Wurzel. Ein Wort, das zu einer übergeordneten Wurzel gehört, wird über die Eltern-Wurzel verbunden, nicht so.",
           fix: "Die Wurzel des Eintrags im Vokabel-Editor prüfen und bei Bedarf die Eltern-Wurzel setzen.",
+        },
+        W1: {
+          what: "Die Prüfzeile eines Eintrags und seine Bestandteile passen nicht zusammen: Ergebnis „mit Bestandteilen“ ohne Bestandteile gleichen Status, Bestandteile ohne Prüfzeile gleichen Status oder unter einer Prüfzeile mit anderem Ergebnis. Der Wert sollte 0 sein.",
+          fix: "Den Eintrag auf der Strong's-Seite neu speichern (Bearbeiten) oder die Text-Auswertung neu laufen lassen.",
+        },
+        W2: {
+          what: "Ein Bestandteil steht in einer anderen Sprache als das Wort. Nur „entlehnt aus“ darf zwischen Griechisch und Hebräisch wechseln. Der Wert sollte 0 sein.",
+          fix: "Den Bestandteil auf der Strong's-Seite des Wortes ändern oder die Art auf „entlehnt aus“ setzen.",
+        },
+        W3: {
+          what: "Bestätigte Bestandteile führen im Kreis auf das Wort zurück (ein Wort, das aus sich selbst gebildet ist, zählt auch). Jeder Schlüssel auf dem Kreis wird gelistet. Der Wert sollte 0 sein.",
+          fix: "Eine Angabe auf dem Kreis auf der Strong's-Seite ändern; die Meldung beim Speichern nennt dieselbe Kette.",
+        },
+        W4: {
+          what: "Ein Schlüssel einer Prüfzeile, eines Eintrags oder eines Bestandteils steht nicht im Lexikon (zum Beispiel nach einem neuen STEP-Import). Der Wert sollte 0 sein.",
+          fix: "Prüfen, ob die Nummer in den STEP-Daten umbenannt wurde, und die Angabe auf den neuen Schlüssel umstellen oder entfernen.",
         },
       },
       unmapped: {
@@ -4292,6 +4423,89 @@ export const de = {
       },
       dialogControls: { save: "Speichern", cancel: "Abbrechen" },
       dialog: { close: "Dialog schließen" },
+    },
+  },
+  composition: {
+    outcome: {
+      links: "Bestandteile",
+      primitive: "Grundwort",
+      foreign: "Fremdwort",
+      unknown: "unbekannt",
+    },
+    source: {
+      "text-parse": "Text",
+      vocab: "Vokabeln",
+      ai: "KI",
+      human: "manuell",
+    },
+    confidence: { high: "hoch", other: "unbekannt" },
+    notInLexicon:
+      "Dieser Schlüssel steht nicht im Lexikon; die Wortbildung wird je Variante bearbeitet:",
+    proposal: {
+      label: "Offener Vorschlag",
+      title: "Vorschlag",
+      confidence: "Sicherheit {{level}}",
+      run: "Lauf #{{id}}",
+      outcome: "Ergebnis:",
+      proposed: "Vorschlag:",
+      before: "bisher ({{source}}):",
+      replacesHint: "Ersetzt beim Übernehmen die bestätigte Angabe darunter.",
+      notPublicHint: 'Noch nicht öffentlich: Leser sehen "Noch nicht ausgewertet."',
+      confirm: "Übernehmen",
+      reject: "Verwerfen",
+      edit: "Bearbeiten",
+      confirmed: "Übernommen",
+      rejected: "Verworfen",
+      failed: "Nicht gelungen. Bitte erneut versuchen.",
+    },
+    editor: {
+      open: "Wortbildung bearbeiten",
+      label: "Wortbildung bearbeiten",
+      outcome: "Ergebnis",
+      parts: "Teile in Reihenfolge",
+      kind: "Art (Teil {{n}})",
+      modeLabel: "Teil {{n}} angeben als",
+      modeKey: "Eintrag",
+      modeForm: "nur Form",
+      entry: "Eintrag (Teil {{n}})",
+      prefixForm: "Vorsilbe aus der Tabelle (Teil {{n}})",
+      rootLetters: "Wurzelbuchstaben, 2–4 (Teil {{n}})",
+      choose: "– wählen –",
+      hedged: "wahrscheinlich",
+      up: "Teil {{n}} nach oben",
+      down: "Teil {{n}} nach unten",
+      remove: "Teil {{n}} entfernen",
+      add: "+ Teil hinzufügen",
+      noParts: 'Speichert "{{outcome}}" ohne Teile. Die Seite zeigt dann: {{line}}',
+      notSaved: "Nicht gespeichert.",
+      saveHint:
+        "Speichern bestätigt sofort als manuelle Angabe (Quelle: manuell) und verwirft einen offenen Vorschlag.",
+      save: "Als manuelle Angabe speichern",
+      saving: "Wird gespeichert …",
+      cancel: "Abbrechen",
+      failed: "Speichern fehlgeschlagen.",
+      issues: {
+        noParts: "Mindestens ein Teil, oder ein anderes Ergebnis wählen.",
+        keyMissing: 'Teil {{n}}: Eintrag wählen oder "nur Form" angeben.',
+        formMissing: "Teil {{n}}: Form fehlt.",
+        formNotAllowed:
+          "Teil {{n}}: Nur griechische Vorsilben und hebräische Wurzeln dürfen eine Form sein.",
+        rootLetters: "Teil {{n}}: Wurzel aus 2 bis 4 hebräischen Konsonanten angeben.",
+        selfPart: "Teil {{n}}: Ein Wort kann nicht aus sich selbst gebildet sein.",
+        stemCount: "Nur ein Stamm erlaubt.",
+        stemLast: "Der Stamm steht zuletzt; Vorsilben davor.",
+      },
+    },
+    picker: {
+      placeholder: "z. B. G1909, ἐπί, Wurzel",
+      suggestions: "Einträge",
+      useKey: "Schlüssel {{key}} verwenden",
+      change: "Ändern",
+      none: "Kein Eintrag gefunden.",
+      checking: "Eintrag wird geprüft …",
+      notInLexicon:
+        "{{key}} steht nicht im Lexikon. Hebräische Einträge mit Buchstaben angeben (z. B. H1254A).",
+      failed: "Eintrag konnte nicht geprüft werden.",
     },
   },
   notFound: { title: "Seite nicht gefunden", back: "Zur Startseite" },

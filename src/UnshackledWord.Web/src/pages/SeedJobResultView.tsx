@@ -36,6 +36,9 @@ const COUNT_ORDER = [
   "disagreements",
   "primitive",
   "stale",
+  "checks",
+  "keptHuman",
+  "unknownKeys",
 ];
 
 /** A capped list of entries; the total says how many more there are (all of them are in the report file). */

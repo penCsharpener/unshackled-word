@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router";
 import { Button } from "@/components/Button";
@@ -5,6 +6,10 @@ import { FormError } from "@/components/FormError";
 import { ApiError, describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
+import {
+  fetchCompositionSeedImportPreview,
+  useStartCompositionSeedJob,
+} from "@/lib/composition/seedApi";
 import type { SeedKind } from "@/lib/maintainer/api";
 import {
   useSeedStatus,
@@ -85,6 +90,69 @@ function VocabRootsPreview({ refreshKey }: { refreshKey: number | string | null 
         {data.skipped > 0 ? ` ${t("imports.rootsPreviewSkipped", { count: data.skipped })}` : ""}
       </p>
     </div>
+  );
+}
+
+/**
+ * Card "Wortbildung" (roadmap 0034.14f): imports `assets/seed/composition` (checks.csv, links.csv) after a dry run that says what would change; proposals are never touched.
+ * Export writes the files; both reports show in the page's job panel.
+ */
+function CompositionSeedCard({ blocked }: { blocked: boolean }) {
+  const { t } = useTranslation();
+  const start = useStartCompositionSeedJob();
+  const job = useSeedStatus(true).data?.job;
+  // the preview is fetched again after every finished composition job (import and export change what it counts)
+  const finished = job?.kind === "composition" && job.status === "succeeded" ? job.id : null;
+  const preview = useQuery({
+    queryKey: ["maintainer", "compositionSeedPreview", finished],
+    queryFn: ({ signal }) => fetchCompositionSeedImportPreview(signal),
+    retry: false,
+  });
+  const counts = preview.data?.counts;
+  const error = start.error;
+  const message = !error
+    ? ""
+    : error instanceof ApiError && error.status === 409
+      ? t("maintainer.seedJobs.busy")
+      : describeApiError(error, t("imports.composition.startFailed"));
+
+  return (
+    <section
+      aria-labelledby="composition-seed-card-title"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+    >
+      <h2 id="composition-seed-card-title" className="text-lg font-semibold">
+        {t("imports.composition.title")}
+      </h2>
+      <p>{t("imports.composition.what")}</p>
+      <p className="text-sm text-fg-muted">{t("imports.composition.rules")}</p>
+      {preview.isError ? (
+        <p className="text-sm text-fg-muted">{t("imports.composition.previewFailed")}</p>
+      ) : preview.data?.skipped ? (
+        <p role="status" className="text-sm text-fg-muted">
+          {t("imports.composition.noSeed")}
+        </p>
+      ) : counts ? (
+        <p role="status" className="text-sm font-medium">
+          {t("imports.composition.preview", {
+            inserted: counts.inserted ?? 0,
+            updated: counts.updated ?? 0,
+            unchanged: counts.unchanged ?? 0,
+            keptHuman: counts.keptHuman ?? 0,
+            unknownKeys: counts.unknownKeys ?? 0,
+          })}
+        </p>
+      ) : null}
+      <FormError message={message} />
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button variant="primary" disabled={blocked} onClick={() => start.mutate("import")}>
+          {t("imports.composition.import")}
+        </Button>
+        <Button variant="secondary" disabled={blocked} onClick={() => start.mutate("export")}>
+          {t("imports.composition.export")}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -203,6 +271,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <LxxSeedJobsSection blocked={blocked} />
+        </li>
+        <li>
+          <CompositionSeedCard blocked={blocked} />
         </li>
       </ul>
 

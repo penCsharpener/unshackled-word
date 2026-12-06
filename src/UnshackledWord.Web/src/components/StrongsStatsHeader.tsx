@@ -1,6 +1,8 @@
-import { type ReactNode, useId, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { ApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
 import { useBibleStructure } from "@/lib/bible/queries";
@@ -15,7 +17,6 @@ import {
   useWordStats,
 } from "@/lib/bible/strongsStats";
 import type {
-  ComposedOfItem,
   GetStrongsSummaryResponse,
   OriginalLanguage,
   StrongsRendering,
@@ -23,13 +24,22 @@ import type {
   WordStatsCandidate,
   WordStatsOriginal,
 } from "@/lib/bible/types";
+import { type CompositionDraft, draftFromSet } from "@/lib/composition/review";
+import {
+  compositionReviewApi,
+  compositionReviewKeys,
+  type SaveCompositionBody,
+  useCompositionEntry,
+} from "@/lib/composition/reviewApi";
 import { formatStamp } from "@/lib/format";
 import { BookBarChart } from "./BookBarChart";
 import { Button } from "./Button";
+import { CompositionEditor } from "./CompositionEditor";
+import { CompositionPartList } from "./CompositionPartList";
+import { CompositionProposal } from "./CompositionProposal";
 import { DonutChart, type DonutSlice } from "./DonutChart";
 import { EmptyState } from "./EmptyState";
 import { FormError } from "./FormError";
-import { StatusBadge } from "./StatusBadge";
 import { StrongsRenderings } from "./StrongsRenderings";
 
 const DONUT_TESTAMENTS: readonly Testament[] = ["ot", "nt"];
@@ -68,90 +78,151 @@ function originalSlice(
   };
 }
 
-/** Language of a component: the Strong's prefix decides, a form-only part has the word's own language. */
-function componentLanguage(item: ComposedOfItem, wordLanguage: OriginalLanguage): OriginalLanguage {
-  if (item.strongs?.startsWith("G")) return "greek";
-  if (item.strongs?.startsWith("H")) return wordLanguage === "greek" ? "hebrew" : wordLanguage;
-  return wordLanguage;
-}
-
 /**
- * One part of "Gebildet aus": kind label, Strong's number and lemma as a link to its Strong's page (a form-only
- * part such as ἀ- has no link and no count), transliteration, gloss, "KI" for AI rows and the count line, which
- * moves to its own line on narrow screens and is right-aligned from the wide layout on.
+ * "Gebildet aus": the public parts list or state line; for Admin/Maintainer also the open proposal (Übernehmen /
+ * Verwerfen / Bearbeiten) and the inline editor behind the "Bearbeiten" button (roadmap 0034.13f). The review list
+ * of the Wartung page opens the editor through the router state `{ compositionEdit: true }`.
  */
-function ComposedOfRow({ item, language }: { item: ComposedOfItem; language: OriginalLanguage }) {
+function ComposedOfSection({ summary }: { summary: GetStrongsSummaryResponse }) {
   const { t } = useTranslation();
-  const kind = t(`bible.strongs.composedOf.kind.${item.kind}`);
-  const original = item.lemma ?? item.form;
-  return (
-    <li
-      className="grid gap-1 py-2 @3xl:flex @3xl:items-baseline @3xl:justify-between @3xl:gap-4"
-      data-testid="composed-of-item"
-    >
-      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-sm text-fg-muted">
-          {item.hedged ? t("bible.strongs.composedOf.hedged", { kind }) : kind}
-        </span>
-        {item.source === "ai" ? (
-          <StatusBadge tone="info">{t("bible.strongs.composedOf.ai")}</StatusBadge>
-        ) : null}
-        {item.strongs ? (
-          <Link
-            to={`/bible/strongs/${encodeURIComponent(item.strongs)}`}
-            className="text-accent underline"
-          >
-            <span className="font-medium">{item.strongs}</span>
-            {original ? (
-              <>
-                {" "}
-                <OriginalText language={componentLanguage(item, language)}>{original}</OriginalText>
-              </>
-            ) : null}
-          </Link>
-        ) : original ? (
-          <span className="font-medium">
-            <OriginalText language={componentLanguage(item, language)}>{original}</OriginalText>
-          </span>
-        ) : null}
-        {item.transliteration ? <i>{item.transliteration}</i> : null}
-        {item.gloss ? (
-          <span className="text-fg-muted">
-            – <span lang="en">{item.gloss}</span>
-          </span>
-        ) : null}
-      </span>
-      {item.strongs ? (
-        <span className="text-sm text-fg-muted @3xl:shrink-0 @3xl:text-right">
-          {t("bible.strongs.composedOf.count", {
-            count: item.occurrenceCount,
-            verses: item.verseCount,
-          })}
-        </span>
-      ) : null}
-    </li>
-  );
-}
+  const { user } = useAuth();
+  const titleId = useId();
+  const maintainer = hasWriteRole(user);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const entryQuery = useCompositionEntry(summary.strongs, maintainer);
+  const entry = maintainer ? entryQuery.data : undefined;
+  const language = entry?.language ?? summary.language;
+  const [draft, setDraft] = useState<CompositionDraft | null>(null);
+  const wantsEdit =
+    (location.state as { compositionEdit?: boolean } | null)?.compositionEdit === true;
 
-/** The confirmed parts of a word in position order. */
-function ComposedOfList({
-  items,
-  language,
-}: {
-  items: ComposedOfItem[];
-  language: OriginalLanguage;
-}) {
-  const sorted = [...items].sort((a, b) => a.position - b.position);
+  const refresh = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: compositionReviewKeys.entry(summary.strongs) }),
+        queryClient.invalidateQueries({ queryKey: ["bible", "strongsSummary"] }),
+      ]),
+    [queryClient, summary.strongs],
+  );
+  const save = useMutation({
+    mutationFn: (body: SaveCompositionBody) => compositionReviewApi.save(summary.strongs, body),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(compositionReviewKeys.entry(summary.strongs), saved);
+      setDraft(null);
+      return queryClient.invalidateQueries({ queryKey: ["bible", "strongsSummary"] });
+    },
+  });
+  const { reset: resetSave } = save;
+  const openEditor = useCallback(
+    (fromProposal: boolean) => {
+      if (!entry) return;
+      const start = fromProposal
+        ? (entry.proposed ?? entry.confirmed)
+        : (entry.confirmed ?? entry.proposed);
+      resetSave();
+      setDraft(draftFromSet(start, entry.language ?? summary.language));
+    },
+    [entry, summary.language, resetSave],
+  );
+  const confirm = useCallback(
+    async (key: string) => {
+      await compositionReviewApi.confirm({ keys: [key] });
+      await refresh();
+    },
+    [refresh],
+  );
+  const reject = useCallback(
+    async (key: string) => {
+      await compositionReviewApi.reject([key]);
+      await refresh();
+    },
+    [refresh],
+  );
+  const editProposal = useCallback(() => openEditor(true), [openEditor]);
+
+  // "Bearbeiten" in the review list: open the editor with the proposal once, then drop the router state.
+  useEffect(() => {
+    if (!wantsEdit || !entry) return;
+    openEditor(true);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [wantsEdit, entry, openEditor, navigate, location.pathname, location.search]);
+
+  const editing = maintainer && entry !== undefined && draft !== null;
+  const notInLexicon =
+    maintainer && entryQuery.error instanceof ApiError && entryQuery.error.status === 404;
+
   return (
-    <ol className="divide-y divide-border" data-testid="composed-of">
-      {sorted.map((item) => (
-        <ComposedOfRow
-          key={`${item.position}-${item.strongs ?? item.form ?? ""}`}
-          item={item}
-          language={language}
+    <section aria-labelledby={titleId}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 id={titleId} className="font-scripture text-xl font-semibold">
+          {t("bible.strongs.composedOf.title")}
+        </h2>
+        {entry && !editing ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("composition.editor.open")}
+            onClick={() => openEditor(false)}
+          >
+            <span aria-hidden="true">✎</span> {t("composition.proposal.edit")}
+          </Button>
+        ) : null}
+      </div>
+      {entry?.proposed && !editing ? (
+        <CompositionProposal
+          key={`${entry.key}-${entry.proposed.updatedAt}`}
+          entry={entry}
+          variant="panel"
+          onConfirm={confirm}
+          onReject={reject}
+          onEdit={editProposal}
         />
-      ))}
-    </ol>
+      ) : null}
+      {editing && entry && draft ? (
+        <CompositionEditor
+          strongs={entry.key}
+          language={language}
+          initial={draft}
+          saving={save.isPending}
+          errors={
+            save.isError
+              ? describeApiErrors(save.error).length > 0
+                ? describeApiErrors(save.error)
+                : [t("composition.editor.failed")]
+              : []
+          }
+          onSave={(body) => save.mutate(body)}
+          onCancel={() => setDraft(null)}
+        />
+      ) : summary.compositionState === "links" ? (
+        <CompositionPartList parts={summary.composedOf} language={summary.language} />
+      ) : (
+        <EmptyState>{t(`bible.strongs.composedOf.${summary.compositionState}`)}</EmptyState>
+      )}
+      {notInLexicon ? (
+        <p className="mt-2 text-sm text-fg-muted" data-testid="composition-not-in-lexicon">
+          {t("composition.notInLexicon")}
+          {summary.variants && summary.variants.length > 0 ? (
+            <>
+              {" "}
+              {summary.variants.map((variant, i) => (
+                <span key={variant.strongs}>
+                  {i > 0 ? ", " : null}
+                  <Link
+                    to={`/bible/strongs/${encodeURIComponent(variant.strongs)}`}
+                    className="text-accent underline"
+                  >
+                    {variant.strongs}
+                  </Link>
+                </span>
+              ))}
+            </>
+          ) : null}
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -329,7 +400,6 @@ export function StrongsStatsHeader({
   const { user } = useAuth();
   const posLabel = usePosLabel();
   const donutsId = useId();
-  const composedId = useId();
   const statsRefresh = useStatsRefresh(strongs);
   const summaryQuery = statsRefresh.summary;
   const structure = useBibleStructure();
@@ -423,16 +493,7 @@ export function StrongsStatsHeader({
         )}
       </header>
 
-      <section aria-labelledby={composedId}>
-        <h2 id={composedId} className="mb-2 font-scripture text-xl font-semibold">
-          {t("bible.strongs.composedOf.title")}
-        </h2>
-        {summary.compositionState === "links" ? (
-          <ComposedOfList items={summary.composedOf} language={summary.language} />
-        ) : (
-          <EmptyState>{t(`bible.strongs.composedOf.${summary.compositionState}`)}</EmptyState>
-        )}
-      </section>
+      <ComposedOfSection summary={summary} />
 
       {summary.occurrenceCount === 0 ? (
         <EmptyState>{t("bible.strongs.statsEmpty")}</EmptyState>
