@@ -1,5 +1,4 @@
 using FastEndpoints;
-using FluentValidation;
 using System.Security.Claims;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.Auth;
@@ -42,13 +41,5 @@ public sealed class Endpoint : Endpoint<StrongsGermanTextKeyRequest, StrongsGerm
         }
 
         await Send.OkAsync(result.State, ct);
-    }
-}
-
-public sealed class Validator : Validator<StrongsGermanTextKeyRequest>
-{
-    public Validator()
-    {
-        RuleFor(x => x).Must(x => StrongsGermanReviewService.CheckKey(x.Key, x.Kind) is null).WithMessage(x => StrongsGermanReviewService.CheckKey(x.Key, x.Kind));
     }
 }
