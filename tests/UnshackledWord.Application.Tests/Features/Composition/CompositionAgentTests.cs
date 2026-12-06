@@ -500,6 +500,19 @@ public class CompositionAgentTests
     }
 
     [Fact]
+    public void BatchOrder_IncludeChecked_KeepsVocabProposalsOut()
+    {
+        // vocab > proposed ai: an AI proposal must not take the proposal slot of a vocab set waiting for review
+        var entries = new[]
+        {
+            Sel("G0001", checks: [new CompositionCheckRef("confirmed", "text-parse"), new CompositionCheckRef("proposed", "vocab")]),
+            Sel("G0002", checks: new CompositionCheckRef("confirmed", "vocab")),
+        };
+
+        CompositionBatchOrder.NextBatch(entries, Greek, 10, includeChecked: true).Select(e => e.Key).ShouldBe(["G0002"]);
+    }
+
+    [Fact]
     public void BatchOrder_OrdersByPriorityThenKey_CutsToTheBatchAndSkipsSentKeys()
     {
         var entries = new[] { Sel("G0009"), Sel("G0001", priority: 5), Sel("G0002", priority: 1), Sel("G0003", priority: 5), Sel("G0004") };

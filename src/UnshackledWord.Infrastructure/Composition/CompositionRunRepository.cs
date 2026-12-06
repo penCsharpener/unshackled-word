@@ -146,7 +146,7 @@ public sealed class CompositionRunRepository
             FROM "unshackled-word"."StrongsCompositionChecks" c
             WHERE 1=1
                 AND c."Key" = @Key
-                AND (c."Source" = 'human' OR NOT @IncludeChecked)
+                AND (c."Source" = 'human' OR NOT @IncludeChecked OR (c."Status" = 'proposed' AND c."Source" <> 'ai'))
         )
         """;
 

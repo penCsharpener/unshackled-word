@@ -25,6 +25,14 @@ Aramaic → Hebrew roots, Strong's dictionaries (Open Scriptures) as the first t
 without review, write-back to missing or wrong vocab roots, keys instead of ids (subject to the 0034.1 measurement).
 The roadmap starts at version 0.19.0 with 0034.2.
 
+### Review of 0034.1-0034.14f (2026-12-06, 0.19.15)
+
+Opus review of `3787ce7..b4cda96` against the design files and decisions; 0034.15 (first real AI run) is open on purpose.
+- **Fixed:** an AI run with "Geprüfte erneut prüfen" could overwrite a `proposed` `vocab` set (the sync proposes one where vocab and text-parse disagree), against `vocab` > proposed `ai`. `CompositionBatchOrder.IsSelectable` now keeps entries with a proposal of another source than `ai` out of the selection (no tokens spent on them), and the writer guard `SelectBlocked` in `CompositionRunRepository` refuses them too (counted as skipped). Test `BatchOrder_IncludeChecked_KeepsVocabProposalsOut`.
+- **Deviations kept (already written down per row):** the vocab sync route is `composition/vocab-sync`, not `composition/from-vocab` (08-api.md); the seed import protects only `human` sets (04-seed.md), so a seed set replaces a local `ai`/`vocab` set; the vocab sync leaves an open AI proposal in place ("proposal pending") rather than replacing it with a vocab proposal; the write-back conflicts are no data-quality check; no `replaceHuman` button in the UI.
+- **Known, not fixed:** the writers read the stored sets and then write in read-committed transactions without a lock on keys that have no row yet; a human save racing a text re-parse or vocab sync on the same key makes the job fail on the PK (no data is lost or overwritten), a human save racing an AI write can leave an AI proposal beside the new human set (visible in the review list, confirm is refused over `human`).
+- **Not verified here:** every `*DatabaseTests` of the roadmap (DNS of the test DB host), the C# runners and endpoints against Postgres, the dictionary import on the dev DB (0034.5 "Done when"), the browser flows of 0034.9f/0034.14f against real data.
+
 ### 0034.13f done (2026-12-06): review list and inline editor on the Strong's page (0.19.14)
 
 Per the approved click dummy. Shared components (registered in `Components.md`): `CompositionPartList` (the former page-local list of `StrongsStatsHeader`, variants `list` / `inline`), `CompositionProposal` (`memo`, variants `panel` / `row`, keeps its own busy / taken / discarded / error state), `CompositionEditor` (internal `memo` `CompositionPartRow`), `StrongsKeyPicker`; page-local `CompositionReviewList` (with `RunSelect`, `BulkConfirm`) at the end of the tab "Wortbildung". `lib/composition/reviewApi.ts` (types of `CompositionReviewContracts.cs`, API, hooks), `lib/composition/review.ts` (kinds per language, prefix table, draft, client rules, PUT body), i18n `composition.*` and `maintainer.composition.review.*` (de + en), fixtures `test/fixtures/composition.ts`.

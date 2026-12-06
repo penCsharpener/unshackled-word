@@ -27,12 +27,15 @@ public static class CompositionBatchOrder
 
     /// <summary>
     /// True when the AI may be asked about the entry: right language, not a proper name, no check row of either status. With
-    /// <paramref name="includeChecked"/> an entry with check rows qualifies too, unless one of them is <c>human</c> (a human set is never sent).
+    /// <paramref name="includeChecked"/> an entry with check rows qualifies too, unless one of them is <c>human</c> (a human set is never sent) or a proposal
+    /// of another source than the AI (a <c>vocab</c> proposal outranks a proposed AI set, and the entry has only one proposal slot).
     /// </summary>
     public static bool IsSelectable(CompositionSelectable entry, int languageId, bool includeChecked) =>
         entry.LanguageId == languageId
         && !entry.IsProperName
-        && (entry.Checks.Count == 0 || (includeChecked && entry.Checks.All(c => c.Source != StrongsComposition.SourceHuman)));
+        && (entry.Checks.Count == 0
+            || (includeChecked && entry.Checks.All(c => c.Source != StrongsComposition.SourceHuman
+                && (c.Status != StrongsComposition.Proposed || c.Source == StrongsComposition.SourceAi))));
 
     /// <summary>The selectable entries in run order.</summary>
     public static List<CompositionSelectable> Order(IEnumerable<CompositionSelectable> entries, int languageId, bool includeChecked = false, IComparer<CompositionSelectable>? order = null) =>
