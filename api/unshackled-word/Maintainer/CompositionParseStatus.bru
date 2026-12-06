@@ -1,0 +1,19 @@
+meta {
+  name: CompositionParseStatus
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{url}}maintainer/composition/parse
+  body: none
+  auth: inherit
+}
+
+docs {
+  The running or last text re-parse job with its result; job is null when the last job was another operation or none ran since the API started.
+}
+
+settings {
+  encodeUrl: true
+}

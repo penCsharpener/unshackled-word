@@ -1,0 +1,19 @@
+meta {
+  name: CompositionSeedImport
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{url}}maintainer/composition/seed/import
+  body: none
+  auth: inherit
+}
+
+docs {
+  Imports the composition seed files in the background: one Strong's key is one set; human sets are kept against a seed set without a human row; proposals are never touched; a second import changes 0 rows. 202 with the job (operation compositionSeedImport); 409 while another seed job runs; 422 assets folder not reachable; 401 anonymous; 403 other roles. Poll SeedStatus.
+}
+
+settings {
+  encodeUrl: true
+}

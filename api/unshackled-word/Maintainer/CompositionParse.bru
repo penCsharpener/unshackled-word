@@ -1,0 +1,25 @@
+meta {
+  name: CompositionParse
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{url}}maintainer/composition/parse
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "dryRun": true
+  }
+}
+
+docs {
+  Starts the text re-parse of the word composition (roadmap 0034.14) as a background job: replaces only confirmed text-parse rows. dryRun true writes nothing and reports the diff (added, changed, removed, unchanged, protected, pairsAdded, pairsRemoved, kind:*, outcome:*, origin:*, skip:*, lists). 202 with the job (operation compositionParse); 409 while another seed or vocab job runs; 401 anonymous; 403 other roles. Poll CompositionParseStatus.
+}
+
+settings {
+  encodeUrl: true
+}

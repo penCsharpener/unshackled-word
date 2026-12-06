@@ -1,0 +1,19 @@
+meta {
+  name: CompositionStatus
+  type: http
+  seq: 39
+}
+
+get {
+  url: {{url}}maintainer/composition/status
+  body: none
+  auth: inherit
+}
+
+docs {
+  Word composition coverage per language (greek, hebrew, aramaic): links, primitive, foreign, unknown (confirmed), proposed (open proposal, no confirmed check), unchecked; the six add up to lexicon. openProposals counts every entry with a proposal; sources gives confirmed and proposed check rows per source; checkKeysOutsideLexicon. 401 anonymous; 403 other roles.
+}
+
+settings {
+  encodeUrl: true
+}

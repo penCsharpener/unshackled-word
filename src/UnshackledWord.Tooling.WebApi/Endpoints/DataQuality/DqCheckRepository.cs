@@ -9,7 +9,7 @@ namespace UnshackledWord.Tooling.WebApi.Endpoints.DataQuality;
 public static class DqChecks
 {
     /// <summary>Must-tier checks served by checks/{code} and listed in the overview, in tile order.</summary>
-    public static readonly string[] Codes = ["U1", "U2", "U3", "C1", "M1", "M2", "M3", "M4", "L1", "L2", "L3", "L4", "L5", "L6", "L7", .. DqTskChecks.Codes, .. DqGreekEditionChecks.Codes, .. DqVocabRootChecks.Codes, .. DqRoleChecks.Codes];
+    public static readonly string[] Codes = ["U1", "U2", "U3", "C1", "M1", "M2", "M3", "M4", "L1", "L2", "L3", "L4", "L5", "L6", "L7", .. DqTskChecks.Codes, .. DqGreekEditionChecks.Codes, .. DqVocabRootChecks.Codes, .. DqCompositionChecks.Codes, .. DqRoleChecks.Codes];
 
     public static bool IsKnown(string code) => Codes.Contains(code);
 }
@@ -566,6 +566,13 @@ public sealed class DqCheckRepository : IDqCheckRepository
             return response;
         }
 
+        if (DqCompositionChecks.IsCompositionCheck(r.Code))
+        {
+            using var compositionConnection = await _connectionFactory.CreateDbConnectionAsync(ct);
+            (response.Total, response.Items) = await DqCompositionChecks.FindingsAsync(compositionConnection, null, r.Code, facets, r.Page, r.PageSize, ct);
+            return response;
+        }
+
         if (DqTskChecks.IsTskCheck(r.Code))
         {
             using var tskConnection = await _connectionFactory.CreateDbConnectionAsync(ct);
@@ -823,6 +830,11 @@ public sealed class DqCheckRepository : IDqCheckRepository
             case "V2":
             case "V3":
                 return await DqVocabRootChecks.CountAsync(connection, null, code, facets, ct);
+            case "W1":
+            case "W2":
+            case "W3":
+            case "W4":
+                return await DqCompositionChecks.CountAsync(connection, null, code, facets, ct);
             case "L5":
             {
                 var violating = await GetL5CombosAsync(connection, facets, ct);
