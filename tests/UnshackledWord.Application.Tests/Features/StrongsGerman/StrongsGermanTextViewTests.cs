@@ -61,8 +61,11 @@ public class StrongsGermanTextViewTests
         var maintainer = StrongsGermanTextView.Build(English, English, false, approved, proposal, includeProposals: true)!;
         maintainer.German.ShouldBe("erschaffen");
         maintainer.ProposalPending.ShouldBe(true);
+        maintainer.ProposedGerman.ShouldBe("schaffen");
 
-        StrongsGermanTextView.Build(English, English, false, approved, proposal, includeProposals: false)!.ProposalPending.ShouldBeNull();
+        var reader = StrongsGermanTextView.Build(English, English, false, approved, proposal, includeProposals: false)!;
+        reader.ProposalPending.ShouldBeNull();
+        reader.ProposedGerman.ShouldBeNull();
     }
 
     [Fact]

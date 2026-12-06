@@ -864,6 +864,8 @@ export interface StrongsText {
   germanOutdated?: boolean;
   /** Maintainers only: an approved text is shown and a newer proposal waits for review. */
   proposalPending?: boolean;
+  /** Maintainers only, with proposalPending: the waiting proposal, to compare with the approved `german`. */
+  proposedGerman?: string;
 }
 
 export interface StrongsDictionaryTexts {

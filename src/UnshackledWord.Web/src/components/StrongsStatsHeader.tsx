@@ -40,6 +40,7 @@ import { CompositionProposal } from "./CompositionProposal";
 import { DonutChart, type DonutSlice } from "./DonutChart";
 import { EmptyState } from "./EmptyState";
 import { FormError } from "./FormError";
+import { StrongsDescriptionSection } from "./StrongsDescriptionSection";
 import { StrongsRenderings } from "./StrongsRenderings";
 
 const DONUT_TESTAMENTS: readonly Testament[] = ["ot", "nt"];
@@ -492,6 +493,8 @@ export function StrongsStatsHeader({
           </p>
         )}
       </header>
+
+      <StrongsDescriptionSection summary={summary} maintainer={hasWriteRole(user)} />
 
       <ComposedOfSection summary={summary} />
 

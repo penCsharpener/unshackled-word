@@ -2,6 +2,8 @@ import type {
   ComposedOfItem,
   GetStrongsSummaryResponse,
   GetWordStatsResponse,
+  StrongsDictionaryTexts,
+  StrongsText,
 } from "@/lib/bible/types";
 
 export const fixtureSummary: GetStrongsSummaryResponse = {
@@ -104,3 +106,41 @@ export const fixtureComposedOf: ComposedOfItem[] = [
   },
   { position: 1, kind: "prefix", form: "ἀ-", occurrenceCount: 0, verseCount: 0, source: "human" },
 ];
+
+/** Roadmap 0036: STEP lexicon text without German (English only, shortened). */
+export const fixtureLexiconEnglish: StrongsText = {
+  key: "H1254A",
+  english:
+    "1) to create, shape, form\n1a) (Qal) to shape, fashion, create (always with God as subject)",
+  englishTruncated: true,
+};
+
+/** Roadmap 0036: dictionary row with an approved (outdated) derivation, a proposed definition and English-only KJV renderings. */
+export const fixtureDictionaryTexts: StrongsDictionaryTexts = {
+  key: "H1254",
+  derivation: {
+    english: "a primitive root;",
+    german: "eine Grundwurzel;",
+    germanStatus: "approved",
+    germanSource: "ai",
+    germanOutdated: true,
+  },
+  strongsDef: {
+    english:
+      "(absolutely) to create; (qualified) to cut down (a wood), select, feed (as formative processes)",
+    german: "(absolut) erschaffen; (eingeschränkt) abholzen (einen Wald), auswählen, nähren",
+    germanStatus: "proposed",
+    germanSource: "ai",
+  },
+  kjvDef: { english: "choose, create (creator), cut down, dispatch, do, make (fat)" },
+};
+
+/** Roadmap 0036: summary of H1254 with both text parts (maintainer view: one proposal). */
+export const fixtureSummaryWithTexts: GetStrongsSummaryResponse = {
+  ...fixtureSummary,
+  strongs: "H1254",
+  language: "hebrew",
+  lemma: "בָּרָא",
+  lexiconText: fixtureLexiconEnglish,
+  dictionary: fixtureDictionaryTexts,
+};

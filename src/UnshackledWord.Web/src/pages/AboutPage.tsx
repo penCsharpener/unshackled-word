@@ -13,6 +13,8 @@ const SOURCES = [
   { key: "macula.greek", href: "https://github.com/Clear-Bible/macula-greek" },
   { key: "macula.hebrew", href: "https://github.com/Clear-Bible/macula-hebrew" },
   { key: "strongs", href: "https://github.com/openscriptures/strongs" },
+  { key: "stepLexicon", href: "https://www.stepbible.org" },
+  { key: "strongsGerman", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
 ] as const;
 
 export function AboutPage() {

@@ -38,6 +38,7 @@ public static class StrongsGermanTextView
             GermanSource = shown?.Source,
             GermanOutdated = shown?.SourceHash is not null && currentHash is not null && shown.SourceHash != currentHash ? true : null,
             ProposalPending = includeProposals && approved is not null && proposed is not null ? true : null,
+            ProposedGerman = includeProposals && approved is not null ? proposed?.Text : null,
         };
     }
 

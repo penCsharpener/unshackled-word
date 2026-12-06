@@ -40,4 +40,11 @@ describe("AboutPage", () => {
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toContain("https://github.com/openscriptures/strongs");
   });
+
+  it("names the STEP lexicon and the licence of the German Strong's texts (roadmap 0036)", () => {
+    render(<AboutPage />);
+    expect(screen.getByText(/STEP-Lexikon \(STEPBible\.org, Tyndale House\)/)).toBeTruthy();
+    expect(screen.getByText(/nicht unter CC0, sondern unter CC BY 4\.0/)).toBeTruthy();
+    expect(screen.getByText(/ungeprüfte maschinelle Übersetzungen/)).toBeTruthy();
+  });
 });

@@ -21,6 +21,7 @@ import { LxxSection } from "./LxxSection";
 import { RevisionLevelsSection } from "./RevisionLevelsSection";
 import { RevisionOverviewSection } from "./RevisionOverviewSection";
 import { SeedRoundTripSection } from "./SeedRoundTripSection";
+import { StrongsGermanRunCard } from "./StrongsGermanRunCard";
 import { VerseSimilaritySection } from "./VerseSimilaritySection";
 import { VocabJobsSection } from "./VocabJobsSection";
 
@@ -34,6 +35,7 @@ const MAINTAINER_TABS = [
   "lxx",
   "vocab",
   "composition",
+  "strongsGerman",
   "ai",
   "examples",
 ] as const;
@@ -136,6 +138,7 @@ export function MaintainerPage() {
     lxx: <LxxSection />,
     vocab: <VocabJobsSection />,
     composition: <CompositionSection />,
+    strongsGerman: <StrongsGermanRunCard />,
     ai: (
       <>
         <AgentRunsSection />

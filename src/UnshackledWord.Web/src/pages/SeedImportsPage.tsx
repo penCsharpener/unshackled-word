@@ -16,6 +16,7 @@ import {
   useStartSeedJob,
   useVocabSeedImportPreview,
 } from "@/lib/maintainer/seedJobs";
+import { strongsGermanApi, useStartStrongsGermanSeedJob } from "@/lib/strongsGerman/api";
 import { LxxSeedJobsSection } from "./LxxSeedJobsSection";
 import { NotesJobsSection } from "./NotesJobsSection";
 import { SeedJobResultView } from "./SeedJobResultView";
@@ -159,6 +160,71 @@ function CompositionSeedCard({ blocked }: { blocked: boolean }) {
   );
 }
 
+/**
+ * Card "Strong-Beschreibungen (Deutsch)" (roadmap 0036.3): imports `assets/seed/strongs-german/texts.csv` after a dry run that says what
+ * would change (an approved text wins, a proposal never replaces one); export writes the file. Both reports show in the page's job panel.
+ */
+function StrongsGermanSeedCard({ blocked }: { blocked: boolean }) {
+  const { t } = useTranslation();
+  const start = useStartStrongsGermanSeedJob();
+  const job = useSeedStatus(true).data?.job;
+  // fetched again after every finished job of this kind (import and export change what it counts)
+  const finished = job?.kind === "strongs-german" && job.status === "succeeded" ? job.id : null;
+  const preview = useQuery({
+    queryKey: ["maintainer", "strongsGermanSeedPreview", finished],
+    queryFn: ({ signal }) => strongsGermanApi.seedImportPreview(signal),
+    retry: false,
+  });
+  const counts = preview.data?.counts;
+  const error = start.error;
+  const message = !error
+    ? ""
+    : error instanceof ApiError && error.status === 409
+      ? t("maintainer.seedJobs.busy")
+      : describeApiError(error, t("imports.strongsGerman.startFailed"));
+
+  return (
+    <section
+      aria-labelledby="strongs-german-seed-card-title"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+    >
+      <h2 id="strongs-german-seed-card-title" className="text-lg font-semibold">
+        {t("imports.strongsGerman.title")}
+      </h2>
+      <p>{t("imports.strongsGerman.what")}</p>
+      <p className="text-sm text-fg-muted">{t("imports.strongsGerman.rules")}</p>
+      {preview.isError ? (
+        <p className="text-sm text-fg-muted">{t("imports.strongsGerman.previewFailed")}</p>
+      ) : preview.data?.skipped ? (
+        <p role="status" className="text-sm text-fg-muted">
+          {t("imports.strongsGerman.noSeed")}
+        </p>
+      ) : counts ? (
+        <p role="status" className="text-sm font-medium">
+          {t("imports.strongsGerman.preview", {
+            inserted: counts.inserted ?? 0,
+            updated: counts.updated ?? 0,
+            unchanged: counts.unchanged ?? 0,
+            keptHuman: counts.keptHuman ?? 0,
+            proposalsInserted: counts.proposalsInserted ?? 0,
+            proposalsKept: counts.proposalsKept ?? 0,
+            unknownKeys: counts.unknownKeys ?? 0,
+          })}
+        </p>
+      ) : null}
+      <FormError message={message} />
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button variant="primary" disabled={blocked} onClick={() => start.mutate("import")}>
+          {t("imports.strongsGerman.import")}
+        </Button>
+        <Button variant="secondary" disabled={blocked} onClick={() => start.mutate("export")}>
+          {t("imports.strongsGerman.export")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** "Importe": every seed import as its own explained button; nothing is imported automatically. */
 export function SeedImportsPage() {
   const { t } = useTranslation();
@@ -277,6 +343,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <CompositionSeedCard blocked={blocked} />
+        </li>
+        <li>
+          <StrongsGermanSeedCard blocked={blocked} />
         </li>
       </ul>
 

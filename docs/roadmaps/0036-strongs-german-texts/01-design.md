@@ -73,7 +73,7 @@ translations. Frontend phase: add the same attribution to the About text next to
 |---|---|---|---|
 | 0036.1 | Table, repository, summary fields, seed plumbing, tests (0.20.0) | – | migration runs twice in the dev DB; summary returns `lexiconText`/`dictionary`; seed round trip test |
 | 0036.2 (done, 0.20.1) | AI translate job + maintainer endpoints (translate one entry, approve, edit, reject; new `AgentRuns` mode) | 0036.1 | a maintainer call writes a proposal with `SourceHash`, `Model`, `AgentRunId`; approve/edit/reject change the rows |
-| 0036.3 | UI: texts in `StrongsStatsHeader`, translate/approve/edit buttons for maintainers, Importe card | 0036.2 | display rule visible on the Strong's page; Importe card previews and imports the seed |
+| 0036.3 (done, 0.20.2) | UI: texts in `StrongsStatsHeader`, translate/approve/edit buttons for maintainers, Importe card | 0036.2 | display rule visible on the Strong's page; Importe card previews and imports the seed |
 
 ## Open questions
 

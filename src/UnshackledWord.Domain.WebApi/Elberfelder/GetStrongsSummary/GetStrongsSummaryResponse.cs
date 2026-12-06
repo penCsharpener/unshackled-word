@@ -90,6 +90,9 @@ public sealed class StrongsTextResponse
 
     /// <summary>Maintainers only: an approved text is shown and a newer proposal waits for review.</summary>
     public bool? ProposalPending { get; set; }
+
+    /// <summary>Maintainers only, with <see cref="ProposalPending"/>: the waiting proposal, to compare with the approved <see cref="German"/>.</summary>
+    public string? ProposedGerman { get; set; }
 }
 
 /// <summary>The Open Scriptures Strong's dictionary row of a base number (G1521, H1254) with the German text of each part (roadmap 0036).</summary>

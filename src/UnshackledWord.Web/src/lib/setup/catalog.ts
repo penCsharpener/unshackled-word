@@ -29,6 +29,7 @@ export const STEP_LINKS: Partial<Record<SetupStepKey, SetupStepLink[]>> = {
     { to: "/edit/lxx", label: "lxx" },
   ],
   "composition-seed": [{ to: "/edit/imports", label: "imports" }],
+  "strongs-german-seed": [{ to: "/edit/imports", label: "imports" }],
   "revision-seed": [{ to: "/edit/imports", label: "imports" }],
 };
 
