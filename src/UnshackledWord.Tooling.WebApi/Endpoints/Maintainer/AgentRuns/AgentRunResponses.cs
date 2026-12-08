@@ -32,9 +32,9 @@ public sealed class AgentRunRangeValidator : AbstractValidator<AgentRunRangeRequ
             .Must(f => string.IsNullOrWhiteSpace(f) || f.Trim().ToLowerInvariant() is "og" or "th")
             .WithMessage("textForm must be og or th.");
         RuleFor(x => x)
-            .Must(x => AgentModes.TryParse(x.Mode, out var mode) && mode == AgentMode.LxxTag || (string.IsNullOrWhiteSpace(x.TextForm) && !x.IncludeConfirmed))
+            .Must(x => AgentModes.TryParse(x.Mode, out var mode) && mode == AgentMode.LxxTag || (string.IsNullOrWhiteSpace(x.TextForm) && !x.IncludeConfirmed && !x.SkipOpenProposals))
             .When(x => AgentModes.TryParse(x.Mode, out _))
             .WithName("mode")
-            .WithMessage("textForm and includeConfirmed are only valid with mode lxx-tag.");
+            .WithMessage("textForm, includeConfirmed and skipOpenProposals are only valid with mode lxx-tag.");
     }
 }

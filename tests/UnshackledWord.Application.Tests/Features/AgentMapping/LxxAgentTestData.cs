@@ -71,6 +71,12 @@ public sealed class LxxAgentTestData : ILxxAgentDataRepository
 
     public Task<IReadOnlySet<int>> GetProposedUnitIdsAsync(int runId, CancellationToken token = default) => Task.FromResult<IReadOnlySet<int>>(Proposed.ToHashSet());
 
+    /// <summary>Unit ids with an open proposal of any run (<see cref="GetOpenProposalUnitIdsAsync"/>, option <c>skipOpenProposals</c>).</summary>
+    public HashSet<int> OpenProposals { get; } = [];
+
+    public Task<IReadOnlySet<int>> GetOpenProposalUnitIdsAsync(IReadOnlyCollection<int> lxxVerseIds, CancellationToken token = default) =>
+        Task.FromResult<IReadOnlySet<int>>(lxxVerseIds.Where(OpenProposals.Contains).ToHashSet());
+
     private LxxAgentRangeData With(List<LxxAgentUnitRow> units)
     {
         var ids = units.Select(u => u.Id).ToHashSet();

@@ -105,6 +105,7 @@ describe("MaintainerPage", () => {
       "Revision",
       "Derived data",
       "LXX",
+      "LXX tagging",
       "Vocabulary",
       "Word formation",
       "Strong's texts",

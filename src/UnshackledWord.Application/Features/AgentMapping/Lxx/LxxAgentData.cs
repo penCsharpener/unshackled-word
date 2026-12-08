@@ -66,4 +66,23 @@ public interface ILxxAgentDataRepository
 
     /// <summary><c>LxxVerses</c> ids that already have a proposal of the run (<c>Flags.lxxVerseId</c>): resume skips them.</summary>
     Task<IReadOnlySet<int>> GetProposedUnitIdsAsync(int runId, CancellationToken token = default);
+
+    /// <summary>Those of the given <c>LxxVerses</c> ids that have an open LXX proposal of any run (<c>Flags.lxxVerseId</c>): option <c>skipOpenProposals</c>.</summary>
+    Task<IReadOnlySet<int>> GetOpenProposalUnitIdsAsync(IReadOnlyCollection<int> lxxVerseIds, CancellationToken token = default);
+}
+
+/// <summary>
+/// Run option <c>skipOpenProposals</c> of mode <c>lxx-tag</c> (bulk tagging tab on Wartung, 0.20.3): units with an open AI proposal of any run are not packaged.
+/// The executor builds the packages later from the stored run, so the option must live on the run; it has no own column (no migration) and is kept in
+/// <c>AgentRuns.BatchSize</c>, which mode <c>lxx-tag</c> does not use otherwise: <see cref="SkipOpenProposalsMarker"/> = skip, null = default.
+/// </summary>
+public static class LxxRunOptions
+{
+    public const int SkipOpenProposalsMarker = 1;
+
+    /// <summary>The <c>BatchSize</c> value an <c>lxx-tag</c> run is stored with.</summary>
+    public static int? ToBatchSize(bool skipOpenProposals) => skipOpenProposals ? SkipOpenProposalsMarker : null;
+
+    /// <summary>Whether a stored run skips units with an open proposal (only mode <c>lxx-tag</c>; other modes use <c>BatchSize</c> for their batch size).</summary>
+    public static bool SkipsOpenProposals(string mode, int? batchSize) => mode == AgentModes.LxxTag && batchSize == SkipOpenProposalsMarker;
 }

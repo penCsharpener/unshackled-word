@@ -27,6 +27,14 @@ public sealed class LxxReviewRepository : ILxxReviewRepository
         return rows.ToList();
     }
 
+    public async Task<IReadOnlyList<LxxCoverageRow>> GetCoverageAsync(CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<LxxCoverageRow>(new CommandDefinition(LxxReviewSql.Coverage, commandTimeout: 120, cancellationToken: token));
+
+        return rows.ToList();
+    }
+
     public async Task<LxxReviewState> GetChapterAsync(int bibleBookId, int chapter, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
@@ -299,6 +307,47 @@ public static class LxxReviewSql
                                         ORDER BY v."BibleBookId"
                                                , v."Chapter"
                                         """;
+
+    /// <summary>
+    /// Per book and Rahlfs chapter: units with words, words, words with a confirmed tag, and AI-tagged words (not confirmed; named by an open LXX proposal's
+    /// <c>Lemmas[].lxxWordId</c> or tagged with source <c>ai</c>). Units without a Rahlfs reference (absent in Swete) have no words and are left out.
+    /// </summary>
+    public const string Coverage = """
+                                   WITH ai_words AS (
+                                       SELECT DISTINCT (e ->> 'lxxWordId')::int4 AS "LxxWordId"
+                                       FROM "unshackled-word"."AgentVerseProposals" p
+                                           CROSS JOIN LATERAL jsonb_array_elements(p."Lemmas") e
+                                       WHERE 1=1
+                                           AND p."Language" = 'lxx'
+                                           AND p."Status" = 'open'
+                                           AND jsonb_typeof(p."Lemmas") = 'array'
+                                   ), units AS (
+                                       SELECT v."BibleBookId"
+                                            , v."Chapter"
+                                            , count(*) AS "Words"
+                                            , count(*) FILTER (WHERE t."Status" IS DISTINCT FROM 'confirmed'
+                                                                 AND (a."LxxWordId" IS NOT NULL OR t."Source" = 'ai')) AS "AiTagged"
+                                            , count(*) FILTER (WHERE t."Status" = 'confirmed') AS "Confirmed"
+                                       FROM "unshackled-word"."LxxVerses" v
+                                           JOIN "unshackled-word"."LxxWords" w ON w."LxxVerseId" = v."Id"
+                                           LEFT JOIN "unshackled-word"."LxxWordTags" t ON t."LxxWordId" = w."Id"
+                                           LEFT JOIN ai_words a ON a."LxxWordId" = w."Id"
+                                       WHERE 1=1
+                                           AND v."RahlfsRefId" IS NOT NULL
+                                       GROUP BY v."Id"
+                                   )
+                                   SELECT u."BibleBookId"
+                                        , u."Chapter"
+                                        , count(*)::int4 AS "Units"
+                                        , sum(u."Words")::int4 AS "Words"
+                                        , sum(u."AiTagged")::int4 AS "AiTagged"
+                                        , sum(u."Confirmed")::int4 AS "Confirmed"
+                                   FROM units u
+                                   GROUP BY u."BibleBookId"
+                                          , u."Chapter"
+                                   ORDER BY u."BibleBookId"
+                                          , u."Chapter"
+                                   """;
 
     /// <summary>Every unit of a Rahlfs chapter (subverses, additions, both Daniel forms), Swete order; the columns of <see cref="LxxAgentUnitRow"/>.</summary>
     public const string ChapterUnits = """

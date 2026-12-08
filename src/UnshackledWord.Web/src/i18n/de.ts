@@ -1773,6 +1773,7 @@ export const de = {
       revision: "Revision",
       data: "Abgeleitete Daten",
       lxx: "LXX",
+      lxxTagging: "LXX-Tagging",
       vocab: "Vokabeln",
       composition: "Wortbildung",
       strongsGerman: "Strong-Texte",
@@ -4645,6 +4646,100 @@ export const de = {
         filterPlaceholder: "Strong's-Nr. (H1254)",
         shown: "{{shown}} von {{total}}",
         noMatch: "Kein Eintrag passt zum Filter.",
+      },
+    },
+  },
+  lxxBulk: {
+    title: "LXX-Tagging",
+    intro:
+      "Stand der Septuaginta-Tags je Kapitel (Rahlfs-Zählung, OT). Im Modus „Navigieren“ öffnet ein Kapitel die Seite „LXX prüfen“; im Modus „Auswählen“ werden Kapitel oder ganze Bücher markiert und die KI darauf gestartet.",
+    loading: "Abdeckung wird geladen …",
+    loadFailed: "Die Abdeckung konnte nicht geladen werden.",
+    empty: "Keine LXX-Wörter vorhanden. Erst den LXX-Text importieren (Importe).",
+    mode: {
+      label: "Modus",
+      navigate: "Navigieren",
+      select: "Auswählen",
+      navigateHint:
+        "Ein Kapitel anklicken (oder mit Eingabe öffnen), um es unter „LXX prüfen“ zu bearbeiten. Pfeiltasten wechseln das Kapitel.",
+      selectHint:
+        "Kapitel anklicken (Eingabe oder Leertaste) schaltet die Auswahl um; ein Buchname wählt das ganze Buch. Pfeiltasten wechseln das Kapitel.",
+    },
+    heatmap: {
+      title: "Abdeckung je Kapitel",
+      caption: "LXX-Tagging je Kapitel",
+      legend: "Farbe nach Wortanteilen:",
+      none: "ungetaggt",
+      ai: "KI-getaggt",
+      confirmed: "bestätigt",
+      cell: "{{book}} {{chapter}}: {{words, number}} Wörter, {{ai, number}} KI-getaggt ({{aiPercent}}), {{confirmed, number}} bestätigt ({{confirmedPercent}})",
+      selectBook: "{{book}}: ganzes Buch auswählen",
+    },
+    selection: {
+      none: "Noch keine Kapitel ausgewählt.",
+      summary_one: "{{count, number}} Kapitel ausgewählt",
+      summary_other: "{{count, number}} Kapitel ausgewählt",
+      runs_one: "{{count, number}} Lauf",
+      runs_other: "{{count, number}} Läufe",
+      clear: "Auswahl leeren",
+    },
+    run: {
+      title: "KI-Lauf über die Auswahl",
+      intro:
+        "Jeder zusammenhängende Kapitelblock eines Buches wird ein eigener Lauf (höchstens 3000 Verse je Lauf). Vollständig bestätigte Verse werden übersprungen.",
+      maxTokens: "Max. Tokens pro Lauf",
+      maxCost: "Max. Kosten (USD) pro Lauf",
+      capsHint:
+        "Die Grenzen gelten für jeden Lauf (Block) einzeln, nicht für die ganze Auswahl. Leer = Grenze des Profils.",
+      parallel: "Parallele Läufe",
+      parallelHint: "1 bis {{max}}; der nächste Block startet, sobald ein Lauf fertig ist.",
+      daniel: "Daniel: Textform",
+      danielForms: { both: "Beide", og: "Old Greek", th: "Theodotion" },
+      redoOpen: "Verse mit offenem KI-Vorschlag neu taggen",
+      redoOpenHint:
+        "Sonst werden Verse übersprungen, zu denen schon ein ungeprüfter KI-Vorschlag vorliegt. Ein neuer Vorschlag ersetzt den alten.",
+      noSelection: "Im Modus „Auswählen“ Kapitel oder Bücher markieren, um einen Lauf zu starten.",
+      estimate: "Schätzung für die Auswahl",
+      runs: "Läufe",
+      nothing_one:
+        "{{count, number}} Block hat nichts zu tun (alles bestätigt oder schon vorgeschlagen) und wird nicht gestartet.",
+      nothing_other:
+        "{{count, number}} Blöcke haben nichts zu tun (alles bestätigt oder schon vorgeschlagen) und werden nicht gestartet.",
+      overCap:
+        "Mindestens ein Lauf überschreitet voraussichtlich seine Grenze und hält dann vorzeitig an.",
+      estimateFailed_one:
+        "Für {{count, number}} Block konnte nichts geschätzt werden; er wird trotzdem gestartet.",
+      estimateFailed_other:
+        "Für {{count, number}} Blöcke konnte nichts geschätzt werden; sie werden trotzdem gestartet.",
+      start_one: "{{count, number}} Lauf starten",
+      start_other: "{{count, number}} Läufe starten",
+      busy: "Es laufen noch Blöcke; ein neuer Start ist erst danach möglich.",
+      reloadHint:
+        "Die Warteschlange läuft in diesem Browserfenster weiter, auch beim Wechsel des Reiters. Neu laden oder Schließen stoppt die noch nicht gestarteten Blöcke; bereits gestartete Läufe laufen auf dem Server weiter.",
+    },
+    progress: {
+      title: "Fortschritt",
+      summary: "{{done, number}} von {{count, number}} Blöcken fertig",
+      cost: "Kosten {{cost}}",
+      problems_one: "{{count, number}} mit Problem",
+      problems_other: "{{count, number}} mit Problemen",
+      cancelAll: "Alle abbrechen",
+      clear: "Liste leeren",
+      packages: "Pakete {{done, number}}/{{count, number}}",
+      bar: "Pakete von {{block}}",
+      review_one: "{{count, number}} Vorschlag prüfen",
+      review_other: "{{count, number}} Vorschläge prüfen",
+      status: {
+        pending: "wartet",
+        starting: "startet",
+        running: "läuft",
+        completed: "fertig",
+        nothing: "nichts zu tun",
+        failed: "fehlgeschlagen",
+        "budget-exceeded": "Grenze erreicht",
+        cancelled: "abgebrochen",
+        dropped: "nicht gestartet",
+        error: "Fehler",
       },
     },
   },

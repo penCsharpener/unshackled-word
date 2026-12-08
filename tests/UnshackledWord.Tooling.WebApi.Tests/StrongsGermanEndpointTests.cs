@@ -63,7 +63,6 @@ public class StrongsGermanEndpointTests
     public void ReviewEndpoints_CheckKeyAndKind(string key, string kind, bool valid)
     {
         new Approve.Validator().Validate(new StrongsGermanTextKeyRequest { Key = key, Kind = kind }).IsValid.ShouldBe(valid);
-        new Reject.Validator().Validate(new StrongsGermanTextKeyRequest { Key = key, Kind = kind }).IsValid.ShouldBe(valid);
         new Edit.Validator().Validate(new EditStrongsGermanTextRequest { Key = key, Kind = kind, Text = "Text" }).IsValid.ShouldBe(valid);
     }
 

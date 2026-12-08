@@ -7,6 +7,7 @@ using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.Lxx.Review;
 using UnshackledWord.Domain.WebApi.Maintainer;
+using CoverageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.Lxx.GetCoverage.Endpoint;
 using BooksEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.LxxReview.Books.Endpoint;
 using ChapterEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.LxxReview.Chapter.Endpoint;
 using ConfirmEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.LxxReview.Confirm.Endpoint;
@@ -42,6 +43,10 @@ public class LxxReviewEndpointTests
         public int? WrittenBy { get; private set; }
 
         public Task<IReadOnlyList<LxxReviewChapterCountRow>> GetChapterCountsAsync(CancellationToken token = default) => Task.FromResult<IReadOnlyList<LxxReviewChapterCountRow>>(Counts);
+
+        public List<LxxCoverageRow> Coverage { get; } = [];
+
+        public Task<IReadOnlyList<LxxCoverageRow>> GetCoverageAsync(CancellationToken token = default) => Task.FromResult<IReadOnlyList<LxxCoverageRow>>(Coverage);
 
         public Task<LxxReviewState> GetChapterAsync(int bibleBookId, int chapter, CancellationToken token = default) => Task.FromResult(State);
 
@@ -118,6 +123,21 @@ public class LxxReviewEndpointTests
         var book = endpoint.Response.Books.Single();
         (book.BibleBookId, book.OpenUnits, book.LowWords, book.Chapters.Single().Chapter).ShouldBe((8, 2, 3, 1));
         endpoint.HttpContext.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+    }
+
+    [Fact]
+    public async Task Coverage_ListsWordCountsPerChapter_ForAdminAndMaintainerOnly()
+    {
+        _repository.Coverage.Add(new LxxCoverageRow { BibleBookId = 27, Chapter = 3, Units = 30, Words = 900, AiTagged = 40, Confirmed = 12 });
+        var endpoint = Factory.Create<CoverageEndpoint>(_ => { }, [_repository]);
+
+        await endpoint.HandleAsync(CancellationToken.None);
+
+        var chapter = endpoint.Response.Chapters.Single();
+        (chapter.BibleBookId, chapter.Chapter, chapter.Units, chapter.Words, chapter.AiTagged, chapter.Confirmed).ShouldBe((27, 3, 30, 900, 40, 12));
+        endpoint.HttpContext.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
+        typeof(CoverageEndpoint).GetCustomAttributes(inherit: true).Select(a => a.GetType().Name).ShouldContain("RequiresLoginAttribute");
+        endpoint.Definition.AllowedRoles!.OrderBy(r => r).ShouldBe(new[] { AppRoles.Admin, AppRoles.Maintainer }.OrderBy(r => r));
     }
 
     [Fact]

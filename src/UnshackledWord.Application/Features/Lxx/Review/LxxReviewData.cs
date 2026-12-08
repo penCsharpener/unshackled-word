@@ -13,6 +13,24 @@ public sealed class LxxReviewChapterCountRow
     public int LowWords { get; set; }
 }
 
+/// <summary>
+/// Tagging coverage of one book and Rahlfs chapter (bulk tab on Wartung, 0.20.3), counted in words of both Daniel text forms:
+/// <see cref="Confirmed"/> = confirmed tag; <see cref="AiTagged"/> = not confirmed, and answered by an open LXX proposal or carrying an AI-sourced tag
+/// (the <c>nt-form</c> prefill does not count).
+/// </summary>
+public sealed class LxxCoverageRow
+{
+    public int BibleBookId { get; set; }
+    public int Chapter { get; set; }
+
+    /// <summary>Units (<c>LxxVerses</c> rows with words: subverses, additions, both Daniel forms); the upper bound of the verses one run asks about.</summary>
+    public int Units { get; set; }
+
+    public int Words { get; set; }
+    public int AiTagged { get; set; }
+    public int Confirmed { get; set; }
+}
+
 /// <summary>A stored <c>LxxHebrewLinks</c> row.</summary>
 public sealed class LxxReviewLinkRow
 {
@@ -116,6 +134,9 @@ public interface ILxxReviewRepository
 {
     /// <summary>Per book and Rahlfs chapter: units with a proposed tag or an open AI proposal; chapters without open work are absent.</summary>
     Task<IReadOnlyList<LxxReviewChapterCountRow>> GetChapterCountsAsync(CancellationToken token = default);
+
+    /// <summary>Word counts per book and Rahlfs chapter (every chapter with LXX words): total, AI-tagged, confirmed.</summary>
+    Task<IReadOnlyList<LxxCoverageRow>> GetCoverageAsync(CancellationToken token = default);
 
     /// <summary>Every unit of one Rahlfs chapter (all subverses, additions and Daniel text forms), Swete order.</summary>
     Task<LxxReviewState> GetChapterAsync(int bibleBookId, int chapter, CancellationToken token = default);

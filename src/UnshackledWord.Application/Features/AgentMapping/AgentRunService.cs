@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -131,6 +132,7 @@ public sealed class AgentRunService : IAgentRunService
             Mode = plan.Mode.ToDb(),
             IncludeConfirmed = plan.IncludeConfirmed,
             TextForm = plan.TextForm,
+            BatchSize = LxxRunOptions.ToBatchSize(plan.SkipOpenProposals),
             Status = AgentRunStatuses.Queued,
             EstimatedTokens = estimate.EstimatedTotalTokens,
             EstimatedCostUsd = estimate.EstimatedCostUsd,
@@ -253,9 +255,9 @@ public sealed class AgentRunService : IAgentRunService
             return Plan.Fail(AgentRunPrepareOutcome.BadRequest, "textForm must be og or th.");
         }
 
-        if (mode != AgentMode.LxxTag && (textForm is not null || request.IncludeConfirmed))
+        if (mode != AgentMode.LxxTag && (textForm is not null || request.IncludeConfirmed || request.SkipOpenProposals))
         {
-            return Plan.Fail(AgentRunPrepareOutcome.BadRequest, "textForm and includeConfirmed are only valid with mode lxx-tag.");
+            return Plan.Fail(AgentRunPrepareOutcome.BadRequest, "textForm, includeConfirmed and skipOpenProposals are only valid with mode lxx-tag.");
         }
 
         if (_profiles.Find(request.Profile) is not { } profile)
@@ -285,6 +287,7 @@ public sealed class AgentRunService : IAgentRunService
             PromptVersion = prompt.Version,
             IncludeConfirmed = request.IncludeConfirmed,
             TextForm = textForm,
+            SkipOpenProposals = request.SkipOpenProposals,
         }, token);
 
         if (built is null)
@@ -304,6 +307,7 @@ public sealed class AgentRunService : IAgentRunService
             Mode = mode,
             IncludeConfirmed = request.IncludeConfirmed,
             TextForm = textForm,
+            SkipOpenProposals = request.SkipOpenProposals,
             Prompt = prompt,
             PrefixTokens = _builder.EstimateTokens(prompt.StaticPrefix),
             Built = built,
@@ -321,6 +325,7 @@ public sealed class AgentRunService : IAgentRunService
         public AgentMode Mode { get; init; }
         public bool IncludeConfirmed { get; init; }
         public string? TextForm { get; init; }
+        public bool SkipOpenProposals { get; init; }
         public AgentPrompt? Prompt { get; init; }
         public int PrefixTokens { get; init; }
         public GetAgentPackageResponse? Built { get; init; }

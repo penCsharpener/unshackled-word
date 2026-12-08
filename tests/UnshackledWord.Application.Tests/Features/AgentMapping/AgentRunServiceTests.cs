@@ -1,4 +1,5 @@
 using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -260,6 +261,50 @@ public class AgentRunServiceTests
         requests.Single().TextForm.ShouldBeNull();
         inserted!.IncludeConfirmed.ShouldBeFalse();
         inserted.TextForm.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task LxxSkipOpenProposals_GoesToTheBuilder_AndIsStoredInBatchSize_SoTheExecutorSkipsTheSameUnits()
+    {
+        var h = new AgentRunHarness();
+        var service = LxxService(h, out var requests);
+        AgentRunInsert? inserted = null;
+        h.Store.CreateRunAsync(Arg.Do<AgentRunInsert>(r => inserted = r), Arg.Any<CancellationToken>()).Returns(5);
+
+        (await service.EstimateAsync(Lxx(r => r.SkipOpenProposals = true))).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+        (await service.CreateRunAsync(Lxx(r => r.SkipOpenProposals = true), userId: 3)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+
+        requests.Select(r => r.SkipOpenProposals).ShouldBe([true, true]);
+        inserted!.BatchSize.ShouldBe(LxxRunOptions.SkipOpenProposalsMarker);
+        LxxRunOptions.SkipsOpenProposals(inserted.Mode, inserted.BatchSize).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task LxxStart_WithoutSkipOpenProposals_StoresNoBatchSize()
+    {
+        var h = new AgentRunHarness();
+        var service = LxxService(h, out var requests);
+        AgentRunInsert? inserted = null;
+        h.Store.CreateRunAsync(Arg.Do<AgentRunInsert>(r => inserted = r), Arg.Any<CancellationToken>()).Returns(5);
+
+        (await service.CreateRunAsync(Lxx(), userId: 3)).Outcome.ShouldBe(AgentRunPrepareOutcome.Ok);
+
+        requests.Single().SkipOpenProposals.ShouldBeFalse();
+        inserted!.BatchSize.ShouldBeNull();
+        LxxRunOptions.SkipsOpenProposals(inserted.Mode, inserted.BatchSize).ShouldBeFalse();
+        LxxRunOptions.SkipsOpenProposals(AgentModes.FillOpen, LxxRunOptions.SkipOpenProposalsMarker).ShouldBeFalse("other modes use BatchSize as batch size");
+    }
+
+    [Fact]
+    public async Task SkipOpenProposals_IsABadRequest_ForOtherModes()
+    {
+        var h = new AgentRunHarness();
+        var service = LxxService(h, out var requests);
+
+        var result = await service.EstimateAsync(Lxx(r => { r.SkipOpenProposals = true; r.Mode = "redo"; r.Book = 41; }));
+
+        result.Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);
+        requests.ShouldBeEmpty();
     }
 
     [Theory]

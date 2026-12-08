@@ -52,6 +52,12 @@ public sealed class LxxAgentPackageBuilder : ILxxAgentPackageBuilder
 
         var index = _index ??= new LxxCandidateIndex(LxxLexicon.Build(await _data.GetLexiconAsync(token)), await _data.GetNtFormsAsync(token));
         var skip = request.ExistingRunId is { } runId && !request.DryRun ? await _data.GetProposedUnitIdsAsync(runId, token) : new HashSet<int>();
+        if (request.SkipOpenProposals)
+        {
+            // Option of the bulk tab: units another (or this) run already answered and nobody reviewed yet stay as they are.
+            skip = new HashSet<int>(skip.Concat(await _data.GetOpenProposalUnitIdsAsync(data.Units.Select(u => u.Id).ToList(), token)));
+        }
+
         var drafts = BuildDrafts(range.BibleBookId, data, index)
             .Where(d => !skip.Contains(d.Unit.Id) && (request.IncludeConfirmed || !AllConfirmed(d)) && (request.TextForm is null || d.Unit.TextForm == request.TextForm))
             .ToList();

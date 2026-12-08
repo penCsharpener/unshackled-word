@@ -18,6 +18,7 @@ import { ApiTokensSection } from "./agent/ApiTokensSection";
 import { CompositionSection } from "./CompositionSection";
 import { LinkRolesSection } from "./LinkRolesSection";
 import { LxxSection } from "./LxxSection";
+import { LxxTaggingSection } from "./LxxTaggingSection";
 import { RevisionLevelsSection } from "./RevisionLevelsSection";
 import { RevisionOverviewSection } from "./RevisionOverviewSection";
 import { SeedRoundTripSection } from "./SeedRoundTripSection";
@@ -33,6 +34,7 @@ const MAINTAINER_TABS = [
   "revision",
   "data",
   "lxx",
+  "lxxTagging",
   "vocab",
   "composition",
   "strongsGerman",
@@ -136,6 +138,7 @@ export function MaintainerPage() {
       </>
     ),
     lxx: <LxxSection />,
+    lxxTagging: <LxxTaggingSection />,
     vocab: <VocabJobsSection />,
     composition: <CompositionSection />,
     strongsGerman: <StrongsGermanRunCard />,

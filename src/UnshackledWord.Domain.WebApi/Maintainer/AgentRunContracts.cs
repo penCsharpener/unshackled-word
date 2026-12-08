@@ -29,6 +29,12 @@ public class AgentRunRangeRequest
 
     /// <summary>Mode <c>lxx-tag</c> only (Daniel): <c>og</c> or <c>th</c> restricts the run to that text form; null covers both.</summary>
     public string? TextForm { get; set; }
+
+    /// <summary>
+    /// Mode <c>lxx-tag</c> only (bulk tab on Wartung, 0.20.3): units with an open AI proposal of any run are not asked again (default false: they are,
+    /// and the new proposal supersedes the old one). Kept on the run, so the executor and a resume skip the same units.
+    /// </summary>
+    public bool SkipOpenProposals { get; set; }
 }
 
 public sealed class EstimateAgentRunRequest : AgentRunRangeRequest

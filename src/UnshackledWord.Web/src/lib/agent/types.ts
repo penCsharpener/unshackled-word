@@ -75,6 +75,8 @@ export interface AgentRunRangeRequest {
   includeConfirmed?: boolean;
   /** Mode `lxx-tag` only (Daniel): run only this text form. */
   textForm?: "og" | "th";
+  /** Mode `lxx-tag` only (bulk tab on Wartung): leave out units with an open AI proposal of any run (default false). */
+  skipOpenProposals?: boolean;
 }
 
 /** One contiguous verse block of a multi-block run (`AgentRunDialog` prop `blocks`), same chapter/verse numbering as the request. */

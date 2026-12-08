@@ -64,6 +64,9 @@
   --uw-heat-3: #3987e5;
   --uw-heat-4: #1c5cab;
   --uw-heat-5: #0d366b;
+  /* Tagging coverage (CoverageHeatmap mode "tagging"): AI-tagged (yellow) and confirmed (green) layered over the surface by word share. */
+  --uw-tag-ai: oklch(0.87 0.16 95);
+  --uw-tag-ok: oklch(0.62 0.16 150);
   /* Status colours (data-quality severity); always paired with an icon and a label. */
   --uw-sev-error: #d03b3b;
   --uw-sev-warning: #fab219;
@@ -371,6 +374,8 @@
   --uw-heat-3: #3987e5;
   --uw-heat-4: #6da7ec;
   --uw-heat-5: #b7d3f6;
+  --uw-tag-ai: oklch(0.78 0.15 90);
+  --uw-tag-ok: oklch(0.66 0.15 150);
   --uw-sev-error: #d03b3b;
   --uw-sev-warning: #fab219;
   --uw-sev-info: #2a78d6;
@@ -411,6 +416,8 @@
   --color-heat-3: var(--uw-heat-3);
   --color-heat-4: var(--uw-heat-4);
   --color-heat-5: var(--uw-heat-5);
+  --color-tag-ai: var(--uw-tag-ai);
+  --color-tag-ok: var(--uw-tag-ok);
   --color-sev-error: var(--uw-sev-error);
   --color-sev-warning: var(--uw-sev-warning);
   --color-sev-info: var(--uw-sev-info);

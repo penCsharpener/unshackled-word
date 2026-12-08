@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { type AgentChoiceStore, useAgentChoiceOf } from "@/lib/agent/choiceStore";
 import { accountModelsHint, DEFAULT_MODEL, modelOptions } from "@/lib/agent/models";
 import { useAgentProfiles } from "@/lib/agent/queries";
-import { setAgentChoice, useAgentChoice } from "@/lib/strongsGerman/agentChoice";
+import { strongsGermanAgentChoice } from "@/lib/strongsGerman/agentChoice";
 import { AgentKeyHint } from "./AgentKeyHint";
 import { FormError } from "./FormError";
 import { Select } from "./Select";
@@ -10,11 +11,19 @@ import { Select } from "./Select";
 /**
  * Profile and model of the German Strong's translation (roadmap 0036.3), the same selects as the agent run cards, but the
  * choice is shared by the Strong's page and the bulk run card and remembered in this browser (`lib/strongsGerman/agentChoice`).
- * Falls back to the first usable profile when the remembered one is gone or unusable.
+ * Falls back to the first usable profile when the remembered one is gone or unusable. Prop `store` picks another remembered choice
+ * (the LXX bulk tagging tab passes its own, `lib/lxxBulk/queue`).
  */
-export function StrongsGermanAgentFields({ disabled = false }: { disabled?: boolean }) {
+export function StrongsGermanAgentFields({
+  disabled = false,
+  store = strongsGermanAgentChoice,
+}: {
+  disabled?: boolean;
+  store?: AgentChoiceStore;
+}) {
   const { t, i18n } = useTranslation();
-  const choice = useAgentChoice();
+  const choice = useAgentChoiceOf(store);
+  const setAgentChoice = store.set;
   const profiles = useAgentProfiles();
   const list = profiles.data;
   const selected = list?.find((p) => p.name === choice.profile);
@@ -25,7 +34,7 @@ export function StrongsGermanAgentFields({ disabled = false }: { disabled?: bool
     if (usable) return;
     const first = list.find((p) => p.usable)?.name;
     setAgentChoice({ profile: first, model: DEFAULT_MODEL });
-  }, [list, choice.profile]);
+  }, [list, choice.profile, setAgentChoice]);
 
   const profileList = list ?? [];
   const modelHint = accountModelsHint(selected, t, i18n.language);

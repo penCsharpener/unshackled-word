@@ -62,6 +62,19 @@ public sealed class LxxAgentDataRepository : ILxxAgentDataRepository
         return ids.ToHashSet();
     }
 
+    public async Task<IReadOnlySet<int>> GetOpenProposalUnitIdsAsync(IReadOnlyCollection<int> lxxVerseIds, CancellationToken token = default)
+    {
+        if (lxxVerseIds.Count == 0)
+        {
+            return new HashSet<int>();
+        }
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var ids = await connection.QueryAsync<int>(new CommandDefinition(LxxAgentSql.OpenProposalUnitIds, new { Ids = lxxVerseIds.ToArray() }, cancellationToken: token));
+
+        return ids.ToHashSet();
+    }
+
     private static async Task<LxxAgentRangeData> WithWordsAsync(System.Data.IDbConnection connection, List<LxxAgentUnitRow> units, CancellationToken token)
     {
         if (units.Count == 0)
@@ -181,4 +194,15 @@ public static class LxxAgentSql
                                               AND jsonb_typeof(p."Flags") = 'object'
                                               AND p."Flags" ->> 'lxxVerseId' IS NOT NULL
                                           """;
+
+    /// <summary>Those of the units that have an open LXX proposal of any run (run option <c>skipOpenProposals</c>).</summary>
+    public const string OpenProposalUnitIds = """
+                                              SELECT DISTINCT (p."Flags" ->> 'lxxVerseId')::int4
+                                              FROM "unshackled-word"."AgentVerseProposals" p
+                                              WHERE 1=1
+                                                  AND p."Language" = 'lxx'
+                                                  AND p."Status" = 'open'
+                                                  AND jsonb_typeof(p."Flags") = 'object'
+                                                  AND (p."Flags" ->> 'lxxVerseId')::int4 = ANY(@Ids)
+                                              """;
 }

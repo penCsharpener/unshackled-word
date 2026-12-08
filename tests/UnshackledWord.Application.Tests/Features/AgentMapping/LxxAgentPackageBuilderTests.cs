@@ -152,6 +152,49 @@ public class LxxAgentPackageBuilderTests
         await store.DidNotReceive().CreateRunAsync(Arg.Any<AgentRunInsert>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task SkipOpenProposals_LeavesOutUnitsWithAnOpenProposalOfAnyRun_OnlyWhenAsked()
+    {
+        var data = new LxxAgentTestData();
+        data.OpenProposals.Add(data.Unit(LxxAgentTestData.Ruth, 1, 2).Id);
+        var (builder, _, _) = data.Builder();
+
+        var asked = await builder.BuildAsync(new AgentBuildRequest
+        {
+            Range = new AgentRange { BibleBookId = 8, FromChapter = 1, FromVerse = 1, ToChapter = 1, ToVerse = 4 },
+            Mode = AgentMode.LxxTag,
+            DryRun = true,
+            SkipOpenProposals = true,
+        });
+        var byDefault = await builder.BuildAsync(Ruth1To4());
+
+        asked!.Packages.Single().Package.Verses.Select(v => v.Ref).ShouldBe(["Rt 1:1", "Rt 1:4"]);
+        byDefault!.Packages.Single().Package.Verses.Select(v => v.Ref).ShouldBe(["Rt 1:1", "Rt 1:2", "Rt 1:4"]);
+    }
+
+    [Fact]
+    public async Task SkipOpenProposals_OnResume_SkipsTheRunsOwnAndOtherOpenProposals_AndANothingLeftRangeIsNull()
+    {
+        var data = new LxxAgentTestData();
+        data.Proposed.Add(data.Unit(LxxAgentTestData.Ruth, 1, 1).Id);
+        data.OpenProposals.Add(data.Unit(LxxAgentTestData.Ruth, 1, 4).Id);
+        var (builder, _, _) = data.Builder();
+        AgentBuildRequest Resume(int toVerse) => new()
+        {
+            Range = new AgentRange { BibleBookId = 8, FromChapter = 1, FromVerse = 1, ToChapter = 1, ToVerse = toVerse },
+            Mode = AgentMode.LxxTag,
+            ExistingRunId = 5,
+            SkipOpenProposals = true,
+        };
+
+        var built = await builder.BuildAsync(Resume(4));
+        data.Proposed.Add(data.Unit(LxxAgentTestData.Ruth, 1, 2).Id);
+        var nothing = await builder.BuildAsync(Resume(4));
+
+        built!.Packages.Single().Package.Verses.Select(v => v.Ref).ShouldBe(["Rt 1:2"]);
+        nothing.ShouldBeNull();
+    }
+
     private static void Confirm(LxxAgentTestData data, LxxAgentUnitRow unit, Func<LxxAgentWordRow, bool>? which = null)
     {
         // The fixture list is shared between tests: replace rows, never mutate them.

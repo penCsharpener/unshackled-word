@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.AiKeys;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -129,6 +130,7 @@ public sealed class AgentRunExecutor
             PromptVersion = run.PromptVersion,
             IncludeConfirmed = run.IncludeConfirmed,
             TextForm = run.TextForm,
+            SkipOpenProposals = LxxRunOptions.SkipsOpenProposals(run.Mode, run.BatchSize),
         }, stop);
 
         var queue = new LinkedList<PackageWork>((built?.Packages ?? []).Select(p => new PackageWork(p)));
@@ -470,6 +472,7 @@ public sealed class AgentRunExecutor
             PromptVersion = run.PromptVersion,
             IncludeConfirmed = run.IncludeConfirmed,
             TextForm = run.TextForm,
+            SkipOpenProposals = LxxRunOptions.SkipsOpenProposals(run.Mode, run.BatchSize),
         }, token);
 
         return (built?.Packages ?? []).Select(p => new PackageWork(p)).ToList();
