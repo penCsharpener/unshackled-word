@@ -83,82 +83,83 @@ When the server sends back rejected verses ("The server rejected the following .
 
 The examples below were built from the real package format and the current data. **[UNCONFIRMED] They are proposals: the maintainer has not confirmed the mappings and lemmas of these verses yet.** Package ids and local ids are those of a one-verse package.
 
-## Example 1: Mk 1:1 [UNCONFIRMED]
+## Example: Mk 1:1
 
 Package:
 
 ```json
-{"packageId":"p_example1","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:1","de":[["g1","Anfang","Anfang","NN"],["g2","des","der","ART"],["g3","Evangeliums","Evangelium","NN"],["g4","Jesu","Jesus","NE","fixed-lemma"],["g5","Christi","Christus","NE","fixed-lemma"],["g6","des","der","ART"],["g7","Sohnes","Sohn","NE"],["g8","Gottes","Gott","NN"]],"src":[["s1","Ἀρχὴ","ἀρχή","G0746","beginning","N-NSF"],["s2","τοῦ","ὁ","G3588","the/this/who","T-GSN"],["s3","εὐαγγελίου","εὐαγγέλιον","G2098","gospel","N-GSN"],["s4","Ἰησοῦ","Ἰησοῦς","G2424G","Jesus/Joshua","N-GSM-P"],["s5","Χριστοῦ","Χριστός","G5547","Christ","N-GSM-T"],["s6","υἱοῦ","υἱός","G5207","son","N-GSM"],["s7","τοῦ","ὁ","G3588","the/this/who","T-GSM"],["s8","θεοῦ·","θεός","G2316","God","N-GSM-T"]],"fixed":[],"hints":[["g1","s1"],["g2","g3"],["g3","s3"],["g4","s4"],["g5","s5"],["g6","g7"],["g7","s6"],["g8","s8"]]}]}
+{"packageId":"p_example","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:1","de":[["g1","Anfang","Anfang","NN"],["g2","des","der","ART"],["g3","Evangeliums","Evangelium","NN"],["g4","Jesu","Jesus","NE"],["g5","Christi","Christus","NE"],["g6","des","der","ART"],["g7","Sohnes","Sohn","NN","fixed-lemma"],["g8","Gottes","Gott","NN"]],"src":[["s1","Ἀρχὴ","ἀρχή","G0746","beginning","N-NSF"],["s2","τοῦ","ὁ","G3588","the/this/who","T-GSN"],["s3","εὐαγγελίου","εὐαγγέλιον","G2098","gospel","N-GSN"],["s4","Ἰησοῦ","Ἰησοῦς","G2424G","Jesus/Joshua","N-GSM-P"],["s5","Χριστοῦ","Χριστός","G5547","Christ","N-GSM-T"],["s6","υἱοῦ","υἱός","G5207","son","N-GSM"],["s7","τοῦ","ὁ","G3588","the/this/who","T-GSM"],["s8","θεοῦ·","θεός","G2316","God","N-GSM-T"]],"fixed":[["g4","s4"]],"hints":[]}]}
 ```
 
 Answer:
 
 ```json
-{"packageId":"p_example1","verses":[{"v":"v1","links":[["g2","s2"],["g6","s7"]],"added":[],"lemmas":[["g7","Sohn","NN","NOUN"]],"parts":[],"unmapped":[]}]}
+{"packageId":"p_example","verses":[{"v":"v1","links":[["g1","s1"],["g2","s2"],["g3","s3"],["g5","s5"],["g6","s7"],["g7","s6"],["g8","s8"]],"added":[],"lemmas":[],"parts":[],"unmapped":[]}]}
 ```
 
 What to notice: Both articles translate a Greek article (s2, s7), they are links, not added words.
 
-## Example 2: Mk 1:6 [UNCONFIRMED]
+## Example: Mk 1:6
 
 Package:
 
 ```json
-{"packageId":"p_example2","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:6","de":[["g1","Johannes","Johannes","NE"],["g2","aber","aber","KON"],["g3","war","sein","VAFIN"],["g4","bekleidet","bekleiden","VVFIN"],["g5","mit","mit","APPR"],["g6","Kamelhaaren","Kamelhaare","NN"],["g7","und","und","KON"],["g8","einem","ein","ART"],["g9","ledernen","ledern","VVFIN"],["g10","Gürtel","Gürtel","NN"],["g11","um","um","APPR"],["g12","seine","sein","PPOSAT"],["g13","Lenden","Lenden","NN"],["g14","und","und","KON"],["g15","er","er","PPER"],["g16","aß","aß","VVFIN"],["g17","Heuschrecken","Heuschrecke","NN"],["g18","und","und","KON"],["g19","wilden","wild","ADJA"],["g20","Honig","Honig","NN"]],"src":[["s1","καὶ","καί","G2532","and","CONJ"],["s2","ἦν","εἰμί","G1510","to be","V-IAI-3S"],["s3","δὲ","δέ","G1161","but/and","CONJ"],["s4","ὁ","ὁ","G3588","the/this/who","T-NSM"],["s5","Ἰωάννης","Ἰωάννης","G2491G","John","N-NSM-P"],["s6","ἐνδεδυμένος","ἐνδύω","G1746","to put on","V-RMP-NSM"],["s7","τρίχας","θρίξ","G2359","hair","N-APF"],["s8","καμήλου","κάμηλος","G2574","camel","N-GSF"],["s9","καὶ","καί","G2532","and","CONJ"],["s10","ζώνην","ζώνη","G2223","belt/sash/girdle","N-ASF"],["s11","δερματίνην","δερμάτινος","G1193","made of leather","A-ASF"],["s12","περὶ","περί","G4012","about","PREP"],["s13","τὴν","ὁ","G3588","the/this/who","T-ASF"],["s14","ὀσφὺν","ὀσφῦς","G3751","loins","N-ASF"],["s15","αὐτοῦ","αὐτός","G0846","he/she/it/self","P-GSM"],["s16","καὶ","καί","G2532","and","CONJ"],["s17","ἐσθίων","ἐσθίω","G2068","to eat","V-PAP-NSM"],["s18","ἀκρίδας","ἀκρίς","G0200","locust","N-APF"],["s19","καὶ","καί","G2532","and","CONJ"],["s20","μέλι","μέλι","G3192","honey","N-ASN"],["s21","ἄγριον.","ἄγριος","G0066","wild","A-ASN"]],"fixed":[],"hints":[["g1","s5"],["g2","s3"],["g3","s2"],["g4","s6"],["g5","g6"],["g6","s7"],["g7","s9"],["g8","g10"],["g9","s11"],["g10","s10"],["g11","s12"],["g12","s15"],["g13","s14"],["g14","s16"],["g15","g16"],["g16","s17"],["g17","s18"],["g18","s19"],["g19","s21"],["g20","s20"]]}]}
+{"packageId":"p_example","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:6","de":[["g1","Johannes","Johannes","NE"],["g2","aber","aber","KON"],["g3","war","sein","VAFIN"],["g4","bekleidet","bekleiden","VVPP","fixed-lemma"],["g5","mit","mit","APPR"],["g6","Kamelhaaren","Kamelhaare","NN"],["g7","und","und","KON"],["g8","einem","ein","ART"],["g9","ledernen","ledern","ADJA","fixed-lemma"],["g10","Gürtel","Gürtel","NN"],["g11","um","um","APPR"],["g12","seine","sein","PPOSAT"],["g13","Lenden","Lenden","NN"],["g14","und","und","KON"],["g15","er","er","PPER"],["g16","aß","essen","VVFIN","fixed-lemma"],["g17","Heuschrecken","Heuschrecke","NN"],["g18","und","und","KON"],["g19","wilden","wild","ADJA"],["g20","Honig","Honig","NN"]],"src":[["s1","καὶ","καί","G2532","and","CONJ"],["s2","ἦν","εἰμί","G1510","to be","V-IAI-3S"],["s3","δὲ","δέ","G1161","but/and","CONJ"],["s4","ὁ","ὁ","G3588","the/this/who","T-NSM"],["s5","Ἰωάννης","Ἰωάννης","G2491G","John","N-NSM-P"],["s6","ἐνδεδυμένος","ἐνδύω","G1746","to put on","V-RMP-NSM"],["s7","τρίχας","θρίξ","G2359","hair","N-APF"],["s8","καμήλου","κάμηλος","G2574","camel","N-GSF"],["s9","καὶ","καί","G2532","and","CONJ"],["s10","ζώνην","ζώνη","G2223","belt/sash/girdle","N-ASF"],["s11","δερματίνην","δερμάτινος","G1193","made of leather","A-ASF"],["s12","περὶ","περί","G4012","about","PREP"],["s13","τὴν","ὁ","G3588","the/this/who","T-ASF"],["s14","ὀσφὺν","ὀσφῦς","G3751","loins","N-ASF"],["s15","αὐτοῦ","αὐτός","G0846","he/she/it/self","P-GSM"],["s16","καὶ","καί","G2532","and","CONJ"],["s17","ἐσθίων","ἐσθίω","G2068","to eat","V-PAP-NSM"],["s18","ἀκρίδας","ἀκρίς","G0200","locust","N-APF"],["s19","καὶ","καί","G2532","and","CONJ"],["s20","μέλι","μέλι","G3192","honey","N-ASN"],["s21","ἄγριον.","ἄγριος","G0066","wild","A-ASN"]],"fixed":[["g1","s5"]],"hints":[]}]}
 ```
 
 Answer:
 
 ```json
-{"packageId":"p_example2","verses":[{"v":"v1","links":[["g1","s4"],["g1","s5"],["g6","s7"],["g6","s8"],["g13","s13"],["g13","s14"],["g15","s17"]],"added":[],"lemmas":[["g4","bekleiden","VVPP","VERB"],["g9","ledern","ADJA","ADJ"],["g16","essen"]],"parts":[],"unmapped":[]}]}
+{"packageId":"p_example","verses":[{"v":"v1","links":[["g2","s3"],["g3","s2"],["g4","s6"],["g7","s9"],["g9","s11"],["g10","s10"],["g11","s12"],["g12","s15"],["g13","s14"],["g14","s16"],["g16","s17"],["g17","s18"],["g18","s19"],["g19","s21"],["g20","s20"]],"added":[["g5","g6"],["g8","g10"],["g15","g16"]],"lemmas":[],"parts":[["g6","s8",1,"Kamel"],["g6","s7",2,"haaren"]],"unmapped":[]}]}
 ```
 
-What to notice: s4 (untranslated article) joins its name g1, s13 its noun g13; s1 (Kai) is untranslated and stays unlinked. er + aß share the one verb s17.
+What to notice: 
 
-## Example 3: Mk 1:8 [UNCONFIRMED]
+
+## Example: Mk 1:8
 
 Package:
 
 ```json
-{"packageId":"p_example3","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:8","de":[["g1","Ich","ich","PPER"],["g2","zwar","zwar","ADV"],["g3","habe","haben","VAFIN",null,["Habe"]],["g4","euch","euch","PPER"],["g5","mit","mit","APPR"],["g6","Wasser","Wasser","NN"],["g7","getauft","taufen","VVPP"],["g8","er","er","PPER"],["g9","aber","aber","KON"],["g10","wird","werden","VAFIN"],["g11","euch","euch","PPER"],["g12","mit","mit","APPR"],["g13","Heiligem","Heiligem","NN",null,["heilig"]],["g14","Geiste","Geist","NN"],["g15","taufen","taufen","VVINF"]],"src":[["s1","ἐγὼ","ἐγώ","G1473","I/we","P-1NS"],["s2","μὲν","μέν","G3303","on one hand","PRT"],["s3","ἐβάπτισα","βαπτίζω","G0907","to baptize","V-AAI-1S"],["s4","ὑμᾶς","σύ","G4771","you","P-2AP"],["s5","ἐν","ἐν","G1722","in/on/among","PREP"],["s6","ὕδατι,","ὕδωρ, ὕδατος","G5204","water","N-DSN"],["s7","αὐτὸς","αὐτός","G0846","he/she/it/self","P-NSM"],["s8","δὲ","δέ","G1161","but/and","CONJ"],["s9","βαπτίσει","βαπτίζω","G0907","to baptize","V-FAI-3S"],["s10","ὑμᾶς","σύ","G4771","you","P-2AP"],["s11","ἐν","ἐν","G1722","in/on/among","PREP"],["s12","πνεύματι","πνεῦμα","G4151G","spirit/breath","N-DSN"],["s13","ἁγίῳ.¶","ἅγιος","G0040G","holy","A-DSN"]],"fixed":[],"hints":[["g1","s1"],["g2","s2"],["g3","s3"],["g4","s4"],["g5","s5"],["g6","s6"],["g7","s3"],["g8","s7"],["g9","s8"],["g10","s9"],["g11","s10"],["g12","s11"],["g13","s13"],["g14","s12"],["g15","s9"]]}]}
+{"packageId":"p_example","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:8","de":[["g1","Ich","ich","PPER"],["g2","zwar","zwar","ADV"],["g3","habe","anhaben","VAFIN",null,["teilhaben","haben"]],["g4","euch","euch","PPER"],["g5","mit","mit","APPR"],["g6","Wasser","Wasser","NN"],["g7","getauft","taufen","VVPP"],["g8","er","er","PPER"],["g9","aber","aber","KON"],["g10","wird","werden","VAFIN"],["g11","euch","euch","PPER"],["g12","mit","mit","APPR"],["g13","Heiligem","Heiligem","NN",null,["heilig"]],["g14","Geiste","Geist","NN"],["g15","taufen","taufen","VVINF"]],"src":[["s1","ἐγὼ","ἐγώ","G1473","I/we","P-1NS"],["s2","μὲν","μέν","G3303","on one hand","PRT"],["s3","ἐβάπτισα","βαπτίζω","G0907","to baptize","V-AAI-1S"],["s4","ὑμᾶς","σύ","G4771","you","P-2AP"],["s5","ἐν","ἐν","G1722","in/on/among","PREP"],["s6","ὕδατι,","ὕδωρ, ὕδατος","G5204","water","N-DSN"],["s7","αὐτὸς","αὐτός","G0846","he/she/it/self","P-NSM"],["s8","δὲ","δέ","G1161","but/and","CONJ"],["s9","βαπτίσει","βαπτίζω","G0907","to baptize","V-FAI-3S"],["s10","ὑμᾶς","σύ","G4771","you","P-2AP"],["s11","ἐν","ἐν","G1722","in/on/among","PREP"],["s12","πνεύματι","πνεῦμα","G4151G","spirit/breath","N-DSN"],["s13","ἁγίῳ.¶","ἅγιος","G0040G","holy","A-DSN"]],"fixed":[],"hints":[]}]}
 ```
 
 Answer:
 
 ```json
-{"packageId":"p_example3","verses":[{"v":"v1","links":[],"added":[],"lemmas":[["g13","heilig","ADJA","ADJ"]],"parts":[],"unmapped":[]}]}
+{"packageId":"p_example","verses":[{"v":"v1","links":[["g1","s1"],["g2","s2"],["g3","s3"],["g4","s4"],["g5","s5"],["g6","s6"],["g7","s3"],["g8","s7"],["g9","s8"],["g10","s9"],["g11","s10"],["g12","s11"],["g13","s13"],["g14","s12"],["g15","s9"]],"added":[],"lemmas":[],"parts":[],"unmapped":[]}]}
 ```
 
 What to notice: Auxiliary and participle (habe ... getauft, wird ... taufen) both link to the one Greek verb.
 
-## Example 4: Mk 1:29 [UNCONFIRMED]
+## Example: Mk 1:29
 
 Package:
 
 ```json
-{"packageId":"p_example4","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:29","de":[["g1","Und","und","KON"],["g2","alsbald","alsbald","ADV"],["g3","gingen","gehen","VVFIN"],["g4","sie","sie","PPER"],["g5","aus","aus","PTKVZ"],["g6","der","der","ART"],["g7","Synagoge","Synagoge","NN"],["g8","und","und","KON"],["g9","kamen","kommen","VVFIN"],["g10","in","in","APPR"],["g11","das","der","ART"],["g12","Haus","Haus","NN"],["g13","Simons","Simons","NE"],["g14","und","und","KON"],["g15","Andreas","Andreas","NE"],["g16","mit","mit","APPR"],["g17","Jakobus","Jakobus","NE"],["g18","und","und","KON"],["g19","Johannes","Johannes","NE"]],"src":[["s1","Καὶ","καί","G2532","and","CONJ"],["s2","εὐθὺς","εὐθέως","G2112","immediately","ADV"],["s3","ἐκ","ἐκ","G1537","out from","PREP"],["s4","τῆς","ὁ","G3588","the/this/who","T-GSF"],["s5","συναγωγῆς","συναγωγή","G4864","synagogue","N-GSF"],["s6","ἐξελθόντες","ἐξέρχομαι","G1831","to go out","V-2AAP-NPM"],["s7","ἦλθον","ἔρχομαι","G2064","to come/go","V-2AAI-3P"],["s8","εἰς","εἰς","G1519","toward","PREP"],["s9","τὴν","ὁ","G3588","the/this/who","T-ASF"],["s10","οἰκίαν","οἰκία","G3614G","home","N-ASF"],["s11","Σίμωνος","Σίμων","G4613O","Simon","N-GSM-P"],["s12","καὶ","καί","G2532","and","CONJ"],["s13","Ἀνδρέου","Ἀνδρέας","G0406","Andrew","N-GSM-P"],["s14","μετὰ","μετά","G3326","with/after","PREP"],["s15","Ἰακώβου","Ἰάκωβος","G2385G","James","N-GSM-P"],["s16","καὶ","καί","G2532","and","CONJ"],["s17","Ἰωάννου.","Ἰωάννης","G2491H","John","N-GSM-P"]],"fixed":[],"hints":[["g1","s1"],["g2","s2"],["g3","s6"],["g4","g3"],["g5","s3"],["g6","s4"],["g7","s5"],["g8","g9"],["g9","s7"],["g10","s8"],["g11","s9"],["g12","s10"],["g13","s11"],["g14","s12"],["g15","s13"],["g16","s14"],["g17","s15"],["g18","s16"],["g19","s17"]]}]}
+{"packageId":"p_example","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:29","de":[["g1","Und","und","KON"],["g2","alsbald","alsbald","ADV"],["g3","gingen","ausgehen","VVFIN","fixed-lemma"],["g4","sie","sie","PPER"],["g5","aus","aus","PTKVZ","fixed-lemma"],["g6","der","der","ART"],["g7","Synagoge","Synagoge","NN"],["g8","und","und","KON"],["g9","kamen","heraufkommen","VVFIN",null,["herauskommen","hervorkommen"]],["g10","in","in","APPR"],["g11","das","der","ART"],["g12","Haus","Haus","NN"],["g13","Simons","Simon","NE","fixed-lemma"],["g14","und","und","KON"],["g15","Andreas","Andreas","NE"],["g16","mit","mit","APPR"],["g17","Jakobus","Jakobus","NE"],["g18","und","und","KON"],["g19","Johannes","Johannes","NE"]],"src":[["s1","Καὶ","καί","G2532","and","CONJ"],["s2","εὐθὺς","εὐθέως","G2112","immediately","ADV"],["s3","ἐκ","ἐκ","G1537","out from","PREP"],["s4","τῆς","ὁ","G3588","the/this/who","T-GSF"],["s5","συναγωγῆς","συναγωγή","G4864","synagogue","N-GSF"],["s6","ἐξελθόντες","ἐξέρχομαι","G1831","to go out","V-2AAP-NPM"],["s7","ἦλθον","ἔρχομαι","G2064","to come/go","V-2AAI-3P"],["s8","εἰς","εἰς","G1519","toward","PREP"],["s9","τὴν","ὁ","G3588","the/this/who","T-ASF"],["s10","οἰκίαν","οἰκία","G3614G","home","N-ASF"],["s11","Σίμωνος","Σίμων","G4613O","Simon","N-GSM-P"],["s12","καὶ","καί","G2532","and","CONJ"],["s13","Ἀνδρέου","Ἀνδρέας","G0406","Andrew","N-GSM-P"],["s14","μετὰ","μετά","G3326","with/after","PREP"],["s15","Ἰακώβου","Ἰάκωβος","G2385G","James","N-GSM-P"],["s16","καὶ","καί","G2532","and","CONJ"],["s17","Ἰωάννου.","Ἰωάννης","G2491H","John","N-GSM-P"]],"fixed":[],"hints":[]}]}
 ```
 
 Answer:
 
 ```json
-{"packageId":"p_example4","verses":[{"v":"v1","links":[["g4","s6"]],"added":[],"lemmas":[["g5","aus","APPR","ADP"]],"parts":[],"unmapped":[]}]}
+{"packageId":"p_example","verses":[{"v":"v1","links":[["g1","s1"],["g2","s2"],["g3","s6"],["g4","s6"],["g5","s3"],["g6","s4"],["g7","s5"],["g9","s7"],["g10","s8"],["g11","s9"],["g12","s10"],["g13","s11"],["g14","s12"],["g15","s13"],["g16","s14"],["g17","s15"],["g18","s16"],["g19","s17"]],"added":[["g8","g9"]],"lemmas":[],"parts":[],"unmapped":[]}]}
 ```
 
-What to notice: The tag PTKVZ on g5 is wrong: aus is the preposition of aus der Synagoge (s3), not a verb particle.
+What to notice:
 
-## Example 5: Mk 1:35 [UNCONFIRMED]
+## Example: Mk 1:35
 
 Package:
 
 ```json
-{"packageId":"p_example5","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:35","de":[["g1","Und","und","KON"],["g2","frühmorgens","Frühmorgens","NE",null,["Frühmorgen"]],["g3","als","als","KOKOM"],["g4","es","es","PPER"],["g5","noch","noch","KON"],["g6","sehr","sehr","ADV"],["g7","dunkel","dunkel","ADJD",null,["Dunkel"]],["g8","war","sein","VAFIN"],["g9","stand","stehen","VVFIN",null,["Stand"]],["g10","er","er","PPER"],["g11","auf","auf","PTKVZ"],["g12","und","und","KON"],["g13","ging","gehen","VVFIN",null,["Ging"]],["g14","hinaus","hinaus","APZR",null,["Hinaus"]],["g15","und","und","KON"],["g16","ging","gehen","VVFIN",null,["Ging"]],["g17","hin","hin","ADV",null,["Hin"]],["g18","an","an","PTKVZ"],["g19","einen","ein","ART"],["g20","öden","öde","ADJA"],["g21","Ort","Ort","NN"],["g22","und","und","KON"],["g23","betete","beten","VVFIN"],["g24","daselbst","daselbst","PROAV"]],"src":[["s1","Καὶ","καί","G2532","and","CONJ"],["s2","πρωῒ","πρωΐ","G4404","early","ADV"],["s3","ἔννυχα","ἔννυχος","G1773","at night","ADV"],["s4","λίαν","λίαν","G3029","greatly","ADV"],["s5","ἀναστὰς","ἀνίστημι","G0450","to arise","V-2AAP-NSM"],["s6","ἐξῆλθεν","ἐξέρχομαι","G1831","to go out","V-2AAI-3S"],["s7","καὶ","καί","G2532","and","CONJ"],["s8","ἀπῆλθεν","ἀπέρχομαι","G0565","to go away","V-2AAI-3S"],["s9","εἰς","εἰς","G1519","toward","PREP"],["s10","ἔρημον","ἔρημος","G2048","deserted","A-ASM"],["s11","τόπον","τόπος","G5117","place","N-ASM"],["s12","κἀκεῖ","κἀκεῖ","G2532","and there","CONJ + G1563"],["s13","προσηύχετο.","προσεύχομαι","G4336","to pray","V-INI-3S"]],"fixed":[],"hints":[["g1","s1"],["g2","s2"],["g3","g7"],["g4","g7"],["g5","s3"],["g6","s4"],["g7","s3"],["g8","g7"],["g9","s5"],["g10","g9"],["g11","s5"],["g12","g13"],["g13","s6"],["g14","s6"],["g15","s7"],["g16","s8"],["g17","s8"],["g18","s9"],["g19","g21"],["g20","s10"],["g21","s11"],["g22","s12"],["g23","s13"],["g24","s12"]]}]}
+{"packageId":"p_example","lang":"greek","verses":[{"v":"v1","ref":"Mk 1:35","de":[["g1","Und","und","KON"],["g2","frühmorgens","frühmorgens","ADV","fixed-lemma"],["g3","als","als","KOUS","fixed-lemma"],["g4","es","es","PPER"],["g5","noch","noch","ADV","fixed-lemma"],["g6","sehr","sehr","ADV"],["g7","dunkel","dunkel","ADJD",null,["Dunkel"]],["g8","war","sein","VAFIN"],["g9","stand","aufstehen","VVFIN","fixed-lemma"],["g10","er","er","PPER"],["g11","auf","auf","PTKVZ"],["g12","und","und","KON"],["g13","ging","hinausgehen","VVFIN","fixed-lemma"],["g14","hinaus","hinaus","PTKVZ","fixed-lemma"],["g15","und","und","KON"],["g16","ging","hingehen","VVFIN","fixed-lemma"],["g17","hin","hin","PTKVZ","fixed-lemma"],["g18","an","an","APPR","fixed-lemma"],["g19","einen","ein","ART"],["g20","öden","öde","ADJA"],["g21","Ort","Ort","NN"],["g22","und","und","KON"],["g23","betete","anbeten","VVFIN","hint-lemma"],["g24","daselbst","daselbst","PROAV"]],"src":[["s1","Καὶ","καί","G2532","and","CONJ"],["s2","πρωῒ","πρωΐ","G4404","early","ADV"],["s3","ἔννυχα","ἔννυχος","G1773","at night","ADV"],["s4","λίαν","λίαν","G3029","greatly","ADV"],["s5","ἀναστὰς","ἀνίστημι","G0450","to arise","V-2AAP-NSM"],["s6","ἐξῆλθεν","ἐξέρχομαι","G1831","to go out","V-2AAI-3S"],["s7","καὶ","καί","G2532","and","CONJ"],["s8","ἀπῆλθεν","ἀπέρχομαι","G0565","to go away","V-2AAI-3S"],["s9","εἰς","εἰς","G1519","toward","PREP"],["s10","ἔρημον","ἔρημος","G2048","deserted","A-ASM"],["s11","τόπον","τόπος","G5117","place","N-ASM"],["s12","κἀκεῖ","κἀκεῖ","G2532","and there","CONJ + G1563"],["s13","προσηύχετο.","προσεύχομαι","G4336","to pray","V-INI-3S"]],"fixed":[],"hints":[]}]}
 ```
 
 Answer:
 
 ```json
-{"packageId":"p_example5","verses":[{"v":"v1","links":[["g10","s5"]],"added":[],"lemmas":[["g2","frühmorgens","ADV","ADV"],["g9","aufstehen"],["g11","aufstehen","PTKVZ","ADP"],["g13","hinausgehen"],["g14","hinausgehen","PTKVZ","ADP"],["g16","hingehen"],["g17","hingehen","PTKVZ","ADP"]],"parts":[],"unmapped":[]}]}
+{"packageId":"p_example","verses":[{"v":"v1","links":[["g1","s1"],["g2","s2"],["g3","s3"],["g4","s3"],["g5","s3"],["g6","s4"],["g7","s3"],["g8","s3"],["g9","s5"],["g11","s5"],["g13","s6"],["g14","s6"],["g15","s7"],["g16","s8"],["g17","s8"],["g18","s9"],["g20","s10"],["g21","s11"],["g22","s12"],["g23","s13"],["g24","s12"]],"added":[["g10","g9"],["g12","g13"],["g19","g21"]],"lemmas":[],"parts":[],"unmapped":[]}]}
 ```
 
 What to notice: Separable verbs: stand ... auf, ging ... hinaus, ging hin: the full lemma goes on the verb AND on the particle.
