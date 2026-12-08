@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "exportedAt": "2026-12-06T22:14:38Z",
+  "exportedAt": "2026-12-08T22:04:43Z",
   "baseText": {
     "file": "elberfelder1871-theword-export.txt",
     "sha256": "162bf2b4adc8f5e35d94f5c290dee1a74202fd77401dd44422e9ff36b7346878",
@@ -1031,13 +1031,13 @@
     "anchorFiles": []
   },
   "strongsGerman": {
-    "seedVersion": "101a35e46bf59da9ab1f0b93076b25b19a2b454fe669edf5355572ddcb7c7398",
-    "rows": 3,
+    "seedVersion": "34c4322e043246a5712d85b033bc3eb69d85eca32c1764a9b1c9b4ca0a5406ee",
+    "rows": 6936,
     "files": [
       {
         "path": "strongs-german/texts.csv",
-        "rows": 3,
-        "sha256": "ed21e8282c61f67e1f32125258f5d56c6f7a25b24e020f97967f7c5f322102c3"
+        "rows": 6936,
+        "sha256": "0831a47f7744bd1aa14e44e4798c411529358e4ae6077321147348e7b7fc316d"
       }
     ],
     "anchorFiles": []
