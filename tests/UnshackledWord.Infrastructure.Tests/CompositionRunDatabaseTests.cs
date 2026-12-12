@@ -152,7 +152,7 @@ public class CompositionRunDatabaseTests
         var runs = new AgentRunRepository(factory);
         var store = new AgentStoreRepository(factory);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration));
-        var service = new CompositionRunService(repository, runs, store, prompts, KeylessResolver(), configuration);
+        var service = new CompositionRunService(repository, runs, store, prompts, KeylessResolver(), UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
         var stub = new StubClient();
         var executor = new CompositionRunExecutor(repository, runs, stub, prompts, KeylessResolver(), configuration, NullLogger<CompositionRunExecutor>.Instance);
 

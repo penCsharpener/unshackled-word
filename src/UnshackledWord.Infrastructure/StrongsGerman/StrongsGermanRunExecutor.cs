@@ -92,7 +92,7 @@ public sealed class StrongsGermanRunExecutor
             return;
         }
 
-        var plans = StrongsGermanBatch.Plan(await _repository.SelectCandidatesAsync(Math.Max(1, run.ToRefId), run.IncludeConfirmed, stop));
+        var plans = await _repository.PlanAsync(Math.Max(1, run.ToRefId), run.IncludeConfirmed, stop);
         var prefixTokens = StrongsGermanPackage.EstimateTokens(prompt.StaticPrefix);
         var tokens = run.InputTokens + run.OutputTokens;
         var cost = run.CostUsd;

@@ -217,7 +217,7 @@ public class AiKeyLeakDatabaseTests
         var roots = new VocabRootRunRepository(factory);
         var runs = new AgentRunRepository(factory);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration));
-        var runService = new VocabRootRunService(forms, roots, runs, new AgentStoreRepository(factory), prompts, resolver, configuration);
+        var runService = new VocabRootRunService(forms, roots, runs, new AgentStoreRepository(factory), prompts, resolver, UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
         var http = new FakeHttp();
         for (var i = 0; i < 5; i++)
         {

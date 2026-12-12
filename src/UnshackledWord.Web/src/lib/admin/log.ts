@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 
-/** Actions written to the admin log; mirrors `Application.Features.UserAdmin.AdminActions.All` (roadmap 0020, 05-api.md; note review actions from roadmap 0023.5, TSK suggestion actions from 0024.6, AI key actions from 0032.2). */
+/** Actions written to the admin log; mirrors `Application.Features.UserAdmin.AdminActions.All` (roadmap 0020, 05-api.md; note review actions from roadmap 0023.5, TSK suggestion actions from 0024.6, AI key actions from 0032.2, setting changes from migration 0066). */
 export const ADMIN_ACTIONS = [
   "user_created",
   "user_updated",
@@ -22,6 +22,7 @@ export const ADMIN_ACTIONS = [
   "ai_key_set",
   "ai_key_removed",
   "ai_keys_rewrapped",
+  "app_setting_changed",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];

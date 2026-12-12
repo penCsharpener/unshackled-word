@@ -125,6 +125,61 @@ public static class StrongsGermanBatch
         return plans;
     }
 
+    /// <summary>Candidates fetched per query: twice the run, at least 500, so entries without work rarely need a second page.</summary>
+    public static int PageSize(int limit) => Math.Max(500, limit * 2);
+
+    /// <summary>
+    /// The plans of a run from candidates fetched page by page (<paramref name="fetch"/>(offset, count) in run order): <see cref="Plan"/> over all pages so far, until
+    /// <paramref name="limit"/> plans have texts to ask or the candidates are exhausted; trimmed by <see cref="Take"/>. A candidate whose plan is empty still uses a
+    /// row of the page but no slot of the run, so it cannot keep the run from reaching the entries behind it.
+    /// </summary>
+    public static async Task<List<StrongsGermanEntryPlan>> PlanPagedAsync(Func<int, int, CancellationToken, Task<IReadOnlyList<StrongsGermanCandidate>>> fetch, int limit,
+        int pageSize, CancellationToken token = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        var candidates = new List<StrongsGermanCandidate>();
+
+        while (true)
+        {
+            var page = await fetch(candidates.Count, pageSize, token);
+            candidates.AddRange(page);
+            var plans = Plan(candidates);
+
+            if (page.Count < pageSize || plans.Count(p => p.Sources.Count > 0) >= limit)
+            {
+                return Take(plans, limit);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The plans up to and including the <paramref name="limit"/>-th one with texts to ask; plans with only skipped texts (too long) before it stay, so the run records
+    /// them and later runs do not select them again.
+    /// </summary>
+    public static List<StrongsGermanEntryPlan> Take(IReadOnlyList<StrongsGermanEntryPlan> plans, int limit)
+    {
+        var taken = new List<StrongsGermanEntryPlan>();
+        var withWork = 0;
+
+        foreach (var plan in plans)
+        {
+            if (withWork >= limit)
+            {
+                break;
+            }
+
+            taken.Add(plan);
+
+            if (plan.Sources.Count > 0)
+            {
+                withWork++;
+            }
+        }
+
+        return taken;
+    }
+
     private sealed record StrongsGermanEntryDictionary(string Key, string? Derivation, string? StrongsDef)
     {
         public StrongsDictionaryEntry ToEntry() => new(Key, string.Empty, null, Derivation, StrongsDef, null);

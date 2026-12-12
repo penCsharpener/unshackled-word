@@ -19,5 +19,6 @@ export function useAdminMenuItems(): HeaderMenuItem[] {
     { key: "new", to: "/admin/users/new", label: t("admin.users.create"), section },
     { key: "invitations", to: "/admin/invitations", label: t("admin.invitations.menu"), section },
     { key: "log", to: "/admin/log", label: t("admin.log.menu"), section },
+    { key: "settings", to: "/admin/settings", label: t("admin.settings.menu"), section },
   ];
 }

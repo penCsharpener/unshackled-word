@@ -66,6 +66,49 @@ public class StrongsGermanSourcesTests
         plans.Single().Sources.Select(s => (s.Key, s.Kind)).ShouldBe([("G0094", "strongsDef")]);
     }
 
+    // An entry whose lexicon text cleans to nothing and whose dictionary parts have rows: the SQL still selects it, the plan has nothing to ask.
+    private static StrongsGermanCandidate Empty(string key) => new(key, "<br>", "H" + key[1..], null, null, false, true, true, 1000);
+
+    private static StrongsGermanCandidate Work(string key) => new(key, "lexicon " + key, key, null, null, false, true, true, 10);
+
+    [Fact]
+    public async Task PlanPaged_PagesPastEntriesWithoutWork_UntilTheLimitHasTexts()
+    {
+        StrongsGermanBatch.Plan([Empty("H0001")]).ShouldBeEmpty();
+        List<StrongsGermanCandidate> all = [Empty("H0001"), Empty("H0002"), Empty("H0003"), Work("G0001"), Work("G0002"), Work("G0003")];
+        var offsets = new List<int>();
+
+        var plans = await StrongsGermanBatch.PlanPagedAsync((offset, count, _) =>
+        {
+            offsets.Add(offset);
+            return Task.FromResult<IReadOnlyList<StrongsGermanCandidate>>(all.Skip(offset).Take(count).ToList());
+        }, limit: 2, pageSize: 2, TestContext.Current.CancellationToken);
+
+        plans.Select(p => p.Key).ShouldBe(["G0001", "G0002"]);
+        offsets.ShouldBe([0, 2, 4]);
+    }
+
+    [Fact]
+    public async Task PlanPaged_StopsWhenTheCandidatesRunOut()
+    {
+        List<StrongsGermanCandidate> all = [Empty("H0001"), Work("G0001")];
+
+        var plans = await StrongsGermanBatch.PlanPagedAsync((offset, count, _) =>
+            Task.FromResult<IReadOnlyList<StrongsGermanCandidate>>(all.Skip(offset).Take(count).ToList()), limit: 5, pageSize: 2, TestContext.Current.CancellationToken);
+
+        plans.Select(p => p.Key).ShouldBe(["G0001"]);
+    }
+
+    [Fact]
+    public void Take_KeepsSkippedOnlyPlansBeforeTheLimit_AndCutsAfterIt()
+    {
+        StrongsGermanEntryPlan WithWork(string key) => new(key, [new StrongsGermanSource(key, "lexicon", "x", "x")], []);
+        StrongsGermanEntryPlan SkipOnly(string key) => new(key, [], [new StrongsGermanSkip(key, "lexicon", "too long")]);
+
+        StrongsGermanBatch.Take([SkipOnly("G1"), WithWork("G2"), SkipOnly("G3"), WithWork("G4"), SkipOnly("G5"), WithWork("G6")], 2)
+            .Select(p => p.Key).ShouldBe(["G1", "G2", "G3", "G4"]);
+    }
+
     [Fact]
     public void Package_RoundTrips_AndKeepsGreekReadable()
     {

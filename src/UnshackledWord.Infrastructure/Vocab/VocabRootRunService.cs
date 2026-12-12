@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AiKeys;
+using UnshackledWord.Application.Features.RuntimeSettings;
 using UnshackledWord.Application.Features.Vocab.Roots;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -31,9 +32,10 @@ public sealed class VocabRootRunService
     private readonly IAgentStoreRepository _store;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAgentRunCaps _caps;
     private readonly IAiKeyResolver _keys;
 
-    public VocabRootRunService(VocabFormRepository forms, VocabRootRunRepository roots, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IConfiguration configuration)
+    public VocabRootRunService(VocabFormRepository forms, VocabRootRunRepository roots, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IAgentRunCaps caps, IConfiguration configuration)
     {
         _keys = keys;
         _forms = forms;
@@ -42,6 +44,7 @@ public sealed class VocabRootRunService
         _store = store;
         _prompts = prompts;
         _profiles = AgentProfiles.From(configuration);
+        _caps = caps;
     }
 
     public async Task<VocabRootRunEstimateResult> EstimateAsync(VocabRootRunRangeRequest request, long? maxTokens = null, decimal? maxCost = null, int? userId = null, CancellationToken token = default)
@@ -85,8 +88,8 @@ public sealed class VocabRootRunService
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = "maxTokens and maxCostUsd must be positive." };
         }
 
-        var maxTokens = request.MaxTokens ?? plan.Profile.EffectiveMaxTokens(plan.Model!);
-        var maxCost = request.MaxCostUsd ?? plan.Profile.EffectiveMaxCost(plan.Model!);
+        var maxTokens = await _caps.MaxTokensAsync(plan.Profile!, plan.Model!, request.MaxTokens, token);
+        var maxCost = request.MaxCostUsd ?? plan.Profile!.EffectiveMaxCost(plan.Model!);
         var estimate = plan.ToEstimate(maxTokens, maxCost);
         var aiUserId = await _runs.GetOrCreateAiUserAsync(plan.Model!, token);
 

@@ -112,7 +112,27 @@ export interface StrongsGermanRunReport {
   items: StrongsGermanRunItem[];
 }
 
+/** Counts of one kind or the total; mirrors `StrongsGermanProgressCounts`. */
+export interface StrongsGermanProgressCounts {
+  kind: Exclude<StrongsGermanKind, "kjvDef"> | "total";
+  /** English text not empty (dictionary kinds per base key a lexicon entry refers to). */
+  translatable: number;
+  approved: number;
+  /** AI done, awaiting review. */
+  proposed: number;
+  /** No row; a run's validator rejected it. */
+  rejected: number;
+  outstanding: number;
+}
+
+export interface StrongsGermanProgress {
+  kinds: StrongsGermanProgressCounts[];
+  total: StrongsGermanProgressCounts;
+}
+
 export const strongsGermanApi = {
+  /** Progress per kind and in total. */
+  progress: (signal?: AbortSignal) => api.get<StrongsGermanProgress>(`${BASE}/progress`, signal),
   /** One entry, synchronous: proposals for the accepted texts, rejected and skipped ones with a reason. */
   translate: (body: StrongsGermanTranslateRequest) =>
     api.post<StrongsGermanTranslateResponse>(`${BASE}/translate`, body),

@@ -49,7 +49,7 @@ public class VocabAgentRunRangeDatabaseTests
         var factory = new PostgresDbConnectionFactory(configuration, NullLogger<PostgresDbConnectionFactory>.Instance);
         var forms = new VocabFormRepository(factory);
         var runs = new AgentRunRepository(factory);
-        var service = new VocabFormRunService(forms, runs, new AgentStoreRepository(factory), new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration)), KeylessResolver(), configuration);
+        var service = new VocabFormRunService(forms, runs, new AgentStoreRepository(factory), new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration)), KeylessResolver(), UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
         var token = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(ConnectionString);
 
@@ -94,7 +94,7 @@ public class VocabAgentRunRangeDatabaseTests
         var forms = new VocabFormRepository(factory);
         var roots = new VocabRootRunRepository(factory);
         var runs = new AgentRunRepository(factory);
-        var service = new VocabRootRunService(forms, roots, runs, new AgentStoreRepository(factory), new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration)), KeylessResolver(), configuration);
+        var service = new VocabRootRunService(forms, roots, runs, new AgentStoreRepository(factory), new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration)), KeylessResolver(), UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
         var token = TestContext.Current.CancellationToken;
         await using var connection = new NpgsqlConnection(ConnectionString);
 
@@ -132,8 +132,8 @@ public class VocabAgentRunRangeDatabaseTests
         var configuration = Configuration();
         var factory = new PostgresDbConnectionFactory(configuration, NullLogger<PostgresDbConnectionFactory>.Instance);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration));
-        var formService = new VocabFormRunService(new VocabFormRepository(factory), new AgentRunRepository(factory), new AgentStoreRepository(factory), prompts, KeylessResolver(), configuration);
-        var rootService = new VocabRootRunService(new VocabFormRepository(factory), new VocabRootRunRepository(factory), new AgentRunRepository(factory), new AgentStoreRepository(factory), prompts, KeylessResolver(), configuration);
+        var formService = new VocabFormRunService(new VocabFormRepository(factory), new AgentRunRepository(factory), new AgentStoreRepository(factory), prompts, KeylessResolver(), UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
+        var rootService = new VocabRootRunService(new VocabFormRepository(factory), new VocabRootRunRepository(factory), new AgentRunRepository(factory), new AgentStoreRepository(factory), prompts, KeylessResolver(), UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
         var token = TestContext.Current.CancellationToken;
 
         (await formService.EstimateAsync(new VocabFormRunRangeRequest { Course = "nt-greek", BatchSize = 201, Profile = "stub" }, null, null, token: token)).Outcome.ShouldBe(AgentRunPrepareOutcome.BadRequest);

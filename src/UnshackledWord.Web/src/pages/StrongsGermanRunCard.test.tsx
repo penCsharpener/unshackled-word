@@ -41,6 +41,24 @@ function stubFetch() {
         items: [{ key: "G0026", kind: "strongsDef", reason: "line count differs" }],
       });
     if (key === "POST /maintainer/strongs-german/runs") return json({ ...germanRun, id: 22 }, 202);
+    if (key === "GET /maintainer/strongs-german/progress") {
+      const counts = (kind: string, translatable: number, approved: number, proposed: number) => ({
+        kind,
+        translatable,
+        approved,
+        proposed,
+        rejected: 1,
+        outstanding: translatable - approved - proposed - 1,
+      });
+      return json({
+        kinds: [
+          counts("lexicon", 2000, 10, 90),
+          counts("derivation", 1500, 0, 75),
+          counts("strongsDef", 1500, 0, 75),
+        ],
+        total: counts("total", 5000, 10, 240),
+      });
+    }
     return new Response("", { status: 404 });
   });
   vi.stubGlobal("fetch", mock);
@@ -66,6 +84,15 @@ describe("StrongsGermanRunCard (roadmap 0036.3)", () => {
     expect(await screen.findByText("260")).toBeInTheDocument();
     expect(await screen.findByText("erschaffen")).toBeInTheDocument();
     expect(screen.getByText("line count differs")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Per KI übersetzt: 250 von 5.000 Texten, 4.749 offen"),
+    ).toBeInTheDocument();
+    const progress = screen.getByTestId("strongs-german-progress");
+    expect(progress).toHaveTextContent("100 von 2.000");
+    expect(screen.getByRole("progressbar", { name: "Übersetzte Texte" })).toHaveAttribute(
+      "value",
+      "250",
+    );
 
     await userEvent.click(screen.getByRole("switch", { name: "Abgelehnte erneut versuchen" }));
     const start = screen.getByRole("button", { name: "Übersetzungslauf starten" });

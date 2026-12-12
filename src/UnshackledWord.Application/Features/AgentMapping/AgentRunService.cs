@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.AiKeys;
+using UnshackledWord.Application.Features.RuntimeSettings;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Features.AgentMapping;
@@ -59,9 +60,10 @@ public sealed class AgentRunService : IAgentRunService
     private readonly IAgentStoreRepository _store;
     private readonly IAgentPromptProvider _prompts;
     private readonly AgentProfiles _profiles;
+    private readonly IAgentRunCaps _caps;
     private readonly IAiKeyResolver _keys;
 
-    public AgentRunService(IAgentPackageBuilder builder, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IConfiguration configuration)
+    public AgentRunService(IAgentPackageBuilder builder, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts, IAiKeyResolver keys, IAgentRunCaps caps, IConfiguration configuration)
     {
         _keys = keys;
         _builder = builder;
@@ -69,6 +71,7 @@ public sealed class AgentRunService : IAgentRunService
         _store = store;
         _prompts = prompts;
         _profiles = AgentProfiles.From(configuration);
+        _caps = caps;
     }
 
     public IReadOnlyList<AgentProfile> Profiles => _profiles.Items;
@@ -81,7 +84,7 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunEstimateResult { Outcome = plan.Outcome, Error = plan.Error };
         }
 
-        var maxTokens = (request as StartAgentRunRequest)?.MaxTokens ?? plan.Profile!.EffectiveMaxTokens(plan.Model!);
+        var maxTokens = await _caps.MaxTokensAsync(plan.Profile!, plan.Model!, (request as StartAgentRunRequest)?.MaxTokens, token);
         var maxCost = (request as StartAgentRunRequest)?.MaxCostUsd ?? plan.Profile!.EffectiveMaxCost(plan.Model!);
 
         var estimate = plan.ToEstimate(maxTokens, maxCost);
@@ -112,8 +115,8 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = "maxTokens and maxCostUsd must be positive." };
         }
 
-        var maxTokens = request.MaxTokens ?? plan.Profile.EffectiveMaxTokens(plan.Model!);
-        var maxCost = request.MaxCostUsd ?? plan.Profile.EffectiveMaxCost(plan.Model!);
+        var maxTokens = await _caps.MaxTokensAsync(plan.Profile!, plan.Model!, request.MaxTokens, token);
+        var maxCost = request.MaxCostUsd ?? plan.Profile!.EffectiveMaxCost(plan.Model!);
         var estimate = plan.ToEstimate(maxTokens, maxCost);
         var aiUserId = await _runs.GetOrCreateAiUserAsync(plan.Model!, token);
 

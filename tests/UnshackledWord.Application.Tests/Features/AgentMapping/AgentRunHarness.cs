@@ -69,7 +69,10 @@ public sealed class AgentRunHarness
 
     public AgentRunExecutor Executor() => new(Builder, Proposals, Runs, Store, Clients, Prompts, Keys, Configuration, NullLogger<AgentRunExecutor>.Instance);
 
-    public AgentRunService Service() => new(Builder, Runs, Store, Prompts, Keys, Configuration);
+    /// <summary>Token cap resolver of <see cref="Service"/>; profile caps only unless a test sets an Admin override.</summary>
+    public UnshackledWord.Application.Features.RuntimeSettings.IAgentRunCaps Caps { get; set; } = UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance;
+
+    public AgentRunService Service() => new(Builder, Runs, Store, Prompts, Keys, Caps, Configuration);
 
     /// <summary>A run over all verses in the store, <c>queued</c>, with the given caps.</summary>
     public int NewRun(long? maxTokens = null, decimal? maxCost = null)

@@ -518,6 +518,7 @@ public sealed class LeakWorld : IAsyncDisposable
         services.AddSingleton(_proposals);
         services.AddSingleton(_prompts);
         services.AddSingleton<AgentRunExecutor>();
+        services.AddSingleton<UnshackledWord.Application.Features.RuntimeSettings.IAgentRunCaps>(UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance);
         services.AddSingleton<IAgentRunService, AgentRunService>();
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }

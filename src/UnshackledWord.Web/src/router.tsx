@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { AboutPage } from "@/pages/AboutPage";
 import { AdminInvitationsPage } from "@/pages/AdminInvitationsPage";
 import { AdminLogPage } from "@/pages/AdminLogPage";
+import { AdminSettingsPage } from "@/pages/AdminSettingsPage";
 import { AdminUserCreatePage } from "@/pages/AdminUserCreatePage";
 import { AdminUserDetailPage } from "@/pages/AdminUserDetailPage";
 import { AdminUsersPage } from "@/pages/AdminUsersPage";
@@ -88,6 +89,7 @@ export const router = createBrowserRouter([
       { path: "admin/users/:id", element: <AdminUserDetailPage /> },
       { path: "admin/invitations", element: <AdminInvitationsPage /> },
       { path: "admin/log", element: <AdminLogPage /> },
+      { path: "admin/settings", element: <AdminSettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

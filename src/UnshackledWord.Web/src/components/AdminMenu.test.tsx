@@ -43,6 +43,10 @@ describe("Administration section of the header menu (useAdminMenuItems)", () => 
       "href",
       "/admin/log",
     );
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute(
+      "href",
+      "/admin/settings",
+    );
   });
 
   it("shows no admin section to maintainers", async () => {

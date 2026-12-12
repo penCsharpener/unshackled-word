@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AiKeys;
+using UnshackledWord.Application.Features.RuntimeSettings;
 using UnshackledWord.Application.Features.StrongsGerman;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Dbo.StrongsGerman;
@@ -60,10 +61,11 @@ public sealed class StrongsGermanTranslateService
     private readonly IAiKeyResolver _keys;
     private readonly IAgentModelClientFactory _clients;
     private readonly AgentProfiles _profiles;
+    private readonly IAgentRunCaps _caps;
 
     public StrongsGermanTranslateService(IStrongsLexiconRepository lexicon, IStrongsGermanTextRepository texts, StrongsGermanRunRepository runRepository,
         StrongsGermanTranslator translator, IAgentRunRepository runs, IAgentStoreRepository store, IAgentPromptProvider prompts,
-        IAiKeyResolver keys, IAgentModelClientFactory clients, IConfiguration configuration)
+        IAiKeyResolver keys, IAgentModelClientFactory clients, IAgentRunCaps caps, IConfiguration configuration)
     {
         _lexicon = lexicon;
         _texts = texts;
@@ -75,6 +77,7 @@ public sealed class StrongsGermanTranslateService
         _keys = keys;
         _clients = clients;
         _profiles = AgentProfiles.From(configuration);
+        _caps = caps;
     }
 
     public static int EffectiveLimit(int? limit) => limit ?? DefaultLimit;
@@ -152,7 +155,7 @@ public sealed class StrongsGermanTranslateService
             Mode = AgentModes.StrongsGerman,
             Status = AgentRunStatuses.Running,
             StatusNote = $"Single entry {normalized}.",
-            MaxTokens = profile.EffectiveMaxTokens(model),
+            MaxTokens = await _caps.MaxTokensAsync(profile, model, null, token),
             MaxCostUsd = profile.EffectiveMaxCost(model),
         }, token);
 
@@ -255,8 +258,8 @@ public sealed class StrongsGermanTranslateService
             return new StrongsGermanStartResult { Outcome = StrongsGermanOutcome.BadRequest, Error = "maxTokens and maxCostUsd must be positive." };
         }
 
-        var maxTokens = request.MaxTokens ?? plan.Profile!.EffectiveMaxTokens(plan.Model!);
-        var maxCost = request.MaxCostUsd ?? plan.Profile.EffectiveMaxCost(plan.Model!);
+        var maxTokens = await _caps.MaxTokensAsync(plan.Profile!, plan.Model!, request.MaxTokens, token);
+        var maxCost = request.MaxCostUsd ?? plan.Profile!.EffectiveMaxCost(plan.Model!);
         var estimate = plan.ToEstimate(maxTokens, maxCost);
 
         var runId = await _store.CreateRunAsync(new AgentRunInsert
@@ -306,7 +309,7 @@ public sealed class StrongsGermanTranslateService
             return Plan.Fail(StrongsGermanOutcome.BadRequest, e.Message);
         }
 
-        var plans = StrongsGermanBatch.Plan(await _runRepository.SelectCandidatesAsync(EffectiveLimit(request.Limit), request.IncludeRejected, token));
+        var plans = await _runRepository.PlanAsync(EffectiveLimit(request.Limit), request.IncludeRejected, token);
 
         if (plans.Count == 0)
         {

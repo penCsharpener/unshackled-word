@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
+import { ProgressBar } from "@/components/ProgressBar";
 import { StatTile } from "@/components/StatTile";
 import { StatusBadge, type StatusTone } from "@/components/StatusBadge";
 import { StrongsGermanAgentFields } from "@/components/StrongsGermanAgentFields";
@@ -186,9 +187,82 @@ export function StrongsGermanRunReport({ runId, status }: { runId: number; statu
 }
 
 /**
+ * Progress of the German texts over all entries: "AI translated X of Y, Z outstanding" with a bar and a breakdown per kind (approved, awaiting review, rejected
+ * by the check, outstanding). Loaded on mount and again whenever the shown run changes its status (`runStatus`), so a finished run shows its effect.
+ */
+export function StrongsGermanProgressPanel({ runStatus }: { runStatus?: string }) {
+  const { t, i18n } = useTranslation();
+  const progress = useQuery({
+    queryKey: ["maintainer", "strongs-german", "progress", runStatus ?? null],
+    queryFn: ({ signal }) => strongsGermanApi.progress(signal),
+    staleTime: 0,
+    placeholderData: keepPreviousData,
+  });
+  const data = progress.data;
+
+  if (progress.isError) return <FormError message={t("strongsGerman.run.progress.failed")} />;
+  if (!data) return null;
+  const number = (value: number) => value.toLocaleString(i18n.language);
+  const total = data.total;
+  const done = total.approved + total.proposed;
+
+  return (
+    <div className="grid gap-2" data-testid="strongs-german-progress">
+      <h3 className="font-medium">{t("strongsGerman.run.progress.title")}</h3>
+      <p className="text-sm" role="status">
+        {t("strongsGerman.run.progress.summary", {
+          done: number(done),
+          total: number(total.translatable),
+          outstanding: number(total.outstanding),
+        })}
+      </p>
+      <ProgressBar
+        value={done}
+        max={total.translatable}
+        label={t("strongsGerman.run.progress.bar")}
+        tone={total.outstanding === 0 ? "ok" : "info"}
+      />
+      <table className="w-full text-left text-sm">
+        <thead className="text-fg-muted">
+          <tr className="border-b border-border">
+            <th className="py-1 pr-4 font-medium">{t("strongsGerman.run.report.kind")}</th>
+            <th className="py-1 pr-4 font-medium">{t("strongsGerman.run.progress.approved")}</th>
+            <th className="py-1 pr-4 font-medium">{t("strongsGerman.run.progress.proposed")}</th>
+            <th className="py-1 pr-4 font-medium">{t("strongsGerman.run.progress.rejected")}</th>
+            <th className="py-1 font-medium">{t("strongsGerman.run.progress.outstanding")}</th>
+          </tr>
+        </thead>
+        <tbody className="tabular-nums">
+          {data.kinds.map((kind) => (
+            <tr key={kind.kind} className="border-b border-border/50">
+              <td className="py-1 pr-4">
+                {t(`strongsGerman.kinds.${kind.kind}`)}{" "}
+                <span className="text-fg-muted">
+                  (
+                  {t("strongsGerman.run.progress.kindLine", {
+                    done: number(kind.approved + kind.proposed),
+                    total: number(kind.translatable),
+                  })}
+                  )
+                </span>
+              </td>
+              <td className="py-1 pr-4">{number(kind.approved)}</td>
+              <td className="py-1 pr-4">{number(kind.proposed)}</td>
+              <td className="py-1 pr-4">{number(kind.rejected)}</td>
+              <td className="py-1">{number(kind.outstanding)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
  * Wartung tab "Strong-Texte" (roadmap 0036.3): bulk AI translation of Strong's texts. Entry limit, "Abgelehnte erneut versuchen",
  * the shared profile/model fields, a dry-run estimate the start depends on, the newest run of mode `strongs-german` with
- * cancel/resume, and its report. Modelled on `VocabAgentRunCard`, whose rank range does not fit this run.
+ * cancel/resume, and its report. Modelled on `VocabAgentRunCard`, whose rank range does not fit this run. The progress panel on top and the estimate
+ * reload when the run changes its status, so the next estimate never shows the entries the finished run just did.
  */
 export function StrongsGermanRunCard() {
   const { t, i18n } = useTranslation();
@@ -210,8 +284,22 @@ export function StrongsGermanRunCard() {
         }
       : null;
 
+  const agentRuns = useAgentRuns();
+  const latestRunId = agentRuns.data?.find((run) => run.mode === MODE)?.id;
+  const runId = startedRunId ?? latestRunId ?? null;
+  const run = useAgentRun(runId);
+  const runData = run.data;
+  const runActive = runData !== undefined && isRunActive(runData.status);
+
   const estimate = useQuery({
-    queryKey: ["maintainer", "strongs-german", "runs", "estimate", request],
+    queryKey: [
+      "maintainer",
+      "strongs-german",
+      "runs",
+      "estimate",
+      request,
+      runData?.status ?? null,
+    ],
     queryFn: ({ signal }) =>
       strongsGermanApi.estimateRun(request as StrongsGermanRunRequest, signal),
     enabled: request !== null,
@@ -220,12 +308,6 @@ export function StrongsGermanRunCard() {
     placeholderData: keepPreviousData,
   });
 
-  const agentRuns = useAgentRuns();
-  const latestRunId = agentRuns.data?.find((run) => run.mode === MODE)?.id;
-  const runId = startedRunId ?? latestRunId ?? null;
-  const run = useAgentRun(runId);
-  const runData = run.data;
-  const runActive = runData !== undefined && isRunActive(runData.status);
   const cancelRun = useCancelAgentRun();
   const resumeRun = useResumeAgentRun();
 
@@ -249,6 +331,7 @@ export function StrongsGermanRunCard() {
         <h2 className="text-lg font-semibold">{t("strongsGerman.run.title")}</h2>
         <p className="text-sm text-fg-muted">{t("strongsGerman.run.intro")}</p>
       </div>
+      <StrongsGermanProgressPanel runStatus={runData?.status} />
       <div className="flex flex-wrap items-end gap-3">
         <TextField
           type="number"

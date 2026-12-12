@@ -136,6 +136,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentScoreService, UnshackledWord.Application.Features.AgentMapping.Scoring.AgentScoreService>();
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentReferenceFreezer, UnshackledWord.Application.Features.AgentMapping.Scoring.AgentReferenceFreezer>();
         services.AddSingleton<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentReferenceStore>(sp => UnshackledWord.Application.Features.AgentMapping.Scoring.AgentReferenceStore.FromConfiguration(sp.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()));
+        // Admin runtime settings (migration 0066); every run service resolves its token cap through IAgentRunCaps
+        services.AddScoped<UnshackledWord.Application.Features.RuntimeSettings.IAppSettingsRepository, UnshackledWord.Infrastructure.RuntimeSettings.AppSettingsRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.RuntimeSettings.IAgentRunCaps, UnshackledWord.Application.Features.RuntimeSettings.AgentRunCaps>();
         services.AddScoped<IAgentRunService, AgentRunService>();
         services.AddScoped<AgentRunExecutor>();
         // Dictionary forms by agent (roadmap 0022.13); the executor writes through VocabEntryEditor (registered by the API host).

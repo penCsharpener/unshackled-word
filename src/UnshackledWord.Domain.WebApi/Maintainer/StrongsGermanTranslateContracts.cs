@@ -147,3 +147,27 @@ public sealed class EditStrongsGermanTextRequest
     public string Kind { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// Progress of one kind (or the total) of the German Strong's texts (<c>GET api/maintainer/strongs-german/progress</c>). <see cref="Translatable"/>: English text
+/// not empty (lexicon per entry key, derivation and strongsDef per dictionary base key that a lexicon entry refers to). <see cref="Approved"/>: an approved row;
+/// <see cref="Proposed"/>: only a proposal (AI done, awaiting review); <see cref="Rejected"/>: no row, a former run's validator rejected it;
+/// <see cref="Outstanding"/>: the rest.
+/// </summary>
+public sealed class StrongsGermanProgressCounts
+{
+    /// <summary><c>lexicon</c>, <c>derivation</c>, <c>strongsDef</c>, or <c>total</c>.</summary>
+    public string Kind { get; set; } = string.Empty;
+    public int Translatable { get; set; }
+    public int Approved { get; set; }
+    public int Proposed { get; set; }
+    public int Rejected { get; set; }
+    public int Outstanding { get; set; }
+}
+
+public sealed class StrongsGermanProgressResponse
+{
+    /// <summary>One entry per translatable kind, in the order lexicon, derivation, strongsDef.</summary>
+    public List<StrongsGermanProgressCounts> Kinds { get; set; } = [];
+    public StrongsGermanProgressCounts Total { get; set; } = new();
+}

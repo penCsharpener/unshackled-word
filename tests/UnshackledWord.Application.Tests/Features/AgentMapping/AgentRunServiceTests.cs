@@ -218,7 +218,7 @@ public class AgentRunServiceTests
             return Task.FromResult<GetAgentPackageResponse?>(response);
         });
 
-        return new AgentRunService(builder, h.Runs, h.Store, h.Prompts, h.Keys, h.Configuration);
+        return new AgentRunService(builder, h.Runs, h.Store, h.Prompts, h.Keys, UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, h.Configuration);
     }
 
     private static StartAgentRunRequest Lxx(Action<StartAgentRunRequest>? configure = null)

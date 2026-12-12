@@ -201,7 +201,7 @@ public class VocabRootRunDatabaseTests
         var runs = new AgentRunRepository(factory);
         var store = new AgentStoreRepository(factory);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration));
-        var service = new VocabRootRunService(forms, roots, runs, store, prompts, KeylessResolver(), configuration);
+        var service = new VocabRootRunService(forms, roots, runs, store, prompts, KeylessResolver(), UnshackledWord.Application.Features.RuntimeSettings.ProfileOnlyAgentRunCaps.Instance, configuration);
         var stub = new StubClient();
         var executor = new VocabRootRunExecutor(forms, roots, factory, runs, stub, prompts, KeylessResolver(), configuration, NullLogger<VocabRootRunExecutor>.Instance);
 

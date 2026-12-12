@@ -271,6 +271,8 @@ Rotation (status: `GET api/admin/ai-keys/status`, rewrap: `POST api/admin/ai-key
 
 Upgrade to 0.17: the key on `UNSHACKLEDWORD_AgentMapping__Profiles__<name>__ApiKey` keeps working for **Admins only** (operator fallback). Maintainers must store their own key at `/account/ai-keys` before their next run. Existing runs are not affected.
 
+Token cap per run: the configured `AgentMapping:Profiles:<name>:MaxTokensPerRun` (environment `UNSHACKLEDWORD_AgentMapping__Profiles__<name>__MaxTokensPerRun`) is the default. An Admin can replace it for all profiles at runtime under gear menu "Einstellungen" (`/admin/settings`, table `AppSettings`, from 0.21.1); it applies to runs created afterwards, and "Auf Profilwerte zurücksetzen" returns to the configuration.
+
 #### Valid key configurations
 
 Two different keys exist; do not mix them up. The **master key** (`AI_KEYS_MASTER_KEY_K1`, 32 random bytes, base64) is not an AI provider key: it only encrypts the personal keys that Admins and Maintainers store in Postgres, so a database dump alone does not reveal them. The **operator key** (`UNSHACKLEDWORD_AgentMapping__Profiles__<name>__ApiKey`, the profile's `ApiKey` from the environment) is a real provider key that the server owner pays for; it is an Admin-only fallback for runs and is never shown or stored in the database. Whoever holds the master key (together with a database dump) can read all stored personal keys; whoever holds the operator key can spend the operator's money. **The operator key keeps working without a master key, for Admins only.**
