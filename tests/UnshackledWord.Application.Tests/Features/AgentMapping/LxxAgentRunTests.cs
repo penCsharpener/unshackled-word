@@ -86,18 +86,7 @@ public class LxxAgentRunTests
         second.Verse = 1;
         second.Subverse = 1;
         var store = new MemoryStore();
-        var configuration = harness.Configuration;
-        var lxxBuilder = new LxxAgentPackageBuilder(data, store, configuration, TimeProvider.System);
-        var builder = new AgentPackageBuilder(Substitute.For<IAgentDataRepository>(), store, configuration, TimeProvider.System, lxxBuilder);
-        var submitter = new LxxProposalSubmitter(data, store, NullLogger<LxxProposalSubmitter>.Instance);
-        var proposals = new AgentProposalService(store, Substitute.For<IAgentDataRepository>(), Substitute.For<ISttsTagRepository>(), new AgentProposalStore(store), configuration,
-            TimeProvider.System, NullLogger<AgentProposalService>.Instance, submitter);
-        var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(new TestConfiguration(new Dictionary<string, string?>())));
-        var executor = new AgentRunExecutor(builder, proposals, harness.Runs, store, harness.Clients, prompts, harness.Keys, configuration, NullLogger<AgentRunExecutor>.Instance);
-        harness.Client.Script = (request, _) => Task.FromResult(new AgentModelResult
-        {
-            Json = FakeModel.Answer(JsonNode.Parse(request.PackageJson)!).ToJsonString(), InputTokens = 100, OutputTokens = 10, Model = "m",
-        });
+        var executor = AnsweringExecutor(harness, data, store);
 
         var runId = harness.Runs.Add(new AgentRunRecord
         {
@@ -113,6 +102,63 @@ public class LxxAgentRunTests
         harness.Client.Requests.Count.ShouldBe(1);
         JsonNode.Parse(harness.Client.Requests.Single().PackageJson)!["verses"]!.AsArray().Count.ShouldBe(2);
         store.Packages.Count.ShouldBe(2, "the first build and one rebuild that turned out unchanged");
+    }
+
+    [Fact]
+    public async Task ADanielSplit_RebuildsOnlyThePackagesTextForm_AndStopsAtASubverseGroupAboveTheCap()
+    {
+        // Daniel: og and th units share verse numbers. A split rebuilt the whole verse range, so the og package came back as two parts (og + th): the
+        // "one part, same size" check never matched, the og part was split again forever and every rebuild also duplicated the th package.
+        var harness = new AgentRunHarness(profileSettings: "MaxVersesPerPackage=1");
+        var data = new LxxAgentTestData();
+        var og = data.Unit(LxxAgentTestData.Ruth, 1, 1);
+        var ogSub = data.Unit(LxxAgentTestData.Ruth, 1, 2);
+        og.TextForm = "og";
+        (ogSub.Verse, ogSub.Subverse, ogSub.TextForm) = (1, 1, "og");
+        var th = JsonSerializer.Deserialize<LxxAgentUnitRow>(JsonSerializer.Serialize(og))!;
+        (th.Id, th.TextForm, th.SortOrder) = (data.Units.Max(u => u.Id) + 1, "th", data.Units.Max(u => u.SortOrder) + 1);
+        data.Units.Add(th);
+        var nextWordId = data.Words.Max(w => w.Id);
+        foreach (var word in data.Words.Where(w => w.LxxVerseId == og.Id).ToList())
+        {
+            var copy = JsonSerializer.Deserialize<LxxAgentWordRow>(JsonSerializer.Serialize(word))!;
+            (copy.Id, copy.LxxVerseId) = (++nextWordId, th.Id);
+            data.Words.Add(copy);
+        }
+
+        var store = new MemoryStore();
+        var executor = AnsweringExecutor(harness, data, store);
+        var runId = harness.Runs.Add(new AgentRunRecord
+        {
+            CreatedByUserId = 1, AiUserId = 2, Profile = "p", Model = "m", PromptVersion = "lxx-tag-v1", BibleBookId = LxxAgentTestData.Ruth,
+            FromRefId = 8_001_001, ToRefId = 8_001_001, Mode = AgentModes.LxxTag, Status = AgentRunStatuses.Queued,
+        });
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await executor.RunAsync(runId, timeout.Token);
+
+        timeout.IsCancellationRequested.ShouldBeFalse("the run loop must end on its own");
+        harness.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Completed, harness.Runs.Get(runId).StatusNote);
+        harness.Client.Requests.Select(r => JsonNode.Parse(r.PackageJson)!["verses"]!.AsArray().Count).Order().ToArray().ShouldBe([1, 2], "the th unit once, the og group once");
+        store.Packages.Count.ShouldBe(3, "og group and th unit, plus one rebuild of the og group only");
+    }
+
+    /// <summary>The real run loop over <paramref name="data"/> with a model that answers every package with its prefills and first candidates.</summary>
+    private static AgentRunExecutor AnsweringExecutor(AgentRunHarness harness, LxxAgentTestData data, MemoryStore store)
+    {
+        var configuration = harness.Configuration;
+        var lxxBuilder = new LxxAgentPackageBuilder(data, store, configuration, TimeProvider.System);
+        var builder = new AgentPackageBuilder(Substitute.For<IAgentDataRepository>(), store, configuration, TimeProvider.System, lxxBuilder);
+        var submitter = new LxxProposalSubmitter(data, store, NullLogger<LxxProposalSubmitter>.Instance);
+        var proposals = new AgentProposalService(store, Substitute.For<IAgentDataRepository>(), Substitute.For<ISttsTagRepository>(), new AgentProposalStore(store), configuration,
+            TimeProvider.System, NullLogger<AgentProposalService>.Instance, submitter);
+        var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(new TestConfiguration(new Dictionary<string, string?>())));
+        harness.Client.Script = (request, _) => Task.FromResult(new AgentModelResult
+        {
+            Json = FakeModel.Answer(JsonNode.Parse(request.PackageJson)!).ToJsonString(), InputTokens = 100, OutputTokens = 10, Model = "m",
+        });
+
+        return new AgentRunExecutor(builder, proposals, harness.Runs, store, harness.Clients, prompts, harness.Keys, configuration, NullLogger<AgentRunExecutor>.Instance);
     }
 
     [Fact]

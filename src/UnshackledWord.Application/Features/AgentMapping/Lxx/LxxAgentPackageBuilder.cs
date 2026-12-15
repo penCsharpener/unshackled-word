@@ -130,6 +130,13 @@ public sealed class LxxAgentPackageBuilder : ILxxAgentPackageBuilder
     public static string Label(int bookId, int chapter, int verse, int subverse, string textForm) =>
         $"{GermanBookNames.GetAbbreviation(bookId)} {chapter}:{verse}{(subverse > 0 ? $".{subverse}" : string.Empty)}{(textForm.Length > 0 ? $" ({textForm})" : string.Empty)}";
 
+    /// <summary>The text form every <see cref="Label"/> of a package ends in (<c>og</c>/<c>th</c>), or null when they differ or carry none.</summary>
+    public static string? SingleTextForm(IEnumerable<string> labels)
+    {
+        var forms = labels.Select(l => l.EndsWith(" (og)", StringComparison.Ordinal) ? "og" : l.EndsWith(" (th)", StringComparison.Ordinal) ? "th" : string.Empty).Distinct().ToList();
+        return forms is [var form] && form.Length > 0 ? form : null;
+    }
+
     public static string HebLabel(int hebRefId) => $"{GermanBookNames.GetAbbreviation(hebRefId / 1_000_000)} {hebRefId / 1000 % 1000}:{hebRefId % 1000}";
 
     /// <summary>The words and Hebrew rows of every unit, in Swete order, with the same hashing the stale check uses.</summary>

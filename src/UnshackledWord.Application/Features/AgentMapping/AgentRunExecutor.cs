@@ -471,17 +471,18 @@ public sealed class AgentRunExecutor
             SkipRefIds = skip,
             PromptVersion = run.PromptVersion,
             IncludeConfirmed = run.IncludeConfirmed,
-            TextForm = run.TextForm,
+            // Daniel: og and th units share verse numbers, so the range alone would pull in the other text form's units (already in packages of their own).
+            TextForm = run.TextForm ?? (mode == AgentMode.LxxTag ? LxxAgentPackageBuilder.SingleTextForm(work.Envelope.Package.Verses.Select(v => v.Ref)) : null),
             SkipOpenProposals = LxxRunOptions.SkipsOpenProposals(run.Mode, run.BatchSize),
         }, token);
 
         var parts = (built?.Packages ?? []).Select(p => new PackageWork(p)).ToList();
 
-        // The builder keeps the subverses of one LXX verse together (1 Kgs 12:24 has 24 units): such a package cannot get smaller.
-        // Without the mark the loop would split it again on every turn and insert a new package each time, forever.
-        if (parts.Count == 1 && parts[0].Verses >= work.Verses)
+        // The builder keeps the subverses of one LXX verse together (1 Kgs 12:24 has 24 units): a part still above the cap cannot get smaller.
+        // Without the mark the loop would split it again on every turn and insert new packages each time, forever.
+        foreach (var part in parts.Where(p => p.Verses > maxVerses))
         {
-            parts[0].Unsplittable = true;
+            part.Unsplittable = true;
         }
 
         return parts;
