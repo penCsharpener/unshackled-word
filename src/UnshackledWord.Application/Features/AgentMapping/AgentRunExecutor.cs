@@ -173,7 +173,7 @@ public sealed class AgentRunExecutor
                 var work = queue.First!.Value;
                 queue.RemoveFirst();
 
-                if (shrinkTo is { } limit && work.Verses > limit && work.Verses > 1)
+                if (shrinkTo is { } limit && work.Verses > limit && work.Verses > 1 && !work.Unsplittable)
                 {
                     var parts = await SplitAsync(run, work, mode, Math.Max(1, limit), stop);
                     for (var i = parts.Count - 1; i >= 0; i--)
@@ -237,7 +237,7 @@ public sealed class AgentRunExecutor
                 case PackageOutcomeKind.SchemaFailure:
                     warmedUp = true;
                     consecutiveTransient = 0;
-                    if (done.Verses > 1)
+                    if (done.Verses > 1 && !done.Unsplittable)
                     {
                         // The answer was cut off or not JSON: ask for fewer verses at a time, for this package and the rest of the run.
                         shrinkTo = Math.Max(1, done.Verses / 2);
@@ -475,7 +475,16 @@ public sealed class AgentRunExecutor
             SkipOpenProposals = LxxRunOptions.SkipsOpenProposals(run.Mode, run.BatchSize),
         }, token);
 
-        return (built?.Packages ?? []).Select(p => new PackageWork(p)).ToList();
+        var parts = (built?.Packages ?? []).Select(p => new PackageWork(p)).ToList();
+
+        // The builder keeps the subverses of one LXX verse together (1 Kgs 12:24 has 24 units): such a package cannot get smaller.
+        // Without the mark the loop would split it again on every turn and insert a new package each time, forever.
+        if (parts.Count == 1 && parts[0].Verses >= work.Verses)
+        {
+            parts[0].Unsplittable = true;
+        }
+
+        return parts;
     }
 
     private static AgentRange RangeOf(int fromRef, int toRef) => new()
@@ -541,6 +550,9 @@ public sealed class AgentRunExecutor
         public int ToRefId => Envelope.ToRefId;
         public long ReservedTokens { get; set; }
         public decimal ReservedCost { get; set; }
+
+        /// <summary>A split rebuilt it unchanged (subverses of one verse stay together): send it as it is, never split it again.</summary>
+        public bool Unsplittable { get; set; }
     }
 
     /// <summary>Tokens and cost spent so far (the run's stored totals plus this process's calls) against the caps.</summary>

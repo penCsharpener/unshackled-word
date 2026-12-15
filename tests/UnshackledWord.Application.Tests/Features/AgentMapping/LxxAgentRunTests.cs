@@ -76,6 +76,46 @@ public class LxxAgentRunTests
     }
 
     [Fact]
+    public async Task APackageOfSubversesAboveTheVerseCap_IsSentOnce_InsteadOfBeingSplitForever()
+    {
+        // 1 Kgs 12:24 has 24 subverse units, the profile cap is 12: the builder keeps them together, so a split cannot make the package smaller.
+        // Before the fix the run loop split it again on every turn, inserting a new package each time and never calling the model.
+        var harness = new AgentRunHarness(profileSettings: "MaxVersesPerPackage=1");
+        var data = new LxxAgentTestData();
+        var second = data.Unit(LxxAgentTestData.Ruth, 1, 2);
+        second.Verse = 1;
+        second.Subverse = 1;
+        var store = new MemoryStore();
+        var configuration = harness.Configuration;
+        var lxxBuilder = new LxxAgentPackageBuilder(data, store, configuration, TimeProvider.System);
+        var builder = new AgentPackageBuilder(Substitute.For<IAgentDataRepository>(), store, configuration, TimeProvider.System, lxxBuilder);
+        var submitter = new LxxProposalSubmitter(data, store, NullLogger<LxxProposalSubmitter>.Instance);
+        var proposals = new AgentProposalService(store, Substitute.For<IAgentDataRepository>(), Substitute.For<ISttsTagRepository>(), new AgentProposalStore(store), configuration,
+            TimeProvider.System, NullLogger<AgentProposalService>.Instance, submitter);
+        var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(new TestConfiguration(new Dictionary<string, string?>())));
+        var executor = new AgentRunExecutor(builder, proposals, harness.Runs, store, harness.Clients, prompts, harness.Keys, configuration, NullLogger<AgentRunExecutor>.Instance);
+        harness.Client.Script = (request, _) => Task.FromResult(new AgentModelResult
+        {
+            Json = FakeModel.Answer(JsonNode.Parse(request.PackageJson)!).ToJsonString(), InputTokens = 100, OutputTokens = 10, Model = "m",
+        });
+
+        var runId = harness.Runs.Add(new AgentRunRecord
+        {
+            CreatedByUserId = 1, AiUserId = 2, Profile = "p", Model = "m", PromptVersion = "lxx-tag-v1", BibleBookId = LxxAgentTestData.Ruth,
+            FromRefId = 8_001_001, ToRefId = 8_001_001, Mode = AgentModes.LxxTag, Status = AgentRunStatuses.Queued,
+        });
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await executor.RunAsync(runId, timeout.Token);
+
+        timeout.IsCancellationRequested.ShouldBeFalse("the run loop must end on its own");
+        harness.Runs.Get(runId).Status.ShouldBe(AgentRunStatuses.Completed, harness.Runs.Get(runId).StatusNote);
+        harness.Client.Requests.Count.ShouldBe(1);
+        JsonNode.Parse(harness.Client.Requests.Single().PackageJson)!["verses"]!.AsArray().Count.ShouldBe(2);
+        store.Packages.Count.ShouldBe(2, "the first build and one rebuild that turned out unchanged");
+    }
+
+    [Fact]
     public async Task ASecondRun_SupersedesOnlyTheLxxProposalOfTheSameUnit()
     {
         var store = new MemoryStore();
