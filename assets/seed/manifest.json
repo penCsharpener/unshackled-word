@@ -1048,13 +1048,13 @@
     "anchorFiles": []
   },
   "strongsGerman": {
-    "seedVersion": "34c4322e043246a5712d85b033bc3eb69d85eca32c1764a9b1c9b4ca0a5406ee",
-    "rows": 6936,
+    "seedVersion": "8cb38206b15ee9967b479b58f322c4d21f61eec3783a6e9345f6a95bbfb82b91",
+    "rows": 48484,
     "files": [
       {
         "path": "strongs-german/texts.csv",
-        "rows": 6936,
-        "sha256": "0831a47f7744bd1aa14e44e4798c411529358e4ae6077321147348e7b7fc316d"
+        "rows": 48484,
+        "sha256": "ea1650371ec221ac6dd94f38fa1953743d79e419cabf6dd65940e58bac22f002"
       }
     ],
     "anchorFiles": []
