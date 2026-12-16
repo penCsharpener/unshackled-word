@@ -7,7 +7,7 @@ namespace UnshackledWord.Seeding.Swete;
 
 /// <summary>
 /// Applies <c>assets/seed/lxx/tags.csv</c> and <c>links.csv</c> right after the LXX text import (roadmap 0028.8), only while <c>LxxWordTags</c> has no confirmed row
-/// (a fresh database); the logic lives in <see cref="LxxSeedService.ApplyInitialSeedAsync(CancellationToken)"/>. Without LXX text every line is skipped as an anchor mismatch.
+/// (a fresh database; the AI proposals of the files, column <c>Status</c>, are applied too); the logic lives in <see cref="LxxSeedService.ApplyInitialSeedAsync(CancellationToken)"/>. Without LXX text every line is skipped as an anchor mismatch.
 /// When this run's STEP import inserted Hebrew words (a STEP re-import renumbers <c>StepHebrewWords</c>), existing <c>LxxHebrewLinks</c> are stale: they are deleted and
 /// the links of the seed files re-resolved first (<see cref="LxxSeedService.RelinkAfterStepImportAsync(CancellationToken)"/>, risk "Hebrew link anchors").
 /// </summary>

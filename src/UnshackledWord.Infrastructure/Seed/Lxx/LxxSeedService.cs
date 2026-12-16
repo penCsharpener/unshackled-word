@@ -8,7 +8,7 @@ using UnshackledWord.Domain.WebApi.Maintainer;
 namespace UnshackledWord.Infrastructure.Seed.Lxx;
 
 /// <summary>
-/// The LXX tag seed files <c>assets/seed/lxx/tags.csv</c> and <c>links.csv</c> (roadmap 0028.8): export with the <c>lxx</c> manifest part, import (maintainer job and the
+/// The LXX tag seed files <c>assets/seed/lxx/tags.csv</c> and <c>links.csv</c> (roadmap 0028.8; confirmed rows plus AI proposals, column <c>Status</c>): export with the <c>lxx</c> manifest part, import (maintainer job and the
 /// one-time apply of SeedDb on a database without confirmed tags) and the mirror preview. The database logic lives in <see cref="LxxSeed"/>.
 /// </summary>
 public sealed class LxxSeedService
@@ -45,13 +45,15 @@ public sealed class LxxSeedService
         return await ExportAsync(connection, null, layout, progress, token);
     }
 
-    /// <summary>Writes every confirmed tag to <c>lxx/tags.csv</c>, every confirmed link to <c>lxx/links.csv</c> and the <c>lxx</c> part of <c>manifest.json</c>.</summary>
+    /// <summary>
+    /// Writes every confirmed tag and every AI proposal (status <c>proposed</c>) to <c>lxx/tags.csv</c>, the confirmed and proposed links to <c>lxx/links.csv</c> and the
+    /// <c>lxx</c> part of <c>manifest.json</c>.
+    /// </summary>
     public async Task<SeedStepReport> ExportAsync(IDbConnection connection, IDbTransaction? transaction, SeedLayout layout, IProgress<string>? progress,
         CancellationToken token)
     {
-        progress?.Report("Exporting the confirmed LXX tags and links");
-        var tags = await LxxSeed.ReadTagsAsync(connection, transaction, token);
-        var (links, unanchored) = await LxxSeed.ReadLinksAsync(connection, transaction, token);
+        progress?.Report("Exporting the LXX tags and links (confirmed and AI proposals)");
+        var (tags, links, unanchored) = await LxxSeed.ReadAsync(connection, transaction, token);
         var (tagBytes, tagHash) = LxxSeed.SerializeTags(tags);
         var (linkBytes, linkHash) = LxxSeed.SerializeLinks(links);
 
@@ -67,12 +69,17 @@ public sealed class LxxSeedService
         manifest.Lxx = new SeedKind { SeedVersion = SeedVersion.Compute(entries), Rows = tags.Count + links.Count, Files = entries };
         await _manifestStore.WriteKeepingExportTimeAsync(layout.ManifestPath, manifest, token);
 
-        _logger.LogInformation("LXX seed export: {Tags} tags and {Links} links written ({Unanchored} links without a Hebrew word skipped)", tags.Count, links.Count, unanchored);
-        progress?.Report($"Wrote {tags.Count} LXX tags and {links.Count} links to seed/{SeedLayout.LxxFolder}");
+        var tagsProposed = tags.Count(t => t.Status == LxxSeed.Proposed);
+        var linksProposed = links.Count(l => l.Status == LxxSeed.Proposed);
+        _logger.LogInformation("LXX seed export: {Tags} tags ({TagsProposed} proposed) and {Links} links ({LinksProposed} proposed) written ({Unanchored} links without a Hebrew word skipped)",
+            tags.Count, tagsProposed, links.Count, linksProposed, unanchored);
+        progress?.Report($"Wrote {tags.Count} LXX tags ({tagsProposed} proposed) and {links.Count} links ({linksProposed} proposed) to seed/{SeedLayout.LxxFolder}");
 
         return new SeedStepReport { Kind = LxxSeed.Kind, Action = "export", SeedVersion = manifest.Lxx.SeedVersion }
             .WithCount(LxxSeed.TagsCount, tags.Count)
             .WithCount(LxxSeed.LinksCount, links.Count)
+            .WithCount(LxxSeed.TagsProposedCount, tagsProposed)
+            .WithCount(LxxSeed.LinksProposedCount, linksProposed)
             .WithCount(LxxSeed.Skipped, unanchored);
     }
 

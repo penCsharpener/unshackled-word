@@ -10,9 +10,9 @@ import { fetchLxxSeedImportPreview, useStartLxxSeedJob } from "@/lib/maintainer/
 import { useSeedStatus } from "@/lib/maintainer/seedJobs";
 
 /**
- * Card "LXX-Tags" on the imports page (roadmap 0028.8): imports `assets/seed/lxx/tags.csv` and `links.csv` (confirmed tags and Hebrew links, merge by default).
- * With "Exakt wie Datei" the preview's counts of confirmed rows that would be deleted are confirmed first; proposals are never touched. The report shows in the
- * page's job panel.
+ * Card "LXX-Tags" on the imports page (roadmap 0028.8): imports `assets/seed/lxx/tags.csv` and `links.csv` (confirmed tags and Hebrew links plus the AI proposals, column Status; merge by default) and
+ * exports them. With "Exakt wie Datei" the preview's counts of confirmed rows that would be deleted are confirmed first; proposals are never deleted. The report
+ * shows in the page's job panel.
  */
 export function LxxSeedJobsSection({ blocked }: { blocked: boolean }) {
   const { t } = useTranslation();
@@ -88,6 +88,13 @@ export function LxxSeedJobsSection({ blocked }: { blocked: boolean }) {
       <div className="flex flex-wrap gap-2 pt-1">
         <Button variant="primary" disabled={blocked || checking} onClick={() => void run()}>
           {t("imports.lxx.import")}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={blocked || checking}
+          onClick={() => start.mutate({ operation: "export" })}
+        >
+          {t("imports.lxx.export")}
         </Button>
       </div>
 

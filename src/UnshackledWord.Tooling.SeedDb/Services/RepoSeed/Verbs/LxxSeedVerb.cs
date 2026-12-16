@@ -4,7 +4,7 @@ using UnshackledWord.Infrastructure.Seed.Lxx;
 namespace UnshackledWord.Tooling.SeedDb.Services.RepoSeed.Verbs;
 
 /// <summary>
-/// <c>lxx-seed export|import [--exact] [--dir DIR]</c> (roadmap 0028.8): the confirmed LXX tags and links to or from <c>assets/seed/lxx</c> (or DIR/lxx), the same
+/// <c>lxx-seed export|import [--exact] [--dir DIR]</c> (roadmap 0028.8): the confirmed LXX tags and links plus the AI proposals (column <c>Status</c>) to or from <c>assets/seed/lxx</c> (or DIR/lxx), the same
 /// code as the maintainer page. <c>import</c> merges; <c>--exact</c> is "Exakt wie Datei" (deletes confirmed rows the files lack, proposals stay).
 /// Exit codes: 0 done, 1 failed, 2 usage.
 /// </summary>

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "exportedAt": "2026-12-08T22:10:55Z",
+  "exportedAt": "2026-12-15T22:24:01Z",
   "baseText": {
     "file": "elberfelder1871-theword-export.txt",
     "sha256": "162bf2b4adc8f5e35d94f5c290dee1a74202fd77401dd44422e9ff36b7346878",
@@ -1009,6 +1009,23 @@
         "path": "66-Revelation.csv",
         "rows": 11132,
         "sha256": "1afbe5691393f82abeb61bf14df8fa342fe9b4fff674f8b2b8df8e7b6013cd6c"
+      }
+    ],
+    "anchorFiles": []
+  },
+  "lxx": {
+    "seedVersion": "50ebb44ddc575d874d1e668cb98292a3b4ef701c101af76982cafe9941cf8f39",
+    "rows": 11226,
+    "files": [
+      {
+        "path": "lxx/tags.csv",
+        "rows": 5672,
+        "sha256": "6dd555019072548a6bfb0c0f7150ddedb72978794f917ea89a0fb6af762f6662"
+      },
+      {
+        "path": "lxx/links.csv",
+        "rows": 5554,
+        "sha256": "13e1f034177f4ac19a7fa417ee64e63defd96db0fa2c4a5661c8679eb6f6215e"
       }
     ],
     "anchorFiles": []

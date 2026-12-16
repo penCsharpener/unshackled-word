@@ -127,6 +127,33 @@ describe("SeedImportsPage LXX tag card (0028.8)", () => {
     expect(postBodies(fetchMock)).toEqual([["/api/maintainer/lxx/seed/import", { mirror: true }]]);
   });
 
+  it("exports the LXX tags with its own button and starts nothing else", async () => {
+    const fetchMock = stubApi({
+      "GET /auth/me": () => json({ ...me, roles: ["maintainer"] }),
+      "GET /maintainer/seed/status": () => json({ imports: [] }),
+      "GET /maintainer/notes/files": () => json([]),
+      "POST /maintainer/lxx/seed/export": () =>
+        json(
+          {
+            ...importJob({ tags: 5, links: 3, tagsProposed: 2, linksProposed: 1 }),
+            operation: "lxxSeedExport",
+          },
+          202,
+        ),
+    });
+    renderPage();
+    await screen.findByRole("heading", { name: "LXX-Tags" });
+    await userEvent.click(within(lxxCard()).getByRole("button", { name: "LXX-Tags exportieren" }));
+
+    await vi.waitFor(() =>
+      expect(
+        fetchMock.mock.calls
+          .filter(([, init]) => init?.method === "POST")
+          .map(([url]) => String(url)),
+      ).toEqual(["/api/maintainer/lxx/seed/export"]),
+    );
+  });
+
   it("cancelling the confirm starts nothing; the dialog names tags and links", async () => {
     const fetchMock = stubApi({
       "GET /auth/me": () => json({ ...me, roles: ["maintainer"] }),

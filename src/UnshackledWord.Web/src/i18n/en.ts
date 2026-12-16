@@ -2265,6 +2265,11 @@ export const en: Translation = {
         alignedChapters: "chapters aligned",
         tags: "tags",
         links: "links",
+        tagsProposed: "of which tags as proposals",
+        linksProposed: "of which links as proposals",
+        proposedInserted: "proposals added",
+        proposedUpdated: "proposals overwritten",
+        proposedIgnored: "proposals ignored (word confirmed)",
         anchorMismatch: "anchor no longer matches",
         candidates: "Vocab keys with a root",
         proposed: "Proposals",
@@ -2392,7 +2397,7 @@ export const en: Translation = {
     },
   },
   imports: {
-    nav: "Imports",
+    nav: "Import/export data",
     title: "Seed imports",
     intro:
       "Vocab and the other seeds are never imported automatically, not even when the containers start: an import runs only when you press its button here. The files live in assets/seed. Only one job runs at a time; export, round-trip check and rebase are under <maint>Maintenance</maint>.",
@@ -2458,13 +2463,14 @@ export const en: Translation = {
     },
     lxx: {
       title: "LXX tags",
-      what: "Imports the confirmed LXX tags and Hebrew links from assets/seed/lxx (tags.csv, links.csv). The files hold no Greek text; every line is attached to its word by Rahlfs reference, position and word hash. They are exported under “Maintenance”.",
+      what: "Imports the LXX tags and Hebrew links from assets/seed/lxx (tags.csv, links.csv): confirmed tags and the AI proposals (Status column). The files hold no Greek text; every line is attached to its word by Rahlfs reference, position and word hash. They are exported here or under “Maintenance”.",
       rules:
-        "Missing tags and links are added, differing confirmed tags take the file's state, and a proposal that the file confirms becomes confirmed. Lines whose word has changed are skipped and listed. Nothing is deleted; proposals are always left alone.",
+        "Missing tags and links are added, differing confirmed tags take the file's state, and a proposal that the file confirms becomes confirmed. Proposals of the file are imported as proposals and never overwrite a confirmed tag; existing proposals are replaced by those of the file. Lines whose word has changed are skipped and listed. Nothing is deleted; proposals that are not in the file stay untouched.",
       mirror: "Exactly as the file",
       mirrorHint:
         "Deletes confirmed tags and links that exist only in the database (proposals stay). The number is shown before the import starts.",
       import: "Import LXX tags",
+      export: "Export LXX tags",
       confirmTitle: "Import exactly as the file?",
       wouldDelete:
         "{{tags}} confirmed tags and {{links}} confirmed links will be deleted. Proposals stay.",

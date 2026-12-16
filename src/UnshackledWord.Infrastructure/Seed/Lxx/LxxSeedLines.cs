@@ -3,7 +3,8 @@ using CsvHelper.Configuration;
 namespace UnshackledWord.Infrastructure.Seed.Lxx;
 
 /// <summary>
-/// One line of <c>assets/seed/lxx/tags.csv</c> (roadmap 0028.8, docs/roadmaps/0028-lxx-rahlfs/04-model.md): one confirmed <c>LxxWordTags</c> row. The LXX word is
+/// One line of <c>assets/seed/lxx/tags.csv</c> (roadmap 0028.8, docs/roadmaps/0028-lxx-rahlfs/04-model.md): one <c>LxxWordTags</c> row, <c>confirmed</c> or an AI
+/// <c>proposed</c> one (<see cref="Status"/>; files from before the column count as confirmed). The LXX word is
 /// anchored by Rahlfs reference, text form, position and the hash of the word (<c>LxxWords.SrcHash</c>), never by its Greek text or database id; there is no
 /// user id. There is no lemma column: the lemma is Greek script, so the file would carry Greek text; import takes it from TBESG by <see cref="Strongs"/>, which is where the
 /// stored lemma comes from. <see cref="Source"/> (<c>nt-form</c>, <c>ai</c>, <c>human</c>) keeps how the tag came about; import falls back to <c>human</c> when it is empty.
@@ -21,6 +22,9 @@ public sealed class LxxTagSeedLine
     public string Strongs { get; set; } = string.Empty;
     public string Morphology { get; set; } = string.Empty;
     public string? Source { get; set; }
+
+    /// <summary><c>confirmed</c> or <c>proposed</c> (an AI proposal); a file without the column or an empty value means <c>confirmed</c>.</summary>
+    public string Status { get; set; } = LxxSeed.Confirmed;
 }
 
 public sealed class LxxTagSeedLineMap : ClassMap<LxxTagSeedLine>
@@ -34,11 +38,12 @@ public sealed class LxxTagSeedLineMap : ClassMap<LxxTagSeedLine>
         Map(x => x.Strongs).Index(4).Name("Strongs");
         Map(x => x.Morphology).Index(5).Name("Morphology");
         Map(x => x.Source).Index(6).Name("Source");
+        Map(x => x.Status).Index(7).Name("Status").Optional().Default(LxxSeed.Confirmed);
     }
 }
 
 /// <summary>
-/// One line of <c>assets/seed/lxx/links.csv</c>: one confirmed <c>LxxHebrewLinks</c> row. The LXX side is anchored as in <see cref="LxxTagSeedLine"/>, the Hebrew
+/// One line of <c>assets/seed/lxx/links.csv</c>: one <c>LxxHebrewLinks</c> row, <c>confirmed</c> or <c>proposed</c> (<see cref="Status"/>). The LXX side is anchored as in <see cref="LxxTagSeedLine"/>, the Hebrew
 /// side by the <c>SourceKey</c> of the STEP Hebrew word (<see cref="HebLxxRefId"/> = <c>StepHebrewWords.LxxRefId</c>, position in the verse, hash of the word),
 /// because <c>StepHebrewWords.Id</c> is renumbered by a STEP re-import.
 /// </summary>
@@ -51,6 +56,9 @@ public sealed class LxxLinkSeedLine
     public int HebLxxRefId { get; set; }
     public int HebPosition { get; set; }
     public string HebSrcHash { get; set; } = string.Empty;
+
+    /// <summary><c>confirmed</c> or <c>proposed</c> (the links of an AI proposal); a file without the column or an empty value means <c>confirmed</c>.</summary>
+    public string Status { get; set; } = LxxSeed.Confirmed;
 }
 
 public sealed class LxxLinkSeedLineMap : ClassMap<LxxLinkSeedLine>
@@ -64,5 +72,6 @@ public sealed class LxxLinkSeedLineMap : ClassMap<LxxLinkSeedLine>
         Map(x => x.HebLxxRefId).Index(4).Name("HebLxxRefId");
         Map(x => x.HebPosition).Index(5).Name("HebPosition");
         Map(x => x.HebSrcHash).Index(6).Name("HebSrcHash");
+        Map(x => x.Status).Index(7).Name("Status").Optional().Default(LxxSeed.Confirmed);
     }
 }

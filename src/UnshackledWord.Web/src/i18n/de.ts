@@ -2291,6 +2291,11 @@ export const de = {
         alignedChapters: "Kapitel ausgerichtet",
         tags: "Tags",
         links: "Verknüpfungen",
+        tagsProposed: "davon Tags als Vorschlag",
+        linksProposed: "davon Verknüpfungen als Vorschlag",
+        proposedInserted: "Vorschläge neu eingespielt",
+        proposedUpdated: "Vorschläge überschrieben",
+        proposedIgnored: "Vorschläge ignoriert (Wort bestätigt)",
         anchorMismatch: "Anker passt nicht mehr",
         candidates: "Vokabelschlüssel mit Wurzel",
         proposed: "Vorschläge",
@@ -2419,7 +2424,7 @@ export const de = {
     },
   },
   imports: {
-    nav: "Importe",
+    nav: "Import/Export Daten",
     title: "Seed-Importe",
     intro:
       "Vokabeln und die übrigen Seeds werden nie automatisch importiert, auch nicht beim Start der Container: ein Import läuft nur, wenn du hier den Knopf drückst. Die Dateien liegen in assets/seed. Es läuft immer nur ein Auftrag; Export, Rundlauf-Prüfung und Rebase findest du unter <maint>Wartung</maint>.",
@@ -2485,13 +2490,14 @@ export const de = {
     },
     lxx: {
       title: "LXX-Tags",
-      what: "Spielt die bestätigten LXX-Tags und Hebräisch-Verknüpfungen aus assets/seed/lxx (tags.csv, links.csv) ein. Die Dateien enthalten keinen Griechisch-Text; jede Zeile hängt am Wort über Rahlfs-Verweis, Position und Wort-Hash. Exportiert werden sie unter „Wartung“.",
+      what: "Spielt die LXX-Tags und Hebräisch-Verknüpfungen aus assets/seed/lxx (tags.csv, links.csv) ein: bestätigte Tags und die KI-Vorschläge (Spalte Status). Die Dateien enthalten keinen Griechisch-Text; jede Zeile hängt am Wort über Rahlfs-Verweis, Position und Wort-Hash. Exportiert werden sie hier oder unter „Wartung“.",
       rules:
-        "Fehlende Tags und Verknüpfungen kommen neu dazu, abweichende bestätigte Tags übernehmen den Stand der Datei, ein Vorschlag, den die Datei bestätigt, wird bestätigt. Zeilen, deren Wort sich geändert hat, werden übersprungen und gelistet. Es wird nichts gelöscht; Vorschläge bleiben immer unberührt.",
+        "Fehlende Tags und Verknüpfungen kommen neu dazu, abweichende bestätigte Tags übernehmen den Stand der Datei, ein Vorschlag, den die Datei bestätigt, wird bestätigt. Vorschläge der Datei werden als Vorschläge eingespielt und überschreiben nie ein bestätigtes Tag; vorhandene Vorschläge werden durch die der Datei ersetzt. Zeilen, deren Wort sich geändert hat, werden übersprungen und gelistet. Es wird nichts gelöscht; Vorschläge, die nicht in der Datei stehen, bleiben unberührt.",
       mirror: "Exakt wie Datei",
       mirrorHint:
         "Löscht bestätigte Tags und Verknüpfungen, die nur in der Datenbank stehen (Vorschläge bleiben). Vor dem Start wird die Anzahl angezeigt.",
       import: "LXX-Tags importieren",
+      export: "LXX-Tags exportieren",
       confirmTitle: "Exakt wie Datei importieren?",
       wouldDelete:
         "{{tags}} bestätigte Tags und {{links}} bestätigte Verknüpfungen werden gelöscht. Vorschläge bleiben.",

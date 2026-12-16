@@ -58,6 +58,10 @@ public partial class LxxSeedDatabaseTests
             Assert.SkipWhen(tbesg == 0, "TBESG is not imported.");
 
             // The test sees only its own confirmed rows (dev data may have some); everything is rolled back.
+            // ... and no other AI proposal of the dev data: open LXX proposals and proposed tags of source ai would be exported too
+            await c.ExecuteAsync("""DELETE FROM "unshackled-word"."AgentVerseProposals" WHERE "Language" = 'lxx' AND "Status" = 'open'""", transaction: t);
+            await c.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxHebrewLinks" WHERE "Status" = 'proposed'""", transaction: t);
+            await c.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxWordTags" WHERE "Status" = 'proposed' AND "Source" = 'ai'""", transaction: t);
             await c.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxHebrewLinks" WHERE "Status" = 'confirmed'""", transaction: t);
             await c.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxWordTags" WHERE "Status" = 'confirmed'""", transaction: t);
             await c.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxHebrewLinks" WHERE "LxxWordId" = ANY(@words)""", new { words }, t);
@@ -168,7 +172,7 @@ public partial class LxxSeedDatabaseTests
             var linksText = await File.ReadAllTextAsync(f.Layout.Resolve(SeedLayout.LxxLinksPath), Token);
             tagsText.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(4);
             linksText.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length.ShouldBe(4);
-            tagsText.ShouldStartWith("RahlfsRef,TextForm,Position,SrcHash,Strongs,Morphology,Source\n");
+            tagsText.ShouldStartWith("RahlfsRef,TextForm,Position,SrcHash,Strongs,Morphology,Source,Status\n");
             tagsText.ShouldNotContain('\r');
             GreekOrHebrew().IsMatch(tagsText).ShouldBeFalse();
             GreekOrHebrew().IsMatch(linksText).ShouldBeFalse();
@@ -194,6 +198,176 @@ public partial class LxxSeedDatabaseTests
             var again = await f.Service.ImportAsync(f.C, f.T, f.Layout, mirror: false, null, Token);
             (again.Counts["inserted"], again.Counts["updated"], again.Counts["unchanged"]).ShouldBe((0, 0, 6));
             (await AuditCountAsync(f)).ShouldBe(1);
+        });
+    }
+
+    /// <summary>An open LXX agent proposal on the fixture's unit (a run and package that exist are reused; open proposals of the unit are removed first).</summary>
+    private static async Task AddOpenProposalAsync(Fixture f, string lemmasJson, string linksJson, DateTime createdAt)
+    {
+        var package = await f.C.QuerySingleOrDefaultAsync<(Guid Id, int RunId)?>("""SELECT p."Id", p."RunId" FROM "unshackled-word"."AgentPackages" p ORDER BY p."Id" LIMIT 1""", transaction: f.T);
+        Assert.SkipWhen(package is null, "No agent package exists to attach a proposal to.");
+        var unit = await f.C.QuerySingleAsync<(int BibleBookId, int Chapter, int Verse, int Subverse, string TextForm)>(
+            """SELECT l."BibleBookId", l."Chapter", l."Verse", l."Subverse", l."TextForm" FROM "unshackled-word"."LxxVerses" l WHERE l."Id" = @UnitId""", new { f.UnitId }, f.T);
+        await f.C.ExecuteAsync("""
+            DELETE FROM "unshackled-word"."AgentVerseProposals" p
+            WHERE 1=1
+                AND p."Language" = 'lxx'
+                AND p."Status" = 'open'
+                AND p."BibleBookId" = @BibleBookId
+                AND p."Chapter" = @Chapter
+                AND p."Verse" = @Verse
+            """, new { unit.BibleBookId, unit.Chapter, unit.Verse }, f.T);
+        await f.C.ExecuteAsync("""
+            INSERT INTO "unshackled-word"."AgentVerseProposals" ("RunId", "PackageId", "BibleBookId", "Chapter", "Verse", "Language", "Links", "Lemmas", "Flags", "Status", "CreatedAt")
+            VALUES (@RunId, @PackageId, @BibleBookId, @Chapter, @Verse, 'lxx', CAST(@linksJson AS jsonb), CAST(@lemmasJson AS jsonb), CAST(@flags AS jsonb), 'open', @createdAt)
+            """, new
+        {
+            package!.Value.RunId, PackageId = package.Value.Id, unit.BibleBookId, unit.Chapter, unit.Verse, linksJson, lemmasJson, createdAt,
+            flags = $$"""{"flags": [], "subverse": {{unit.Subverse}}, "textForm": "{{unit.TextForm}}", "lxxVerseId": {{f.UnitId}}}""",
+        }, f.T);
+    }
+
+    private static string ProposalLemma(Fixture f, int word, string strongs, string morph) =>
+        $$"""{"lemma": "x", "morph": "{{morph}}", "strongs": "{{strongs}}", "position": {{word + 1}}, "lxxWordId": {{f.Words[word]}}, "prefilled": false, "confidence": "high"}""";
+
+    /// <summary>
+    /// Curated confirmed layer plus: word 3 nt-form proposal (never exported), word 4 proposed ai tag (G2532) with a proposed link to Hebrew 3 and an older open proposal
+    /// (G1096, link to Hebrew 5), words 5 and 6 and the confirmed word 1 in an open proposal (word 5 linked to Hebrew 4).
+    /// </summary>
+    private static async Task CurateProposalsAsync(Fixture f)
+    {
+        await CurateAsync(f);
+        await SetTagAsync(f, 4, "G2532", "CONJ", "proposed", "ai");
+        await SetLinkAsync(f, 4, 3, "proposed");
+        await AddOpenProposalAsync(f,
+            $"[{ProposalLemma(f, 4, "G1096", "V-2ADI-3S")}, {ProposalLemma(f, 5, "G3056", "N-NSM")}, {ProposalLemma(f, 6, "G2532", "CONJ")}, {ProposalLemma(f, 1, "G3056", "N-NSM")}]",
+            $$"""[{"position": 1, "lxxWordId": {{f.Words[5]}}, "stepHebrewWordId": {{f.Hebrew[4]}}}, {"position": 2, "lxxWordId": {{f.Words[4]}}, "stepHebrewWordId": {{f.Hebrew[5]}}}]""",
+            DateTime.UtcNow.AddDays(-1));
+    }
+
+    [Fact]
+    public async Task Export_AddsAiProposals_ButNeitherNtFormNorWordsWithAConfirmedTag()
+    {
+        await WithRuthAsync(async f =>
+        {
+            await CurateProposalsAsync(f);
+
+            var export = await f.Service.ExportAsync(f.C, f.T, f.Layout, null, Token);
+
+            (export.Counts["tags"], export.Counts["tagsProposed"], export.Counts["links"], export.Counts["linksProposed"]).ShouldBe((6, 3, 5, 2));
+            var tags = LxxSeed.ParseTags(await File.ReadAllBytesAsync(f.Layout.Resolve(SeedLayout.LxxTagsPath), Token));
+            var links = LxxSeed.ParseLinks(await File.ReadAllBytesAsync(f.Layout.Resolve(SeedLayout.LxxLinksPath), Token));
+            tags.Where(t => t.Status == "confirmed").Select(t => t.Position).ShouldBe([1, 2, 3]);
+            tags.Where(t => t.Status == "proposed").Select(t => (t.Position, t.Strongs, t.Source)).ShouldBe([(5, "G2532", "ai"), (6, "G3056", "ai"), (7, "G2532", "ai")]);
+            links.Where(l => l.Status == "proposed").Select(l => l.Position).ShouldBe([5, 6]);
+            var manifest = await new SeedManifestStore(new FileService()).ReadAsync(f.Layout.ManifestPath, Token);
+            manifest!.Lxx!.Files.Select(x => (x.Path, x.Rows)).ShouldBe([("lxx/tags.csv", 6), ("lxx/links.csv", 5)]);
+            GreekOrHebrew().IsMatch(await File.ReadAllTextAsync(f.Layout.Resolve(SeedLayout.LxxTagsPath), Token)).ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public async Task Export_TakesTheNewerSourceOfAWord_AndTheLinksThatBelongToIt()
+    {
+        await WithRuthAsync(async f =>
+        {
+            await CurateProposalsAsync(f);
+            // the proposal is now newer than the proposed ai tag of word 4: its tag and its link (Hebrew 5) win
+            await f.C.ExecuteAsync("""UPDATE "unshackled-word"."AgentVerseProposals" SET "CreatedAt" = now() + interval '1 hour' WHERE "Language" = 'lxx' AND "Status" = 'open' AND "Flags" ->> 'lxxVerseId' = @id""",
+                new { id = f.UnitId.ToString() }, f.T);
+
+            await f.Service.ExportAsync(f.C, f.T, f.Layout, null, Token);
+
+            var tags = LxxSeed.ParseTags(await File.ReadAllBytesAsync(f.Layout.Resolve(SeedLayout.LxxTagsPath), Token));
+            tags.Single(t => t.Position == 5).Strongs.ShouldBe("G1096");
+            var links = LxxSeed.ParseLinks(await File.ReadAllBytesAsync(f.Layout.Resolve(SeedLayout.LxxLinksPath), Token));
+            links.Where(l => l.Status == "proposed" && l.Position == 5).Select(l => l.HebPosition).Count().ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task Import_StoresProposedLinesAsAiProposals_WithoutTouchingConfirmedRows()
+    {
+        await WithRuthAsync(async f =>
+        {
+            await CurateProposalsAsync(f);
+            await f.Service.ExportAsync(f.C, f.T, f.Layout, null, Token);
+
+            // fresh state: word 5 got confirmed meanwhile, word 4 holds an nt-form prefill and a stale proposed link, nothing else
+            await f.C.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxHebrewLinks" WHERE "LxxWordId" = ANY(@words)""", new { words = f.Words }, f.T);
+            await f.C.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxWordTags" WHERE "LxxWordId" = ANY(@words)""", new { words = f.Words }, f.T);
+            await f.C.ExecuteAsync("""DELETE FROM "unshackled-word"."AgentVerseProposals" WHERE "Language" = 'lxx' AND "Status" = 'open' AND "Flags" ->> 'lxxVerseId' = @id""", new { id = f.UnitId.ToString() }, f.T);
+            await SetTagAsync(f, 5, "G1096", "V-2ADI-3S", "confirmed", "human");
+            await SetTagAsync(f, 4, "G3056", "N-NSM", "proposed", "nt-form");
+            await SetLinkAsync(f, 4, 0, "proposed");
+
+            var import = await f.Service.ImportAsync(f.C, f.T, f.Layout, mirror: false, null, Token);
+
+            (import.Counts["tagsProposed"], import.Counts["linksProposed"]).ShouldBe((3, 2));
+            (import.Counts["proposedInserted"], import.Counts["proposedUpdated"], import.Counts["proposedIgnored"]).ShouldBe((2, 1, 2));
+            (import.Counts["inserted"], import.Counts["updated"], import.Counts["skipped"]).ShouldBe((8, 1, 0));
+            var proposed = await TagsAsync(f, "proposed");
+            proposed.Select(t => (t.LxxWordId, t.Strongs, t.Source, t.UserId)).ShouldBe([(f.Words[4], "G2532", "ai", null), (f.Words[6], "G2532", "ai", null)]);
+            var confirmed = await TagsAsync(f, "confirmed");
+            confirmed.Single(t => t.LxxWordId == f.Words[5]).ShouldBe(new TagState(f.Words[5], confirmed.Single(t => t.LxxWordId == f.Words[5]).Lemma, "G1096", "V-2ADI-3S", "confirmed", "human", null));
+            (await LinksAsync(f, "proposed")).Select(l => (l.LxxWordId, l.StepHebrewWordId)).ShouldBe([(f.Words[4], f.Hebrew[3])]);
+            (await LinksAsync(f, "confirmed")).Select(l => l.LxxWordId).Distinct().ShouldBe([f.Words[0], f.Words[1]]);
+
+            // the same files again change nothing; the mirror keeps every proposal
+            var again = await f.Service.ImportAsync(f.C, f.T, f.Layout, mirror: false, null, Token);
+            (again.Counts["inserted"], again.Counts["updated"], again.Counts["proposedIgnored"]).ShouldBe((0, 0, 2));
+            await f.Service.ImportAsync(f.C, f.T, f.Layout, mirror: true, null, Token);
+            (await TagsAsync(f, "proposed")).Select(t => t.LxxWordId).ShouldBe([f.Words[4], f.Words[6]]);
+            (await LinksAsync(f, "proposed")).Count.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public async Task Import_ASecondLineOfAWordInTheFile_IsADuplicate_AndAnUnknownStatusIsSkipped()
+    {
+        await WithRuthAsync(async f =>
+        {
+            await CurateAsync(f);
+            var tags = await LxxSeed.ReadTagsAsync(f.C, f.T, Token);
+            await WipeConfirmedAsync(f);
+            var asProposal = new LxxTagSeedLine
+            {
+                RahlfsRef = tags[0].RahlfsRef, TextForm = tags[0].TextForm, Position = tags[0].Position, SrcHash = tags[0].SrcHash, Strongs = "G1096", Morphology = "V-2ADI-3S",
+                Source = "ai", Status = "proposed",
+            };
+            var unknown = new LxxTagSeedLine
+            {
+                RahlfsRef = tags[1].RahlfsRef, TextForm = tags[1].TextForm, Position = tags[1].Position, SrcHash = tags[1].SrcHash, Strongs = "G1096", Morphology = "V-2ADI-3S",
+                Source = "ai", Status = "maybe",
+            };
+            tags.RemoveAt(1);
+            tags.Add(asProposal);
+            tags.Add(unknown);
+
+            var import = await LxxSeed.ImportAsync(f.C, f.T, tags, [], mirror: false, null, Token);
+
+            import.Counts["skipped"].ShouldBe(2);
+            (await TagsAsync(f, "confirmed")).Select(t => t.LxxWordId).ShouldBe([f.Words[0], f.Words[2]]);
+            (await TagsAsync(f, "proposed")).Select(t => t.LxxWordId).ShouldBe([f.Words[3]]); // only the nt-form prefill of the fixture
+        });
+    }
+
+    [Fact]
+    public async Task ApplyInitialSeed_AppliesProposedLinesToo()
+    {
+        await WithRuthAsync(async f =>
+        {
+            await CurateProposalsAsync(f);
+            await f.Service.ExportAsync(f.C, f.T, f.Layout, null, Token);
+            await f.C.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxHebrewLinks" WHERE "LxxWordId" = ANY(@words)""", new { words = f.Words }, f.T);
+            await f.C.ExecuteAsync("""DELETE FROM "unshackled-word"."LxxWordTags" WHERE "LxxWordId" = ANY(@words)""", new { words = f.Words }, f.T);
+
+            var applied = await f.Service.ApplyInitialSeedAsync(f.C, f.T, f.Layout, Token);
+
+            applied.Skipped.ShouldBeFalse();
+            (await TagsAsync(f, "confirmed")).Count.ShouldBe(3);
+            (await TagsAsync(f, "proposed")).Select(t => t.Source).ShouldBe(["ai", "ai", "ai"]);
+            (await LinksAsync(f, "proposed")).Count.ShouldBe(2);
         });
     }
 
