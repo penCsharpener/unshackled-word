@@ -13,6 +13,6 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | [07-risks.md](07-risks.md) | Risks worth naming before starting |
 | [click-dummy.html](click-dummy.html) | Click dummy of `/grammar` (mock data, light/dark, mobile) |
 
-## Status (2026-12-18)
+## Status (2026-12-19)
 
-Draft for review: data model (option A recommended) and click dummy. Nothing implemented.
+Approved (data model option A, click dummy). Done: 0037.1, 0037.1f, 0037.2, 0037.2f (0.22.0–0.22.3). Next: 0037.3. The maintainer approved the components `ParadigmTable`, `ParadigmTableGroup` and `FormChip` for 0037.3f.
