@@ -17,6 +17,7 @@ import {
   useVocabSeedImportPreview,
 } from "@/lib/maintainer/seedJobs";
 import { strongsGermanApi, useStartStrongsGermanSeedJob } from "@/lib/strongsGerman/api";
+import { GrammarFormsSection } from "./GrammarFormsSection";
 import { LxxSeedJobsSection } from "./LxxSeedJobsSection";
 import { NotesJobsSection } from "./NotesJobsSection";
 import { SeedJobResultView } from "./SeedJobResultView";
@@ -340,6 +341,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <LxxSeedJobsSection blocked={blocked} />
+        </li>
+        <li>
+          <GrammarFormsSection blocked={blocked} />
         </li>
         <li>
           <CompositionSeedCard blocked={blocked} />

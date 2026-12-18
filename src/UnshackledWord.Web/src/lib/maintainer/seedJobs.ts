@@ -19,6 +19,7 @@ export type SeedOperation =
   | "strongsGermanSeedExport"
   | "strongsGermanSeedImport"
   | "verseSimilarity"
+  | "grammarForms"
   | "lxxPrefill";
 export type SeedJobState = "running" | "succeeded" | "failed";
 

@@ -38,6 +38,61 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         _factory = factory;
     }
 
+    public async Task<bool> IsRebuildLockHeldAsync(CancellationToken token = default)
+    {
+        // pg_advisory_lock(int4, int4) shows as classid = key 1, objid = key 2, objsubid = 2, scoped to the current database.
+        const string sql = """
+                           SELECT EXISTS (SELECT 1
+                                          FROM pg_locks l
+                                          WHERE 1=1
+                                              AND l.locktype = 'advisory'
+                                              AND l.granted
+                                              AND l.database = (SELECT d.oid FROM pg_database d WHERE d.datname = current_database())
+                                              AND l.classid = @LockClass
+                                              AND l.objid = @RebuildLockKey
+                                              AND l.objsubid = 2)
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition(sql, new { LockClass, RebuildLockKey }, cancellationToken: token));
+    }
+
+    public async Task<IReadOnlyList<GrammarFormsRunRow>> GetRecentRunsAsync(int take, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT r."Id", r."Scope", r."StartedAt", r."FinishedAt", r."Groups", r."Rows", r."Skipped", r."Error"
+                           FROM "unshackled-word"."LemmaFormRebuilds" r
+                           ORDER BY r."StartedAt" DESC, r."Id" DESC
+                           LIMIT @Take
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<GrammarFormsRunRow>(new CommandDefinition(sql, new { Take = take }, cancellationToken: token));
+
+        return rows.ToList();
+    }
+
+    public async Task<GrammarFormsCounts> GetCountsAsync(CancellationToken token = default)
+    {
+        const string groupSql = """
+                                SELECT COUNT(*)::int4
+                                FROM "unshackled-word"."LemmaFormGroups" g
+                                """;
+        const string rowSql = """
+                              SELECT f."Corpus", f."Status", COUNT(*)::int4 AS "Rows"
+                              FROM "unshackled-word"."LemmaForms" f
+                              GROUP BY f."Corpus", f."Status"
+                              ORDER BY f."Corpus", f."Status"
+                              """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var groups = await connection.ExecuteScalarAsync<int>(new CommandDefinition(groupSql, cancellationToken: token));
+        var corpora = await connection.QueryAsync<GrammarFormsCorpusCount>(new CommandDefinition(rowSql, cancellationToken: token));
+
+        return new GrammarFormsCounts(groups, corpora.ToList());
+    }
+
     public async Task<IAsyncDisposable?> TryAcquireRebuildLockAsync(CancellationToken token = default)
     {
         var connection = await _factory.CreateDbConnectionAsync(token);

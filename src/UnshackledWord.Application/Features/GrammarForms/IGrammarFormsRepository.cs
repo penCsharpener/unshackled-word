@@ -24,4 +24,21 @@ public interface IGrammarFormsRepository
     Task ReplaceAsync(int runId, string language, GrammarFormsBuild build, CancellationToken token = default);
 
     Task MarkFailedAsync(int runId, string error, CancellationToken token = default);
+
+    /// <summary>True while any session holds the rebuild lock (reads <c>pg_locks</c> only, never takes the lock).</summary>
+    Task<bool> IsRebuildLockHeldAsync(CancellationToken token = default);
+
+    /// <summary>The newest run rows, newest first.</summary>
+    Task<IReadOnlyList<GrammarFormsRunRow>> GetRecentRunsAsync(int take, CancellationToken token = default);
+
+    /// <summary>Number of <c>LemmaForms</c> rows per corpus and status, and the number of groups.</summary>
+    Task<GrammarFormsCounts> GetCountsAsync(CancellationToken token = default);
 }
+
+/// <summary>One row of <c>LemmaFormRebuilds</c>.</summary>
+public sealed record GrammarFormsRunRow(int Id, string Scope, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, int? Groups, int? Rows, int? Skipped, string? Error);
+
+/// <summary>Row counts of the forms tables.</summary>
+public sealed record GrammarFormsCounts(int Groups, IReadOnlyList<GrammarFormsCorpusCount> Corpora);
+
+public sealed record GrammarFormsCorpusCount(string Corpus, string Status, int Rows);
