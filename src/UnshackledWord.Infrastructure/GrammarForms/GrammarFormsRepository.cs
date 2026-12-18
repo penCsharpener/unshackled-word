@@ -1,0 +1,330 @@
+using System.Data;
+using Dapper;
+using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.GrammarForms;
+
+namespace UnshackledWord.Infrastructure.GrammarForms;
+
+/// <summary>
+/// Dapper access for the forms rebuild (roadmap 0037.1, migration 0067). The rows of one language are replaced as a whole in one transaction:
+/// DELETE of the groups (forms cascade), INSERT … SELECT FROM unnest(arrays) of the groups, then of the forms joined to their group by
+/// <c>LemmaKey</c>, then the run row is finished before the commit.
+/// </summary>
+public sealed class GrammarFormsRepository : IGrammarFormsRepository
+{
+    /// <summary>
+    /// First key of the session-level advisory lock that allows one forms rebuild at a time (second key <see cref="RebuildLockKey"/>). Class 370_001
+    /// is reserved for roadmap 0037 (verse similarity uses 270_001, TSK curation 240_003).
+    /// </summary>
+    public const int LockClass = 370_001;
+
+    public const int RebuildLockKey = 1;
+
+    /// <summary>Rows per INSERT statement.</summary>
+    public const int BatchSize = 50_000;
+
+    /// <summary>First <c>LxxRefId</c> of the NT (Matthew 1:1).</summary>
+    public const int FirstNtRefId = 40_001_001;
+
+    /// <summary>Joins the array values of one row into one parameter (<c>Variants</c>, <c>Spellings</c>); split again by <c>string_to_array</c>.</summary>
+    private const string ArraySeparator = "\u001F";
+
+    private const int CommandTimeout = 600;
+
+    private readonly IDbConnectionFactory _factory;
+
+    public GrammarFormsRepository(IDbConnectionFactory factory)
+    {
+        _factory = factory;
+    }
+
+    public async Task<IAsyncDisposable?> TryAcquireRebuildLockAsync(CancellationToken token = default)
+    {
+        var connection = await _factory.CreateDbConnectionAsync(token);
+        try
+        {
+            const string sql = """
+                               SELECT pg_try_advisory_lock(@LockClass, @RebuildLockKey)
+                               """;
+
+            var acquired = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(sql, new { LockClass, RebuildLockKey }, cancellationToken: token));
+            if (acquired)
+            {
+                return new RebuildLock(connection);
+            }
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+
+        connection.Dispose();
+        return null;
+    }
+
+    public async Task<int> FailInterruptedRunsAsync(CancellationToken token = default)
+    {
+        const string sql = """
+                           UPDATE "unshackled-word"."LemmaFormRebuilds" r
+                           SET "FinishedAt" = clock_timestamp()
+                             , "Error" = 'interrupted: still running when the next rebuild started'
+                           WHERE 1=1
+                               AND r."FinishedAt" IS NULL
+                               AND r."Error" IS NULL
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return await connection.ExecuteAsync(new CommandDefinition(sql, cancellationToken: token));
+    }
+
+    public async Task<int> CreateRunAsync(string scope, string? lemmaKey, CancellationToken token = default)
+    {
+        const string sql = """
+                           INSERT INTO "unshackled-word"."LemmaFormRebuilds" ("Scope", "LemmaKey", "StartedAt")
+                           VALUES (@Scope, @LemmaKey, now())
+                           RETURNING "Id"
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, new { Scope = scope, LemmaKey = lemmaKey }, cancellationToken: token));
+    }
+
+    public async Task<IReadOnlyList<GreekWordFormSource>> GetGreekNtFormsAsync(CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT w."DisambiguatedStrongs" AS "Strongs"
+                                , w."Lemma"                AS "Lemma"
+                                , w."LemmaNoDiacritics"    AS "LemmaNoDiacritics"
+                                , w."Morphology"           AS "Code"
+                                , w."Greek"                AS "Greek"
+                                , count(*)::int4           AS "Occurrences"
+                           FROM "unshackled-word"."StepGreekWords" w
+                           WHERE 1=1
+                               AND w."LxxRefId" >= @FirstNtRefId
+                               AND w."Morphology" <> ''
+                           GROUP BY w."DisambiguatedStrongs", w."Lemma", w."LemmaNoDiacritics", w."Morphology", w."Greek"
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<GreekWordFormSource>(new CommandDefinition(sql, new { FirstNtRefId }, commandTimeout: CommandTimeout,
+            cancellationToken: token));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<LemmaLexiconEntry>> GetGreekLexiconAsync(CancellationToken token = default)
+    {
+        const string sql = """
+                           WITH word_strongs AS (
+                               SELECT w."DisambiguatedStrongs"                     AS "Strongs"
+                                    , mode() WITHIN GROUP (ORDER BY w."Gloss")    AS "WordGloss"
+                               FROM "unshackled-word"."StepGreekWords" w
+                               WHERE 1=1
+                                   AND w."LxxRefId" >= @FirstNtRefId
+                               GROUP BY w."DisambiguatedStrongs"
+                           )
+                           SELECT ws."Strongs"                                                   AS "Strongs"
+                                , COALESCE(l."Transliteration", '')                              AS "Transliteration"
+                                , COALESCE(NULLIF(btrim(l."Gloss"), ''), btrim(ws."WordGloss"), '') AS "Gloss"
+                           FROM word_strongs ws
+                               LEFT JOIN "unshackled-word"."StepStrongsLexicon" l ON l."StrongsKey" = ws."Strongs"
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<LemmaLexiconEntry>(new CommandDefinition(sql, new { FirstNtRefId }, commandTimeout: CommandTimeout,
+            cancellationToken: token));
+        return rows.AsList();
+    }
+
+    public async Task ReplaceAsync(int runId, string language, GrammarFormsBuild build, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+
+        await ReplaceAsync(connection, transaction, language, build, token);
+
+        // clock_timestamp(), not now(): inside the transaction now() is the time the replace began.
+        const string finished = """
+                                UPDATE "unshackled-word"."LemmaFormRebuilds" r
+                                SET "FinishedAt" = clock_timestamp()
+                                  , "Groups" = @Groups
+                                  , "Rows" = @Rows
+                                  , "Skipped" = @Skipped
+                                  , "Error" = NULL
+                                WHERE 1=1
+                                    AND r."Id" = @RunId
+                                """;
+
+        await connection.ExecuteAsync(new CommandDefinition(finished,
+            new { Groups = build.Groups.Count, Rows = build.Forms.Count, Skipped = build.SkippedWords, RunId = runId }, transaction, cancellationToken: token));
+
+        transaction.Commit();
+    }
+
+    /// <summary>DELETE + batched unnest inserts on a given connection and transaction (public for a database test that rolls back).</summary>
+    public static async Task ReplaceAsync(IDbConnection connection, IDbTransaction transaction, string language, GrammarFormsBuild build,
+        CancellationToken token = default)
+    {
+        const string delete = """
+                              DELETE FROM "unshackled-word"."LemmaFormGroups" g
+                              WHERE 1=1
+                                  AND g."Language" = @Language
+                              """;
+
+        await connection.ExecuteAsync(new CommandDefinition(delete, new { Language = language }, transaction, CommandTimeout, cancellationToken: token));
+
+        const string insertGroups = """
+                                    INSERT INTO "unshackled-word"."LemmaFormGroups" ("Language", "LemmaKey", "BaseStrongs", "Lemma", "LemmaNoDiacritics", "Transliteration", "Gloss",
+                                                                                     "PartOfSpeech", "Variants", "CountNt", "CountOt", "CountLxxConfirmed", "CountLxxProposed")
+                                    SELECT @Language
+                                         , u."LemmaKey"
+                                         , u."BaseStrongs"
+                                         , u."Lemma"
+                                         , u."LemmaNoDiacritics"
+                                         , u."Transliteration"
+                                         , u."Gloss"
+                                         , u."PartOfSpeech"
+                                         , string_to_array(u."Variants", @Separator)
+                                         , u."CountNt"
+                                         , u."CountOt"
+                                         , u."CountLxxConfirmed"
+                                         , u."CountLxxProposed"
+                                    FROM unnest(@LemmaKeys::text[], @BaseStrongs::text[], @Lemmas::text[], @NoDiacritics::text[], @Transliterations::text[], @Glosses::text[],
+                                                @PartsOfSpeech::text[], @Variants::text[], @CountNt::int4[], @CountOt::int4[], @CountLxxConfirmed::int4[], @CountLxxProposed::int4[])
+                                        AS u ("LemmaKey", "BaseStrongs", "Lemma", "LemmaNoDiacritics", "Transliteration", "Gloss",
+                                              "PartOfSpeech", "Variants", "CountNt", "CountOt", "CountLxxConfirmed", "CountLxxProposed")
+                                    """;
+
+        foreach (var batch in build.Groups.Chunk(BatchSize))
+        {
+            token.ThrowIfCancellationRequested();
+
+            await connection.ExecuteAsync(new CommandDefinition(insertGroups, new
+            {
+                Language = language,
+                Separator = ArraySeparator,
+                LemmaKeys = batch.Select(g => g.LemmaKey).ToArray(),
+                BaseStrongs = batch.Select(g => g.BaseStrongs).ToArray(),
+                Lemmas = batch.Select(g => g.Lemma).ToArray(),
+                NoDiacritics = batch.Select(g => g.LemmaNoDiacritics).ToArray(),
+                Transliterations = batch.Select(g => g.Transliteration).ToArray(),
+                Glosses = batch.Select(g => g.Gloss).ToArray(),
+                PartsOfSpeech = batch.Select(g => g.PartOfSpeech).ToArray(),
+                Variants = batch.Select(g => string.Join(ArraySeparator, g.Variants)).ToArray(),
+                CountNt = batch.Select(g => g.CountNt).ToArray(),
+                CountOt = batch.Select(g => g.CountOt).ToArray(),
+                CountLxxConfirmed = batch.Select(g => g.CountLxxConfirmed).ToArray(),
+                CountLxxProposed = batch.Select(g => g.CountLxxProposed).ToArray(),
+            }, transaction, CommandTimeout, cancellationToken: token));
+        }
+
+        const string insertForms = """
+                                   INSERT INTO "unshackled-word"."LemmaForms" ("GroupId", "Strongs", "Corpus", "Status", "Code", "ParadigmGroup", "Tense", "Voice", "Mood",
+                                                                               "Person", "Number", "Gender", "Case", "Degree", "Stem", "HebrewForm", "State", "Suffix",
+                                                                               "Form", "FormKey", "Spellings", "Occurrences")
+                                   SELECT g."Id"
+                                        , u."Strongs"
+                                        , u."Corpus"
+                                        , u."Status"
+                                        , u."Code"
+                                        , u."ParadigmGroup"
+                                        , u."Tense"
+                                        , u."Voice"
+                                        , u."Mood"
+                                        , u."Person"
+                                        , u."Number"
+                                        , u."Gender"
+                                        , u."Case"
+                                        , u."Degree"
+                                        , u."Stem"
+                                        , u."HebrewForm"
+                                        , u."State"
+                                        , u."Suffix"
+                                        , u."Form"
+                                        , u."FormKey"
+                                        , string_to_array(u."Spellings", @Separator)
+                                        , u."Occurrences"
+                                   FROM unnest(@LemmaKeys::text[], @Strongs::text[], @Corpora::text[], @Statuses::text[], @Codes::text[], @ParadigmGroups::text[],
+                                               @Tenses::text[], @Voices::text[], @Moods::text[], @Persons::text[], @Numbers::text[], @Genders::text[], @Cases::text[],
+                                               @Degrees::text[], @Stems::text[], @HebrewForms::text[], @States::text[], @Suffixes::text[],
+                                               @Forms::text[], @FormKeys::text[], @Spellings::text[], @Occurrences::int4[])
+                                       AS u ("LemmaKey", "Strongs", "Corpus", "Status", "Code", "ParadigmGroup",
+                                             "Tense", "Voice", "Mood", "Person", "Number", "Gender", "Case",
+                                             "Degree", "Stem", "HebrewForm", "State", "Suffix",
+                                             "Form", "FormKey", "Spellings", "Occurrences")
+                                       JOIN "unshackled-word"."LemmaFormGroups" g ON g."LemmaKey" = u."LemmaKey"
+                                   """;
+
+        var inserted = 0;
+        foreach (var batch in build.Forms.Chunk(BatchSize))
+        {
+            token.ThrowIfCancellationRequested();
+
+            inserted += await connection.ExecuteAsync(new CommandDefinition(insertForms, new
+            {
+                Separator = ArraySeparator,
+                LemmaKeys = batch.Select(f => f.LemmaKey).ToArray(),
+                Strongs = batch.Select(f => f.Strongs).ToArray(),
+                Corpora = batch.Select(f => f.Corpus).ToArray(),
+                Statuses = batch.Select(f => f.Status).ToArray(),
+                Codes = batch.Select(f => f.Code).ToArray(),
+                ParadigmGroups = batch.Select(f => f.ParadigmGroup).ToArray(),
+                Tenses = batch.Select(f => f.Keys.Tense).ToArray(),
+                Voices = batch.Select(f => f.Keys.Voice).ToArray(),
+                Moods = batch.Select(f => f.Keys.Mood).ToArray(),
+                Persons = batch.Select(f => f.Keys.Person).ToArray(),
+                Numbers = batch.Select(f => f.Keys.Number).ToArray(),
+                Genders = batch.Select(f => f.Keys.Gender).ToArray(),
+                Cases = batch.Select(f => f.Keys.Case).ToArray(),
+                Degrees = batch.Select(f => f.Keys.Degree).ToArray(),
+                Stems = batch.Select(f => f.Keys.Stem).ToArray(),
+                HebrewForms = batch.Select(f => f.Keys.HebrewForm).ToArray(),
+                States = batch.Select(f => f.Keys.State).ToArray(),
+                Suffixes = batch.Select(f => f.Suffix).ToArray(),
+                Forms = batch.Select(f => f.Form).ToArray(),
+                FormKeys = batch.Select(f => f.FormKey).ToArray(),
+                Spellings = batch.Select(f => string.Join(ArraySeparator, f.Spellings)).ToArray(),
+                Occurrences = batch.Select(f => f.Occurrences).ToArray(),
+            }, transaction, CommandTimeout, cancellationToken: token));
+        }
+
+        // Every form must find its group; a mismatch would silently drop rows.
+        if (inserted != build.Forms.Count)
+        {
+            throw new InvalidOperationException($"Inserted {inserted} of {build.Forms.Count} forms: some forms have no group");
+        }
+    }
+
+    public async Task MarkFailedAsync(int runId, string error, CancellationToken token = default)
+    {
+        const string sql = """
+                           UPDATE "unshackled-word"."LemmaFormRebuilds" r
+                           SET "FinishedAt" = clock_timestamp()
+                             , "Error" = @Error
+                           WHERE 1=1
+                               AND r."Id" = @RunId
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        await connection.ExecuteAsync(new CommandDefinition(sql, new { Error = error, RunId = runId }, cancellationToken: token));
+    }
+
+    private sealed class RebuildLock(IDbConnection connection) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                const string sql = """
+                                   SELECT pg_advisory_unlock(@LockClass, @RebuildLockKey)
+                                   """;
+
+                await connection.ExecuteScalarAsync<bool>(new CommandDefinition(sql, new { LockClass, RebuildLockKey }));
+            }
+            finally
+            {
+                connection.Dispose();
+            }
+        }
+    }
+}

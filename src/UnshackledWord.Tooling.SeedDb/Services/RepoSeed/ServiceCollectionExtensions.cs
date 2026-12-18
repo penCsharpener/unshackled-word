@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using UnshackledWord.Infrastructure.Seed;
 using UnshackledWord.Tooling.SeedDb.Services.RepoSeed.Verbs;
 using UnshackledWord.Seeding.StepBible;
@@ -33,6 +34,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISeedVerb, CompositionFromVocabVerb>();
         services.AddScoped<ISeedVerb, CompositionToVocabVerb>();
         services.AddScoped<ISeedVerb, SyntaxCheckVerb>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<UnshackledWord.Application.Features.GrammarSearch.IMorphologyCodeIndex, UnshackledWord.Infrastructure.GrammarSearch.MorphologyCodeIndex>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRepository, UnshackledWord.Infrastructure.GrammarForms.GrammarFormsRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>();
+        services.AddScoped<ISeedVerb, GrammarFormsVerb>();
 
         return services;
     }
