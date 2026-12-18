@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0037 Grammatik – Click-Dummy</title>
+<style>
+:root {
+  color-scheme: light;
+  --uw-bg: oklch(0.99 0.004 85);
+  --uw-surface: oklch(1 0 0);
+  --uw-surface-muted: oklch(0.96 0.006 85);
+  --uw-fg: oklch(0.22 0.01 60);
+  --uw-fg-muted: oklch(0.48 0.01 60);
+  --uw-border: oklch(0.88 0.008 80);
+  --uw-accent: oklch(0.42 0.1 30);
+  --uw-accent-fg: oklch(0.99 0.004 85);
+  --uw-focus: oklch(0.6 0.15 250);
+  --uw-mark-same: oklch(0.88 0.08 240);
+  --uw-mark-linked: oklch(0.9 0.14 95);
+  --uw-mark-variant: oklch(0.6 0.02 250);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-original: "SBL BibLit", "Noto Serif Hebrew", "Noto Serif", "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-6: 1.5rem; --space-8: 2rem;
+  --radius: .5rem;
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.375rem; --text-2xl: 1.75rem;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --uw-bg: oklch(0.18 0.008 60);
+  --uw-surface: oklch(0.22 0.01 60);
+  --uw-surface-muted: oklch(0.27 0.012 60);
+  --uw-fg: oklch(0.94 0.005 85);
+  --uw-fg-muted: oklch(0.7 0.01 70);
+  --uw-border: oklch(0.34 0.012 60);
+  --uw-accent: oklch(0.78 0.1 50);
+  --uw-accent-fg: oklch(0.2 0.01 60);
+  --uw-focus: oklch(0.72 0.14 250);
+  --uw-mark-same: oklch(0.42 0.09 240);
+  --uw-mark-linked: oklch(0.5 0.1 90);
+  --uw-mark-variant: oklch(0.68 0.02 250);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--uw-bg); color: var(--uw-fg); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--uw-focus); outline-offset: 2px; }
+
+.review-bar { background: var(--uw-mark-linked); color: var(--uw-fg); font-size: var(--text-sm); padding: var(--space-2) var(--space-4); display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; }
+.review-bar label { display: inline-flex; gap: var(--space-1); align-items: center; cursor: pointer; }
+
+header.app { position: sticky; top: 0; z-index: 5; background: var(--uw-surface); border-bottom: 1px solid var(--uw-border); }
+header.app .inner { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-8); }
+@media (max-width: 48rem) { header.app .inner { padding: var(--space-2) var(--space-4); } }
+.brand { font-family: var(--font-scripture); font-size: var(--text-lg); font-weight: 600; white-space: nowrap; }
+nav.main { display: flex; gap: var(--space-1); overflow-x: auto; }
+nav.main a { padding: var(--space-1) var(--space-3); border-radius: var(--radius); text-decoration: none; color: var(--uw-fg-muted); font-size: var(--text-sm); white-space: nowrap; }
+nav.main a[aria-current="page"] { color: var(--uw-fg); background: var(--uw-surface-muted); box-shadow: inset 0 -2px 0 var(--uw-accent); }
+
+/* /grammar uses the whole window width (no max-width), only side padding */
+main { padding: var(--space-6) var(--space-8) var(--space-8); }
+@media (max-width: 48rem) { main { padding: var(--space-4) var(--space-4) var(--space-8); } }
+h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-2); font-weight: 600; }
+.muted { color: var(--uw-fg-muted); }
+.small { font-size: var(--text-sm); }
+.xs { font-size: var(--text-xs); }
+
+.search-wrap { position: relative; max-width: 40rem; }
+.search { width: 100%; padding: var(--space-3) var(--space-3) var(--space-3) 2.5rem; border: 1px solid var(--uw-border); border-radius: var(--radius); background: var(--uw-surface); color: var(--uw-fg); font-size: var(--text-lg); }
+.search-icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--uw-fg-muted); pointer-events: none; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--uw-surface); border: 1px solid var(--uw-border); border-radius: var(--radius); box-shadow: 0 8px 24px oklch(0 0 0 / .12); list-style: none; margin: 0; padding: var(--space-1); z-index: 10; max-height: 22rem; overflow: auto; }
+.suggest li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: baseline; padding: var(--space-2) var(--space-3); border-radius: calc(var(--radius) - 2px); cursor: pointer; }
+.suggest li[aria-selected="true"] { background: var(--uw-surface-muted); box-shadow: inset 3px 0 0 var(--uw-accent); }
+.suggest .lemma { font-family: var(--font-original); font-size: var(--text-lg); }
+.suggest .meta { font-size: var(--text-xs); color: var(--uw-fg-muted); text-align: right; white-space: nowrap; }
+mark.hit { background: var(--uw-mark-same); color: inherit; border-radius: 2px; }
+
+.chips { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.chip { border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: 999px; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--uw-accent); color: var(--uw-accent-fg); border-color: var(--uw-accent); }
+.seg { display: inline-flex; border: 1px solid var(--uw-border); border-radius: var(--radius); overflow: hidden; }
+.seg button { border: 0; background: var(--uw-surface); padding: var(--space-1) var(--space-3); font-size: var(--text-sm); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--uw-border); }
+.seg button[aria-pressed="true"] { background: var(--uw-surface-muted); box-shadow: inset 0 -2px 0 var(--uw-accent); font-weight: 600; }
+
+.card { background: var(--uw-surface); border: 1px solid var(--uw-border); border-radius: var(--radius); }
+.head-card { padding: var(--space-4) var(--space-6); display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); margin: var(--space-6) 0 var(--space-4); }
+.head-card .big { font-family: var(--font-original); font-size: 2.25rem; line-height: 1.2; }
+.counts { display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: var(--text-sm); }
+.counts b { font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); align-items: center; margin-bottom: var(--space-4); }
+.controls .label { font-size: var(--text-xs); color: var(--uw-fg-muted); text-transform: uppercase; letter-spacing: .04em; margin-right: var(--space-2); }
+
+.layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.toc { position: sticky; top: 4.5rem; font-size: var(--text-sm); }
+.toc a { display: block; padding: var(--space-1) var(--space-2); color: var(--uw-fg-muted); text-decoration: none; border-left: 2px solid var(--uw-border); }
+.toc a:hover { color: var(--uw-fg); border-left-color: var(--uw-accent); }
+
+section.sec { margin-bottom: var(--space-4); }
+section.sec > details > summary { list-style: none; cursor: pointer; padding: var(--space-3) var(--space-4); display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+section.sec > details > summary::-webkit-details-marker { display: none; }
+section.sec > details > summary h2 { font-size: var(--text-lg); margin: 0; font-weight: 600; }
+section.sec > details > summary::after { content: "▾"; color: var(--uw-fg-muted); }
+section.sec > details:not([open]) > summary::after { content: "▸"; }
+.tables { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); }
+.ptable-wrap { overflow-x: auto; max-width: 100%; min-width: 0; }
+.layout > div { min-width: 0; }
+table.ptable { border-collapse: separate; border-spacing: 0; font-size: var(--text-sm); }
+table.ptable caption { text-align: left; font-weight: 600; padding: 0 0 var(--space-2); white-space: nowrap; }
+table.ptable caption .dep { font-weight: 400; color: var(--uw-fg-muted); }
+table.ptable th, table.ptable td { border-bottom: 1px solid var(--uw-border); padding: var(--space-1) var(--space-2); vertical-align: top; }
+table.ptable thead th { font-weight: 500; color: var(--uw-fg-muted); font-size: var(--text-xs); text-align: left; background: var(--uw-surface-muted); white-space: nowrap; }
+table.ptable tbody th { font-weight: 500; color: var(--uw-fg-muted); font-size: var(--text-xs); text-align: left; position: sticky; left: 0; background: var(--uw-surface); white-space: nowrap; }
+table.ptable td { min-width: 7rem; }
+table.ptable td.empty::before { content: "–"; color: var(--uw-border); }
+.rtl table.ptable td { text-align: right; }
+
+.form { display: block; width: 100%; text-align: inherit; border: 1px solid transparent; background: none; border-radius: calc(var(--radius) - 2px); padding: 2px var(--space-1); cursor: pointer; }
+.form:hover { background: var(--uw-surface-muted); }
+.form[aria-pressed="true"] { background: var(--uw-mark-same); }
+.form .w { font-family: var(--font-original); font-size: var(--text-lg); }
+.form .n { font-size: var(--text-xs); color: var(--uw-fg-muted); margin-inline-start: var(--space-1); font-variant-numeric: tabular-nums; vertical-align: super; }
+.form .lxx { font-size: .625rem; letter-spacing: .04em; border: 1px solid var(--uw-border); border-radius: 3px; padding: 0 3px; margin-inline-start: var(--space-1); color: var(--uw-fg-muted); vertical-align: middle; }
+.form.proposed .w, .form.proposed .n { color: var(--uw-fg-muted); }
+.form.proposed .w { font-style: italic; }
+.switch { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
+.switch input { accent-color: var(--uw-accent); }
+.form .gl { display: block; font-size: var(--text-xs); color: var(--uw-fg-muted); font-style: italic; line-height: 1.3; direction: ltr; text-align: left; }
+.rtl .form .gl { text-align: right; }
+.form .gl .ki { font-style: normal; font-size: .625rem; border: 1px solid var(--uw-accent); color: var(--uw-accent); border-radius: 3px; padding: 0 3px; margin-right: 3px; }
+.rtl .w { direction: rtl; unicode-bidi: isolate; }
+.form .tag { font-size: .625rem; letter-spacing: .04em; border: 1px solid var(--uw-accent); color: var(--uw-accent); border-radius: 3px; padding: 0 3px; margin-inline-start: var(--space-1); vertical-align: middle; }
+table.ptable td.empty.can-add::before { content: none; }
+.addbtn { border: 1px dashed transparent; background: none; color: var(--uw-border); border-radius: calc(var(--radius) - 2px); width: 100%; min-height: 1.75rem; cursor: pointer; text-align: inherit; padding: 0 var(--space-1); }
+.addbtn:hover, .addbtn:focus-visible { border-color: var(--uw-accent); color: var(--uw-accent); }
+.add-section { border: 1px dashed var(--uw-border); background: none; border-radius: var(--radius); padding: var(--space-2) var(--space-3); color: var(--uw-fg-muted); cursor: pointer; align-self: flex-start; font-size: var(--text-sm); }
+.add-section:hover { border-color: var(--uw-accent); color: var(--uw-accent); }
+dialog.add-dlg { border: 1px solid var(--uw-border); border-radius: var(--radius); background: var(--uw-surface); color: var(--uw-fg); padding: 0; width: min(30rem, 94vw); }
+dialog.add-dlg::backdrop { background: oklch(0 0 0 / .35); }
+.add-dlg form { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-6) var(--space-6); }
+.add-dlg h2 { margin: 0; font-size: var(--text-lg); }
+.add-dlg label { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.add-dlg input { font: inherit; padding: var(--space-2) var(--space-3); border: 1px solid var(--uw-border); border-radius: var(--radius); background: var(--uw-bg); color: var(--uw-fg); }
+.add-dlg input.orig { font-family: var(--font-original); font-size: var(--text-xl); }
+.add-dlg .err { color: var(--uw-accent); font-size: var(--text-sm); min-height: 1.25rem; margin: 0; }
+.add-dlg .actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.btn { border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius); padding: var(--space-2) var(--space-4); cursor: pointer; }
+.btn.primary { background: var(--uw-accent); color: var(--uw-accent-fg); border-color: var(--uw-accent); }
+
+.panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(28rem, 100%); background: var(--uw-surface); border-left: 1px solid var(--uw-border); box-shadow: -12px 0 32px oklch(0 0 0 / .12); z-index: 20; display: flex; flex-direction: column; transform: translateX(105%); transition: transform .18s ease; }
+.panel.open { transform: none; }
+.panel header { padding: var(--space-4); border-bottom: 1px solid var(--uw-border); display: grid; grid-template-columns: 1fr auto; gap: var(--space-2); }
+.panel .pform { font-family: var(--font-original); font-size: var(--text-2xl); }
+.panel .body { overflow: auto; padding: var(--space-2) var(--space-4) var(--space-4); }
+.hitrow { padding: var(--space-3) 0; border-bottom: 1px solid var(--uw-border); }
+.hitrow .ref { font-weight: 600; font-size: var(--text-sm); }
+.hitrow .ref a { color: var(--uw-accent); }
+.hitrow .txt { font-family: var(--font-scripture); }
+.hitrow .orig { font-family: var(--font-original); color: var(--uw-fg-muted); font-size: var(--text-sm); }
+.icon-btn { border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius); padding: var(--space-1) var(--space-2); cursor: pointer; }
+.badge { display: inline-block; font-size: var(--text-xs); border: 1px solid var(--uw-border); border-radius: 999px; padding: 0 var(--space-2); }
+.badge.warn { border-color: var(--uw-mark-variant); border-style: dashed; }
+.note { border-left: 3px solid var(--uw-mark-variant); padding: var(--space-2) var(--space-3); background: var(--uw-surface-muted); font-size: var(--text-sm); margin: var(--space-2) 0; }
+
+.empty-start { margin-top: var(--space-8); display: grid; gap: var(--space-4); }
+.examples button { border: 1px solid var(--uw-border); background: var(--uw-surface); border-radius: var(--radius); padding: var(--space-2) var(--space-3); cursor: pointer; text-align: left; }
+.examples .lemma { font-family: var(--font-original); font-size: var(--text-lg); display: block; }
+
+.rows-view { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); }
+.rows-view table { border-collapse: collapse; font-size: var(--text-xs); width: 100%; }
+.rows-view th, .rows-view td { border-bottom: 1px solid var(--uw-border); padding: 2px var(--space-2); text-align: left; white-space: nowrap; }
+.rows-view td.o { font-family: var(--font-original); font-size: var(--text-sm); }
+.rows-view .scroll { overflow: auto; max-height: 32rem; margin-top: var(--space-3); }
+.rows-view .rv-head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: baseline; justify-content: space-between; }
+.rows-view h2 { font-size: var(--text-lg); margin: 0; font-weight: 600; }
+.rows-view thead th { position: sticky; top: 0; background: var(--uw-surface-muted); }
+
+@media (max-width: 64rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .toc { display: none; }
+}
+@media (max-width: 48rem) {
+  .head-card { grid-template-columns: 1fr; padding: var(--space-4); }
+  .panel { top: auto; height: 75vh; width: 100%; border-left: 0; border-top: 1px solid var(--uw-border); border-radius: var(--radius) var(--radius) 0 0; transform: translateY(105%); }
+  .panel.open { transform: none; }
+  .tables { padding: 0 var(--space-2) var(--space-3); }
+  .brand { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="review-bar" role="region" aria-label="Entwurfssteuerung">
+  <strong>Entwurf 0037</strong>
+  <span class="muted">Mock-Daten. λύω: echte NT-Formen aus der Dev-DB; LXX und קוּם erfunden.</span>
+  <label><input type="checkbox" id="maint"> als Maintainer</label>
+  <label><input type="checkbox" id="dark"> dunkel</label>
+</div>
+<header class="app">
+  <div class="inner">
+    <span class="brand">Das freie Wort</span>
+    <nav class="main" aria-label="Hauptmenü">
+      <a href="#">Bibel</a><a href="#">Suche</a><a href="#">Vokabeln</a><a href="#">Lernen</a><a href="#" aria-current="page">Grammatik</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <h1>Grammatik</h1>
+  <p class="muted small" style="margin-top:0">Alle Formen eines Wortes, die im Bibeltext vorkommen – nach Grammatiktabellen geordnet.</p>
+
+  <div class="search-wrap">
+    <span class="search-icon" aria-hidden="true">⌕</span>
+    <input id="q" class="search" type="search" autocomplete="off" placeholder="Lemma, Umschrift oder Strong's – z. B. λύω, luo, G3089, λύω G3089"
+      role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list" aria-label="Wort suchen">
+    <ul id="suggest" class="suggest" role="listbox" aria-label="Lemmata" hidden></ul>
+  </div>
+  <div class="chips" style="margin-top:var(--space-3)" id="langChips">
+    <button class="chip" data-lang="all" aria-pressed="true">Alle</button>
+    <button class="chip" data-lang="grc" aria-pressed="false">Griechisch</button>
+    <button class="chip" data-lang="hbo" aria-pressed="false">Hebräisch/Aramäisch</button>
+  </div>
+
+  <div id="start" class="empty-start">
+    <p class="muted">Beispiele:</p>
+    <div class="chips examples" id="examples"></div>
+  </div>
+
+  <div id="lemmaView" hidden></div>
+</main>
+
+<dialog class="add-dlg" id="addDlg" aria-labelledby="addTitle">
+  <form method="dialog" id="addForm" novalidate>
+    <h2 id="addTitle">Form ergänzen</h2>
+    <p class="xs muted" style="margin:0">Für Formen, die im Bibeltext nicht vorkommen, aber in Grammatiken stehen. Sie werden als „ergänzt“ gezeigt und nie mitgezählt.</p>
+    <label>Form <input id="aForm" class="orig" required autocomplete="off"></label>
+    <label>Code <input id="aCode" required autocomplete="off" spellcheck="false"><span class="xs muted" id="aCodeLabel"></span></label>
+    <label>Quelle / Anmerkung <input id="aSource" autocomplete="off" placeholder="z. B. Standardparadigma der Grammatiken"></label>
+    <label>Deutsch (optional) <input id="aGloss" autocomplete="off" placeholder="z. B. wir lösen"></label>
+    <p class="err" id="aErr" role="alert"></p>
+    <div class="actions"><button type="button" class="btn" id="aCancel">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>
+  </form>
+</dialog>
+<aside class="panel" id="panel" aria-label="Stellen" aria-hidden="true">
+  <header>
+    <div>
+      <div class="pform" id="pForm"></div>
+      <div class="small" id="pLabel"></div>
+      <div class="xs muted" id="pMeta"></div>
+    </div>
+    <button class="icon-btn" id="pClose" aria-label="Schließen">✕</button>
+  </header>
+  <div class="body" id="pBody"></div>
+</aside>
+
+<script>
+// ---------- mock data: the rows of LemmaFormGroups / LemmaForms ----------
+const L = {
+  tense: { P: "Präsens", I: "Imperfekt", F: "Futur", A: "Aorist", R: "Perfekt", L: "Plusquamperfekt" },
+  voice: { A: "Aktiv", M: "Medium", P: "Passiv" },
+  mood: { I: "Indikativ", S: "Konjunktiv", O: "Optativ", M: "Imperativ", N: "Infinitiv", P: "Partizip" },
+  pn: { "1S": "1. Sg.", "2S": "2. Sg.", "3S": "3. Sg.", "1P": "1. Pl.", "2P": "2. Pl.", "3P": "3. Pl." },
+  case: { N: "Nom.", G: "Gen.", D: "Dat.", A: "Akk.", V: "Vok." },
+  gender: { M: "m", F: "f", N: "n" },
+  stem: { q: "Qal", N: "Nif'al", p: "Pi'el", h: "Hif'il", H: "Hof'al", t: "Hitpa'el" },
+  hform: { p: "Perfekt", i: "Imperfekt", w: "Wayyiqtol", q: "Weqatal", h: "Kohortativ", j: "Jussiv", v: "Imperativ", c: "Inf. constr.", a: "Inf. abs.", r: "Partizip aktiv", s: "Partizip passiv" },
+  pgn: { "3ms": "3. m. Sg.", "3fs": "3. f. Sg.", "2ms": "2. m. Sg.", "2fs": "2. f. Sg.", "1cs": "1. Sg.", "3mp": "3. m. Pl.", "3fp": "3. f. Pl.", "2mp": "2. m. Pl.", "2fp": "2. f. Pl.", "1cp": "1. Pl." },
+};
+const TENSES = ["P", "I", "F", "A", "R", "L"], VOICES = ["A", "M", "P"], CASES = ["N", "G", "D", "A", "V"];
+const PN = ["1S", "2S", "3S", "1P", "2P", "3P"];
+const PGN = ["3ms", "3fs", "2ms", "2fs", "1cs", "3mp", "3fp", "2mp", "2fp", "1cp"];
+const HFORMS = ["p", "i", "w", "q", "h", "j", "v"];
+
+const LEMMAS = [
+  { key: "G3089 λύω", lemma: "λύω", tr: "luō", gloss: "lösen, auflösen", lang: "grc", base: "G3089", variants: ["G3089"], counts: { nt: 42, lxx: 11, lxxP: 9 }, pos: "Verb" },
+  { key: "G3056 λόγος", lemma: "λόγος", tr: "logos", gloss: "Wort", lang: "grc", base: "G3056", variants: ["G3056"], counts: { nt: 330 }, pos: "Substantiv" },
+  { key: "G3080 λύσις", lemma: "λύσις", tr: "lusis", gloss: "Lösung", lang: "grc", base: "G3080", variants: ["G3080"], counts: { nt: 1 }, pos: "Substantiv" },
+  { key: "G3084 λυτρόω", lemma: "λυτρόω", tr: "lutroō", gloss: "loskaufen", lang: "grc", base: "G3084", variants: ["G3084"], counts: { nt: 3 }, pos: "Verb" },
+  { key: "G0018 ἀγαθός", lemma: "ἀγαθός", tr: "agathos", gloss: "gut", lang: "grc", base: "G0018", variants: ["G0018"], counts: { nt: 102 }, pos: "Adjektiv" },
+  { key: "G3588 ὁ", lemma: "ὁ", tr: "ho", gloss: "der, die, das", lang: "grc", base: "G3588", variants: ["G3588"], counts: { nt: 19769 }, pos: "Artikel" },
+  { key: "H6965 קוּם", lemma: "קוּם", tr: "qum", gloss: "aufstehen, aufrichten", lang: "hbo", base: "H6965", variants: ["H6965B", "H6965H", "H6965I", "H6965J", "H6965K"], variantGloss: { H6965B: "aufstehen", H6965H: "bestätigen", H6965I: "aufrichten", H6965J: "bestehen", H6965K: "erstehen lassen" }, counts: { ot: 627 }, pos: "Verb" },
+  { key: "H6965 קוּם (Name)", lemma: "קוּם", tr: "Qum", gloss: "Eigenname", lang: "hbo", base: "H6965", variants: ["H6965A"], counts: { ot: 1 }, pos: "Eigenname" },
+  { key: "H1697 דָּבָר", lemma: "דָּבָר", tr: "davar", gloss: "Wort, Sache", lang: "hbo", base: "H1697", variants: ["H1697"], counts: { ot: 1441 }, pos: "Substantiv" },
+];
+
+// Greek rows: [code, form, count, corpus, status, gloss, glossStatus]
+const LUO = [
+  ["V-PAI-2P", "λύετε", 2, "nt", "c", "ihr löst", "c"],
+  ["V-PAI-3P", "λύουσιν", 1, "nt", "c", "sie lösen", "c"],
+  ["V-PAI-3S", "λύει", 1, "nt", "c", "er/sie/es löst", "c"],
+  ["V-PAI-1S", "λύω", 2, "lxx", "p", "ich löse", "p"],
+  ["V-PAI-3S", "λύσις", 1, "lxx", "p", null, null],
+  ["V-IAI-3S", "ἔλυεν", 1, "nt", "c", "er/sie/es löste (immer wieder)", "c"],
+  ["V-IPI-3S", "ἐλύετο", 1, "nt", "c", "er/sie/es wurde gelöst", "p"],
+  ["V-AAI-3S", "ἔλυσεν", 1, "nt", "c", "er/sie/es löste", "c"],
+  ["V-AAI-3S", "ἔλυσεν", 4, "lxx", "c", "er/sie/es löste", "c"],
+  ["V-AAI-1S", "ἔλυσα", 3, "lxx", "p", "ich löste", "p"],
+  ["V-AMI-3S", "ἐλύσατο", 1, "lxx", "p", "er/sie/es löste für sich", "p"],
+  ["V-API-3P", "ἐλύθησαν", 1, "nt", "c", "sie wurden gelöst", "c"],
+  ["V-API-3S", "ἐλύθη", 1, "nt", "c", "er/sie/es wurde gelöst", "c"],
+  ["V-FPI-3P", "λυθήσονται", 1, "nt", "c", "sie werden gelöst werden", "c"],
+  ["V-FPI-3S", "λυθήσεται", 2, "nt", "c", "er/sie/es wird gelöst werden", "c"],
+  ["V-RPI-2S", "λέλυσαι", 1, "nt", "c", "du bist gelöst", "c"],
+  ["V-AAS-1S", "λύσω", 1, "nt", "c", "(dass) ich löse", "c"],
+  ["V-AAS-2S", "λύσῃς", 1, "nt", "c", "(dass) du lösest", "c"],
+  ["V-AAS-3S", "λύσῃ", 3, "nt", "c", "(dass) er/sie/es löse", "c"],
+  ["V-AAS-2P", "λύσητε", 1, "nt", "c", "(dass) ihr löst", "p"],
+  ["V-APS-3S", "λυθῇ", 1, "nt", "c", "(dass) er/sie/es gelöst werde", "c"],
+  ["V-AAM-2S", "λῦσον", 2, "nt", "c", "löse!", "c"],
+  ["V-AAM-2P", "λύσατε", 3, "nt", "c", "löst!", "c"],
+  ["V-AAN", "λῦσαι", 5, "nt", "c", "lösen", "c"],
+  ["V-APN", "λυθῆναι", 3, "nt", "c", "gelöst werden", "c"],
+  ["V-PAP-NPM", "λύοντες", 1, "nt", "c", "lösend", "c"],
+  ["V-PAP-GPM", "λυόντων", 1, "nt", "c", "der Lösenden", "p"],
+  ["V-PPP-GPN", "λυομένων", 1, "nt", "c", "der sich auflösenden", "p"],
+  ["V-AAP-NSM", "λύσας", 2, "nt", "c", "gelöst habend", "c"],
+  ["V-AAP-NPM", "λύσαντες", 2, "nt", "c", "gelöst habend", "c"],
+  ["V-AAP-DSM", "λύσαντι", 1, "nt", "c", "dem, der gelöst hat", "c"],
+  ["V-APP-GSF", "λυθείσης", 1, "nt", "c", "der gelösten", "c"],
+  ["V-RPP-NSN", "λελυμένον", 1, "nt", "c", "gelöst", "c"],
+  ["V-RPP-NPN", "λελυμένα", 1, "nt", "c", "gelöst", "c"],
+];
+// maintainer-added forms (LemmaFormAdditions): not attested in any corpus, shown as "ergänzt", never counted
+const ADDED = {
+  "G3089 λύω": [{ strongs: "G3089", code: "V-PAI-1P", form: "λύομεν", source: "Standardparadigma der Grammatiken", gloss: "wir lösen", by: "maintainer", at: "2026-12-18" }],
+  "H6965 קוּם": [],
+};
+const SPELLINGS = { "λῦσαι": ["λῦσαι", "λῦσαί"], "λυθήσεται": ["λυθήσεται"] };
+
+// Hebrew rows: [strongs, code(root segment), form, count, suffix, gloss, glossStatus]
+const QUM = [
+  ["H6965B", "Vqp3ms", "קָם", 21, "", "er stand auf", "c"],
+  ["H6965B", "Vqp3mp", "קָמוּ", 9, "", "sie standen auf", "c"],
+  ["H6965B", "Vqp1cs", "קַמְתִּי", 2, "", "ich stand auf", "c"],
+  ["H6965B", "Vqi3ms", "יָקוּם", 24, "", "er wird aufstehen", "c"],
+  ["H6965B", "Vqi1cs", "אָקוּם", 6, "", "ich werde aufstehen", "c"],
+  ["H6965B", "Vqi3mp", "יָקוּמוּ", 11, "", "sie werden aufstehen", "p"],
+  ["H6965B", "Vqw3ms", "יָּקָם", 97, "", "und er stand auf", "c"],
+  ["H6965B", "Vqw3fs", "תָּקָם", 12, "", "und sie stand auf", "c"],
+  ["H6965B", "Vqw3mp", "יָּקֻמוּ", 41, "", "und sie standen auf", "c"],
+  ["H6965B", "Vqq2ms", "קַמְתָּ", 5, "", "und du wirst aufstehen", "p"],
+  ["H6965B", "Vqj3ms", "יָקֹם", 3, "", "er stehe auf", "c"],
+  ["H6965B", "Vqh1cp", "נָקוּמָה", 4, "", "lasst uns aufstehen", "c"],
+  ["H6965B", "Vqv2ms", "קוּם", 58, "", "steh auf!", "c"],
+  ["H6965B", "Vqv2fs", "קוּמִי", 8, "", "steh auf! (f.)", "c"],
+  ["H6965B", "Vqv2mp", "קוּמוּ", 22, "", "steht auf!", "c"],
+  ["H6965B", "Vqc", "קוּם", 14, "", "aufstehen", "c"],
+  ["H6965B", "Vqrmsa", "קָם", 3, "", "aufstehend", "c"],
+  ["H6965B", "Vqrmpa", "קָמִים", 4, "", "die Aufstehenden", "p"],
+  ["H6965I", "Vhp3ms", "הֵקִים", 18, "", "er richtete auf", "c"],
+  ["H6965I", "Vhp1cs", "הֲקִמֹתִי", 9, "", "ich habe aufgerichtet", "c"],
+  ["H6965I", "Vhq1cs", "הֲקִמֹתִי", 22, "", "und ich werde aufrichten", "c"],
+  ["H6965I", "Vhi3ms", "יָקִים", 12, "", "er wird aufrichten", "c"],
+  ["H6965I", "Vhi1cs", "אָקִים", 15, "", "ich werde aufrichten", "c"],
+  ["H6965I", "Vhw3ms", "יָּקֶם", 26, "", "und er richtete auf", "c"],
+  ["H6965I", "Vhv2ms", "הָקֵם", 2, "", "richte auf!", "p"],
+  ["H6965I", "Vhc", "הָקִים", 17, "", "aufrichten", "c"],
+  ["H6965I", "Vhrmsa", "מֵקִים", 8, "", "aufrichtend", "c"],
+  ["H6965I", "Vhp3ms", "הֱקִימוֹ", 2, "3ms", "er richtete ihn auf", "c"],
+  ["H6965I", "Vhi3ms", "יְקִימֶנּוּ", 1, "3ms", "er wird ihn aufrichten", "p"],
+  ["H6965H", "Vpi3ms", "יְקַיֵּם", 4, "", "er bestätigt", "c"],
+  ["H6965H", "Vhp3ms", "הֵקִים", 6, "", "er bestätigte", "c"],
+  ["H6965J", "Vqi3ms", "יָקוּם", 10, "", "es wird bestehen", "c"],
+  ["H6965K", "Vhw3ms", "יָּקֶם", 2, "", "und er ließ erstehen", "p"],
+];
+
+function decodeGreek(code) {
+  const p = code.split("-"), t = p[1];
+  const r = { tense: t[0], voice: t[1], mood: t[2] };
+  if (r.mood === "N") r.pg = "infinitive";
+  else if (r.mood === "P") { r.pg = "participle"; r.case = p[2][0]; r.number = p[2][1]; r.gender = p[2][2]; }
+  else { r.pg = r.mood === "M" ? "imperative" : "finite"; r.pn = p[2]; r.person = p[2][0]; r.number = p[2][1]; }
+  return r;
+}
+function decodeHebrew(code) {
+  const r = { stem: code[1], hform: code[2] };
+  const rest = code.slice(3);
+  if (r.hform === "c" || r.hform === "a") r.pg = "infinitive";
+  else if (r.hform === "r" || r.hform === "s") { r.pg = "participle"; r.gender = rest[0]; r.number = rest[1]; r.state = rest[2]; r.pgnKey = rest.slice(0, 2); }
+  else { r.pg = "finite"; r.pgn = rest; }
+  return r;
+}
+const stripMarks = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+function addedRows(lemmaKey) {
+  const heb = lemmaKey.startsWith("H");
+  return (ADDED[lemmaKey] || []).map((a, i) => ({ ...a, addIndex: i, corpus: "added", status: "confirmed", formKey: stripMarks(a.form), count: 0, suffix: "", glossStatus: a.gloss ? "c" : null, ...(heb ? decodeHebrew(a.code) : decodeGreek(a.code)) }));
+}
+function rowsFor(lemmaKey) {
+  if (lemmaKey === "G3089 λύω") return LUO.map(([code, form, count, corpus, st, gloss, gs]) => ({
+    strongs: "G3089", corpus, status: st === "c" ? "confirmed" : "proposed", code, form, formKey: stripMarks(form), count, gloss, glossStatus: gs, suffix: "", ...decodeGreek(code) })).concat(addedRows(lemmaKey));
+  if (lemmaKey === "H6965 קוּם") return QUM.map(([strongs, code, form, count, suffix, gloss, gs]) => ({
+    strongs, corpus: "ot", status: "confirmed", code, form, formKey: stripMarks(form), count, suffix, gloss, glossStatus: gs, ...decodeHebrew(code) })).concat(addedRows(lemmaKey));
+  return null;
+}
+
+// ---------- state ----------
+const state = { lang: "all", lemma: null, corpus: "both", variant: null, view: "compact", maint: false, rows: false, sel: null, onlyProposed: false, hideEmpty: false, german: true, showAdded: true };
+
+// ---------- search ----------
+const q = document.getElementById("q"), sug = document.getElementById("suggest");
+let active = 0, matches = [];
+function search(text) {
+  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  return LEMMAS.filter(l => (state.lang === "all" || l.lang === state.lang) && tokens.every(t => {
+    if (/^[GH]\d+[A-Z]?$/i.test(t)) { const u = t.toUpperCase(); return l.base.startsWith(u) || l.variants.some(v => v.startsWith(u)); }
+    const n = stripMarks(t);
+    return stripMarks(l.lemma).startsWith(n) || stripMarks(l.tr).startsWith(n) || stripMarks(l.gloss).split(/[ ,]+/).some(w => w.startsWith(n));
+  })).sort((a, b) => (b.counts.nt || b.counts.ot || 0) - (a.counts.nt || a.counts.ot || 0)).slice(0, 8);
+}
+function renderSuggest() {
+  matches = search(q.value);
+  if (!matches.length || document.activeElement !== q) { sug.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
+  sug.hidden = false; q.setAttribute("aria-expanded", "true");
+  sug.innerHTML = matches.map((l, i) => `<li role="option" id="opt${i}" aria-selected="${i === active}" data-i="${i}">
+    <span class="lemma">${l.lemma}</span>
+    <span><span class="small">(${l.variants.length > 1 ? l.base + " · " + l.variants.length + " Varianten" : l.variants[0]})</span> <span class="muted small">${l.tr} · ${l.gloss}</span></span>
+    <span class="meta">${l.pos}<br>${l.counts.nt ? l.counts.nt + "× NT" : l.counts.ot + "× AT"}${l.counts.lxx ? " · " + (l.counts.lxx + l.counts.lxxP) + "× LXX" : ""}</span></li>`).join("");
+  q.setAttribute("aria-activedescendant", "opt" + active);
+}
+q.addEventListener("input", () => { active = 0; renderSuggest(); });
+q.addEventListener("focus", renderSuggest);
+q.addEventListener("blur", () => setTimeout(() => { sug.hidden = true; q.setAttribute("aria-expanded", "false"); }, 150));
+q.addEventListener("keydown", e => {
+  if (sug.hidden) return;
+  if (e.key === "ArrowDown") { active = Math.min(active + 1, matches.length - 1); renderSuggest(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { active = Math.max(active - 1, 0); renderSuggest(); e.preventDefault(); }
+  if (e.key === "Enter" || e.key === "Tab") { if (matches[active]) { pick(matches[active]); e.preventDefault(); } }
+  if (e.key === "Escape") { sug.hidden = true; }
+});
+sug.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) pick(matches[+li.dataset.i]); });
+document.getElementById("langChips").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.lang = b.dataset.lang;
+  document.querySelectorAll("#langChips .chip").forEach(c => c.setAttribute("aria-pressed", c === b));
+  renderSuggest();
+});
+document.getElementById("examples").innerHTML = ["G3089 λύω", "G3056 λόγος", "G0018 ἀγαθός", "H6965 קוּם", "H1697 דָּבָר"].map(k => {
+  const l = LEMMAS.find(x => x.key === k);
+  return `<button data-k="${k}"><span class="lemma">${l.lemma}</span><span class="xs muted">${l.base} · ${l.gloss}</span></button>`;
+}).join("");
+document.getElementById("examples").addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(LEMMAS.find(l => l.key === b.dataset.k)); });
+
+function pick(l) {
+  if (!state.viewChosen) state.view = innerWidth < 768 ? "tense" : "compact";
+  state.lemma = l; state.variant = null; state.sel = null; state.corpus = l.lang === "grc" ? "both" : "ot";
+  q.value = `${l.lemma} ${l.base}`; sug.hidden = true; q.blur();
+  closePanel(); render();
+}
+
+// ---------- layout builder (mirrors ParadigmLayoutBuilder) ----------
+function filtered() {
+  let rows = rowsFor(state.lemma.key);
+  if (!rows) return null;
+  if (state.lemma.lang === "grc" && state.corpus !== "both") rows = rows.filter(r => r.corpus === state.corpus || r.corpus === "added");
+  if (!state.showAdded) rows = rows.filter(r => r.corpus !== "added");
+  if (state.variant) rows = rows.filter(r => r.strongs === state.variant);
+  if (state.maint && state.onlyProposed) rows = rows.filter(r => r.status === "proposed");
+  return rows;
+}
+function cellForms(rows) {
+  // one chip per formKey; confirmed first, then LXX confirmed, then proposed
+  const by = new Map();
+  for (const r of rows) {
+    const k = r.formKey + "|" + r.status + "|" + r.code;
+    const cur = by.get(k);
+    if (cur) { cur.count += r.count; cur.corpora.add(r.corpus); } else by.set(k, { ...r, corpora: new Set([r.corpus]) });
+  }
+  const rank = f => f.corpus === "added" ? 4 : (f.status === "proposed" ? 2 : 0) + (f.corpora.has("nt") || f.corpora.has("ot") ? 0 : 1);
+  return [...by.values()].sort((a, b) => rank(a) - rank(b) || b.count - a.count);
+}
+function table(caption, rowKeys, rowLabel, colKeys, colLabel, pick, opts = {}) {
+  // columns: only those with a form; rows: every possible row, empty ones hidden on request
+  const filledRows = rowKeys.filter(rk => colKeys.some(ck => pick(rk, ck).length));
+  const usedCols = colKeys.filter(ck => rowKeys.some(rk => pick(rk, ck).length));
+  if (!filledRows.length) return null;
+  const usedRows = state.hideEmpty ? filledRows : rowKeys;
+  const codeFor = opts.code || (() => null);
+  return { caption, dep: opts.dep, rows: usedRows.map(rk => ({ label: rowLabel(rk), cells: usedCols.map(ck => Object.assign(cellForms(pick(rk, ck)), { code: codeFor(rk, ck) })) })), cols: usedCols.map(colLabel) };
+}
+function greekSections(rows) {
+  const S = [];
+  const fin = rows.filter(r => r.pg === "finite"), sTables = [];
+  for (const m of ["I", "S", "O"]) for (const v of VOICES) {
+    const rs = fin.filter(r => r.mood === m && r.voice === v);
+    if (!rs.length) continue;
+    if (state.view === "compact") {
+      const t = table(`${L.mood[m]} ${L.voice[v]}`, PN, k => L.pn[k], TENSES, k => L.tense[k], (rk, ck) => rs.filter(r => r.pn === rk && r.tense === ck), { code: (rk, ck) => `V-${ck}${v}${m}-${rk}` });
+      if (t) sTables.push(t);
+    } else for (const tn of TENSES) {
+      const t = table(`${L.tense[tn]} ${L.mood[m]} ${L.voice[v]}`, PN, k => L.pn[k], ["x"], () => "Form", rk => rs.filter(r => r.pn === rk && r.tense === tn), { code: rk => `V-${tn}${v}${m}-${rk}` });
+      if (t) sTables.push(t);
+    }
+  }
+  if (sTables.length) S.push({ id: "finite", title: "Finite Verbformen", tables: sTables });
+  const imp = rows.filter(r => r.pg === "imperative"), iT = [];
+  for (const v of VOICES) { const t = table(`Imperativ ${L.voice[v]}`, ["2S", "3S", "2P", "3P"], k => L.pn[k], TENSES, k => L.tense[k], (rk, ck) => imp.filter(r => r.voice === v && r.pn === rk && r.tense === ck), { code: (rk, ck) => `V-${ck}${v}M-${rk}` }); if (t) iT.push(t); }
+  if (iT.length) S.push({ id: "imperative", title: "Imperativ", tables: iT });
+  const inf = rows.filter(r => r.pg === "infinitive");
+  const infT = table("Infinitiv", VOICES, k => L.voice[k], TENSES, k => L.tense[k], (rk, ck) => inf.filter(r => r.voice === rk && r.tense === ck), { code: (rk, ck) => `V-${ck}${rk}N` });
+  if (infT) S.push({ id: "infinitive", title: "Infinitiv", tables: [infT] });
+  const par = rows.filter(r => r.pg === "participle"), pT = [];
+  const GN = ["SM", "SF", "SN", "PM", "PF", "PN"];
+  for (const tn of TENSES) for (const v of VOICES) {
+    const t = table(`Partizip ${L.tense[tn]} ${L.voice[v]}`, CASES, k => L.case[k], GN, k => (k[0] === "S" ? "Sg. " : "Pl. ") + L.gender[k[1]], (rk, ck) => par.filter(r => r.tense === tn && r.voice === v && r.case === rk && r.number === ck[0] && r.gender === ck[1]), { code: (rk, ck) => `V-${tn}${v}P-${rk}${ck}` });
+    if (t) pT.push(t);
+  }
+  if (pT.length) S.push({ id: "participle", title: "Partizipien", tables: pT });
+  return S;
+}
+function hebrewSections(rows) {
+  const S = [], stems = Object.keys(L.stem).filter(s => rows.some(r => r.stem === s));
+  const fin = rows.filter(r => r.pg === "finite" && !r.suffix), fT = [];
+  for (const s of stems) { const t = table(L.stem[s], PGN, k => L.pgn[k], HFORMS, k => L.hform[k], (rk, ck) => fin.filter(r => r.stem === s && r.pgn === rk && r.hform === ck), { code: (rk, ck) => `V${s}${ck}${rk}` }); if (t) fT.push(t); }
+  if (fT.length) S.push({ id: "finite", title: "Finite Verbformen", tables: fT });
+  const inf = rows.filter(r => r.pg === "infinitive"), infT = table("Infinitive", stems, k => L.stem[k], ["c", "a"], k => L.hform[k], (rk, ck) => inf.filter(r => r.stem === rk && r.hform === ck), { code: (rk, ck) => `V${rk}${ck}` });
+  if (infT) S.push({ id: "infinitive", title: "Infinitive", tables: [infT] });
+  const par = rows.filter(r => r.pg === "participle"), pT = [];
+  for (const s of stems) { const t = table(`Partizip ${L.stem[s]}`, ["r", "s"], k => k === "r" ? "aktiv" : "passiv", ["ms", "fs", "mp", "fp"], k => k, (rk, ck) => par.filter(r => r.stem === s && r.hform === rk && r.pgnKey === ck), { code: (rk, ck) => `V${s}${rk}${ck}a` }); if (t) pT.push(t); }
+  if (pT.length) S.push({ id: "participle", title: "Partizipien", tables: pT });
+  const suf = rows.filter(r => r.suffix), sT = [];
+  for (const s of stems) { const t = table(`${L.stem[s]} mit Suffix`, PGN, k => "Suffix " + L.pgn[k], HFORMS, k => L.hform[k], (rk, ck) => suf.filter(r => r.stem === s && r.suffix === rk && r.hform === ck)); if (t) sT.push(t); }
+  if (sT.length) S.push({ id: "suffix", title: "Formen mit Suffix", tables: sT });
+  return S;
+}
+
+// ---------- render ----------
+const view = document.getElementById("lemmaView");
+function formChip(f, ti, ri, ci, fi) {
+  const id = `${ti}.${ri}.${ci}.${fi}`;
+  const lxxOnly = !f.corpora.has("nt") && !f.corpora.has("ot");
+  const showGloss = state.german && f.gloss && (f.glossStatus === "c" || state.maint);
+  const added = f.corpus === "added";
+  const tip = added ? "Nicht im Bibeltext belegt – von einem Maintainer ergänzt" : f.status === "proposed" ? `LXX, Tag nur vorgeschlagen (${f.count} Stellen)` : `${f.count} Stellen`;
+  state._forms[id] = f;
+  return `<button class="form ${f.status === "proposed" ? "proposed" : ""}" data-f="${id}" aria-pressed="${state.sel === id}" title="${tip}">
+    <span class="w">${f.form}</span>${added ? '<span class="tag">ergänzt</span>' : `<span class="n">${f.count}</span>${lxxOnly || f.status === "proposed" ? '<span class="lxx">LXX</span>' : ""}`}
+    ${showGloss ? `<span class="gl">${f.glossStatus === "p" ? '<span class="ki">KI</span>' : ""}${f.gloss}</span>` : ""}</button>`;
+}
+function render() {
+  const l = state.lemma;
+  document.getElementById("start").hidden = !!l;
+  view.hidden = !l;
+  if (!l) return;
+  const rows = filtered();
+  state._forms = {};
+  const isHeb = l.lang !== "grc";
+  const counts = l.lang === "grc"
+    ? `<span>NT <b>${l.counts.nt}</b></span>${l.counts.lxx != null ? `<span>LXX bestätigt <b>${l.counts.lxx}</b></span><span>LXX vorgeschlagen <b>${l.counts.lxxP}</b></span>` : ""}`
+    : `<span>AT <b>${l.counts.ot}</b></span>`;
+  let html = `<div class="card head-card">
+    <div><div class="big ${isHeb ? "rtl" : ""}">${l.lemma}</div>
+      <div class="muted">${l.tr} · ${l.gloss} · ${l.pos}</div>
+      <div class="chips" style="margin-top:var(--space-2)">${l.variants.map(v => `<span class="badge">${v}</span>`).join("")}</div></div>
+    <div><div class="counts">${counts}</div><p class="small" style="margin:var(--space-2) 0 0"><a href="#" style="color:var(--uw-accent)">Strong's-Seite →</a></p></div>
+  </div>`;
+  html += `<div class="controls">`;
+  if (l.lang === "grc") html += `<div><span class="label">Textbasis</span><span class="seg" data-ctl="corpus">${[["nt", "NT"], ["lxx", "LXX"], ["both", "beide"]].map(([k, t]) => `<button data-v="${k}" aria-pressed="${state.corpus === k}">${t}</button>`).join("")}</span></div>`;
+  if (l.variants.length > 1) html += `<div><span class="label">Bedeutung</span><span class="chips" data-ctl="variant" style="display:inline-flex"><button class="chip" data-v="" aria-pressed="${!state.variant}">alle</button>${l.variants.map(v => `<button class="chip" data-v="${v}" aria-pressed="${state.variant === v}">${v} <span class="${state.variant === v ? "" : "muted"}">${l.variantGloss[v]}</span></button>`).join("")}</span></div>`;
+  if (l.lang === "grc") html += `<div><span class="label">Ansicht</span><span class="seg" data-ctl="view">${[["compact", "kompakt"], ["tense", "je Tempus"]].map(([k, t]) => `<button data-v="${k}" aria-pressed="${state.view === k}">${t}</button>`).join("")}</span></div>`;
+  html += `<div><span class="label">Anzeige</span><label class="switch"><input type="checkbox" role="switch" data-opt="hideEmpty" ${state.hideEmpty ? "checked" : ""}> leere Zeilen ausblenden</label>
+    <label class="switch" style="margin-left:var(--space-4)"><input type="checkbox" role="switch" data-opt="german" ${state.german ? "checked" : ""}> Deutsch</label>
+    <label class="switch" style="margin-left:var(--space-4)"><input type="checkbox" role="switch" data-opt="showAdded" ${state.showAdded ? "checked" : ""}> ergänzte Formen</label></div>`;
+  if (state.maint) html += `<label class="small"><input type="checkbox" id="onlyProp" ${state.onlyProposed ? "checked" : ""}> nur vorgeschlagene LXX-Formen</label>`;
+  html += `</div>`;
+  if (!rows) { view.innerHTML = html + `<div class="card" style="padding:var(--space-6)"><p class="muted">Im Entwurf gibt es nur für λύω und קוּם Daten.</p></div>`; bindControls(); return; }
+  if (l.lang === "grc" && state.corpus !== "nt") html += `<div class="note"><em class="muted">Grau</em> gesetzte Formen stammen aus LXX-Tags, die nur <strong>vorgeschlagen</strong> sind (automatische Zuordnung). Sie können falsch sein – über die Stellen lässt sich das prüfen.</div>`;
+  const sections = isHeb ? hebrewSections(rows) : greekSections(rows);
+  html += `<div class="layout"><nav class="toc" aria-label="Abschnitte">${sections.map(s => `<a href="#sec-${s.id}">${s.title}</a>`).join("")}<a href="#sec-rows">Datenzeilen</a></nav><div>`;
+  let ti = 0;
+  for (const s of sections) {
+    html += `<section class="sec card" id="sec-${s.id}"><details open><summary><h2>${s.title}</h2><span class="xs muted">${s.tables.length} ${s.tables.length === 1 ? "Tabelle" : "Tabellen"}</span></summary><div class="tables ${isHeb ? "rtl" : ""}">`;
+    for (const t of s.tables) {
+      html += `<div class="ptable-wrap"><table class="ptable"><caption>${t.caption}</caption><thead><tr><th></th>${t.cols.map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>`;
+      t.rows.forEach((r, ri) => {
+        html += `<tr><th scope="row">${r.label}</th>${r.cells.map((c, ci) => c.length ? `<td>${c.map((f, fi) => formChip(f, ti, ri, ci, fi)).join("")}</td>`
+          : state.maint && c.code ? `<td class="empty can-add"><button class="addbtn" data-code="${c.code}" title="Form ergänzen: ${c.code}" aria-label="Form ergänzen: ${c.code}">+</button></td>` : `<td class="empty"></td>`).join("")}</tr>`;
+      });
+      html += `</tbody></table></div>`; ti++;
+    }
+    if (state.maint) html += `<div style="flex-basis:100%"><button class="add-section" data-code="" type="button">+ Form ergänzen</button></div>`;
+    html += `</div></details></section>`;
+  }
+  if (!sections.length) html += `<div class="card" style="padding:var(--space-6)"><p class="muted">Keine Formen für diese Auswahl.</p></div>`;
+  html += rowsTable(rows, isHeb);
+  html += `</div></div>`;
+  view.innerHTML = html;
+  alignRows();
+  bindControls();
+}
+const CORPUS = { nt: "NT", ot: "AT", lxx: "LXX", added: "ergänzt" };
+function rowsTable(rows, isHeb) {
+  // final design: last block of the page, collapsed behind a switch; loaded lazily (api/grammar/lemmas/{key}/rows)
+  const head = `<div class="rv-head"><h2 id="sec-rows">Datenzeilen</h2>
+    <label class="switch"><input type="checkbox" role="switch" data-opt="rows" ${state.rows ? "checked" : ""}> Datenzeilen zeigen (${rows.length})</label></div>
+    <p class="xs muted" style="margin:var(--space-1) 0 0">Die Zeilen der Formentabelle, aus denen die Tabellen oben gebaut sind: eine Zeile je Strong's, Textbasis, Status, Code und Schreibung. Es gelten dieselben Filter wie oben.</p>`;
+  if (!state.rows) return `<div class="card rows-view">${head}</div>`;
+  const cols = isHeb
+    ? ["Strong's", "Textbasis", "Status", "Code", "Gruppe", "Stamm", "Form", "PGN", "Suffix", "Schreibung", "Schlüssel", "Stellen", "Deutsch"]
+    : ["Strong's", "Textbasis", "Status", "Code", "Gruppe", "Tempus", "Genus verbi", "Modus", "Person", "Numerus", "Genus", "Kasus", "Schreibung", "Schlüssel", "Stellen", "Deutsch"];
+  const T = { finite: "finit", imperative: "Imperativ", infinitive: "Infinitiv", participle: "Partizip" };
+  const gl = r => r.gloss && (r.glossStatus === "c" || state.maint) ? (r.glossStatus === "p" ? "KI: " : "") + r.gloss : "";
+  const val = r => isHeb
+    ? [r.strongs, CORPUS[r.corpus], r.status === "proposed" ? "vorgeschlagen" : "bestätigt", r.code, T[r.pg], L.stem[r.stem], L.hform[r.hform], L.pgn[r.pgn] || r.pgnKey || "", r.suffix ? L.pgn[r.suffix] : "", r.form, r.formKey, r.count, gl(r)]
+    : [r.strongs, CORPUS[r.corpus], r.status === "proposed" ? "vorgeschlagen" : "bestätigt", r.code, T[r.pg], L.tense[r.tense], L.voice[r.voice], L.mood[r.mood], r.person || "", r.number ? (r.number === "S" ? "Sg." : "Pl.") : "", r.gender ? L.gender[r.gender] : "", r.case ? L.case[r.case] : "", r.form, r.formKey, r.count, gl(r)];
+  return `<div class="card rows-view">${head}
+    <div class="scroll"><table><thead><tr>${cols.map(c => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="${r.status === "proposed" ? "muted" : ""}">${val(r).map((v, i) => `<td class="${cols[i] === "Schreibung" ? "o" : ""}">${v ?? ""}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+}
+
+// Tables standing next to each other share row heights per row label, so "Gen." sits at the same eye level
+// across all tables of a line. Re-run when the line breaks change (resize, collapsing a section, fonts).
+function alignRows() {
+  view.querySelectorAll(".tables").forEach(box => {
+    const tables = [...box.querySelectorAll("table.ptable")];
+    tables.forEach(t => t.querySelectorAll("tbody tr").forEach(tr => { tr.style.height = ""; }));
+    const lines = new Map();
+    for (const t of tables) {
+      const top = Math.round(t.getBoundingClientRect().top);
+      if (!lines.has(top)) lines.set(top, []);
+      lines.get(top).push(t);
+    }
+    for (const line of lines.values()) {
+      if (line.length < 2) continue;
+      const max = new Map();
+      for (const t of line) for (const tr of t.querySelectorAll("tbody tr")) {
+        const k = tr.firstElementChild.textContent;
+        max.set(k, Math.max(max.get(k) || 0, tr.getBoundingClientRect().height));
+      }
+      for (const t of line) for (const tr of t.querySelectorAll("tbody tr")) tr.style.height = max.get(tr.firstElementChild.textContent) + "px";
+    }
+  });
+}
+let alignTimer;
+addEventListener("resize", () => { clearTimeout(alignTimer); alignTimer = setTimeout(alignRows, 80); });
+document.fonts && document.fonts.ready.then(alignRows);
+view.addEventListener("toggle", alignRows, true);
+
+function bindControls() {
+  view.querySelectorAll("[data-ctl]").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const k = g.dataset.ctl;
+    if (k === "variant") state.variant = b.dataset.v || null; else state[k] = b.dataset.v;
+    if (k === "view") state.viewChosen = true;
+    render();
+  }));
+  view.querySelectorAll("[data-opt]").forEach(i => i.addEventListener("change", () => { state[i.dataset.opt] = i.checked; render(); }));
+  const op = document.getElementById("onlyProp");
+  if (op) op.addEventListener("change", () => { state.onlyProposed = op.checked; render(); });
+}
+
+// ---------- verse panel ----------
+const panel = document.getElementById("panel");
+const SAMPLE = {
+  "λύσατε": [["Joh 2,19", "Jesus antwortete und sprach zu ihnen: <mark class='hit'>Brechet</mark> diesen Tempel <mark class='hit'>ab</mark>, und in drei Tagen will ich ihn aufrichten.", "λύσατε τὸν ναὸν τοῦτον"],
+    ["Joh 11,44", "Jesus spricht zu ihnen: <mark class='hit'>Löset</mark> ihn <mark class='hit'>auf</mark> und laßt ihn gehen.", "λύσατε αὐτὸν καὶ ἄφετε αὐτὸν ὑπάγειν"],
+    ["Mk 11,2", "… <mark class='hit'>bindet</mark> es <mark class='hit'>los</mark> und führet es her.", "λύσατε αὐτὸν καὶ φέρετε"]],
+  "λῦσον": [["Apg 7,33", "<mark class='hit'>Löse</mark> die Sandale von deinen Füßen …", "λῦσον τὸ ὑπόδημα τῶν ποδῶν σου"], ["Apg 13,25", "… dem ich nicht würdig bin, die Sandale der Füße <mark class='hit'>zu lösen</mark>.", "(Beispiel)"]],
+};
+function describe(f) {
+  if (f.mood) {
+    if (f.pg === "participle") return `${L.tense[f.tense]} Partizip ${L.voice[f.voice]}, ${L.case[f.case]} ${f.number === "S" ? "Sg." : "Pl."} ${L.gender[f.gender]}.`;
+    if (f.pg === "infinitive") return `${L.tense[f.tense]} Infinitiv ${L.voice[f.voice]}`;
+    return `${L.tense[f.tense]} ${L.mood[f.mood]} ${L.voice[f.voice]}, ${L.pn[f.pn]}`;
+  }
+  return `${L.stem[f.stem]} ${L.hform[f.hform]}${f.pgn ? ", " + L.pgn[f.pgn] : ""}${f.suffix ? ", Suffix " + L.pgn[f.suffix] : ""}`;
+}
+function openPanel(id) {
+  const f = state._forms[id]; state.sel = id;
+  document.querySelectorAll(".form[aria-pressed='true']").forEach(b => b.setAttribute("aria-pressed", "false"));
+  const btn = document.querySelector(`.form[data-f="${id}"]`); if (btn) btn.setAttribute("aria-pressed", "true");
+  const isHeb = !f.mood;
+  document.getElementById("pForm").innerHTML = `<span class="${isHeb ? "rtl" : ""}"><span class="w">${f.form}</span></span>`;
+  document.getElementById("pLabel").textContent = describe(f);
+  const sp = SPELLINGS[f.form] && SPELLINGS[f.form].length > 1 ? ` · Schreibungen: ${SPELLINGS[f.form].join(", ")}` : "";
+  let body = "";
+  if (f.corpus === "added") {
+    document.getElementById("pMeta").textContent = `${f.code} · nicht im Bibeltext belegt`;
+    if (f.gloss) body += `<p style="margin:var(--space-2) 0"><em>${f.gloss}</em></p>`;
+    body += `<div class="note">Diese Form kommt in keinem Text vor (NT, LXX, AT). Ein Maintainer hat sie ergänzt, weil sie in Grammatiken steht.<br><span class="xs">Quelle: ${f.source || "–"} · ${f.by}, ${f.at}</span></div>`;
+    if (state.maint) body += `<div class="chips" style="margin-top:var(--space-3)"><button class="btn" data-edit="${f.addIndex}">Bearbeiten</button><button class="btn" data-del="${f.addIndex}">Entfernen</button></div>`;
+    document.getElementById("pBody").innerHTML = body;
+    panel.classList.add("open"); panel.setAttribute("aria-hidden", "false");
+    document.getElementById("pClose").focus();
+    return;
+  }
+  document.getElementById("pMeta").textContent = `${f.code} · ${f.count} ${f.count === 1 ? "Stelle" : "Stellen"} · ${[...f.corpora].map(c => CORPUS[c]).join(" + ")}${sp}`;
+  if (f.gloss && (f.glossStatus === "c" || state.maint)) body += `<p style="margin:var(--space-2) 0"><em>${f.gloss}</em>${f.glossStatus === "p" ? ' <span class="badge warn">KI-Vorschlag</span>' : ""}</p>`;
+  if (f.status === "proposed") body += `<div class="note">LXX-Tag nur vorgeschlagen (Quelle: NT-Form). ${state.maint ? '<a href="#" style="color:var(--uw-accent)">In der LXX-Prüfung öffnen →</a>' : "Noch nicht geprüft."}</div>`;
+  const hits = SAMPLE[f.form] || Array.from({ length: Math.min(f.count, 4) }, (_, i) => [`${isHeb ? "1Mo" : f.corpora.has("lxx") ? "Ri" : "Mt"} ${3 + i},${5 + i * 3}`, "(Mock) Elberfelder-Text des Verses, das zugeordnete deutsche Wort <mark class='hit'>markiert</mark> …", f.form]);
+  body += hits.map(([ref, txt, orig]) => `<div class="hitrow"><div class="ref"><a href="#">${ref}</a></div><div class="txt">${txt}</div><div class="orig ${isHeb ? "rtl" : ""}">${orig}</div></div>`).join("");
+  if (f.count > hits.length) body += `<p class="xs muted">Seite 1 von ${Math.ceil(f.count / 30)} …</p>`;
+  document.getElementById("pBody").innerHTML = body;
+  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false");
+  document.getElementById("pClose").focus();
+}
+function closePanel() {
+  panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true");
+  const prev = state.sel; state.sel = null;
+  if (prev) { const b = document.querySelector(`.form[data-f="${prev}"]`); if (b) { b.setAttribute("aria-pressed", "false"); b.focus(); } }
+}
+view.addEventListener("click", e => {
+  const b = e.target.closest(".form"); if (b) return openPanel(b.dataset.f);
+  const a = e.target.closest(".addbtn, .add-section"); if (a) openAdd(a.dataset.code, null);
+});
+document.getElementById("pBody").addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+  const list = ADDED[state.lemma.key];
+  if (ed) { closePanel(); openAdd(null, +ed.dataset.edit); }
+  if (del && confirm(`„${list[+del.dataset.del].form}“ entfernen?`)) { list.splice(+del.dataset.del, 1); closePanel(); render(); }
+});
+
+// ---------- add / edit a form (maintainer) ----------
+const dlg = document.getElementById("addDlg"), aForm = document.getElementById("aForm"), aCode = document.getElementById("aCode"),
+  aSource = document.getElementById("aSource"), aGloss = document.getElementById("aGloss"), aErr = document.getElementById("aErr"), aLabel = document.getElementById("aCodeLabel");
+let editIndex = null;
+const GREEK_CODE = /^V-[PIFARL][AMP](?:[ISOM]-[123][SP]|N|P-[NGDAV][SP][MFN])$/, HEB_CODE = /^V[qNpPhHt](?:[piwqhjv](?:[123][mfc][sp])|[ca]|[rs][mf][sp]a)$/;
+function codeLabel(code) {
+  const heb = state.lemma.lang !== "grc";
+  if (!(heb ? HEB_CODE : GREEK_CODE).test(code)) return null;
+  const f = heb ? decodeHebrew(code) : decodeGreek(code);
+  if (!heb && f.pg === "imperative" && f.person === "1") return null;
+  if (heb && f.pg === "finite" && f.hform === "v" && f.pgn[0] !== "2") return null;
+  return describe(f);
+}
+function showCodeLabel() { const l = codeLabel(aCode.value.trim()); aLabel.textContent = l || (aCode.value ? "unbekannter oder unmöglicher Code" : ""); }
+aCode.addEventListener("input", showCodeLabel);
+function openAdd(code, index) {
+  editIndex = index;
+  const heb = state.lemma.lang !== "grc", a = index != null ? ADDED[state.lemma.key][index] : null;
+  document.getElementById("addTitle").textContent = a ? "Ergänzte Form bearbeiten" : `Form ergänzen – ${state.lemma.lemma}`;
+  aForm.value = a ? a.form : ""; aCode.value = a ? a.code : code || ""; aSource.value = a ? a.source : ""; aGloss.value = a ? a.gloss || "" : "";
+  aForm.dir = heb ? "rtl" : "ltr"; aCode.readOnly = !!code && !a; aErr.textContent = ""; showCodeLabel();
+  dlg.showModal(); aForm.focus();
+}
+document.getElementById("aCancel").addEventListener("click", () => dlg.close());
+document.getElementById("addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const heb = state.lemma.lang !== "grc", form = aForm.value.trim(), code = aCode.value.trim();
+  const letters = heb ? /^[\u0591-\u05F4]+$/ : /^[\u0370-\u03FF\u1F00-\u1FFF]+$/;
+  if (!letters.test(form)) return aErr.textContent = heb ? "Nur hebräische Buchstaben und Vokalzeichen." : "Nur griechische Buchstaben mit Akzenten.";
+  if (!codeLabel(code)) return aErr.textContent = "Der Code passt zu keiner Form dieses Worts.";
+  const all = rowsFor(state.lemma.key).filter(r => !(r.corpus === "added" && r.addIndex === editIndex));
+  const same = all.find(r => r.code === code && r.formKey === stripMarks(form));
+  if (same) return aErr.textContent = same.corpus === "added" ? "Diese Form ist schon ergänzt." : `Diese Form ist belegt (${same.count} ${same.count === 1 ? "Stelle" : "Stellen"}) – nichts zu ergänzen.`;
+  const entry = { strongs: state.variant || state.lemma.variants[0], code, form, source: aSource.value.trim(), gloss: aGloss.value.trim() || null, by: "maintainer", at: "2026-12-18" };
+  const list = ADDED[state.lemma.key] || (ADDED[state.lemma.key] = []);
+  if (editIndex != null) list[editIndex] = entry; else list.push(entry);
+  dlg.close(); render();
+});
+document.getElementById("pClose").addEventListener("click", closePanel);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && panel.classList.contains("open")) closePanel(); });
+
+// ---------- review toggles ----------
+document.getElementById("maint").addEventListener("change", e => { state.maint = e.target.checked; render(); });
+document.getElementById("dark").addEventListener("change", e => { document.documentElement.dataset.theme = e.target.checked ? "dark" : "light"; });
+</script>
+</body>
+</html>
