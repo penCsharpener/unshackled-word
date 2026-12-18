@@ -1,0 +1,121 @@
+using Dapper;
+using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.GrammarForms;
+
+namespace UnshackledWord.Infrastructure.GrammarForms;
+
+/// <summary>Dapper reads of <c>LemmaFormGroups</c> and <c>LemmaForms</c> for the public Grammatik endpoints (roadmap 0037.2).</summary>
+public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
+{
+    private const string GroupColumns = """
+                                        g."Id"
+                                             , g."Language"
+                                             , g."LemmaKey"
+                                             , g."BaseStrongs"
+                                             , g."Lemma"
+                                             , g."LemmaNoDiacritics"
+                                             , g."Transliteration"
+                                             , g."Gloss"
+                                             , (
+                                                   SELECT m."German"
+                                                   FROM "unshackled-word"."VocabStrongs" vs
+                                                       JOIN "unshackled-word"."VocabMeanings" m ON m."VocabEntryId" = vs."VocabEntryId"
+                                                   WHERE 1=1
+                                                       AND vs."StrongsKey" = g."BaseStrongs"
+                                                       AND m."IsAccepted"
+                                                   ORDER BY m."Rank"
+                                                   LIMIT 1
+                                               )                      AS "GlossDe"
+                                             , g."PartOfSpeech"
+                                             , array_to_string(g."Variants", E'\u001F') AS "Variants"
+                                             , g."CountNt"
+                                             , g."CountOt"
+                                             , g."CountLxxConfirmed"
+                                             , g."CountLxxProposed"
+                                        """;
+
+    // Npgsql hands arrays to Dapper as System.Array, which constructor mapping rejects: arrays travel as one joined string and are split here.
+    private const char ArraySeparator = '\u001F';
+
+    private readonly IDbConnectionFactory _factory;
+
+    public LemmaFormsReadRepository(IDbConnectionFactory factory)
+    {
+        _factory = factory;
+    }
+
+    public async Task<IReadOnlyList<LemmaGroupInfo>> GetGroupsAsync(string? language, CancellationToken token = default)
+    {
+        const string sql = $"""
+                            SELECT {GroupColumns}
+                            FROM "unshackled-word"."LemmaFormGroups" g
+                            WHERE 1=1
+                                AND (@Language::text IS NULL OR g."Language" = @Language)
+                            """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<GroupRow>(new CommandDefinition(sql, new { Language = language }, cancellationToken: token));
+        return [.. rows.Select(r => r.ToInfo())];
+    }
+
+    public async Task<LemmaGroupInfo?> FindGroupAsync(string lemmaKey, CancellationToken token = default)
+    {
+        const string sql = $"""
+                            SELECT {GroupColumns}
+                            FROM "unshackled-word"."LemmaFormGroups" g
+                            WHERE g."LemmaKey" = @LemmaKey
+                            """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var row = await connection.QuerySingleOrDefaultAsync<GroupRow>(new CommandDefinition(sql, new { LemmaKey = lemmaKey }, cancellationToken: token));
+        return row?.ToInfo();
+    }
+
+    public async Task<IReadOnlyList<LemmaFormInfo>> GetFormsAsync(int groupId, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT f."ParadigmGroup"
+                                , f."Code"
+                                , f."Strongs"
+                                , f."Corpus"
+                                , f."Status"
+                                , f."Tense"
+                                , f."Voice"
+                                , f."Mood"
+                                , f."Person"
+                                , f."Number"
+                                , f."Gender"
+                                , f."Case"
+                                , f."Degree"
+                                , f."Stem"
+                                , f."HebrewForm"
+                                , f."State"
+                                , f."Suffix"
+                                , f."Form"
+                                , f."FormKey"
+                                , array_to_string(f."Spellings", E'\u001F') AS "Spellings"
+                                , f."Occurrences"
+                           FROM "unshackled-word"."LemmaForms" f
+                           WHERE f."GroupId" = @GroupId
+                           ORDER BY f."Code", f."FormKey", f."Strongs", f."Corpus", f."Status"
+                           """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<FormRow>(new CommandDefinition(sql, new { GroupId = groupId }, cancellationToken: token));
+        return [.. rows.Select(r => r.ToInfo())];
+    }
+
+    private static string[] Split(string joined) => joined.Length == 0 ? [] : joined.Split(ArraySeparator);
+
+    private sealed record GroupRow(int Id, string Language, string LemmaKey, string BaseStrongs, string Lemma, string LemmaNoDiacritics, string Transliteration,
+        string Gloss, string? GlossDe, string PartOfSpeech, string Variants, int CountNt, int CountOt, int CountLxxConfirmed, int CountLxxProposed)
+    {
+        public LemmaGroupInfo ToInfo() => new(Id, Language, LemmaKey, BaseStrongs, Lemma, LemmaNoDiacritics, Transliteration, Gloss, GlossDe, PartOfSpeech,
+            Split(Variants), CountNt, CountOt, CountLxxConfirmed, CountLxxProposed);
+    }
+
+    private sealed record FormRow(string ParadigmGroup, string Code, string Strongs, string Corpus, string Status, string? Tense, string? Voice, string? Mood,
+        string? Person, string? Number, string? Gender, string? Case, string? Degree, string? Stem, string? HebrewForm, string? State, string? Suffix, string Form,
+        string FormKey, string Spellings, int Occurrences)
+    {
+        public LemmaFormInfo ToInfo() => new(ParadigmGroup, Code, Strongs, Corpus, Status, Tense, Voice, Mood, Person, Number, Gender, Case, Degree, Stem, HebrewForm,
+            State, Suffix, Form, FormKey, Split(Spellings), Occurrences);
+    }
+}

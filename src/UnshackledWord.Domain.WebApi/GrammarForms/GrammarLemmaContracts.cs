@@ -1,0 +1,114 @@
+namespace UnshackledWord.Domain.WebApi.GrammarForms;
+
+/// <summary>Query of <c>GET api/grammar/lemmas</c> (roadmap 0037.2).</summary>
+public sealed class SearchGrammarLemmasRequest
+{
+    /// <summary>Search text; tokens like <c>G3089</c>, <c>H6965B</c> or <c>G30</c> (prefix) filter on Strong's, every other token matches lemma, transliteration or gloss by prefix.</summary>
+    public string? Q { get; set; }
+
+    /// <summary>Optional <c>grc</c>, <c>hbo</c> or <c>arc</c>.</summary>
+    public string? Language { get; set; }
+
+    /// <summary>Hits to return, 1 to 50, default 20.</summary>
+    public int Take { get; set; } = 20;
+}
+
+/// <summary>One suggestion of the lemma search: "λύω (G3089) · lösen".</summary>
+public sealed class GrammarLemmaHitResponse
+{
+    public string LemmaKey { get; set; } = string.Empty;
+    public string Language { get; set; } = string.Empty;
+    public string Strongs { get; set; } = string.Empty;
+    public string Lemma { get; set; } = string.Empty;
+    public string Transliteration { get; set; } = string.Empty;
+
+    /// <summary>German gloss when the vocab data has one, else the English gloss (see <see cref="GlossLanguage"/>).</summary>
+    public string Gloss { get; set; } = string.Empty;
+
+    /// <summary><c>de</c> or <c>en</c>.</summary>
+    public string GlossLanguage { get; set; } = "en";
+
+    public string PartOfSpeech { get; set; } = string.Empty;
+
+    /// <summary>Occurrences over all corpora of the group (NT, OT, LXX confirmed and proposed).</summary>
+    public int Count { get; set; }
+}
+
+/// <summary>Answer of <c>GET api/grammar/lemmas</c>.</summary>
+public sealed class SearchGrammarLemmasResponse
+{
+    public List<GrammarLemmaHitResponse> Hits { get; set; } = [];
+}
+
+/// <summary>Route of <c>GET api/grammar/lemmas/{lemmaKey}</c>.</summary>
+public sealed class GetGrammarLemmaRequest
+{
+    public string LemmaKey { get; set; } = string.Empty;
+}
+
+/// <summary>Header of a lemma group (<c>LemmaFormGroups</c>).</summary>
+public sealed class GrammarLemmaGroupResponse
+{
+    public string LemmaKey { get; set; } = string.Empty;
+    public string Language { get; set; } = string.Empty;
+    public string BaseStrongs { get; set; } = string.Empty;
+    public List<string> Variants { get; set; } = [];
+    public string Lemma { get; set; } = string.Empty;
+    public string Transliteration { get; set; } = string.Empty;
+    public string Gloss { get; set; } = string.Empty;
+    public string GlossLanguage { get; set; } = "en";
+    public string PartOfSpeech { get; set; } = string.Empty;
+    public int CountNt { get; set; }
+    public int CountOt { get; set; }
+    public int CountLxxConfirmed { get; set; }
+    public int CountLxxProposed { get; set; }
+}
+
+/// <summary>Decoded morphology keys of a form row (<c>MorphologyKey</c> strings); keys that do not apply are omitted.</summary>
+public sealed class GrammarFormKeysResponse
+{
+    public string? Tense { get; set; }
+    public string? Voice { get; set; }
+    public string? Mood { get; set; }
+    public string? Person { get; set; }
+    public string? Number { get; set; }
+    public string? Gender { get; set; }
+    public string? Case { get; set; }
+    public string? Degree { get; set; }
+    public string? Stem { get; set; }
+    public string? HebrewForm { get; set; }
+    public string? State { get; set; }
+    public string? Suffix { get; set; }
+}
+
+/// <summary>One row of <c>LemmaForms</c>.</summary>
+public sealed class GrammarFormRowResponse
+{
+    public string Code { get; set; } = string.Empty;
+    public string Strongs { get; set; } = string.Empty;
+    public GrammarFormKeysResponse Keys { get; set; } = new();
+    public string Form { get; set; } = string.Empty;
+    public string FormKey { get; set; } = string.Empty;
+    public List<string> Spellings { get; set; } = [];
+    public int Occurrences { get; set; }
+
+    /// <summary><c>nt</c>, <c>ot</c>, <c>lxx</c> or <c>added</c>.</summary>
+    public string Corpus { get; set; } = string.Empty;
+
+    /// <summary><c>confirmed</c> or <c>proposed</c>.</summary>
+    public string Status { get; set; } = string.Empty;
+}
+
+/// <summary>The rows of one paradigm family (<c>finite</c>, <c>participle</c>, <c>nominal</c>, ...).</summary>
+public sealed class GrammarParadigmGroupResponse
+{
+    public string ParadigmGroup { get; set; } = string.Empty;
+    public List<GrammarFormRowResponse> Rows { get; set; } = [];
+}
+
+/// <summary>Answer of <c>GET api/grammar/lemmas/{lemmaKey}</c>: the group header and its raw rows grouped by paradigm family (the table layout comes in 0037.3).</summary>
+public sealed class GetGrammarLemmaResponse
+{
+    public GrammarLemmaGroupResponse Group { get; set; } = new();
+    public List<GrammarParadigmGroupResponse> ParadigmGroups { get; set; } = [];
+}

@@ -1,0 +1,84 @@
+using System.Text;
+using FastEndpoints;
+using UnshackledWord.Application.Features.GrammarForms;
+using UnshackledWord.Domain.WebApi.GrammarForms;
+using UnshackledWord.Tooling.WebApi.RateLimiting;
+
+namespace UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetLemma;
+
+/// <summary>Public read of one lemma group with its rows grouped by paradigm family (roadmap 0037.2; the table layout follows in 0037.3).</summary>
+[RateLimitGroup(RateLimitGroups.Search)]
+public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaResponse>
+{
+    private readonly ILemmaFormsReadRepository _repository;
+
+    public Endpoint(ILemmaFormsReadRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public override void Configure()
+    {
+        Get("lemmas/{lemmaKey}");
+        Group<RouteGroupConfig>();
+        AllowAnonymous();
+        Summary(s => s.Summary = "One lemma group (lemmaKey like 'G3089 λύω', URL-encoded) with its LemmaForms rows grouped by paradigm family in a fixed order. 404 for an unknown key.");
+    }
+
+    public override async Task HandleAsync(GetGrammarLemmaRequest req, CancellationToken ct)
+    {
+        var group = await _repository.FindGroupAsync(req.LemmaKey.Normalize(NormalizationForm.FormC).Trim(), ct);
+        if (group is null)
+        {
+            await Send.NotFoundAsync(ct);
+
+            return;
+        }
+
+        HttpContext.Response.Headers.CacheControl = "public, max-age=300";
+        var forms = await _repository.GetFormsAsync(group.Id, ct);
+        var byGroup = forms.ToLookup(f => f.ParadigmGroup);
+
+        await Send.OkAsync(new GetGrammarLemmaResponse
+        {
+            Group = new GrammarLemmaGroupResponse
+            {
+                LemmaKey = group.LemmaKey,
+                Language = group.Language,
+                BaseStrongs = group.BaseStrongs,
+                Variants = [.. group.Variants],
+                Lemma = group.Lemma,
+                Transliteration = group.Transliteration,
+                Gloss = string.IsNullOrWhiteSpace(group.GlossDe) ? group.Gloss : group.GlossDe,
+                GlossLanguage = string.IsNullOrWhiteSpace(group.GlossDe) ? "en" : "de",
+                PartOfSpeech = group.PartOfSpeech,
+                CountNt = group.CountNt,
+                CountOt = group.CountOt,
+                CountLxxConfirmed = group.CountLxxConfirmed,
+                CountLxxProposed = group.CountLxxProposed,
+            },
+            ParadigmGroups = [.. ParadigmGroup.All.Where(p => byGroup.Contains(p)).Select(p => new GrammarParadigmGroupResponse
+            {
+                ParadigmGroup = p,
+                Rows = [.. byGroup[p].Select(ToRow)],
+            })],
+        }, ct);
+    }
+
+    private static GrammarFormRowResponse ToRow(LemmaFormInfo f) => new()
+    {
+        Code = f.Code,
+        Strongs = f.Strongs,
+        Keys = new GrammarFormKeysResponse
+        {
+            Tense = f.Tense, Voice = f.Voice, Mood = f.Mood, Person = f.Person, Number = f.Number, Gender = f.Gender, Case = f.Case,
+            Degree = f.Degree, Stem = f.Stem, HebrewForm = f.HebrewForm, State = f.State, Suffix = f.Suffix,
+        },
+        Form = f.Form,
+        FormKey = f.FormKey,
+        Spellings = [.. f.Spellings],
+        Occurrences = f.Occurrences,
+        Corpus = f.Corpus,
+        Status = f.Status,
+    };
+}

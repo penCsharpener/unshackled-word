@@ -126,6 +126,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.GrammarSearch.IGrammarSearchService, UnshackledWord.Application.Features.GrammarSearch.GrammarSearchService>();
         // Grammar forms (roadmap 0037)
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRepository, UnshackledWord.Infrastructure.GrammarForms.GrammarFormsRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.ILemmaFormsReadRepository, UnshackledWord.Infrastructure.GrammarForms.LemmaFormsReadRepository>();
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>();
 
         // Notes (roadmap 0023)
