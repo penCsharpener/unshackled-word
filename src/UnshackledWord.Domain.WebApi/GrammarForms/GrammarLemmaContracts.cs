@@ -86,6 +86,10 @@ public sealed class GrammarFormRowResponse
 {
     public string Code { get; set; } = string.Empty;
     public string Strongs { get; set; } = string.Empty;
+
+    /// <summary>Paradigm family (<c>finite</c>, <c>participle</c>, <c>nominal</c>, ...).</summary>
+    public string ParadigmGroup { get; set; } = string.Empty;
+
     public GrammarFormKeysResponse Keys { get; set; } = new();
     public string Form { get; set; } = string.Empty;
     public string FormKey { get; set; } = string.Empty;
@@ -111,4 +115,10 @@ public sealed class GetGrammarLemmaResponse
 {
     public GrammarLemmaGroupResponse Group { get; set; } = new();
     public List<GrammarParadigmGroupResponse> ParadigmGroups { get; set; } = [];
+}
+
+/// <summary>Answer of <c>GET api/grammar/lemmas/{lemmaKey}/rows</c>: every <c>LemmaForms</c> row of the group, flat, in paradigm order (the "Datenzeilen" block).</summary>
+public sealed class GetGrammarLemmaRowsResponse
+{
+    public List<GrammarFormRowResponse> Rows { get; set; } = [];
 }

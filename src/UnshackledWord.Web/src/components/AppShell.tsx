@@ -30,6 +30,11 @@ function AppShellContent() {
   const fill = useMatches().some(
     (match) => (match.handle as { layout?: string } | undefined)?.layout === "fill",
   );
+  // `handle: { width: "full" }` drops the max width of header bar, main and footer (padding stays).
+  const fullWidth = useMatches().some(
+    (match) => (match.handle as { width?: string } | undefined)?.width === "full",
+  );
+  const widthClass = fullWidth ? "" : "max-w-page-wide";
 
   // The search belongs to the reading area: reader, book picker and Strong's page.
   const { pathname } = useLocation();
@@ -51,7 +56,9 @@ function AppShellContent() {
       <div className={`flex min-h-dvh flex-col ${fill ? "md:h-dvh" : ""}`}>
         <header className="app-header sticky top-0 z-30 bg-surface">
           {/* One row at every width: logo menu | search + word info (from md) | chapter picker (from 1200px) | menu. */}
-          <div className="mx-auto flex h-full max-w-page-wide items-center gap-2 px-4 md:gap-4 md:px-8">
+          <div
+            className={`mx-auto flex h-full ${widthClass} items-center gap-2 px-4 md:gap-4 md:px-8`}
+          >
             <HeaderMenu
               align="start"
               label={t("nav.mainMenu", { name: t("app.name") })}
@@ -69,6 +76,7 @@ function AppShellContent() {
                 { key: "about", to: "/about", label: t("nav.about") },
                 { key: "vocab", to: "/vocab", label: t("nav.vocab") },
                 { key: "learn", to: "/learn", label: t("nav.learn") },
+                { key: "grammar", to: "/grammar", label: t("nav.grammar") },
               ]}
             />
             {/* Centre of the menu from md: search bar next to the word info. Below md the word info is a sticky footer. */}
@@ -113,13 +121,13 @@ function AppShellContent() {
         <HeaderWordInfo variant="footer" />
         <RateLimitNotice />
         <main
-          className={`mx-auto flex w-full max-w-page-wide flex-1 flex-col px-4 md:px-8 ${
+          className={`mx-auto flex w-full ${widthClass} flex-1 flex-col px-4 md:px-8 ${
             fill ? "py-4 md:min-h-0 md:pb-2" : "py-8"
           }`}
         >
           <Outlet />
         </main>
-        <footer className="mx-auto w-full max-w-page-wide px-4 pb-6 text-sm text-fg-muted md:px-8">
+        <footer className={`mx-auto w-full ${widthClass} px-4 pb-6 text-sm text-fg-muted md:px-8`}>
           <NavLink to={t("nav.privacyPath")} className="hover:text-fg">
             {t("nav.privacy")}
           </NavLink>

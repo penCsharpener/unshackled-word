@@ -65,10 +65,11 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
         }, ct);
     }
 
-    private static GrammarFormRowResponse ToRow(LemmaFormInfo f) => new()
+    internal static GrammarFormRowResponse ToRow(LemmaFormInfo f) => new()
     {
         Code = f.Code,
         Strongs = f.Strongs,
+        ParadigmGroup = f.ParadigmGroup,
         Keys = new GrammarFormKeysResponse
         {
             Tense = f.Tense, Voice = f.Voice, Mood = f.Mood, Person = f.Person, Number = f.Number, Gender = f.Gender, Case = f.Case,

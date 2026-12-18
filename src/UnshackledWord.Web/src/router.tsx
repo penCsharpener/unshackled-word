@@ -14,6 +14,7 @@ import { BulkReplacePage } from "@/pages/BulkReplacePage";
 import { ChapterPage } from "@/pages/ChapterPage";
 import { DataQualityPage } from "@/pages/DataQualityPage";
 import { ForgotPasswordPage, MagicLinkRequestPage } from "@/pages/EmailRequestPage";
+import { GrammarPage } from "@/pages/GrammarPage";
 import { LearnPage } from "@/pages/LearnPage";
 import { LemmaEditorPage } from "@/pages/LemmaEditorPage";
 import { LxxReviewPage } from "@/pages/LxxReviewPage";
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
       { path: "bible/:bookId/:chapter", element: <ChapterPage /> },
       { path: "vocab", element: <VocabListPage /> },
       { path: "vocab/:id", element: <VocabDetailPage /> },
+      { path: "grammar/:lemmaKey?", element: <GrammarPage />, handle: { width: "full" } },
       { path: "learn", element: <LearnPage /> },
       { path: "learn/:course", element: <StudySessionPage /> },
       { path: "login", element: <SignInPage /> },
