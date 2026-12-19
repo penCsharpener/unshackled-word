@@ -90,4 +90,53 @@ public class GrammarFormsRefreshDatabaseTests
         after.Select(a => a.Kind).ShouldContain("lxx/proposed");
         watch.ElapsedMilliseconds.ShouldBeLessThan(2_000);
     }
+
+    [Fact]
+    public async Task Rebuild_FillsGlossDe_FromTheFirstAcceptedVocabMeaning()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new TestFactory(connectionString!);
+        var repository = new GrammarFormsRepository(factory);
+        var candidates = GrammarFormsRebuildService.StrongsCandidates(["G3089"]);
+
+        using var connection = await factory.CreateDbConnectionAsync(token);
+        const string glossSql = """
+                                SELECT g."GlossDe"
+                                FROM "unshackled-word"."LemmaFormGroups" g
+                                WHERE 1=1
+                                    AND g."BaseStrongs" = 'G3089'
+                                """;
+        const string clearSql = """
+                                UPDATE "unshackled-word"."LemmaFormGroups" g
+                                SET "GlossDe" = NULL
+                                WHERE 1=1
+                                    AND g."BaseStrongs" = 'G3089'
+                                """;
+        var exists = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            "SELECT count(*)::int4 FROM \"unshackled-word\".\"LemmaFormGroups\" WHERE \"BaseStrongs\" = 'G3089'", cancellationToken: token));
+        Assert.SkipWhen(exists == 0, "LemmaFormGroups has no G3089 group (run the forms rebuild).");
+
+        var sources = (await repository.GetGreekNtFormsAsync(candidates, token)).Concat(await repository.GetGreekLxxFormsAsync(candidates, token));
+        var lexicon = (await repository.GetGreekLexiconAsync(candidates, token)).ToDictionary(e => e.Strongs, StringComparer.Ordinal);
+        var build = GreekFormsBuilder.Build(sources, GreekMorphologyDecoder.Decode, lexicon);
+
+        using var transaction = connection.BeginTransaction();
+        await GrammarFormsRepository.LockFormWritesAsync(connection, transaction, token);
+
+        // Per-lemma refresh inserts fresh groups and fills GlossDe for them
+        await GrammarFormsRepository.ReplaceGreekGroupsAsync(connection, transaction, ["G3089"], build, token);
+        var afterRefresh = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(glossSql, transaction: transaction, cancellationToken: token));
+
+        // The full rebuild's refresh (all groups) catches up a stale gloss
+        await connection.ExecuteAsync(new CommandDefinition(clearSql, transaction: transaction, cancellationToken: token));
+        await GrammarFormsRepository.RefreshGlossDeAsync(connection, transaction, null, token);
+        var afterFull = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(glossSql, transaction: transaction, cancellationToken: token));
+        transaction.Rollback();
+
+        afterRefresh.ShouldBe("lösen");
+        afterFull.ShouldBe("lösen");
+    }
 }

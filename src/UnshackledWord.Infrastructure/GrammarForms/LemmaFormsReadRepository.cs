@@ -16,16 +16,7 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
                                              , g."LemmaNoDiacritics"
                                              , g."Transliteration"
                                              , g."Gloss"
-                                             , (
-                                                   SELECT m."German"
-                                                   FROM "unshackled-word"."VocabStrongs" vs
-                                                       JOIN "unshackled-word"."VocabMeanings" m ON m."VocabEntryId" = vs."VocabEntryId"
-                                                   WHERE 1=1
-                                                       AND vs."StrongsKey" = g."BaseStrongs"
-                                                       AND m."IsAccepted"
-                                                   ORDER BY m."Rank"
-                                                   LIMIT 1
-                                               )                      AS "GlossDe"
+                                             , g."GlossDe"
                                              , g."PartOfSpeech"
                                              , array_to_string(g."Variants", E'\u001F') AS "Variants"
                                              , g."CountNt"

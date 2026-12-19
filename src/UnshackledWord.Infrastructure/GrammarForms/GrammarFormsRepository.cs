@@ -356,6 +356,9 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         await connection.ExecuteAsync(new CommandDefinition(delete, new { Languages = languages.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
 
         await InsertAsync(connection, transaction, build, token);
+
+        // All groups, not only these languages: vocab meanings change without a rebuild, so every full rebuild catches up.
+        await RefreshGlossDeAsync(connection, transaction, null, token);
     }
 
     public async Task ReplaceGreekGroupsAsync(int runId, IReadOnlyCollection<string> baseStrongs, GrammarFormsBuild build, CancellationToken token = default)
@@ -397,6 +400,40 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         await connection.ExecuteAsync(new CommandDefinition(delete, new { BaseStrongs = baseStrongs.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
 
         await InsertAsync(connection, transaction, build, token);
+        await RefreshGlossDeAsync(connection, transaction, baseStrongs.ToArray(), token);
+    }
+
+    /// <summary>
+    /// Sets "GlossDe" (migration 0070) to the first accepted VocabMeanings row (lowest Rank) of each group's base Strong's number;
+    /// <paramref name="baseStrongs"/> null refreshes every group. Rows whose gloss did not change are not rewritten.
+    /// </summary>
+    public static Task RefreshGlossDeAsync(IDbConnection connection, IDbTransaction transaction, string[]? baseStrongs, CancellationToken token = default)
+    {
+        const string sql = """
+                           UPDATE "unshackled-word"."LemmaFormGroups" g
+                           SET "GlossDe" = x."GlossDe"
+                           FROM (
+                                    SELECT g2."Id"
+                                         , (
+                                               SELECT m."German"
+                                               FROM "unshackled-word"."VocabStrongs" vs
+                                                   JOIN "unshackled-word"."VocabMeanings" m ON m."VocabEntryId" = vs."VocabEntryId"
+                                               WHERE 1=1
+                                                   AND vs."StrongsKey" = g2."BaseStrongs"
+                                                   AND m."IsAccepted"
+                                               ORDER BY m."Rank", m."Id"
+                                               LIMIT 1
+                                           ) AS "GlossDe"
+                                    FROM "unshackled-word"."LemmaFormGroups" g2
+                                    WHERE 1=1
+                                        AND (@BaseStrongs::text[] IS NULL OR g2."BaseStrongs" = ANY(@BaseStrongs))
+                                ) x
+                           WHERE 1=1
+                               AND g."Id" = x."Id"
+                               AND g."GlossDe" IS DISTINCT FROM x."GlossDe"
+                           """;
+
+        return connection.ExecuteAsync(new CommandDefinition(sql, new { BaseStrongs = baseStrongs }, transaction, CommandTimeout, cancellationToken: token));
     }
 
     private static async Task InsertAsync(IDbConnection connection, IDbTransaction transaction, GrammarFormsBuild build, CancellationToken token)
