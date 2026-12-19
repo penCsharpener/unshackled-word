@@ -32,6 +32,8 @@ import type {
   StrongsOccurrenceToken,
 } from "@/lib/bible/types";
 import { normalizeStrongs } from "@/lib/bible/wordDetail";
+import { grammarPath } from "@/lib/grammar/path";
+import { useGrammarLemmaKeys } from "@/lib/grammar/queries";
 import { useGrammarVocabulary } from "@/lib/search/grammarSearch";
 
 const words = (tokens: StrongsOccurrenceToken[]) => tokens.map((token) => token.text).join(" ");
@@ -242,6 +244,24 @@ function LxxRow({
  * "Formen": one row per grammar key that occurs for the lemma, with the count of each value.
  * A value is a toggle for the `grammar` filter (one value per key).
  */
+/** "Alle Formen" (roadmap 0037.8f): one link per paradigm group of the number, only when the Grammatik page has one. */
+function AllFormsLinks({ strongs }: { strongs: string }) {
+  const { t } = useTranslation();
+  const keys = useGrammarLemmaKeys(strongs).data ?? [];
+  if (keys.length === 0) return null;
+  return (
+    <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1">
+      {keys.map((key) => (
+        <Link key={key} to={grammarPath(key)} className="text-accent underline">
+          {keys.length > 1
+            ? `${t("bible.strongs.allForms")} (${key})`
+            : t("bible.strongs.allForms")}
+        </Link>
+      ))}
+    </p>
+  );
+}
+
 function FormsBlock({
   strongs,
   grammar,
@@ -421,6 +441,7 @@ export function StrongsPage() {
         onSelectBook={(bookId) => setFilter("book", bookId === null ? null : String(bookId))}
         onSelectRendering={(key) => setFilter("rendering", key)}
       />
+      <AllFormsLinks strongs={strongs} />
       <FormsBlock
         strongs={strongs}
         grammar={grammar}

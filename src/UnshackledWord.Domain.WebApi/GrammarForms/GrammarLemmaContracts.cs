@@ -40,6 +40,17 @@ public sealed class SearchGrammarLemmasResponse
     public List<GrammarLemmaHitResponse> Hits { get; set; } = [];
 }
 
+/// <summary>Route of <c>GET api/grammar/strongs/{strongs}/lemmas</c> (roadmap 0037.8f).</summary>
+public sealed class GetGrammarLemmaKeysByStrongsRequest
+{
+    public string Strongs { get; set; } = string.Empty;
+}
+
+public sealed class GetGrammarLemmaKeysByStrongsResponse
+{
+    public List<string> LemmaKeys { get; set; } = [];
+}
+
 /// <summary>Route of <c>GET api/grammar/lemmas/{lemmaKey}</c>.</summary>
 public sealed class GetGrammarLemmaRequest
 {
@@ -179,6 +190,12 @@ public sealed class GrammarCellFormResponse
 
     /// <summary>Strong's variant of the form (<c>H6965I</c>); the Hebrew variant chips filter on it.</summary>
     public string? Strongs { get; set; }
+
+    /// <summary>German gloss of the form ("er/sie/es löste"), shared by all forms of the cell with the same code and suffix (roadmap 0037.8); null when there is none.</summary>
+    public string? Gloss { get; set; }
+
+    /// <summary><c>confirmed</c> or <c>proposed</c> (proposals only for Admin/Maintainer, who see them with a "KI" marker); null without gloss.</summary>
+    public string? GlossStatus { get; set; }
 }
 
 /// <summary>Answer of <c>GET api/grammar/lemmas/{lemmaKey}/rows</c>: every <c>LemmaForms</c> row of the group, flat, in paradigm order (the "Datenzeilen" block).</summary>

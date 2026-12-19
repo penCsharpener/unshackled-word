@@ -35,12 +35,17 @@ public sealed class GrammarFormAdditionService
     }
 
     public async Task<GrammarFormAdditionResult> AddAsync(string lemmaKey, string? strongs, string? code, string? suffix, string? form, string? source, int actorUserId,
-        CancellationToken token = default)
+        string? gloss = null, CancellationToken token = default)
     {
         var group = await _groups.FindGroupAsync(lemmaKey, token);
         if (group is null)
         {
             return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.NotFound, $"Kein Lemma {lemmaKey}.");
+        }
+
+        if (gloss is not null && gloss.Trim().Length > 200)
+        {
+            return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Invalid, "Die deutsche Glosse ist zu lang (höchstens 200 Zeichen).");
         }
 
         var refused = await CheckAsync(group, strongs, code, suffix, form, source, null, token);
@@ -49,7 +54,7 @@ public sealed class GrammarFormAdditionService
             return refused.Result;
         }
 
-        var saved = await _repository.InsertAsync(group.LemmaKey, refused.Candidate!, refused.Source!, actorUserId, token);
+        var saved = await _repository.InsertAsync(group.LemmaKey, refused.Candidate!, refused.Source!, actorUserId, gloss, token);
 
         return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Saved, Addition: saved);
     }

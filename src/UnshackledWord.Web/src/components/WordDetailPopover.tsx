@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { track } from "@/lib/analytics";
@@ -17,6 +17,8 @@ import type {
   WordToken,
 } from "@/lib/bible/types";
 import { mappingStatus, normalizeStrongs } from "@/lib/bible/wordDetail";
+import { grammarPath } from "@/lib/grammar/path";
+import { useGrammarLemmaKeys } from "@/lib/grammar/queries";
 import { Button } from "./Button";
 import { CrossReferenceList } from "./CrossReferenceList";
 import { EditionList } from "./EditionList";
@@ -138,6 +140,7 @@ function ReadingSection({
   const label = (key: string) => t(`bible.wordDetail.field.${key}`);
   const normalized = normalizeStrongs(reading.strongs);
   const strongsPath = normalized ? `/bible/strongs/${normalized}` : undefined;
+  const lemmaKeys = useGrammarLemmaKeys(normalized).data ?? [];
 
   return (
     <section
@@ -181,6 +184,16 @@ function ReadingSection({
               <Link to={strongsPath} className="text-accent underline">
                 {t("bible.wordDetail.allOccurrences")}
               </Link>
+              {lemmaKeys.map((key) => (
+                <Fragment key={key}>
+                  {" · "}
+                  <Link to={grammarPath(key)} className="text-accent underline">
+                    {lemmaKeys.length > 1
+                      ? `${t("bible.wordDetail.allForms")} (${key})`
+                      : t("bible.wordDetail.allForms")}
+                  </Link>
+                </Fragment>
+              ))}
             </>
           )}
         </dd>

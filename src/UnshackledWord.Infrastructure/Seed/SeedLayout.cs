@@ -48,6 +48,9 @@ public sealed class SeedLayout
     public const string GrammarFolder = "grammar";
     public const string GrammarFormAdditionsPath = GrammarFolder + "/form-additions.csv";
 
+    /// <summary>Confirmed German form glosses of the Grammatik page (roadmap 0037.8): <c>grammar/form-glosses.csv</c> (keyed by lemma key, code and suffix).</summary>
+    public const string GrammarFormGlossesPath = GrammarFolder + "/form-glosses.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

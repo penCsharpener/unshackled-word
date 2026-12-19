@@ -61,6 +61,7 @@ export function AddFormDialog({
     () => parseCode(addition?.code ?? "", hebrew) ?? {},
   );
   const [source, setSource] = useState(addition?.source ?? "");
+  const [gloss, setGloss] = useState("");
   const [strongs, setStrongs] = useState(addition?.strongs ?? variant ?? variants[0] ?? "");
   const [error, setError] = useState("");
   const fixed = fixedCode !== null && !addition;
@@ -103,6 +104,7 @@ export function AddFormDialog({
           suffix: addition?.suffix,
           form: text,
           source: source.trim() || undefined,
+          gloss: addition ? undefined : gloss.trim() || undefined,
         },
       });
       onSaved?.();
@@ -179,6 +181,15 @@ export function AddFormDialog({
           placeholder={t("grammar.add.sourcePlaceholder")}
           autoComplete="off"
         />
+        {addition ? null : (
+          <TextField
+            label={t("grammar.add.gloss")}
+            value={gloss}
+            onChange={setGloss}
+            placeholder={t("grammar.add.glossPlaceholder")}
+            autoComplete="off"
+          />
+        )}
         <FormError message={error} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={onClose} disabled={save.isPending}>

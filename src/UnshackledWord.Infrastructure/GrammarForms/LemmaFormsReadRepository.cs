@@ -102,6 +102,38 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
         return [.. rows.Select(r => r.ToInfo())];
     }
 
+    public async Task<IReadOnlyList<string>> FindLemmaKeysByStrongsAsync(string strongs, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT g."LemmaKey"
+                           FROM "unshackled-word"."LemmaFormGroups" g
+                           WHERE 1=1
+                               AND (g."BaseStrongs" = @Strongs OR @Strongs = ANY (g."Variants"))
+                           ORDER BY g."LemmaKey"
+                           """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+
+        return [.. await connection.QueryAsync<string>(new CommandDefinition(sql, new { Strongs = strongs }, cancellationToken: token))];
+    }
+
+    public async Task<IReadOnlyList<FormGlossInfo>> GetGlossesAsync(string lemmaKey, bool includeProposed, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT g."Code"
+                                , g."Suffix"
+                                , g."Gloss"
+                                , g."Status"
+                           FROM "unshackled-word"."LemmaFormGlosses" g
+                           WHERE 1=1
+                               AND g."LemmaKey" = @LemmaKey
+                               AND (g."Status" = 'confirmed' OR (@IncludeProposed AND g."Status" = 'proposed'))
+                           """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<FormGlossInfo>(new CommandDefinition(sql, new { LemmaKey = lemmaKey, IncludeProposed = includeProposed }, cancellationToken: token));
+
+        return [.. rows];
+    }
+
     public async Task<IReadOnlyList<string>> GetGreekSurfacesAsync(IReadOnlyList<string> strongs, string code, CancellationToken token = default)
     {
         const string sql = """

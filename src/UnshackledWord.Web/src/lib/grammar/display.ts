@@ -7,6 +7,7 @@ export const GRAMMAR_DISPLAY_KEYS = {
   hideEmpty: "uw.grammar.hideEmpty",
   showAdded: "uw.grammar.showAdded",
   showRows: "uw.grammar.showRows",
+  showGloss: "uw.grammar.showGloss",
   view: "uw.grammar.view",
 } as const;
 

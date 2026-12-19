@@ -32,7 +32,7 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
     public override async Task HandleAsync(SaveGrammarFormAdditionRequest req, CancellationToken ct)
     {
         var actorId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var result = await _service.AddAsync(req.LemmaKey.Normalize(NormalizationForm.FormC).Trim(), req.Strongs, req.Code, req.Suffix, req.Form, req.Source, actorId, ct);
+        var result = await _service.AddAsync(req.LemmaKey.Normalize(NormalizationForm.FormC).Trim(), req.Strongs, req.Code, req.Suffix, req.Form, req.Source, actorId, req.Gloss, ct);
         if (result.Outcome != GrammarFormAdditionOutcome.Saved)
         {
             AddError(result.Message ?? result.Outcome.ToString());

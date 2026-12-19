@@ -18,6 +18,8 @@ export type SeedOperation =
   | "compositionSeedImport"
   | "grammarAdditionsSeedExport"
   | "grammarAdditionsSeedImport"
+  | "grammarGlossesSeedExport"
+  | "grammarGlossesSeedImport"
   | "strongsGermanSeedExport"
   | "strongsGermanSeedImport"
   | "verseSimilarity"
@@ -98,7 +100,8 @@ export interface SeedJob {
     | "lxx"
     | "composition"
     | "strongs-german"
-    | "grammar-form-additions";
+    | "grammar-form-additions"
+    | "grammar-form-glosses";
   status: SeedJobState;
   startedAt: string;
   finishedAt?: string;

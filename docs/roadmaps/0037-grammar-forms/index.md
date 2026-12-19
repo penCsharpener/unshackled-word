@@ -15,7 +15,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-19)
 
-Done: 0037.1 – 0037.7 (0.22.0 – 0.22.13). Next: 0037.7f. Components `ParadigmTable`, `ParadigmTableGroup`, `FormChip`, `FormVersePanel` approved.
+Done: 0037.1 – 0037.8f (0.22.0 – 0.22.16; 0037.7f shipped as 0.22.15). Next: 0037.9. Components `ParadigmTable`, `ParadigmTableGroup`, `FormChip`, `FormVersePanel` approved.
 
 Deviations kept so far (check in the final review):
 

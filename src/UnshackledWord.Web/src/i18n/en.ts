@@ -982,6 +982,7 @@ export const en: Translation = {
     strongs: {
       title: "Strong's {{strongs}}",
       allOccurrences: "All occurrences",
+      allForms: "All forms",
       count_one: "{{count}} occurrence",
       count_other: "{{count}} occurrences",
       statVerses_one: "{{count, number}} verse",
@@ -1539,6 +1540,7 @@ export const en: Translation = {
     },
     wordDetail: {
       allOccurrences: "All occurrences",
+      allForms: "All forms",
       dialogLabel: "Original text for “{{word}}”",
       close: "Close",
       loading: "Loading original text …",
@@ -2212,6 +2214,8 @@ export const en: Translation = {
         strongsGermanSeedImport: "Import German Strong's texts",
         grammarAdditionsSeedExport: "Export added grammar forms",
         grammarAdditionsSeedImport: "Import added grammar forms",
+        grammarGlossesSeedExport: "Export form glosses",
+        grammarGlossesSeedImport: "Import form glosses",
       },
       hints: {
         export:
@@ -2478,6 +2482,19 @@ export const en: Translation = {
       noSeed: "The seed folder has no file of added grammar forms.",
       import: "Import added forms",
       export: "Export added forms",
+      startFailed: "The job could not be started.",
+    },
+    grammarGlosses: {
+      title: "Form glosses",
+      what: "Imports the confirmed German glosses of the grammar forms (assets/seed/grammar/form-glosses.csv) and writes them back on export. Only confirmed glosses are exported; AI proposals stay local.",
+      rules:
+        "Missing glosses are inserted as confirmed; proposals, rejected and AI glosses are replaced by the seed; a confirmed gloss of a maintainer is never overwritten.",
+      preview:
+        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{skipped}} skipped.",
+      previewFailed: "The preview could not be loaded.",
+      noSeed: "The seed folder has no file of form glosses.",
+      import: "Import glosses",
+      export: "Export glosses",
       startFailed: "The job could not be started.",
     },
     grammarForms: {
@@ -4908,6 +4925,8 @@ export const en: Translation = {
         proposed_other: "LXX, tag proposed, not yet reviewed ({{count}} verses)",
         added: "Not attested in the Bible text – added by a maintainer",
         addedMarker: "added",
+        aiGloss: "AI",
+        aiGlossTip: "Proposed by the AI, not yet confirmed",
         lxx: "LXX",
       },
       display: {
@@ -4918,6 +4937,7 @@ export const en: Translation = {
         hideEmpty: "hide empty rows",
         showRows: "Show data rows ({{count}})",
         showAdded: "added forms",
+        showGloss: "German",
       },
     },
     panel: {
@@ -4959,6 +4979,8 @@ export const en: Translation = {
       unknownCode: "unknown or impossible code",
       source: "Source / note",
       sourcePlaceholder: "e.g. standard paradigm of the grammars",
+      gloss: "German gloss (optional)",
+      glossPlaceholder: "e.g. wir lösen",
       cancel: "Cancel",
       save: "Save",
       saveFailed: "The form could not be saved.",

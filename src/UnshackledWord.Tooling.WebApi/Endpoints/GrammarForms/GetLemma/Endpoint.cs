@@ -3,6 +3,7 @@ using FastEndpoints;
 using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Application.Features.GrammarForms.Layout;
 using UnshackledWord.Domain.WebApi.GrammarForms;
+using UnshackledWord.Tooling.WebApi.Auth;
 using UnshackledWord.Tooling.WebApi.RateLimiting;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetLemma;
@@ -36,15 +37,20 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
             return;
         }
 
-        HttpContext.Response.Headers.CacheControl = "public, max-age=300";
+        // Proposed glosses are for maintainers only, so their answer is never cached by a shared cache
+        var includeProposed = User.HasWriteRole();
+        HttpContext.Response.Headers.CacheControl = includeProposed ? "private, no-store" : "public, max-age=300";
+        HttpContext.Response.Headers.Vary = "Authorization, Cookie";
         var forms = await _repository.GetFormsAsync(group.Id, ct);
+        var glosses = await _repository.GetGlossesAsync(group.LemmaKey, includeProposed, ct);
 
-        await Send.OkAsync(Build(group, forms), ct);
+        await Send.OkAsync(Build(group, forms, glosses), ct);
     }
 
     /// <summary>The answer for one group and its rows; also the answer of the maintainer additions endpoints (0037.6b), so the page re-renders without a second call.</summary>
-    internal static GetGrammarLemmaResponse Build(LemmaGroupInfo group, IReadOnlyList<LemmaFormInfo> forms)
+    internal static GetGrammarLemmaResponse Build(LemmaGroupInfo group, IReadOnlyList<LemmaFormInfo> forms, IReadOnlyList<FormGlossInfo>? glosses = null)
     {
+        var glossByKey = (glosses ?? []).ToDictionary(g => (g.Code, g.Suffix));
         var byGroup = forms.ToLookup(f => f.ParadigmGroup);
 
         return new GetGrammarLemmaResponse
@@ -70,11 +76,11 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
                 ParadigmGroup = p,
                 Rows = [.. byGroup[p].Select(ToRow)],
             })],
-            Sections = [.. ParadigmLayoutBuilder.Build(forms, group.PartOfSpeech).Select(ToSection)],
+            Sections = [.. ParadigmLayoutBuilder.Build(forms, group.PartOfSpeech).Select(sec => ToSection(sec, glossByKey))],
         };
     }
 
-    private static GrammarSectionResponse ToSection(ParadigmSection s) => new()
+    private static GrammarSectionResponse ToSection(ParadigmSection s, Dictionary<(string Code, string Suffix), FormGlossInfo> glosses) => new()
     {
         Id = s.Id,
         TitleKey = s.TitleKey,
@@ -91,9 +97,15 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
                 Cells = [.. r.Cells.Select(c => new GrammarCellResponse
                 {
                     ColumnKey = c.ColumnKey,
-                    Forms = [.. c.Forms.Select(f => new GrammarCellFormResponse
+                    Forms = [.. c.Forms.Select(f =>
                     {
-                        Code = f.Code, Form = f.Form, FormKey = f.FormKey, Spellings = [.. f.Spellings], Occurrences = f.Occurrences, Corpus = f.Corpus, Status = f.Status, State = f.State, Suffix = f.Suffix, Strongs = f.Strongs,
+                        glosses.TryGetValue((f.Code, f.Suffix ?? string.Empty), out var gloss);
+
+                        return new GrammarCellFormResponse
+                        {
+                            Code = f.Code, Form = f.Form, FormKey = f.FormKey, Spellings = [.. f.Spellings], Occurrences = f.Occurrences, Corpus = f.Corpus, Status = f.Status,
+                            State = f.State, Suffix = f.Suffix, Strongs = f.Strongs, Gloss = gloss?.Gloss, GlossStatus = gloss?.Status
+                        };
                     })],
                 })],
             })],

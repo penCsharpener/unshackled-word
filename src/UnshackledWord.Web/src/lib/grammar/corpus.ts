@@ -13,15 +13,17 @@ export const CORPUS_CHOICES: CorpusChoice[] = ["nt", "lxx", "both"];
 export const parseCorpus = (value: string | null): CorpusChoice =>
   value === "nt" || value === "lxx" ? value : "both";
 
-/** What the sections hold: the switch shows only when there are LXX forms, the maintainer filter when some are proposed, "ergänzte Formen" when some are added. */
+/** What the sections hold: the switch shows only when there are LXX forms, the maintainer filter when some are proposed, "ergänzte Formen" when some are added, "Deutsch" when some have a gloss. */
 export function corpusStats(sections: GrammarSection[]): {
   lxx: boolean;
   proposed: boolean;
   added: boolean;
+  gloss: boolean;
 } {
   let lxx = false;
   let proposed = false;
   let added = false;
+  let gloss = false;
   for (const section of sections) {
     for (const table of section.tables) {
       for (const row of table.rows) {
@@ -30,12 +32,13 @@ export function corpusStats(sections: GrammarSection[]): {
             if (form.corpus === "lxx") lxx = true;
             if (form.status === "proposed") proposed = true;
             if (form.corpus === "added") added = true;
+            if (form.gloss) gloss = true;
           }
         }
       }
     }
   }
-  return { lxx, proposed, added };
+  return { lxx, proposed, added, gloss };
 }
 
 /**

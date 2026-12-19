@@ -993,6 +993,7 @@ export const de = {
     strongs: {
       title: "Strong {{strongs}}",
       allOccurrences: "Alle Stellen",
+      allForms: "Alle Formen",
       count_one: "{{count}} Vorkommen",
       count_other: "{{count}} Vorkommen",
       statVerses_one: "{{count, number}} Vers",
@@ -1554,6 +1555,7 @@ export const de = {
     },
     wordDetail: {
       allOccurrences: "Alle Stellen",
+      allForms: "Alle Formen",
       dialogLabel: "Grundtext zu „{{word}}“",
       close: "Schließen",
       loading: "Grundtext wird geladen …",
@@ -2238,6 +2240,8 @@ export const de = {
         strongsGermanSeedImport: "Deutsche Strong-Texte importieren",
         grammarAdditionsSeedExport: "Ergänzte Grammatikformen exportieren",
         grammarAdditionsSeedImport: "Ergänzte Grammatikformen importieren",
+        grammarGlossesSeedExport: "Formen-Glossen exportieren",
+        grammarGlossesSeedImport: "Formen-Glossen importieren",
       },
       hints: {
         export:
@@ -2505,6 +2509,19 @@ export const de = {
       noSeed: "Im Seed-Ordner liegt keine Datei mit ergänzten Grammatikformen.",
       import: "Ergänzte Formen importieren",
       export: "Ergänzte Formen exportieren",
+      startFailed: "Der Auftrag konnte nicht gestartet werden.",
+    },
+    grammarGlosses: {
+      title: "Formen-Glossen",
+      what: "Spielt die bestätigten deutschen Glossen der Grammatik-Formen (assets/seed/grammar/form-glosses.csv) ein und schreibt sie beim Export zurück. Nur bestätigte Glossen werden exportiert; Vorschläge der KI bleiben lokal.",
+      rules:
+        "Fehlende Glossen kommen als bestätigt neu dazu; Vorschläge, abgelehnte und KI-Glossen werden durch den Seed ersetzt; eine bestätigte Glosse eines Maintainers wird nie überschrieben.",
+      preview:
+        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{skipped}} übersprungen.",
+      previewFailed: "Die Vorschau konnte nicht geladen werden.",
+      noSeed: "Im Seed-Ordner liegt keine Datei mit Formen-Glossen.",
+      import: "Glossen importieren",
+      export: "Glossen exportieren",
       startFailed: "Der Auftrag konnte nicht gestartet werden.",
     },
     grammarForms: {
@@ -4968,6 +4985,8 @@ export const de = {
         added: "Nicht im Bibeltext belegt – von einem Maintainer ergänzt",
         addedMarker: "ergänzt",
         lxx: "LXX",
+        aiGloss: "KI",
+        aiGlossTip: "Von der KI vorgeschlagen, noch nicht bestätigt",
       },
       display: {
         label: "Anzeige",
@@ -4977,6 +4996,7 @@ export const de = {
         hideEmpty: "leere Zeilen ausblenden",
         showRows: "Datenzeilen zeigen ({{count}})",
         showAdded: "ergänzte Formen",
+        showGloss: "Deutsch",
       },
     },
     panel: {
@@ -5018,6 +5038,8 @@ export const de = {
       unknownCode: "unbekannter oder unmöglicher Code",
       source: "Quelle / Anmerkung",
       sourcePlaceholder: "z. B. Standardparadigma der Grammatiken",
+      gloss: "Deutsche Glosse (optional)",
+      glossPlaceholder: "z. B. wir lösen",
       cancel: "Abbrechen",
       save: "Speichern",
       saveFailed: "Die Form konnte nicht gespeichert werden.",

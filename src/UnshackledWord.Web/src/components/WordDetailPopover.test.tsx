@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render as renderPlain, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
@@ -14,7 +15,14 @@ import type {
 import { mockWordDetail } from "@/lib/bible/wordDetail.mock";
 import { WordDetailPopover, type WordDetailPopoverProps } from "./WordDetailPopover";
 
-const render = (ui: ReactElement) => renderPlain(<MemoryRouter>{ui}</MemoryRouter>);
+const render = (ui: ReactElement) =>
+  renderPlain(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 
 const word: WordToken = { id: 1, text: "Wort", senses: [] };
 

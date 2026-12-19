@@ -75,7 +75,7 @@ public class GrammarFormAdditionsDatabaseTests
         // λύει V-PAI-3S is attested in the NT: the service refuses it with the count (the repository reads outside the transaction, nothing is written)
         var additions = new GrammarFormAdditionRepository(factory, NSubstitute.Substitute.For<IAdminLogRepository>());
         var service = new GrammarFormAdditionService(additions, reads);
-        var attested = await service.AddAsync(LuoKey, null, "V-PAI-3S", null, "λύει", null, 1, token);
+        var attested = await service.AddAsync(LuoKey, null, "V-PAI-3S", null, "λύει", null, 1, null, token);
         attested.Outcome.ShouldBe(GrammarFormAdditionOutcome.Attested);
         attested.Message.ShouldStartWith("belegt (");
         TestContext.Current.SendDiagnosticMessage($"λύει V-PAI-3S: {attested.Message}");

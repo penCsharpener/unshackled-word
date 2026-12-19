@@ -18,6 +18,7 @@ internal static class AdditionAnswers
     {
         var group = await groups.FindGroupAsync(addition.LemmaKey, ct);
         var forms = group is null ? [] : await groups.GetFormsAsync(group.Id, ct);
+        var glosses = group is null ? [] : await groups.GetGlossesAsync(addition.LemmaKey, true, ct);
 
         return new SaveGrammarFormAdditionResponse
         {
@@ -33,7 +34,7 @@ internal static class AdditionAnswers
                 Source = addition.Source,
                 UpdatedAt = addition.UpdatedAt
             },
-            Lemma = group is null ? null : UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetLemma.Endpoint.Build(group, forms)
+            Lemma = group is null ? null : UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetLemma.Endpoint.Build(group, forms, glosses)
         };
     }
 }

@@ -41,6 +41,14 @@ export const grammarApi = {
       signal,
     );
   },
+  /** The lemma keys of the groups of one Strong's number (roadmap 0037.8f); empty when the Grammatik page has none. */
+  lemmaKeysByStrongs: async (strongs: string, signal?: AbortSignal) =>
+    (
+      await api.get<{ lemmaKeys: string[] }>(
+        `/grammar/strongs/${encodeURIComponent(strongs)}/lemmas`,
+        signal,
+      )
+    ).lemmaKeys,
   rows: (lemmaKey: string, signal?: AbortSignal) =>
     api.get<GrammarLemmaRowsResponse>(`${lemmaPath(lemmaKey)}/rows`, signal),
   /** Maintainer: the added forms of a group with id and source. */

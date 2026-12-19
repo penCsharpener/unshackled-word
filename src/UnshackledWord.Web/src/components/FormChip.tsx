@@ -21,8 +21,10 @@ export interface FormChipProps {
   proposed?: boolean;
   /** Added by a maintainer, not attested: the `ergänzt` marker, no count. */
   added?: boolean;
-  /** German gloss below the form (muted); none yet (roadmap 0037.8). */
+  /** German gloss below the form (muted, roadmap 0037.8). */
   gloss?: string;
+  /** The gloss is an unconfirmed AI proposal (maintainers only): the "KI" marker beside it. */
+  glossProposed?: boolean;
   selected?: boolean;
   /** Makes the chip a toggle button (verse panel, roadmap 0037.4f); without it the chip is plain text. */
   onSelect?: (id: string) => void;
@@ -46,6 +48,7 @@ export const FormChip = memo(function FormChip({
   proposed = false,
   added = false,
   gloss,
+  glossProposed = false,
   selected = false,
   onSelect,
 }: FormChipProps) {
@@ -77,7 +80,16 @@ export const FormChip = memo(function FormChip({
       ) : null}
       {lxx ? <span className={MARKER}>{t("grammar.paradigm.chip.lxx")}</span> : null}
       {added ? <span className={MARKER}>{t("grammar.paradigm.chip.addedMarker")}</span> : null}
-      {gloss ? <span className="block text-xs text-fg-muted">{gloss}</span> : null}
+      {gloss ? (
+        <span className="block text-xs text-fg-muted">
+          {gloss}
+          {glossProposed ? (
+            <span className={MARKER} title={t("grammar.paradigm.chip.aiGlossTip")}>
+              {t("grammar.paradigm.chip.aiGloss")}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
     </>
   );
   if (!onSelect) {

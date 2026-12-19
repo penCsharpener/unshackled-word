@@ -79,16 +79,40 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
             new { LemmaKey = lemmaKey, Code = code, Suffix = suffix, FormKey = formKey, ExceptId = exceptId }, cancellationToken: token)))?.ToAddition();
     }
 
-    public async Task<GrammarFormAddition> InsertAsync(string lemmaKey, GrammarFormAdditionCandidate candidate, string source, int actorUserId, CancellationToken token = default)
+    public async Task<GrammarFormAddition> InsertAsync(string lemmaKey, GrammarFormAdditionCandidate candidate, string source, int actorUserId, string? gloss,
+        CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
         using var transaction = connection.BeginTransaction();
         var saved = await InsertAsync(connection, transaction, lemmaKey, candidate, source, actorUserId, token);
         await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, [lemmaKey], token);
+        if (!string.IsNullOrWhiteSpace(gloss))
+        {
+            await SaveHumanGlossAsync(connection, transaction, lemmaKey, saved.Code, saved.Suffix, gloss.Trim(), actorUserId, token);
+        }
+
         await _adminLog.AppendAsync(new AdminLogEntry(actorUserId, AdminLogActions.LemmaFormAdded, DetailsJson: Details(null, saved)), transaction, token);
         transaction.Commit();
 
         return saved;
+    }
+
+    private static Task SaveHumanGlossAsync(IDbConnection connection, IDbTransaction transaction, string lemmaKey, string code, string suffix, string gloss, int actorUserId,
+        CancellationToken token)
+    {
+        const string sql = """
+                           INSERT INTO "unshackled-word"."LemmaFormGlosses" ("LemmaKey", "Code", "Suffix", "Gloss", "Status", "Source", "UserId")
+                           VALUES (@LemmaKey, @Code, @Suffix, @Gloss, 'confirmed', 'human', @UserId)
+                           ON CONFLICT ("LemmaKey", "Code", "Suffix") DO UPDATE
+                               SET "Gloss" = EXCLUDED."Gloss"
+                                 , "Status" = 'confirmed'
+                                 , "Source" = 'human'
+                                 , "UserId" = EXCLUDED."UserId"
+                                 , "AgentRunId" = NULL
+                                 , "UpdatedAt" = now()
+                           """;
+
+        return connection.ExecuteAsync(new CommandDefinition(sql, new { LemmaKey = lemmaKey, Code = code, Suffix = suffix, Gloss = gloss, UserId = actorUserId }, transaction, cancellationToken: token));
     }
 
     public async Task<GrammarFormAddition> UpdateAsync(GrammarFormAddition before, GrammarFormAdditionCandidate candidate, string source, int actorUserId,

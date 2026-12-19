@@ -75,6 +75,9 @@ export interface GrammarCellForm {
   suffix?: string;
   /** Strong's variant (`H6965I`); the variant chips filter on it. */
   strongs?: string;
+  /** German gloss ("er/sie/es löste", roadmap 0037.8); only confirmed ones for readers, proposals for maintainers. */
+  gloss?: string;
+  glossStatus?: "confirmed" | "proposed";
 }
 
 export interface GrammarCell {
@@ -140,6 +143,8 @@ export interface GrammarAdditionBody {
   suffix?: string;
   form: string;
   source?: string;
+  /** Optional German gloss of the code ("er/sie/es löste"); only when adding (roadmap 0037.8). */
+  gloss?: string;
 }
 
 /** Answer of the additions endpoints: the addition and the group as `GET grammar/lemmas/{lemmaKey}` returns it. */

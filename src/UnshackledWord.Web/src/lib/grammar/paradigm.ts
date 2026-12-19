@@ -90,6 +90,9 @@ export interface FormContext {
   occurrences: number;
   /** "Aorist Partizip Aktiv, Nom. Sg. m.": table caption, row and column label. */
   label: string;
+  /** German gloss of the form (roadmap 0037.8), shown in the verse panel header. */
+  gloss?: string;
+  glossProposed?: boolean;
 }
 
 /** Caption of a form in the verse panel: participle tables read "Aorist Partizip Aktiv" (the section word after the tense). */
@@ -135,6 +138,8 @@ export function findFormContext(
             status: form.status,
             occurrences: form.occurrences,
             label: parts.join(", "),
+            gloss: form.gloss,
+            glossProposed: form.glossStatus === "proposed",
           };
         }
       }
@@ -151,6 +156,7 @@ export function tableRows(
   t: TFunction,
   table: GrammarTable,
   addable?: { hebrew: boolean },
+  showGloss = true,
 ): ParadigmTableRow[] {
   return table.rows.map((row) => ({
     key: row.rowKey,
@@ -170,6 +176,8 @@ export function tableRows(
         lxx: form.corpus === "lxx",
         proposed: form.status === "proposed",
         added: form.corpus === "added",
+        gloss: showGloss ? form.gloss : undefined,
+        glossProposed: showGloss && form.glossStatus === "proposed",
       })),
     })),
   }));

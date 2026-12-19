@@ -13,7 +13,9 @@ import {
 import type { SeedKind } from "@/lib/maintainer/api";
 import {
   grammarAdditionsSeedApi,
+  grammarGlossesSeedApi,
   useStartGrammarAdditionsSeedJob,
+  useStartGrammarGlossesSeedJob,
 } from "@/lib/maintainer/grammarForms";
 import {
   useSeedStatus,
@@ -231,19 +233,25 @@ function StrongsGermanSeedCard({ blocked }: { blocked: boolean }) {
 }
 
 /**
- * Card "Ergänzte Grammatikformen" (roadmap 0037.6bf): imports `assets/seed/grammar/form-additions.csv` after a dry run that says what
+ * Cards "Ergänzte Grammatikformen" (roadmap 0037.6bf) and "Formen-Glossen" (0037.8): import `assets/seed/grammar/form-additions.csv` / `form-glosses.csv` after a dry run that says what
  * would change; export writes the file. Both reports show in the page's job panel.
  */
-function GrammarAdditionsSeedCard({ blocked }: { blocked: boolean }) {
+function GrammarSeedCard({ blocked, kind }: { blocked: boolean; kind: "additions" | "glosses" }) {
   const { t } = useTranslation();
-  const start = useStartGrammarAdditionsSeedJob();
+  const additions = kind === "additions";
+  const start = (additions ? useStartGrammarAdditionsSeedJob : useStartGrammarGlossesSeedJob)();
+  const api = additions ? grammarAdditionsSeedApi : grammarGlossesSeedApi;
+  const ns = additions ? "imports.grammarAdditions" : "imports.grammarGlosses";
   const job = useSeedStatus(true).data?.job;
   // fetched again after every finished job of this kind (import and export change what it counts)
   const finished =
-    job?.kind === "grammar-form-additions" && job.status === "succeeded" ? job.id : null;
+    job?.kind === (additions ? "grammar-form-additions" : "grammar-form-glosses") &&
+    job.status === "succeeded"
+      ? job.id
+      : null;
   const preview = useQuery({
-    queryKey: ["maintainer", "grammarAdditionsSeedPreview", finished],
-    queryFn: ({ signal }) => grammarAdditionsSeedApi.importPreview(signal),
+    queryKey: ["maintainer", `grammar${additions ? "Additions" : "Glosses"}SeedPreview`, finished],
+    queryFn: ({ signal }) => api.importPreview(signal),
     retry: false,
   });
   const counts = preview.data?.counts;
@@ -252,27 +260,27 @@ function GrammarAdditionsSeedCard({ blocked }: { blocked: boolean }) {
     ? ""
     : error instanceof ApiError && error.status === 409
       ? t("maintainer.seedJobs.busy")
-      : describeApiError(error, t("imports.grammarAdditions.startFailed"));
+      : describeApiError(error, t(`${ns}.startFailed`));
 
   return (
     <section
-      aria-labelledby="grammar-additions-seed-card-title"
+      aria-labelledby={`grammar-${kind}-seed-card-title`}
       className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
     >
-      <h2 id="grammar-additions-seed-card-title" className="text-lg font-semibold">
-        {t("imports.grammarAdditions.title")}
+      <h2 id={`grammar-${kind}-seed-card-title`} className="text-lg font-semibold">
+        {t(`${ns}.title`)}
       </h2>
-      <p>{t("imports.grammarAdditions.what")}</p>
-      <p className="text-sm text-fg-muted">{t("imports.grammarAdditions.rules")}</p>
+      <p>{t(`${ns}.what`)}</p>
+      <p className="text-sm text-fg-muted">{t(`${ns}.rules`)}</p>
       {preview.isError ? (
-        <p className="text-sm text-fg-muted">{t("imports.grammarAdditions.previewFailed")}</p>
+        <p className="text-sm text-fg-muted">{t(`${ns}.previewFailed`)}</p>
       ) : preview.data?.skipped ? (
         <p role="status" className="text-sm text-fg-muted">
-          {t("imports.grammarAdditions.noSeed")}
+          {t(`${ns}.noSeed`)}
         </p>
       ) : counts ? (
         <p role="status" className="text-sm font-medium">
-          {t("imports.grammarAdditions.preview", {
+          {t(`${ns}.preview`, {
             inserted: counts.inserted ?? 0,
             updated: counts.updated ?? 0,
             unchanged: counts.unchanged ?? 0,
@@ -283,10 +291,10 @@ function GrammarAdditionsSeedCard({ blocked }: { blocked: boolean }) {
       <FormError message={message} />
       <div className="flex flex-wrap gap-2 pt-1">
         <Button variant="primary" disabled={blocked} onClick={() => start.mutate("import")}>
-          {t("imports.grammarAdditions.import")}
+          {t(`${ns}.import`)}
         </Button>
         <Button variant="secondary" disabled={blocked} onClick={() => start.mutate("export")}>
-          {t("imports.grammarAdditions.export")}
+          {t(`${ns}.export`)}
         </Button>
       </div>
     </section>
@@ -413,7 +421,8 @@ export function SeedImportsPage() {
           <GrammarFormsSection blocked={blocked} />
         </li>
         <li>
-          <GrammarAdditionsSeedCard blocked={blocked} />
+          <GrammarSeedCard blocked={blocked} kind="additions" />
+          <GrammarSeedCard blocked={blocked} kind="glosses" />
         </li>
         <li>
           <CompositionSeedCard blocked={blocked} />

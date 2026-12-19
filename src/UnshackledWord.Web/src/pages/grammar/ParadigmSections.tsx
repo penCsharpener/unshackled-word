@@ -47,7 +47,12 @@ const sectionHasForm = (section: GrammarSection, id: string) =>
     ),
   );
 
-function prepare(t: TFunction, section: GrammarSection, addable?: { hebrew: boolean }) {
+function prepare(
+  t: TFunction,
+  section: GrammarSection,
+  showGloss: boolean,
+  addable?: { hebrew: boolean },
+) {
   return section.tables.map((table) => ({
     id: table.id,
     caption: tableCaption(t, table, section),
@@ -57,13 +62,15 @@ function prepare(t: TFunction, section: GrammarSection, addable?: { hebrew: bool
       key: column.key,
       label: paradigmLabel(t, column.labelKey, true),
     })),
-    rows: tableRows(t, table, addable),
+    rows: tableRows(t, table, addable, showGloss),
   }));
 }
 
 interface SectionCardProps {
   section: GrammarSection;
   hideEmpty: boolean;
+  /** Display switch "Deutsch": the gloss lines of the chips. */
+  showGloss: boolean;
   language: string;
   /** Id of the selected form when it is in this section, else null (a selection re-renders only the old and new section). */
   selectedFormId: string | null;
@@ -76,6 +83,7 @@ interface SectionCardProps {
 const SectionCard = memo(function SectionCard({
   section,
   hideEmpty,
+  showGloss,
   language,
   selectedFormId,
   onSelectForm,
@@ -84,8 +92,8 @@ const SectionCard = memo(function SectionCard({
   const { t } = useTranslation();
   const hebrew = language !== "grc";
   const tables = useMemo(
-    () => prepare(t, section, onAdd ? { hebrew } : undefined),
-    [t, section, onAdd, hebrew],
+    () => prepare(t, section, showGloss, onAdd ? { hebrew } : undefined),
+    [t, section, showGloss, onAdd, hebrew],
   );
   const addLabel = useCallback((code: string) => t("grammar.add.cellLabel", { code }), [t]);
   const dir = language === "grc" ? "ltr" : "rtl";
@@ -291,6 +299,7 @@ export function ParadigmSections({
   const [view, setView] = useParadigmView();
   const [hideEmpty, setHideEmpty] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.hideEmpty);
   const [showAdded, setShowAdded] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.showAdded, true);
+  const [showGloss, setShowGloss] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.showGloss, true);
   const variants = useMemo(() => sectionVariants(sections), [sections]);
   const stats = useMemo(() => corpusStats(sections), [sections]);
   const { user } = useAuth();
@@ -436,6 +445,11 @@ export function ParadigmSections({
           <Switch checked={hideEmpty} onCheckedChange={setHideEmpty} className="text-sm">
             {t("grammar.paradigm.display.hideEmpty")}
           </Switch>
+          {stats.gloss ? (
+            <Switch checked={showGloss} onCheckedChange={setShowGloss} className="text-sm">
+              {t("grammar.paradigm.display.showGloss")}
+            </Switch>
+          ) : null}
           {stats.added || maintainer ? (
             <Switch checked={showAdded} onCheckedChange={setShowAdded} className="text-sm">
               {t("grammar.paradigm.display.showAdded")}
@@ -479,6 +493,7 @@ export function ParadigmSections({
               key={section.id}
               section={section}
               hideEmpty={hideEmpty}
+              showGloss={showGloss}
               language={language}
               selectedFormId={section.id === selectedSection ? selectedId : null}
               onSelectForm={selectForm}

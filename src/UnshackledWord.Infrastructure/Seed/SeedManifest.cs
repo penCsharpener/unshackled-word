@@ -39,6 +39,9 @@ public sealed class SeedManifest
     /// <summary>The added forms <c>assets/seed/grammar/form-additions.csv</c> (roadmap 0037.6b); absent until an export ran.</summary>
     public SeedKind? GrammarFormAdditions { get; set; }
 
+    /// <summary>The confirmed German form glosses <c>assets/seed/grammar/form-glosses.csv</c> (roadmap 0037.8); absent until an export ran.</summary>
+    public SeedKind? GrammarFormGlosses { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

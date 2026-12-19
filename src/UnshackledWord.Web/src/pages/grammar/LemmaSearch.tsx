@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import type { SuggestionItem } from "@/components/SuggestionList";
 import { TextField } from "@/components/TextField";
+import { grammarPath } from "@/lib/grammar/path";
 import { useGrammarSearch } from "@/lib/grammar/queries";
 import type { GrammarLanguageFilter } from "@/lib/grammar/types";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
@@ -13,7 +14,7 @@ const DEBOUNCE_MS = 250;
 const LANGUAGES: GrammarLanguageFilter[] = ["all", "grc", "hbo", "arc"];
 
 /** Route of the paradigm page of a lemma group; the key holds spaces and Greek or Hebrew letters. */
-export const grammarPath = (lemmaKey: string) => `/grammar/${encodeURIComponent(lemmaKey)}`;
+export { grammarPath };
 
 /**
  * Search field of `/grammar` with the language chips (roadmap 0037.2f). Owns the typed text, the chosen language and

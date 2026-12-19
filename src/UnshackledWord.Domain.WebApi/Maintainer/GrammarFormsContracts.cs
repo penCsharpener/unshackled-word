@@ -80,6 +80,9 @@ public sealed class SaveGrammarFormAdditionRequest
 
     /// <summary>Why the form was added ("Standardparadigma der Grammatiken").</summary>
     public string? Source { get; set; }
+
+    /// <summary>Optional German gloss of the code ("er/sie/es löste"); POST only. Stored as confirmed human gloss (roadmap 0037.8), up to 200 characters.</summary>
+    public string? Gloss { get; set; }
 }
 
 public sealed class DeleteGrammarFormAdditionRequest
@@ -124,4 +127,11 @@ public static class GrammarFormAdditionsSeedJobs
 {
     public const string ExportOperation = "grammarAdditionsSeedExport";
     public const string ImportOperation = "grammarAdditionsSeedImport";
+}
+
+/// <summary>Seed job names of the confirmed form glosses (roadmap 0037.8).</summary>
+public static class GrammarFormGlossesSeedJobs
+{
+    public const string ExportOperation = "grammarGlossesSeedExport";
+    public const string ImportOperation = "grammarGlossesSeedImport";
 }

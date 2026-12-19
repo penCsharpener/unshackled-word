@@ -19,6 +19,7 @@ export const grammarKeys = {
     page: number,
   ) => ["grammar", "occurrences", lemmaKey, code, formKey, suffix, corpus, status, page] as const,
   rows: (lemmaKey: string) => ["grammar", "rows", lemmaKey] as const,
+  byStrongs: (strongs: string) => ["grammar", "byStrongs", strongs] as const,
   additions: (lemmaKey: string) => ["grammar", "additions", lemmaKey] as const,
 };
 
@@ -28,6 +29,17 @@ export function useGrammarSearch(q: string, language: GrammarLanguageFilter) {
     queryFn: ({ signal }) => grammarApi.search(q, language, signal),
     staleTime: STALE_MS,
     enabled: q.length > 0,
+  });
+}
+
+/** The lemma keys of the paradigm groups of a Strong's number: "Alle Formen" shows only when there is one (roadmap 0037.8f). */
+export function useGrammarLemmaKeys(strongs: string | null | undefined) {
+  return useQuery({
+    queryKey: grammarKeys.byStrongs(strongs ?? ""),
+    queryFn: ({ signal }) => grammarApi.lemmaKeysByStrongs(strongs ?? "", signal),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    enabled: Boolean(strongs),
   });
 }
 

@@ -17,7 +17,8 @@ public interface IGrammarFormAdditionRepository
     /// <summary>The addition with the same lemma key, code, suffix and form key, except <paramref name="exceptId"/>; null when there is none.</summary>
     Task<GrammarFormAddition?> FindDuplicateAsync(string lemmaKey, string code, string suffix, string formKey, int? exceptId, CancellationToken token = default);
 
-    Task<GrammarFormAddition> InsertAsync(string lemmaKey, GrammarFormAdditionCandidate candidate, string source, int actorUserId, CancellationToken token = default);
+    /// <summary>Inserts the addition; a non-empty <paramref name="gloss"/> is stored in the same transaction as the confirmed human German gloss of its code (roadmap 0037.8).</summary>
+    Task<GrammarFormAddition> InsertAsync(string lemmaKey, GrammarFormAdditionCandidate candidate, string source, int actorUserId, string? gloss, CancellationToken token = default);
 
     Task<GrammarFormAddition> UpdateAsync(GrammarFormAddition before, GrammarFormAdditionCandidate candidate, string source, int actorUserId, CancellationToken token = default);
 

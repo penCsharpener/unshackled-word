@@ -204,6 +204,19 @@ export function FormVersePanel({
             <span className="rounded-sm border border-border px-1 text-xs">{form.code}</span>
             <span>{form.label}</span>
           </p>
+          {form.gloss ? (
+            <p className="text-sm">
+              {form.gloss}
+              {form.glossProposed ? (
+                <span
+                  className="ms-1 rounded-sm border border-border px-1 align-middle text-xs text-fg-muted"
+                  title={t("grammar.paradigm.chip.aiGlossTip")}
+                >
+                  {t("grammar.paradigm.chip.aiGloss")}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
           {added ? null : (
             <p className="text-sm">
               {t("grammar.panel.count", { count: data?.totalItems ?? form.occurrences })}

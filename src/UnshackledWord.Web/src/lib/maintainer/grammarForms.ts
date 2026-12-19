@@ -60,19 +60,18 @@ export function useStartGrammarFormsRebuild() {
 }
 
 const ADDITIONS_SEED = "/maintainer/grammar-forms/additions/seed";
+const GLOSSES_SEED = "/maintainer/grammar-forms/glosses/seed";
 
-/** Dry run of the additions seed import (`counts` inserted, updated, unchanged, skipped, addedRows). */
-export const grammarAdditionsSeedApi = {
-  importPreview: (signal?: AbortSignal) =>
-    api.get<SeedStepReport>(`${ADDITIONS_SEED}/import/preview`, signal),
-};
+/** Dry run of a Grammatik seed import (`counts` inserted, updated, unchanged, skipped). */
+const seedPreview = (base: string) => (signal?: AbortSignal) =>
+  api.get<SeedStepReport>(`${base}/import/preview`, signal);
 
-/** Starts the seed export or import job of the added forms (operations `grammarAdditionsSeedExport` / `…Import`), polled through `useSeedStatus`. */
-export function useStartGrammarAdditionsSeedJob() {
+/** Starts the seed export or import job (polled through `useSeedStatus`). */
+function useStartSeedJob(base: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (operation: "export" | "import") =>
-      api.post<SeedJob>(`${ADDITIONS_SEED}/${operation}`, undefined),
+      api.post<SeedJob>(`${base}/${operation}`, undefined),
     onSuccess: (job) => {
       queryClient.setQueryData<SeedStatus>(seedKeys.status, (previous) => ({
         imports: previous?.imports ?? [],
@@ -83,3 +82,15 @@ export function useStartGrammarAdditionsSeedJob() {
     },
   });
 }
+
+/** Dry run of the additions seed import (`counts` inserted, updated, unchanged, skipped, addedRows). */
+export const grammarAdditionsSeedApi = { importPreview: seedPreview(ADDITIONS_SEED) };
+
+/** Dry run of the form-gloss seed import (roadmap 0037.8). */
+export const grammarGlossesSeedApi = { importPreview: seedPreview(GLOSSES_SEED) };
+
+/** Starts the seed export or import job of the added forms (operations `grammarAdditionsSeedExport` / `…Import`). */
+export const useStartGrammarAdditionsSeedJob = () => useStartSeedJob(ADDITIONS_SEED);
+
+/** Starts the seed export or import job of the confirmed form glosses (operations `grammarGlossesSeedExport` / `…Import`). */
+export const useStartGrammarGlossesSeedJob = () => useStartSeedJob(GLOSSES_SEED);

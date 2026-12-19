@@ -9,8 +9,14 @@ public interface ILemmaFormsReadRepository
     /// <summary>The group with this <c>LemmaKey</c> (exact, NFC), or null.</summary>
     Task<LemmaGroupInfo?> FindGroupAsync(string lemmaKey, CancellationToken token = default);
 
+    /// <summary>The lemma keys of the groups with this Strong's number as base number or variant (exact), ordered; empty when none (roadmap 0037.8f).</summary>
+    Task<IReadOnlyList<string>> FindLemmaKeysByStrongsAsync(string strongs, CancellationToken token = default);
+
     /// <summary>The rows of a group, unordered between paradigm groups (callers group them).</summary>
     Task<IReadOnlyList<LemmaFormInfo>> GetFormsAsync(int groupId, CancellationToken token = default);
+
+    /// <summary>The German glosses of a lemma group (roadmap 0037.8): the confirmed ones, and the proposed ones too when <paramref name="includeProposed"/> (maintainers only); rejected glosses never.</summary>
+    Task<IReadOnlyList<FormGlossInfo>> GetGlossesAsync(string lemmaKey, bool includeProposed, CancellationToken token = default);
 
     /// <summary>The distinct NT spellings (<c>StepGreekWords.Greek</c>, with punctuation as in the source) of words of these Strong's variants with this morphology code.</summary>
     Task<IReadOnlyList<string>> GetGreekSurfacesAsync(IReadOnlyList<string> strongs, string code, CancellationToken token = default);
@@ -24,3 +30,6 @@ public interface ILemmaFormsReadRepository
 
 /// <summary>Grammar code and segmented text of one Hebrew/Aramaic spelling, both with their <c>/</c> separators.</summary>
 public sealed record HebrewWordSurface(string Grammar, string HebrewNormalised);
+
+/// <summary>German gloss of one code (and Hebrew suffix, empty when none) of a lemma group; <paramref name="Status"/> is <c>confirmed</c> or <c>proposed</c>.</summary>
+public sealed record FormGlossInfo(string Code, string Suffix, string Gloss, string Status);
