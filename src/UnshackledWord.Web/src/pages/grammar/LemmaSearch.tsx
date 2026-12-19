@@ -10,7 +10,7 @@ import type { GrammarLanguageFilter } from "@/lib/grammar/types";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 const DEBOUNCE_MS = 250;
-const LANGUAGES: GrammarLanguageFilter[] = ["all", "grc", "hbo"];
+const LANGUAGES: GrammarLanguageFilter[] = ["all", "grc", "hbo", "arc"];
 
 /** Route of the paradigm page of a lemma group; the key holds spaces and Greek or Hebrew letters. */
 export const grammarPath = (lemmaKey: string) => `/grammar/${encodeURIComponent(lemmaKey)}`;

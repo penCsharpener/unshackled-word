@@ -8,8 +8,14 @@ export const grammarKeys = {
   search: (q: string, language: GrammarLanguageFilter) =>
     ["grammar", "search", q, language] as const,
   lemma: (lemmaKey: string) => ["grammar", "lemma", lemmaKey] as const,
-  occurrences: (lemmaKey: string, code: string, formKey: string, page: number) =>
-    ["grammar", "occurrences", lemmaKey, code, formKey, page] as const,
+  occurrences: (
+    lemmaKey: string,
+    code: string,
+    formKey: string,
+    suffix: string,
+    corpus: string,
+    page: number,
+  ) => ["grammar", "occurrences", lemmaKey, code, formKey, suffix, corpus, page] as const,
   rows: (lemmaKey: string) => ["grammar", "rows", lemmaKey] as const,
 };
 
@@ -43,13 +49,23 @@ export function useGrammarRows(lemmaKey: string) {
 /** One page of the verses where a form occurs (the verse panel); `code` and `formKey` undefined = panel closed. */
 export function useGrammarOccurrences(
   lemmaKey: string,
-  form: { code: string; formKey: string } | null,
+  form: { code: string; formKey: string; suffix?: string; corpus?: string } | null,
   page: number,
 ) {
   return useQuery({
-    queryKey: grammarKeys.occurrences(lemmaKey, form?.code ?? "", form?.formKey ?? "", page),
+    queryKey: grammarKeys.occurrences(
+      lemmaKey,
+      form?.code ?? "",
+      form?.formKey ?? "",
+      form?.suffix ?? "",
+      form?.corpus ?? "",
+      page,
+    ),
     queryFn: ({ signal }) =>
-      grammarApi.occurrences(lemmaKey, form?.code ?? "", form?.formKey ?? "", page, signal),
+      grammarApi.occurrences(lemmaKey, form?.code ?? "", form?.formKey ?? "", page, signal, {
+        corpus: form?.corpus,
+        suffix: form?.suffix,
+      }),
     staleTime: STALE_MS,
     placeholderData: keepPreviousData,
     retry: false,

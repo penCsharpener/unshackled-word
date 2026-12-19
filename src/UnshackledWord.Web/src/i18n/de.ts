@@ -4824,7 +4824,7 @@ export const de = {
       failed: "Die Suche ist fehlgeschlagen.",
       languages: "Sprache",
     },
-    languages: { all: "Alle", grc: "Griechisch", hbo: "Hebräisch/Aramäisch" },
+    languages: { all: "Alle", grc: "Griechisch", hbo: "Hebräisch", arc: "Aramäisch" },
     examples: "Beispiele:",
     lemma: {
       notFound: "Dieses Wort gibt es nicht.",
@@ -4855,7 +4855,12 @@ export const de = {
         pronoun: "Pronomen",
         article: "Artikel",
         indeclinable: "Unveränderliche Formen",
+        suffixedVerb: "Verben mit Suffix",
+        suffixedNominal: "Nomen mit Suffix",
       },
+      suffixLabel: "Suffix {{pgn}}",
+      variants: "Strong's-Varianten",
+      variantsAll: "alle",
       short: {
         person: { first: "1.", second: "2.", third: "3." },
         number: { singular: "Sg.", dual: "Du.", plural: "Pl." },
@@ -4866,6 +4871,7 @@ export const de = {
           accusative: "Akk.",
           vocative: "Vok.",
         },
+        state: { absolute: "St. abs.", construct: "St. cstr.", determined: "det." },
         gender: { masculine: "m", feminine: "f", neuter: "n", common: "c" },
       },
       chip: {

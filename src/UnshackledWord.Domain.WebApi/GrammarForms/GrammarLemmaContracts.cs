@@ -176,6 +176,9 @@ public sealed class GrammarCellFormResponse
 
     /// <summary>Hebrew pronominal suffix (<c>3ms</c>); with <see cref="Code"/> and <see cref="FormKey"/> the identity of a suffixed form. Null otherwise.</summary>
     public string? Suffix { get; set; }
+
+    /// <summary>Strong's variant of the form (<c>H6965I</c>); the Hebrew variant chips filter on it.</summary>
+    public string? Strongs { get; set; }
 }
 
 /// <summary>Answer of <c>GET api/grammar/lemmas/{lemmaKey}/rows</c>: every <c>LemmaForms</c> row of the group, flat, in paradigm order (the "Datenzeilen" block).</summary>

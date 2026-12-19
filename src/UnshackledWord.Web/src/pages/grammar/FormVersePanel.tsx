@@ -13,7 +13,15 @@ import { useGrammarOccurrences } from "@/lib/grammar/queries";
 
 const words = (tokens: StrongsOccurrenceToken[]) => tokens.map((token) => token.text).join(" ");
 
-function Hit({ item, reference }: { item: StrongsOccurrence; reference: string }) {
+function Hit({
+  item,
+  reference,
+  hebrew,
+}: {
+  item: StrongsOccurrence;
+  reference: string;
+  hebrew: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <li className="grid gap-1 border-b border-border py-2">
@@ -43,7 +51,11 @@ function Hit({ item, reference }: { item: StrongsOccurrence; reference: string }
         {item.after.length > 0 ? ` ${words(item.after)}` : ""}
       </p>
       {item.original ? (
-        <p lang="grc" className="font-original text-sm text-fg-muted">
+        <p
+          lang={hebrew ? "hbo" : "grc"}
+          dir={hebrew ? "rtl" : "ltr"}
+          className="font-original text-sm text-fg-muted"
+        >
           {item.original}
         </p>
       ) : null}
@@ -90,6 +102,7 @@ export function FormVersePanel({
     closeRef.current?.focus();
   }, [form.code, form.formKey]);
 
+  const hebrew = form.corpus === "ot";
   const referenceOf = (item: StrongsOccurrence) => {
     const book = structure.data?.find((b) => b.id === item.bibleBookId);
     return `${book ? bookAbbreviation(book, i18n.language) : item.bibleBookId} ${item.chapter},${item.verse}`;
@@ -102,7 +115,11 @@ export function FormVersePanel({
     >
       <header className="flex items-start justify-between gap-2 border-b border-border p-4">
         <div className="grid gap-1">
-          <h2 lang="grc" className="font-original text-2xl">
+          <h2
+            lang={hebrew ? "hbo" : "grc"}
+            dir={hebrew ? "rtl" : "ltr"}
+            className="font-original text-2xl"
+          >
             {form.form}
           </h2>
           <p className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
@@ -136,6 +153,7 @@ export function FormVersePanel({
                 key={`${item.bibleBookId}-${item.chapter}-${item.verse}-${item.original}`}
                 item={item}
                 reference={referenceOf(item)}
+                hebrew={hebrew}
               />
             ))}
           </ul>

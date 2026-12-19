@@ -18,6 +18,7 @@ import {
   tableRows,
 } from "@/lib/grammar/paradigm";
 import type { GrammarSection } from "@/lib/grammar/types";
+import { applyVariant, sectionVariants, VARIANT_PARAM } from "@/lib/grammar/variants";
 import { FormVersePanel } from "./FormVersePanel";
 import { LemmaRowsTable } from "./LemmaRowsTable";
 
@@ -30,7 +31,7 @@ const PAGE_PARAM = "fpage";
 const sectionHasForm = (section: GrammarSection, id: string) =>
   section.tables.some((table) =>
     table.rows.some((row) =>
-      row.cells.some((cell) => cell.forms.some((f) => formId(f.code, f.formKey) === id)),
+      row.cells.some((cell) => cell.forms.some((f) => formId(f.code, f.formKey, f.suffix) === id)),
     ),
   );
 
@@ -138,6 +139,50 @@ function ViewToggle({
   );
 }
 
+/** One chip per Strong's variant (`H6965`, `H6965I`, …); "alle" shows every variant, one chip narrows the tables to it. */
+const VariantChips = memo(function VariantChips({
+  variants,
+  selected,
+  onSelect,
+}: {
+  variants: string[];
+  selected: string | null;
+  onSelect: (variant: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a labelled group of toggle buttons
+    <div
+      role="group"
+      aria-label={t("grammar.paradigm.variants")}
+      className="flex flex-wrap items-center gap-2"
+    >
+      <span className="text-xs tracking-wide text-fg-muted uppercase">
+        {t("grammar.paradigm.variants")}
+      </span>
+      <Button
+        size="sm"
+        className="rounded-full"
+        aria-pressed={selected === null}
+        onClick={() => onSelect(null)}
+      >
+        {t("grammar.paradigm.variantsAll")}
+      </Button>
+      {variants.map((value) => (
+        <Button
+          key={value}
+          size="sm"
+          className="rounded-full"
+          aria-pressed={selected === value}
+          onClick={() => onSelect(selected === value ? null : value)}
+        >
+          {value}
+        </Button>
+      ))}
+    </div>
+  );
+});
+
 /** "Datenzeilen": the raw rows behind their switch, loaded only when it is on (04-paradigms.md#datenzeilen). */
 function RowsBlock({
   lemmaKey,
@@ -189,11 +234,7 @@ export function ParadigmSections({
   const { t } = useTranslation();
   const [view, setView] = useParadigmView();
   const [hideEmpty, setHideEmpty] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.hideEmpty);
-  const shown = useMemo(
-    () => (view === "perTense" ? sections.map(splitPerTense) : sections),
-    [sections, view],
-  );
-  const hasFinite = sections.some((section) => section.id === "finite");
+  const variants = useMemo(() => sectionVariants(sections), [sections]);
 
   // The open form lives in the URL (`?form=CODE~formKey`, page `?fpage=`) so reload and back restore the panel.
   const navigate = useNavigate();
@@ -201,11 +242,22 @@ export function ParadigmSections({
   const latest = useRef({ navigate, location });
   latest.current = { navigate, location };
   const params = new URLSearchParams(location.search);
+  const variantParam = params.get(VARIANT_PARAM);
+  const variant = variantParam && variants.includes(variantParam) ? variantParam : null;
+  const visible = useMemo(() => applyVariant(sections, variant), [sections, variant]);
+  const shown = useMemo(
+    () => (view === "perTense" ? visible.map(splitPerTense) : visible),
+    [visible, view],
+  );
+  const hasFinite = sections.some((section) => section.id === "finite");
   const selectedId = params.get(FORM_PARAM);
   const panelPage = Math.max(1, Number.parseInt(params.get(PAGE_PARAM) ?? "1", 10) || 1);
   const formContext = useMemo(
-    () => (selectedId ? findFormContext(t, sections, selectedId) : undefined),
-    [t, sections, selectedId],
+    () =>
+      selectedId
+        ? (findFormContext(t, visible, selectedId) ?? findFormContext(t, sections, selectedId))
+        : undefined,
+    [t, visible, sections, selectedId],
   );
   const selectedSection = useMemo(
     () =>
@@ -233,6 +285,15 @@ export function ParadigmSections({
         else next.set(FORM_PARAM, id);
         next.delete(PAGE_PARAM);
         return open;
+      }),
+    [update],
+  );
+  const selectVariant = useCallback(
+    (value: string | null) =>
+      update((next) => {
+        if (value) next.set(VARIANT_PARAM, value);
+        else next.delete(VARIANT_PARAM);
+        return true;
       }),
     [update],
   );
@@ -275,6 +336,9 @@ export function ParadigmSections({
           </Switch>
         </div>
       </div>
+      {variants.length > 1 ? (
+        <VariantChips variants={variants} selected={variant} onSelect={selectVariant} />
+      ) : null}
       <div className="flex items-start gap-6">
         <nav
           aria-label={t("grammar.paradigm.sections")}

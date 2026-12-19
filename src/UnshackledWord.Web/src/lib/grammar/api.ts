@@ -18,15 +18,18 @@ export const grammarApi = {
   },
   lemma: (lemmaKey: string, signal?: AbortSignal) =>
     api.get<GrammarLemmaResponse>(lemmaPath(lemmaKey), signal),
-  /** Verse hits of one form (roadmap 0037.4), 30 per page; NT only so far. */
+  /** Verse hits of one form (roadmap 0037.4), 30 per page. */
   occurrences: (
     lemmaKey: string,
     code: string,
     formKey: string,
     page: number,
     signal?: AbortSignal,
+    options: { corpus?: string; suffix?: string } = {},
   ) => {
     const params = new URLSearchParams({ code, formKey, page: String(page) });
+    if (options.corpus === "ot") params.set("corpus", "ot");
+    if (options.suffix) params.set("suffix", options.suffix);
     return api.get<GetStrongsOccurrencesResponse>(
       `${lemmaPath(lemmaKey)}/occurrences?${params}`,
       signal,

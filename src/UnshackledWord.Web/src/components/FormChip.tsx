@@ -71,7 +71,9 @@ export const FormChip = memo(function FormChip({
         {form}
       </span>
       {!added && occurrences != null ? (
-        <sup className="ms-1 text-xs text-fg-muted tabular-nums">{occurrences}</sup>
+        <sup dir="ltr" className="ms-1 text-xs text-fg-muted tabular-nums">
+          {occurrences}
+        </sup>
       ) : null}
       {lxx ? <span className={MARKER}>{t("grammar.paradigm.chip.lxx")}</span> : null}
       {added ? <span className={MARKER}>{t("grammar.paradigm.chip.addedMarker")}</span> : null}

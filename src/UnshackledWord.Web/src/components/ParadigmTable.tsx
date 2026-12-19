@@ -67,7 +67,7 @@ const ParadigmRow = memo(function ParadigmRow({
           scope="row"
           className="sticky start-0 border-b border-border bg-surface px-2 py-1 text-start align-top text-xs font-medium whitespace-nowrap text-fg-muted"
         >
-          {row.label}
+          <bdi>{row.label}</bdi>
         </th>
       ) : null}
       {columns.map((column) => {
@@ -143,7 +143,7 @@ export function ParadigmTable({
                 scope="col"
                 className="border-b border-border bg-surface-muted px-2 py-1 text-start text-xs font-medium whitespace-nowrap text-fg-muted"
               >
-                {column.label}
+                <bdi>{column.label}</bdi>
               </th>
             ))}
           </tr>

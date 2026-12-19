@@ -4765,7 +4765,7 @@ export const en: Translation = {
       failed: "The search failed.",
       languages: "Language",
     },
-    languages: { all: "All", grc: "Greek", hbo: "Hebrew/Aramaic" },
+    languages: { all: "All", grc: "Greek", hbo: "Hebrew", arc: "Aramaic" },
     examples: "Examples:",
     lemma: {
       notFound: "This word does not exist.",
@@ -4796,7 +4796,12 @@ export const en: Translation = {
         pronoun: "Pronoun",
         article: "Article",
         indeclinable: "Indeclinable forms",
+        suffixedVerb: "Verbs with suffix",
+        suffixedNominal: "Nouns with suffix",
       },
+      suffixLabel: "Suffix {{pgn}}",
+      variants: "Strong's variants",
+      variantsAll: "all",
       short: {
         person: { first: "1st", second: "2nd", third: "3rd" },
         number: { singular: "sg.", dual: "du.", plural: "pl." },
@@ -4807,6 +4812,7 @@ export const en: Translation = {
           accusative: "Acc.",
           vocative: "Voc.",
         },
+        state: { absolute: "abs.", construct: "cstr.", determined: "det." },
         gender: { masculine: "m", feminine: "f", neuter: "n", common: "c" },
       },
       chip: {

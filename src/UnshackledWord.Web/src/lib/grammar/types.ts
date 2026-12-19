@@ -1,6 +1,6 @@
 /** Contracts of `api/grammar/*` (roadmap 0037.2). */
 
-export type GrammarLanguageFilter = "all" | "grc" | "hbo";
+export type GrammarLanguageFilter = "all" | "grc" | "hbo" | "arc";
 
 export interface GrammarLemmaHit {
   lemmaKey: string;
@@ -68,6 +68,12 @@ export interface GrammarCellForm {
   occurrences: number;
   corpus: "nt" | "ot" | "lxx" | "added";
   status: "confirmed" | "proposed";
+  /** Hebrew/Aramaic state marker (`absolute`, `construct`, `determined`). */
+  state?: string;
+  /** Hebrew pronominal suffix (`3ms`); with code and form key the identity of a suffixed form. */
+  suffix?: string;
+  /** Strong's variant (`H6965I`); the variant chips filter on it. */
+  strongs?: string;
 }
 
 export interface GrammarCell {

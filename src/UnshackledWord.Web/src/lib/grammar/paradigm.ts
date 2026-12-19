@@ -13,11 +13,34 @@ export function paradigmLabel(t: TFunction, key: string, short = false): string 
   const [kind, value, extra] = key.split(".");
   if (kind === "section") return t(`grammar.paradigm.section.${value}`, { defaultValue: value });
   if (kind === "paradigm") return t(`grammar.paradigm.${value}`, { defaultValue: value });
+  if (kind === "pgn" && value && /^[123]?[mfcb][sdp]$/.test(value)) return hebrewPgn(t, value);
+  if (kind === "suffix" && value) {
+    return t("grammar.paradigm.suffixLabel", { pgn: hebrewPgn(t, value) });
+  }
   if (kind === "pgn") {
     return `${paradigmLabel(t, `number.${value}`, true)} ${paradigmLabel(t, `gender.${extra}`, true)}`;
   }
   const long = t(`bible.grammar.${kind}.${value}`, { defaultValue: value ?? key });
   return short ? t(`grammar.paradigm.short.${kind}.${value}`, { defaultValue: long }) : long;
+}
+
+const GENDERS: Record<string, string> = { m: "masculine", f: "feminine", c: "common", b: "common" };
+const NUMBERS: Record<string, string> = { s: "singular", d: "dual", p: "plural" };
+const PERSONS = ["", "first", "second", "third"];
+
+/** Hebrew person-gender-number code (`3ms`, `fp`, `1cs`; `b` = both genders) as "3. Sg. m". */
+function hebrewPgn(t: TFunction, code: string): string {
+  const person = /^\d/.test(code)
+    ? paradigmLabel(t, `person.${PERSONS[Number(code[0])]}`, true)
+    : "";
+  const [gender = "", number = ""] = code.slice(-2);
+  return [
+    person,
+    paradigmLabel(t, `number.${NUMBERS[number]}`, true),
+    paradigmLabel(t, `gender.${GENDERS[gender]}`, true),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Caption of a table: its title keys in full ("Indikativ Aktiv"); tables without a title take the section's. */
@@ -27,23 +50,45 @@ export function tableCaption(t: TFunction, table: GrammarTable, section: Grammar
 }
 
 /** Id of a form: the morphology code and the normalised form key, as in `?form=` and the occurrences query. */
-export const formId = (code: string, formKey: string) => `${code}~${formKey}`;
+export const formId = (code: string, formKey: string, suffix?: string | null) =>
+  suffix ? `${code}~${formKey}~${suffix}` : `${code}~${formKey}`;
+
+const SUFFIX = /^\d[a-z]{2}$/;
 
 /** Splits a `?form=` value into code and form key; null when it is not `code~formKey`. */
-export function parseFormId(value: string | null): { code: string; formKey: string } | null {
+export function parseFormId(
+  value: string | null,
+): { code: string; formKey: string; suffix?: string } | null {
   if (!value) return null;
   const at = value.indexOf("~");
   if (at <= 0 || at === value.length - 1) return null;
-  return { code: value.slice(0, at), formKey: value.slice(at + 1) };
+  const rest = value.slice(at + 1);
+  const last = rest.lastIndexOf("~");
+  if (last > 0 && SUFFIX.test(rest.slice(last + 1))) {
+    return { code: value.slice(0, at), formKey: rest.slice(0, last), suffix: rest.slice(last + 1) };
+  }
+  return { code: value.slice(0, at), formKey: rest };
 }
 
 export interface FormContext {
   form: string;
   code: string;
   formKey: string;
+  suffix?: string;
+  /** Corpus of the form; the occurrences query passes `ot` for Hebrew and Aramaic. */
+  corpus: string;
   occurrences: number;
   /** "Aorist Partizip Aktiv, Nom. Sg. m.": table caption, row and column label. */
   label: string;
+}
+
+/** Caption of a form in the verse panel: participle tables read "Aorist Partizip Aktiv" (the section word after the tense). */
+function contextCaption(t: TFunction, table: GrammarTable, section: GrammarSection): string {
+  if (section.id !== "participle" || !table.titleKeys[0]?.startsWith("tense.")) {
+    return tableCaption(t, table, section);
+  }
+  const [tense, ...rest] = table.titleKeys.map((key) => paradigmLabel(t, key));
+  return [tense, t("bible.grammar.verbForm.participle"), ...rest].join(" ");
 }
 
 /** Finds a form by its id in the sections and describes it for the verse panel; undefined when the lemma has no such form. */
@@ -56,14 +101,14 @@ export function findFormContext(
     for (const table of section.tables) {
       for (const row of table.rows) {
         for (const cell of row.cells) {
-          const form = cell.forms.find((f) => formId(f.code, f.formKey) === id);
+          const form = cell.forms.find((f) => formId(f.code, f.formKey, f.suffix) === id);
           if (!form) continue;
           const column =
             table.columns.length > 1
               ? table.columns.find((c) => c.key === cell.columnKey)
               : undefined;
           const parts = [
-            tableCaption(t, table, section),
+            contextCaption(t, table, section),
             [
               row.labelKeys.map((key) => paradigmLabel(t, key, true)).join(" "),
               column ? paradigmLabel(t, column.labelKey, true) : "",
@@ -75,6 +120,8 @@ export function findFormContext(
             form: form.form,
             code: form.code,
             formKey: form.formKey,
+            suffix: form.suffix,
+            corpus: form.corpus,
             occurrences: form.occurrences,
             label: parts.join(", "),
           };
@@ -93,7 +140,7 @@ export function tableRows(t: TFunction, table: GrammarTable): ParadigmTableRow[]
     cells: row.cells.map((cell) => ({
       columnKey: cell.columnKey,
       forms: cell.forms.map((form) => ({
-        id: formId(form.code, form.formKey),
+        id: formId(form.code, form.formKey, form.suffix),
         form: form.form,
         code: form.code,
         spellings: form.spellings,
