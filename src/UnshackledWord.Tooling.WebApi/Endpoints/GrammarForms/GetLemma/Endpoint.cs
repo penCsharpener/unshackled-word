@@ -1,6 +1,7 @@
 using System.Text;
 using FastEndpoints;
 using UnshackledWord.Application.Features.GrammarForms;
+using UnshackledWord.Application.Features.GrammarForms.Layout;
 using UnshackledWord.Domain.WebApi.GrammarForms;
 using UnshackledWord.Tooling.WebApi.RateLimiting;
 
@@ -62,8 +63,35 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
                 ParadigmGroup = p,
                 Rows = [.. byGroup[p].Select(ToRow)],
             })],
+            Sections = [.. ParadigmLayoutBuilder.Build(forms, group.PartOfSpeech).Select(ToSection)],
         }, ct);
     }
+
+    private static GrammarSectionResponse ToSection(ParadigmSection s) => new()
+    {
+        Id = s.Id,
+        TitleKey = s.TitleKey,
+        Tables = [.. s.Tables.Select(t => new GrammarTableResponse
+        {
+            Id = t.Id,
+            TitleKeys = [.. t.TitleKeys],
+            Deponent = t.Deponent,
+            Columns = [.. t.Columns.Select(c => new GrammarColumnResponse { Key = c.Key, LabelKey = c.LabelKey })],
+            Rows = [.. t.Rows.Select(r => new GrammarTableRowResponse
+            {
+                RowKey = r.RowKey,
+                LabelKeys = [.. r.LabelKeys],
+                Cells = [.. r.Cells.Select(c => new GrammarCellResponse
+                {
+                    ColumnKey = c.ColumnKey,
+                    Forms = [.. c.Forms.Select(f => new GrammarCellFormResponse
+                    {
+                        Code = f.Code, Form = f.Form, Spellings = [.. f.Spellings], Occurrences = f.Occurrences, Corpus = f.Corpus, Status = f.Status,
+                    })],
+                })],
+            })],
+        })],
+    };
 
     internal static GrammarFormRowResponse ToRow(LemmaFormInfo f) => new()
     {

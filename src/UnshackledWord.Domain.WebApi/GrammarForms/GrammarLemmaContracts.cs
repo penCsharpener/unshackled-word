@@ -115,6 +115,57 @@ public sealed class GetGrammarLemmaResponse
 {
     public GrammarLemmaGroupResponse Group { get; set; } = new();
     public List<GrammarParadigmGroupResponse> ParadigmGroups { get; set; } = [];
+
+    /// <summary>The ready layout (roadmap 0037.3): sections of tables with rows and cells; labels are language-neutral i18n keys.</summary>
+    public List<GrammarSectionResponse> Sections { get; set; } = [];
+}
+
+/// <summary>One group of tables (<c>finite</c>, <c>imperative</c>, <c>participle</c>, ...); <see cref="TitleKey"/> is an i18n key.</summary>
+public sealed class GrammarSectionResponse
+{
+    public string Id { get; set; } = string.Empty;
+    public string TitleKey { get; set; } = string.Empty;
+    public List<GrammarTableResponse> Tables { get; set; } = [];
+}
+
+/// <summary>One paradigm table; <see cref="Deponent"/> asks for the small "(dep.)" note.</summary>
+public sealed class GrammarTableResponse
+{
+    public string Id { get; set; } = string.Empty;
+    public List<string> TitleKeys { get; set; } = [];
+    public bool Deponent { get; set; }
+    public List<GrammarColumnResponse> Columns { get; set; } = [];
+    public List<GrammarTableRowResponse> Rows { get; set; } = [];
+}
+
+public sealed class GrammarColumnResponse
+{
+    public string Key { get; set; } = string.Empty;
+    public string LabelKey { get; set; } = string.Empty;
+}
+
+/// <summary>A row has one cell per column of its table, in column order; a cell without forms has an empty list.</summary>
+public sealed class GrammarTableRowResponse
+{
+    public string RowKey { get; set; } = string.Empty;
+    public List<string> LabelKeys { get; set; } = [];
+    public List<GrammarCellResponse> Cells { get; set; } = [];
+}
+
+public sealed class GrammarCellResponse
+{
+    public string ColumnKey { get; set; } = string.Empty;
+    public List<GrammarCellFormResponse> Forms { get; set; } = [];
+}
+
+public sealed class GrammarCellFormResponse
+{
+    public string Code { get; set; } = string.Empty;
+    public string Form { get; set; } = string.Empty;
+    public List<string> Spellings { get; set; } = [];
+    public int Occurrences { get; set; }
+    public string Corpus { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
 }
 
 /// <summary>Answer of <c>GET api/grammar/lemmas/{lemmaKey}/rows</c>: every <c>LemmaForms</c> row of the group, flat, in paradigm order (the "Datenzeilen" block).</summary>

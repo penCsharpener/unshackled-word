@@ -3,12 +3,13 @@ namespace UnshackledWord.Application.Features.GrammarForms.Layout;
 /// <summary>One group of tables of a lemma (roadmap 0037.3), e.g. all finite verb tables. <see cref="TitleKey"/> is a language-neutral i18n key.</summary>
 public sealed record ParadigmSection(string Id, string TitleKey, IReadOnlyList<ParadigmTable> Tables);
 
-/// <summary>One table; the keys (<c>mood.indicative</c>, <c>voice.active</c>, <c>tense.present</c>, <c>person.first</c>, <c>number.singular</c>) are translated by the frontend.</summary>
+/// <summary>One table; <see cref="Deponent"/> is set when a form of it has a Robinson deponent voice (D, O, E, N) so the frontend adds a small "(dep.)" note; the keys (<c>mood.indicative</c>, <c>voice.active</c>, <c>tense.present</c>, <c>person.first</c>, <c>number.singular</c>) are translated by the frontend.</summary>
 public sealed record ParadigmTable(
     string Id,
     IReadOnlyList<string> TitleKeys,
     IReadOnlyList<ParadigmColumn> Columns,
-    IReadOnlyList<ParadigmRow> Rows);
+    IReadOnlyList<ParadigmRow> Rows,
+    bool Deponent = false);
 
 public sealed record ParadigmColumn(string Key, string LabelKey);
 
