@@ -132,15 +132,17 @@ public class HebrewFormsBuilderTests
     }
 
     [Fact]
-    public void SameFormWithTwoSuffixes_IsNotWritten()
+    public void SameFormWithTwoSuffixes_BecomesTwoRows()
     {
         var build = Build(
             new HebrewWordFormSource("{H0802G}/H9023", "HNcfsc/Sp3ms", "אִשְׁתּ/וֹ", 4),
             new HebrewWordFormSource("{H0802G}/H9034", "HNcfsc/Sp3fs", "אִשְׁתּ/וֹ", 2),
             new HebrewWordFormSource("{H0802G}", "HNcfsa", "אִשָּׁה", 9));
 
-        build.Forms.ShouldHaveSingleItem().Form.ShouldBe(N("אִשָּׁה"));
-        build.SkipReasons!["ambiguousSuffix"].ShouldBe(6);
+        build.Forms.Count.ShouldBe(3);
+        build.Forms.Where(f => f.Code == "Ncfsc").Select(f => (f.Suffix, f.Occurrences)).ShouldBe([("3fs", 2), ("3ms", 4)]);
+        build.SkippedWords.ShouldBe(0);
+        build.Groups.ShouldHaveSingleItem().CountOt.ShouldBe(15);
     }
 
     [Fact]

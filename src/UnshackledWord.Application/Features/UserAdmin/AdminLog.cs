@@ -2,7 +2,7 @@ using System.Data;
 
 namespace UnshackledWord.Application.Features.UserAdmin;
 
-/// <summary>The allowed values of <c>AdminLog.Action</c> (check constraint <c>AdminLog_Action_CK</c>, migrations 0035, 0043, 0046, 0060 and 0066).</summary>
+/// <summary>The allowed values of <c>AdminLog.Action</c> (check constraint <c>AdminLog_Action_CK</c>, migrations 0035, 0043, 0046, 0060, 0066 and 0068).</summary>
 public static class AdminLogActions
 {
     public const string UserCreated = "user_created";
@@ -26,6 +26,9 @@ public static class AdminLogActions
     public const string AiKeyRemoved = "ai_key_removed";
     public const string AiKeysRewrapped = "ai_keys_rewrapped";
     public const string AppSettingChanged = "app_setting_changed";
+    public const string LemmaFormAdded = "lemma_form_added";
+    public const string LemmaFormUpdated = "lemma_form_updated";
+    public const string LemmaFormRemoved = "lemma_form_removed";
 
     public static readonly string[] All =
     [
@@ -35,6 +38,7 @@ public static class AdminLogActions
         TskProposalAccepted, TskProposalRejected,
         AiKeySet, AiKeyRemoved, AiKeysRewrapped,
         AppSettingChanged,
+        LemmaFormAdded, LemmaFormUpdated, LemmaFormRemoved,
     ];
 }
 

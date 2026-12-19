@@ -31,6 +31,8 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
 
     private const int CommandTimeout = 600;
 
+    internal const int CommandTimeoutSeconds = CommandTimeout;
+
     private readonly IDbConnectionFactory _factory;
 
     public GrammarFormsRepository(IDbConnectionFactory factory)
@@ -426,6 +428,21 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
             }, transaction, CommandTimeout, cancellationToken: token));
         }
 
+        var inserted = await InsertFormsAsync(connection, transaction, build.Forms, token);
+
+        // Every form must find its group; a mismatch would silently drop rows.
+        if (inserted != build.Forms.Count)
+        {
+            throw new InvalidOperationException($"Inserted {inserted} of {build.Forms.Count} forms: some forms have no group");
+        }
+
+        // Added forms (0037.6b) are content: every replace copies them into the new groups as Corpus = added.
+        await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, build.Groups.Select(g => g.LemmaKey).ToList(), token);
+    }
+
+    /// <summary>Batched unnest insert of <c>LemmaForms</c> rows joined to their group by <c>LemmaKey</c>; returns the rows written (a row without group is dropped).</summary>
+    internal static async Task<int> InsertFormsAsync(IDbConnection connection, IDbTransaction transaction, IReadOnlyCollection<LemmaFormRow> forms, CancellationToken token)
+    {
         const string insertForms = """
                                    INSERT INTO "unshackled-word"."LemmaForms" ("GroupId", "Strongs", "Corpus", "Status", "Code", "ParadigmGroup", "Tense", "Voice", "Mood",
                                                                                "Person", "Number", "Gender", "Case", "Degree", "Stem", "HebrewForm", "State", "Suffix",
@@ -464,7 +481,7 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
                                    """;
 
         var inserted = 0;
-        foreach (var batch in build.Forms.Chunk(BatchSize))
+        foreach (var batch in forms.Chunk(BatchSize))
         {
             token.ThrowIfCancellationRequested();
 
@@ -496,12 +513,11 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
             }, transaction, CommandTimeout, cancellationToken: token));
         }
 
-        // Every form must find its group; a mismatch would silently drop rows.
-        if (inserted != build.Forms.Count)
-        {
-            throw new InvalidOperationException($"Inserted {inserted} of {build.Forms.Count} forms: some forms have no group");
-        }
+        return inserted;
     }
+
+    public Task<IReadOnlyList<AttestedAddition>> GetAttestedAdditionsAsync(CancellationToken token = default) =>
+        GrammarFormAdditionStore.GetAttestedAsync(_factory, token);
 
     public async Task MarkFailedAsync(int runId, string error, CancellationToken token = default)
     {

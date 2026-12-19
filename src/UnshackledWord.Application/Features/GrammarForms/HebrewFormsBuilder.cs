@@ -26,7 +26,6 @@ public static partial class HebrewFormsBuilder
     public const string ReasonCode = "code";
     public const string ReasonLexicon = "lexicon";
     public const string ReasonForm = "form";
-    public const string ReasonAmbiguousSuffix = "ambiguousSuffix";
     public const string ReasonMixedLanguage = "mixedLanguage";
 
     [GeneratedRegex(@"^Sp([123][mfcb][sp])$")]
@@ -85,17 +84,10 @@ public static partial class HebrewFormsBuilder
 
         var lemmaKeys = LemmaGroupKey.AssignLemmaKeys(kept.Select(w => KeyValuePair.Create(w.Group, w.Occurrences)));
 
-        // LemmaForms is unique per (Strongs, Code, FormKey) without the suffix: the same text with two different suffixes cannot be told apart, so it is not written.
+        // LemmaForms is unique per (Strongs, Code, Suffix, FormKey): the same text with two different suffixes becomes two rows (migration 0068).
         var forms = new List<LemmaFormRow>();
-        foreach (var byIdentity in kept.GroupBy(w => (w.Group, w.Strongs, w.Code, w.FormKey)))
+        foreach (var byIdentity in kept.GroupBy(w => (w.Group, w.Strongs, w.Code, w.Suffix, w.FormKey)))
         {
-            var suffixes = byIdentity.Select(w => w.Suffix).Distinct().ToList();
-            if (suffixes.Count > 1)
-            {
-                Skip(ReasonAmbiguousSuffix, byIdentity.Sum(w => w.Occurrences));
-                continue;
-            }
-
             var spellings = byIdentity
                 .GroupBy(w => w.Form, StringComparer.Ordinal)
                 .Select(s => (Form: s.Key, Count: s.Sum(w => w.Occurrences)))
@@ -106,19 +98,20 @@ public static partial class HebrewFormsBuilder
             var first = byIdentity.First();
 
             forms.Add(new LemmaFormRow(lemmaKeys[byIdentity.Key.Group], byIdentity.Key.Strongs, LemmaFormCorpus.Ot, LemmaFormStatus.Confirmed, byIdentity.Key.Code,
-                first.ParadigmGroup, first.Keys, first.Suffix, spellings[0], byIdentity.Key.FormKey, spellings[1..], byIdentity.Sum(w => w.Occurrences)));
+                first.ParadigmGroup, first.Keys, byIdentity.Key.Suffix, spellings[0], byIdentity.Key.FormKey, spellings[1..], byIdentity.Sum(w => w.Occurrences)));
         }
 
         forms = [.. forms
             .OrderBy(f => f.LemmaKey, StringComparer.Ordinal)
             .ThenBy(f => f.Strongs, StringComparer.Ordinal)
             .ThenBy(f => f.Code, StringComparer.Ordinal)
-            .ThenBy(f => f.FormKey, StringComparer.Ordinal)];
+            .ThenBy(f => f.FormKey, StringComparer.Ordinal)
+            .ThenBy(f => f.Suffix, StringComparer.Ordinal)];
 
         // Groups count only the words that became rows.
-        var written = forms.Select(f => (f.LemmaKey, f.Strongs, f.Code, f.FormKey)).ToHashSet();
+        var written = forms.Select(f => (f.LemmaKey, f.Strongs, f.Code, f.Suffix, f.FormKey)).ToHashSet();
         var groups = kept
-            .Where(w => written.Contains((lemmaKeys[w.Group], w.Strongs, w.Code, w.FormKey)))
+            .Where(w => written.Contains((lemmaKeys[w.Group], w.Strongs, w.Code, w.Suffix, w.FormKey)))
             .GroupBy(w => w.Group)
             .Select(g =>
             {

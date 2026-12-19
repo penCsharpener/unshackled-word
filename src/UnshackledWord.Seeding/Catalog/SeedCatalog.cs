@@ -1,6 +1,7 @@
 using UnshackledWord.Domain.WebApi.Admin;
 using UnshackledWord.Seeding.Composition;
 using UnshackledWord.Seeding.Derived;
+using UnshackledWord.Seeding.GrammarForms;
 using UnshackledWord.Seeding.ElberfelderParser;
 using UnshackledWord.Seeding.AiMappingImport;
 using UnshackledWord.Seeding.Macula;
@@ -66,6 +67,8 @@ public static class SeedCatalog
         Step("composition-seed", SetupGroups.Other, SetupSources.Assets, typeof(CompositionSeedRunner), ["books"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, note: SetupNotes.NothingToImport),
         // the approved and proposed German Strong's texts of the repo seed (roadmap 0036); keyed by Strong's key, so no STEP data is needed; the file may be missing or empty
         Step("strongs-german-seed", SetupGroups.Other, SetupSources.Assets, typeof(StrongsGermanSeedRunner), ["books"], ["StrongsGermanTexts"], wired: true, note: SetupNotes.NothingToImport),
+        // the added forms of the Grammatik page (roadmap 0037.6b); keyed by lemma key, so no STEP data is needed; the LemmaForms rows follow with the next forms rebuild
+        Step("grammar-additions-seed", SetupGroups.Other, SetupSources.Assets, typeof(GrammarFormAdditionsSeedRunner), ["books"], ["LemmaFormAdditions"], wired: true, note: SetupNotes.NothingToImport),
         // word composition pre-fill from the Strong's dictionaries and Abbott-Smith (roadmap 0034.7): replaces only confirmed text-parse rows, never a higher source; also the strongs-dict Greek/Hebrew pairs
         Step("strongs-composition", SetupGroups.Derived, SetupSources.Assets, typeof(StrongsCompositionRunner), ["step-lexicon", "strongs-dictionary", "composition-seed"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, rerunnable: true),
         // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for

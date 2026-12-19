@@ -8,7 +8,7 @@ namespace UnshackledWord.Application.Features.GrammarForms;
 /// <summary>
 /// Rebuilds the derived forms tables of the Grammatik page (roadmap 0037.1 Greek NT, 0037.5 Hebrew/Aramaic): advisory lock, run row in
 /// <c>LemmaFormRebuilds</c>, SQL group-by over <c>StepGreekWords</c> and <c>StepHebrewWords</c>, decoding through <see cref="IMorphologyCodeIndex"/>,
-/// <see cref="GreekFormsBuilder"/>, <see cref="HebrewFormsBuilder"/>, then one transaction that replaces the Greek, Hebrew and Aramaic groups and finishes the run row. On an exception the run row
+/// <see cref="GreekFormsBuilder"/>, <see cref="HebrewFormsBuilder"/>, then one transaction that replaces the Greek, Hebrew and Aramaic groups, copies the added forms in (0037.6b) and finishes the run row; added forms that became attested are listed. On an exception the run row
 /// gets the error and the old rows stay. Used by the SeedDb verb <c>grammar-forms</c> (and the maintainer job of 0037.1f).
 /// </summary>
 public sealed class GrammarFormsRebuildService : IGrammarFormsRefresher
@@ -82,7 +82,15 @@ public sealed class GrammarFormsRebuildService : IGrammarFormsRefresher
                 _logger.LogWarning("Grammar forms run {RunId}: codes without a paradigm group: {Codes}", runId, string.Join(", ", build.SkippedCodes));
             }
 
-            return new GrammarFormsRebuildResult(GrammarFormsRebuildStatus.Succeeded, runId, build.Groups.Count, build.Forms.Count, build.SkippedWords, durationMs);
+            // Added forms that the sources now attest stay (a maintainer removes them); the rebuild lists them.
+            var attested = await _repository.GetAttestedAdditionsAsync(token);
+            if (attested.Count > 0)
+            {
+                _logger.LogWarning("Grammar forms run {RunId}: {Count} added form(s) are now attested: {Additions}", runId, attested.Count, string.Join("; ", attested));
+            }
+
+            return new GrammarFormsRebuildResult(GrammarFormsRebuildStatus.Succeeded, runId, build.Groups.Count, build.Forms.Count, build.SkippedWords, durationMs,
+                AttestedAdditions: attested);
         }
         catch (Exception e)
         {

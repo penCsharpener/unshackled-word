@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISeedVerb, LxxSeedVerb>();
         services.AddScoped<ISeedVerb, CompositionSeedVerb>();
         services.AddScoped<ISeedVerb, StrongsGermanSeedVerb>();
+        services.AddScoped<ISeedVerb, GrammarAdditionsSeedVerb>();
         services.AddScoped<ISeedVerb, StrongsCompositionVerb>();
         services.AddScoped<ISeedVerb, CompositionFromVocabVerb>();
         services.AddScoped<ISeedVerb, CompositionToVocabVerb>();

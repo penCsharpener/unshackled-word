@@ -46,6 +46,9 @@ public interface IGrammarFormsRepository
     /// <summary>The newest run rows, newest first.</summary>
     Task<IReadOnlyList<GrammarFormsRunRow>> GetRecentRunsAsync(int take, CancellationToken token = default);
 
+    /// <summary>Added forms (0037.6b) whose code, suffix and form key are now attested in their group; the rebuild lists them, a maintainer decides.</summary>
+    Task<IReadOnlyList<AttestedAddition>> GetAttestedAdditionsAsync(CancellationToken token = default);
+
     /// <summary>Number of <c>LemmaForms</c> rows per corpus and status, and the number of groups.</summary>
     Task<GrammarFormsCounts> GetCountsAsync(CancellationToken token = default);
 }

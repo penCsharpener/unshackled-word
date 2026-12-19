@@ -95,7 +95,7 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
                                 , f."Occurrences"
                            FROM "unshackled-word"."LemmaForms" f
                            WHERE f."GroupId" = @GroupId
-                           ORDER BY f."Code", f."FormKey", f."Strongs", f."Corpus", f."Status"
+                           ORDER BY f."Code", f."FormKey", f."Suffix" NULLS FIRST, f."Strongs", f."Corpus", f."Status"
                            """;
         using var connection = await _factory.CreateDbConnectionAsync(token);
         var rows = await connection.QueryAsync<FormRow>(new CommandDefinition(sql, new { GroupId = groupId }, cancellationToken: token));

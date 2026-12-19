@@ -36,6 +36,9 @@ public sealed class SeedManifest
     /// <summary>The German Strong's texts <c>assets/seed/strongs-german/texts.csv</c> (roadmap 0036); absent until an export ran.</summary>
     public SeedKind? StrongsGerman { get; set; }
 
+    /// <summary>The added forms <c>assets/seed/grammar/form-additions.csv</c> (roadmap 0037.6b); absent until an export ran.</summary>
+    public SeedKind? GrammarFormAdditions { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

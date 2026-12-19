@@ -23,12 +23,15 @@ public sealed class Endpoint : EndpointWithoutRequest<StartGrammarFormsRebuildRe
         _repository = repository;
     }
 
+    /// <summary>Count and list name of the added forms that became attested in <c>result.steps[0]</c>.</summary>
+    public const string AttestedAdditionsList = "attestedAdditions";
+
     public override void Configure()
     {
         Post("grammar-forms/rebuild");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Starts a rebuild of the Grammatik forms tables in the background and returns the job with status 202; poll GET maintainer/grammar-forms/status. 409 while a rebuild (also of SeedDb) or another seed job runs.");
+        Summary(s => s.Summary = "Starts a rebuild of the Grammatik forms tables in the background and returns the job with status 202; poll GET maintainer/grammar-forms/status. The rebuild copies the added forms in; `result.steps[0]` counts and lists (`attestedAdditions`) the added forms that the sources now attest (they stay until a maintainer removes them). 409 while a rebuild (also of SeedDb) or another seed job runs.");
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -54,8 +57,18 @@ public sealed class Endpoint : EndpointWithoutRequest<StartGrammarFormsRebuildRe
             {
                 case GrammarFormsRebuildStatus.Succeeded:
                     progress.Report($"Run {result.RunId}: {result.Groups} groups, {result.Rows} rows, {result.SkippedWords} words skipped, {result.DurationMs / 1000.0:F1} s");
+                    var attested = result.AttestedAdditions ?? [];
 
-                    return new SeedJobResult();
+                    // Added forms (0037.6b) that the sources now attest: listed for the maintainer, never removed automatically.
+                    return new SeedJobResult
+                    {
+                        Steps =
+                        [
+                            new SeedStepReport { Kind = "grammar-forms", Action = "rebuild" }
+                                .WithCount(AttestedAdditionsList, attested.Count)
+                                .AddList(AttestedAdditionsList, attested, a => a.ToString())
+                        ]
+                    };
                 case GrammarFormsRebuildStatus.Busy:
                     throw new InvalidOperationException("Another grammar forms rebuild is running.");
                 default:

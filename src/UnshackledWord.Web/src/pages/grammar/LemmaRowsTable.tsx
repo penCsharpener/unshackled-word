@@ -89,7 +89,7 @@ export function LemmaRowsTable({ lemmaKey, language }: { lemmaKey: string; langu
             <tbody>
               {data.map((row) => (
                 <tr
-                  key={`${row.strongs}|${row.corpus}|${row.status}|${row.code}|${row.formKey}`}
+                  key={`${row.strongs}|${row.corpus}|${row.status}|${row.code}|${row.keys.suffix ?? ""}|${row.formKey}`}
                   className={`border-b border-border last:border-b-0 ${row.status === "proposed" ? "text-fg-muted" : ""}`}
                 >
                   <td className="py-1.5 pr-3">{row.strongs}</td>

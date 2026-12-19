@@ -38,9 +38,16 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
 
         HttpContext.Response.Headers.CacheControl = "public, max-age=300";
         var forms = await _repository.GetFormsAsync(group.Id, ct);
+
+        await Send.OkAsync(Build(group, forms), ct);
+    }
+
+    /// <summary>The answer for one group and its rows; also the answer of the maintainer additions endpoints (0037.6b), so the page re-renders without a second call.</summary>
+    internal static GetGrammarLemmaResponse Build(LemmaGroupInfo group, IReadOnlyList<LemmaFormInfo> forms)
+    {
         var byGroup = forms.ToLookup(f => f.ParadigmGroup);
 
-        await Send.OkAsync(new GetGrammarLemmaResponse
+        return new GetGrammarLemmaResponse
         {
             Group = new GrammarLemmaGroupResponse
             {
@@ -64,7 +71,7 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
                 Rows = [.. byGroup[p].Select(ToRow)],
             })],
             Sections = [.. ParadigmLayoutBuilder.Build(forms, group.PartOfSpeech).Select(ToSection)],
-        }, ct);
+        };
     }
 
     private static GrammarSectionResponse ToSection(ParadigmSection s) => new()

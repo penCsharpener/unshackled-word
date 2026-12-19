@@ -98,4 +98,5 @@ public sealed record GrammarFormsRebuildResult(
     int Rows = 0,
     int SkippedWords = 0,
     int DurationMs = 0,
-    string? Error = null);
+    string? Error = null,
+    IReadOnlyList<AttestedAddition>? AttestedAdditions = null);

@@ -2877,6 +2877,9 @@ export const en: Translation = {
         ai_key_removed: "AI key removed",
         ai_keys_rewrapped: "AI keys re-encrypted",
         app_setting_changed: "Setting changed",
+        lemma_form_added: "Form added",
+        lemma_form_updated: "Added form changed",
+        lemma_form_removed: "Added form removed",
       },
       section: {
         title: "Log",

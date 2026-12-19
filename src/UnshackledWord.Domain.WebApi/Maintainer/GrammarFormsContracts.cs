@@ -58,3 +58,59 @@ public sealed class StartGrammarFormsRebuildResponse
 
     public SeedJobResponse Job { get; set; } = new();
 }
+
+/// <summary>Body of <c>POST api/maintainer/grammar-forms/additions</c> and <c>PUT …/additions/{id}</c> (roadmap 0037.6b); <see cref="LemmaKey"/> is ignored on PUT.</summary>
+public sealed class SaveGrammarFormAdditionRequest
+{
+    /// <summary>Route value of PUT and DELETE.</summary>
+    public int Id { get; set; }
+
+    public string LemmaKey { get; set; } = string.Empty;
+
+    /// <summary>The Strong's variant (H6965I); may be empty for a group with one variant.</summary>
+    public string? Strongs { get; set; }
+
+    /// <summary>Robinson code (V-PAI-1P) or the root segment of the Hebrew code (Vqp1cp).</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Hebrew pronominal suffix (3ms); empty for Greek.</summary>
+    public string? Suffix { get; set; }
+
+    public string Form { get; set; } = string.Empty;
+
+    /// <summary>Why the form was added ("Standardparadigma der Grammatiken").</summary>
+    public string? Source { get; set; }
+}
+
+public sealed class DeleteGrammarFormAdditionRequest
+{
+    public int Id { get; set; }
+}
+
+/// <summary>One added form.</summary>
+public sealed class GrammarFormAdditionResponse
+{
+    public int Id { get; set; }
+    public string LemmaKey { get; set; } = string.Empty;
+    public string Strongs { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string? Suffix { get; set; }
+    public string Form { get; set; } = string.Empty;
+    public string FormKey { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>Answer of the additions endpoints: the saved (or removed) addition and the group as <c>GET api/grammar/lemmas/{lemmaKey}</c> returns it, so the page re-renders.</summary>
+public sealed class SaveGrammarFormAdditionResponse
+{
+    public GrammarFormAdditionResponse Addition { get; set; } = new();
+    public GrammarForms.GetGrammarLemmaResponse? Lemma { get; set; }
+}
+
+/// <summary>Seed job names of the added forms (roadmap 0037.6b).</summary>
+public static class GrammarFormAdditionsSeedJobs
+{
+    public const string ExportOperation = "grammarAdditionsSeedExport";
+    public const string ImportOperation = "grammarAdditionsSeedImport";
+}

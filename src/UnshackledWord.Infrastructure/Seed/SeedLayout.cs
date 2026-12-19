@@ -44,6 +44,10 @@ public sealed class SeedLayout
     public const string StrongsGermanFolder = "strongs-german";
     public const string StrongsGermanTextsPath = StrongsGermanFolder + "/texts.csv";
 
+    /// <summary>Added forms of the Grammatik page (roadmap 0037.6b), below the seed root: <c>grammar/form-additions.csv</c> (keyed by lemma key, code, suffix and form key).</summary>
+    public const string GrammarFolder = "grammar";
+    public const string GrammarFormAdditionsPath = GrammarFolder + "/form-additions.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

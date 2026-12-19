@@ -29,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LxxSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.Composition.CompositionSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.StrongsGerman.StrongsGermanSeedService>();
+        services.AddScoped<UnshackledWord.Infrastructure.Seed.GrammarForms.GrammarFormAdditionsSeedService>();
 
         return services;
     }

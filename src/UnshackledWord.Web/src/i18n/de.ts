@@ -2916,6 +2916,9 @@ export const de = {
         ai_key_removed: "KI-Schlüssel entfernt",
         ai_keys_rewrapped: "KI-Schlüssel neu verschlüsselt",
         app_setting_changed: "Einstellung geändert",
+        lemma_form_added: "Form ergänzt",
+        lemma_form_updated: "Ergänzte Form geändert",
+        lemma_form_removed: "Ergänzte Form entfernt",
       },
       section: {
         title: "Protokoll",

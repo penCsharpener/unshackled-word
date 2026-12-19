@@ -23,6 +23,9 @@ export const ADMIN_ACTIONS = [
   "ai_key_removed",
   "ai_keys_rewrapped",
   "app_setting_changed",
+  "lemma_form_added",
+  "lemma_form_updated",
+  "lemma_form_removed",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
