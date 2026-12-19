@@ -58,10 +58,13 @@ export function runKeyLabel(
   });
 }
 
-/** Scope of a non-verse run (`grc`, `grc/verb`, `course:12`); "–" when the mode stores none. */
+/** Scope of a non-verse run (`grc`, `grc/verb`, `forms:grc/verb`, `course:12`); "–" when the mode stores none. */
 export function formatRunScope(scope: string | undefined, t: TFunction): string {
   if (!scope) return "–";
   if (scope.startsWith("course:")) return t("agent.runs.scopeCourse", { id: scope.slice(7) });
+  if (scope.startsWith("forms:")) {
+    return `${t("agent.runs.scopeForms")} · ${formatRunScope(scope.slice(6), t)}`;
+  }
   const [language, partOfSpeech] = scope.split("/");
   const lang = t(`formGlosses.run.languages.${language}`, { defaultValue: language });
   return partOfSpeech

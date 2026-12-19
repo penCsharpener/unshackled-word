@@ -16,6 +16,8 @@ import { AgentExampleSection } from "./agent/AgentExampleSection";
 import { AgentRunsSection } from "./agent/AgentRunsSection";
 import { ApiTokensSection } from "./agent/ApiTokensSection";
 import { CompositionSection } from "./CompositionSection";
+import { FormFillReviewSection } from "./FormFillReviewSection";
+import { FormFillRunCard } from "./FormFillRunCard";
 import { FormGlossReviewSection } from "./FormGlossReviewSection";
 import { FormGlossRunCard } from "./FormGlossRunCard";
 import { LinkRolesSection } from "./LinkRolesSection";
@@ -41,6 +43,7 @@ const MAINTAINER_TABS = [
   "composition",
   "strongsGerman",
   "formGlosses",
+  "formFill",
   "ai",
   "examples",
 ] as const;
@@ -146,10 +149,12 @@ export function MaintainerPage() {
     composition: <CompositionSection />,
     strongsGerman: <StrongsGermanRunCard />,
     formGlosses: <FormGlossReviewSection />,
+    formFill: <FormFillReviewSection />,
     ai: (
       <>
         <AgentRunsSection />
         <FormGlossRunCard />
+        <FormFillRunCard />
         <ApiTokensSection />
       </>
     ),

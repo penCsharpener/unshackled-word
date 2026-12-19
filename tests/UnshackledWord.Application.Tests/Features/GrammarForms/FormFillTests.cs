@@ -65,6 +65,20 @@ public class FormFillTests
         FormFillTableFilter.TryParse("fin ite", out _, out _).ShouldBeFalse();
     }
 
+    [Fact]
+    public void AdditionTableContext_MapsEmptySlotToItsTable_WithAttestedNeighbours()
+    {
+        var forms = new[] { Form("V-PAI-1S", "λύω"), Form("V-PAI-2S", "λύεις"), Form("V-PAI-3S", "λύει", 9) };
+        var context = AdditionTableContext.Build(ParadigmLayoutBuilder.Build(forms, "verb"), "grc", "verb");
+
+        var (table, neighbours) = context["V-PAI-1P"];
+        table.ShouldBe("finite.indicative.active");
+        neighbours.Select(n => n.Form).ShouldBe(["λύω", "λύεις", "λύει"], ignoreOrder: true);
+        neighbours.ShouldAllBe(n => n.Label.Length > 0);
+        context.ContainsKey("V-PAI-1S").ShouldBeTrue();
+        context.ContainsKey("N-NSM").ShouldBeFalse();
+    }
+
     private static List<FormFillSlot> Slots(IReadOnlyList<LemmaFormInfo> forms, string? filter, params GrammarFormAddition[] additions)
     {
         FormFillTableFilter.TryParse(filter, out var parsed, out _);

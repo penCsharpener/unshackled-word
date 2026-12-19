@@ -240,6 +240,7 @@ describe("AgentRunsSection", () => {
         json({
           runs: [
             { ...run, id: 31, mode: "form-gloss", book: 101, scope: "grc/verb" },
+            { ...run, id: 34, mode: "form-fill", book: 101, scope: "forms:grc/verb" },
             { ...run, id: 32, mode: "vocab-root", book: 5, scope: "course:5" },
             { ...run, id: 33, mode: "strongs-german", book: 0 },
           ],
@@ -249,6 +250,8 @@ describe("AgentRunsSection", () => {
     await screen.findByText("#31");
     expect(within(rowOf(31)).getByText("Griechisch · Verb")).toBeInTheDocument();
     expect(within(rowOf(31)).getByText("Formen-Glossen")).toBeInTheDocument();
+    expect(within(rowOf(34)).getByText("Formen · Griechisch · Verb")).toBeInTheDocument();
+    expect(within(rowOf(34)).getByText("Formen ergänzen")).toBeInTheDocument();
     expect(within(rowOf(32)).getByText("Kurs 5")).toBeInTheDocument();
     expect(within(rowOf(32)).getByText("Vokabel-Wurzeln")).toBeInTheDocument();
     expect(within(rowOf(33)).getByText("–")).toBeInTheDocument();

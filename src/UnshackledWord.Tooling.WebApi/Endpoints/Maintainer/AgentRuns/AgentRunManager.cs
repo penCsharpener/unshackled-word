@@ -174,7 +174,7 @@ public static class AgentRunMapper
 
     /// <summary>
     /// What <c>BibleBookId</c> means for the non-verse modes, as a key the frontend translates: <c>form-gloss</c> <c>grc</c> or <c>grc/verb</c> (language, part of
-    /// speech), <c>composition</c> a language code, <c>vocab-form</c>/<c>vocab-root</c> <c>course:ID</c>; null for verse modes and <c>strongs-german</c>.
+    /// speech; <c>forms:</c> before it for form-fill), <c>composition</c> a language code, <c>vocab-form</c>/<c>vocab-root</c> <c>course:ID</c>; null for verse modes and <c>strongs-german</c>.
     /// </summary>
     public static string? ScopeOf(AgentRunRecord r)
     {
@@ -182,7 +182,10 @@ public static class AgentRunMapper
         {
             case AgentModes.FormGloss or AgentModes.FormFill:
                 var selection = UnshackledWord.Application.Features.GrammarForms.Glosses.FormGlossSelection.Decode(r.BibleBookId);
-                return selection is null ? null : selection.PartOfSpeech is null ? selection.Language : $"{selection.Language}/{selection.PartOfSpeech}";
+                var scope = selection is null ? null : selection.PartOfSpeech is null ? selection.Language : $"{selection.Language}/{selection.PartOfSpeech}";
+
+                // form-fill runs carry the prefix "forms:" so the list shows "Formen · Griechisch · Verb" (roadmap 0037.11f)
+                return r.Mode == AgentModes.FormFill && scope is not null ? $"forms:{scope}" : scope;
             case AgentModes.Composition:
                 return UnshackledWord.Infrastructure.Composition.CompositionRunService.LanguageName(r.BibleBookId) switch
                 {

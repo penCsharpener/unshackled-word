@@ -1,6 +1,8 @@
 using FastEndpoints;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.GrammarForms;
+using UnshackledWord.Application.Features.GrammarForms.FormFill;
+using UnshackledWord.Application.Features.GrammarForms.Layout;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using UnshackledWord.Infrastructure.GrammarForms;
 using UnshackledWord.Tooling.WebApi.Auth;
@@ -11,16 +13,23 @@ namespace UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.GrammarForms.ListAd
 [RequiresLogin]
 public sealed class Endpoint : Endpoint<ListGrammarFormAdditionReviewRequest, GrammarFormAdditionReviewListResponse>
 {
-    private readonly GrammarFormAdditionRepository _repository;
+    private const int PageSize = 50;
 
-    public Endpoint(GrammarFormAdditionRepository repository) => _repository = repository;
+    private readonly GrammarFormAdditionRepository _repository;
+    private readonly ILemmaFormsReadRepository _groups;
+
+    public Endpoint(GrammarFormAdditionRepository repository, ILemmaFormsReadRepository groups)
+    {
+        _repository = repository;
+        _groups = groups;
+    }
 
     public override void Configure()
     {
         Get("grammar-forms/additions/review");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Page (50 rows) of the added forms: `lemma` (part of the lemma key), `status` (`proposed` default, `confirmed`, `rejected`, `all`), `page`. Rows carry the addition (with status and origin), lemma, decoded German label and `attested` (occurrences of attested rows of the same form; an attested proposal can only be rejected); the response also counts every status for the lemma filter. 400 for an unknown status.");
+        Summary(s => s.Summary = "Page (50 rows) of the added forms: `lemma` (part of the lemma key), `status` (`proposed` default, `confirmed`, `rejected`, `all`), `page`, `tableFilter` (table id or prefix ending in `.*`; status counts ignore it). Rows carry the addition (with status and origin), lemma, decoded German label and `attested` (occurrences of attested rows of the same form; an attested proposal can only be rejected); `table` (paradigm table of the code) and `neighbours` (attested forms of that table); the response also counts every status for the lemma filter. 400 for an unknown status or table filter.");
     }
 
     public override async Task HandleAsync(ListGrammarFormAdditionReviewRequest req, CancellationToken ct)
@@ -35,6 +44,51 @@ public sealed class Endpoint : Endpoint<ListGrammarFormAdditionReviewRequest, Gr
             return;
         }
 
-        await Send.OkAsync(await _repository.ListReviewAsync(req.Lemma, status == "all" ? null : status, req.Page ?? 1, ct), ct);
+        if (!FormFillTableFilter.TryParse(req.TableFilter, out var filter, out var error))
+        {
+            AddError(r => r.TableFilter!, error!);
+            await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
+
+            return;
+        }
+
+        var page = Math.Max(req.Page ?? 1, 1);
+        var list = await _repository.ListReviewAsync(req.Lemma, status == "all" ? null : status, page, ct, filter is not null);
+        await EnrichAsync(list.Rows, ct);
+
+        if (filter is not null)
+        {
+            var matching = list.Rows.Where(r => r.Table.Length > 0 && filter.Matches(r.Table)).ToList();
+            list.Total = matching.Count;
+            list.Rows = [.. matching.Skip((page - 1) * PageSize).Take(PageSize)];
+        }
+
+        await Send.OkAsync(list, ct);
+    }
+
+    /// <summary>Fills table and neighbours of the rows, one layout per lemma group.</summary>
+    private async Task EnrichAsync(List<GrammarFormAdditionReviewRow> rows, CancellationToken ct)
+    {
+        var cache = new Dictionary<string, Dictionary<string, (string TableId, List<AdditionNeighbour> Neighbours)>?>(StringComparer.Ordinal);
+
+        foreach (var row in rows)
+        {
+            var key = row.Addition.LemmaKey;
+
+            if (!cache.TryGetValue(key, out var context))
+            {
+                var group = await _groups.FindGroupAsync(key, ct);
+                context = group is null
+                    ? null
+                    : AdditionTableContext.Build(ParadigmLayoutBuilder.Build(await _groups.GetFormsAsync(group.Id, ct), group.PartOfSpeech), group.Language, group.PartOfSpeech);
+                cache[key] = context;
+            }
+
+            if (context is not null && string.IsNullOrEmpty(row.Addition.Suffix) && context.TryGetValue(row.Addition.Code, out var entry))
+            {
+                row.Table = entry.TableId;
+                row.Neighbours = [.. entry.Neighbours.Select(n => new GrammarFormAdditionNeighbour { Code = n.Code, Label = n.Label, Form = n.Form })];
+            }
+        }
     }
 }

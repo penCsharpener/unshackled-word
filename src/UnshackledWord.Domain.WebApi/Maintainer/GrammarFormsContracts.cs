@@ -140,6 +140,17 @@ public sealed class ListGrammarFormAdditionReviewRequest
 
     /// <summary>1-based page of 50 rows.</summary>
     public int? Page { get; set; }
+
+    /// <summary>Table id of the paradigm layout (<c>finite.indicative.active</c>) or a prefix ending in <c>.*</c> (<c>participle.*</c>); empty = every table (roadmap 0037.11f).</summary>
+    public string? TableFilter { get; set; }
+}
+
+/// <summary>An attested form of the same table as a proposed addition, for comparison in the review (roadmap 0037.11f).</summary>
+public sealed class GrammarFormAdditionNeighbour
+{
+    public string Code { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public string Form { get; set; } = string.Empty;
 }
 
 /// <summary>One added form of the review list with the decoded German label of its code.</summary>
@@ -153,6 +164,12 @@ public sealed class GrammarFormAdditionReviewRow
 
     /// <summary>Occurrences of attested rows with the same code, suffix and form (0 = not attested); an attested proposal can only be rejected.</summary>
     public int Attested { get; set; }
+
+    /// <summary>Id of the paradigm table the code belongs to (empty when the group has no layout cell for it).</summary>
+    public string Table { get; set; } = string.Empty;
+
+    /// <summary>Attested forms of the same table, best attested form per code (empty without table).</summary>
+    public List<GrammarFormAdditionNeighbour> Neighbours { get; set; } = [];
 }
 
 /// <summary>One page of the review list of added forms.</summary>

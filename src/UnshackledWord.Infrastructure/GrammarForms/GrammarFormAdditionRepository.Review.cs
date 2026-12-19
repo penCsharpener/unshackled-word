@@ -47,8 +47,8 @@ public sealed partial class GrammarFormAdditionRepository
         GROUP BY a."Status"
         """;
 
-    /// <summary>One page of the review list; <paramref name="status"/> null = every status.</summary>
-    public async Task<GrammarFormAdditionReviewListResponse> ListReviewAsync(string? lemma, string? status, int page, CancellationToken token = default)
+    /// <summary>One page of the review list; <paramref name="status"/> null = every status; <paramref name="unpaged"/> returns every matching row (the caller filters and pages, e.g. by table).</summary>
+    public async Task<GrammarFormAdditionReviewListResponse> ListReviewAsync(string? lemma, string? status, int page, CancellationToken token = default, bool unpaged = false)
     {
         page = Math.Max(page, 1);
         lemma = string.IsNullOrWhiteSpace(lemma) ? null : lemma.Trim();
@@ -57,8 +57,8 @@ public sealed partial class GrammarFormAdditionRepository
         {
             Lemma = lemma,
             Status = status,
-            Take = ReviewPageSize,
-            Skip = (page - 1) * ReviewPageSize,
+            Take = unpaged ? int.MaxValue : ReviewPageSize,
+            Skip = unpaged ? 0 : (page - 1) * ReviewPageSize,
         }, cancellationToken: token))).ToList();
         var counts = (await connection.QueryAsync<StatusCount>(new CommandDefinition(CountReview, new { Lemma = lemma }, cancellationToken: token)))
             .ToDictionary(c => c.Status, c => c.Count);
