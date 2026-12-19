@@ -285,6 +285,8 @@ function GrammarSeedCard({ blocked, kind }: { blocked: boolean; kind: "additions
             updated: counts.updated ?? 0,
             unchanged: counts.unchanged ?? 0,
             skipped: counts.skipped ?? 0,
+            confirmed: counts.confirmed ?? 0,
+            proposed: counts.proposed ?? 0,
           })}
         </p>
       ) : null}

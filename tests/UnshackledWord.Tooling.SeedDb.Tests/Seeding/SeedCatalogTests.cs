@@ -9,10 +9,10 @@ namespace UnshackledWord.Tooling.SeedDb.Tests.Seeding;
 public class SeedCatalogTests
 {
     [Fact]
-    public void Has_29_steps_with_unique_keys()
+    public void Has_31_steps_with_unique_keys()
     {
-        SeedCatalog.Steps.Count.ShouldBe(30);
-        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(30);
+        SeedCatalog.Steps.Count.ShouldBe(31);
+        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(31);
         SeedCatalog.Steps.ShouldAllBe(s => SetupGroups.All.Contains(s.Group));
     }
 
@@ -27,7 +27,7 @@ public class SeedCatalogTests
     public void The_derived_group_has_library_runners_and_only_composition_and_stats_views_are_rerunnable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Derived).ToList();
-        steps.Select(s => s.Key).ShouldBe(["verse-similarity", "strongs-links", "strongs-composition", "stats-views"]);
+        steps.Select(s => s.Key).ShouldBe(["verse-similarity", "strongs-links", "grammar-forms", "strongs-composition", "stats-views"]);
         steps.ShouldAllBe(s => s.Runner != null && s.Runner.Namespace == "UnshackledWord.Seeding.Derived");
         SeedCatalog.Steps.Where(s => s.Rerunnable).Select(s => s.Key).ShouldBe(["strongs-composition", "stats-views"]);
         SeedCatalog.Find("stats-views")!.Tables.Select(t => t.Name).ShouldBe(["DqWordFacts", "StatsStrongsRenderings", "StatsStrongs", "StatsGermanLemma", "StatsGermanForms", "StatsVocabRenderings"]);
@@ -94,7 +94,7 @@ public class SeedCatalogTests
     [Fact]
     public void The_cli_runs_the_runners_in_catalog_order()
     {
-        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(29);
+        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(30);
         SeedCatalog.Steps.Where(s => s.Runner is null).Select(s => s.Key).ShouldBe(["books"]);
     }
 

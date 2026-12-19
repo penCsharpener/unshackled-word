@@ -69,7 +69,9 @@ public static class SeedCatalog
         Step("strongs-german-seed", SetupGroups.Other, SetupSources.Assets, typeof(StrongsGermanSeedRunner), ["books"], ["StrongsGermanTexts"], wired: true, note: SetupNotes.NothingToImport),
         // the added forms of the Grammatik page (roadmap 0037.6b); keyed by lemma key, so no STEP data is needed; the LemmaForms rows follow with the next forms rebuild
         Step("grammar-additions-seed", SetupGroups.Other, SetupSources.Assets, typeof(GrammarFormAdditionsSeedRunner), ["books"], ["LemmaFormAdditions"], wired: true, note: SetupNotes.NothingToImport),
-        // the confirmed German form glosses (roadmap 0037.8); keyed by lemma key, so no STEP data is needed; the file may be missing or empty
+        // the forms table of the Grammatik page (roadmap 0037.1/0037.5): a full rebuild like the SeedDb verb grammar-forms, after the STEP words, the LXX and the added forms it copies in
+        Step("grammar-forms", SetupGroups.Derived, SetupSources.Assets, typeof(GrammarFormsRebuildRunner), ["step-text", "step-morphology", "step-lexicon", "lxx-tags", "grammar-additions-seed"], ["LemmaFormGroups", "LemmaForms", "LemmaFormRebuilds"], wired: true),
+        // the confirmed and proposed German form glosses (roadmap 0037.8); keyed by lemma key, so no STEP data is needed; the file may be missing or empty
         Step("grammar-glosses-seed", SetupGroups.Other, SetupSources.Assets, typeof(GrammarFormGlossesSeedRunner), ["books"], ["LemmaFormGlosses"], wired: true, note: SetupNotes.NothingToImport),
         // word composition pre-fill from the Strong's dictionaries and Abbott-Smith (roadmap 0034.7): replaces only confirmed text-parse rows, never a higher source; also the strongs-dict Greek/Hebrew pairs
         Step("strongs-composition", SetupGroups.Derived, SetupSources.Assets, typeof(StrongsCompositionRunner), ["step-lexicon", "strongs-dictionary", "composition-seed"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, rerunnable: true),

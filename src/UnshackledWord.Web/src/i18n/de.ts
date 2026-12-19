@@ -2513,11 +2513,11 @@ export const de = {
     },
     grammarGlosses: {
       title: "Formen-Glossen",
-      what: "Spielt die bestätigten deutschen Glossen der Grammatik-Formen (assets/seed/grammar/form-glosses.csv) ein und schreibt sie beim Export zurück. Nur bestätigte Glossen werden exportiert; Vorschläge der KI bleiben lokal.",
+      what: "Spielt die deutschen Glossen der Grammatik-Formen (assets/seed/grammar/form-glosses.csv) ein und schreibt sie beim Export zurück. Exportiert werden bestätigte Glossen und offene Vorschläge der KI (mit Status und Quelle in der Datei), abgelehnte nie.",
       rules:
-        "Fehlende Glossen kommen als bestätigt neu dazu; Vorschläge, abgelehnte und KI-Glossen werden durch den Seed ersetzt; eine bestätigte Glosse eines Maintainers wird nie überschrieben.",
+        "Fehlende bestätigte Glossen kommen neu dazu; eine bestätigte Glosse eines Maintainers wird nie überschrieben. Vorschläge werden nur eingespielt, wo lokal keine Glosse existiert oder nur ein Vorschlag steht; bestätigte oder abgelehnte lokale Glossen bleiben.",
       preview:
-        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{skipped}} übersprungen.",
+        "Vorschau ({{confirmed}} bestätigt, {{proposed}} Vorschläge in der Datei): {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{skipped}} übersprungen.",
       previewFailed: "Die Vorschau konnte nicht geladen werden.",
       noSeed: "Im Seed-Ordner liegt keine Datei mit Formen-Glossen.",
       import: "Glossen importieren",

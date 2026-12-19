@@ -2486,11 +2486,11 @@ export const en: Translation = {
     },
     grammarGlosses: {
       title: "Form glosses",
-      what: "Imports the confirmed German glosses of the grammar forms (assets/seed/grammar/form-glosses.csv) and writes them back on export. Only confirmed glosses are exported; AI proposals stay local.",
+      what: "Imports the German glosses of the grammar forms (assets/seed/grammar/form-glosses.csv) and writes them back on export. Confirmed glosses and open AI proposals are exported (with status and source in the file), rejected ones never.",
       rules:
-        "Missing glosses are inserted as confirmed; proposals, rejected and AI glosses are replaced by the seed; a confirmed gloss of a maintainer is never overwritten.",
+        "Missing confirmed glosses are inserted; a confirmed gloss of a maintainer is never overwritten. Proposals are imported only where no local gloss exists or the local one is only a proposal; confirmed or rejected local glosses stay.",
       preview:
-        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{skipped}} skipped.",
+        "Preview ({{confirmed}} confirmed, {{proposed}} proposals in the file): {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{skipped}} skipped.",
       previewFailed: "The preview could not be loaded.",
       noSeed: "The seed folder has no file of form glosses.",
       import: "Import glosses",

@@ -56,7 +56,7 @@ public sealed class GrammarFormGlossesSeedService
         return await ExportAsync(connection, null, layout, progress, token);
     }
 
-    /// <summary>Writes every confirmed gloss to <c>grammar/form-glosses.csv</c> and the <c>grammarFormGlosses</c> part of <c>manifest.json</c>.</summary>
+    /// <summary>Writes every confirmed and proposed gloss (never a rejected one) to <c>grammar/form-glosses.csv</c> and the <c>grammarFormGlosses</c> part of <c>manifest.json</c>.</summary>
     public async Task<SeedStepReport> ExportAsync(IDbConnection connection, IDbTransaction? transaction, SeedLayout layout, IProgress<string>? progress, CancellationToken token)
     {
         progress?.Report("Exporting the form glosses");
@@ -76,7 +76,9 @@ public sealed class GrammarFormGlossesSeedService
         progress?.Report($"Wrote {lines.Count} form glosses to seed/{SeedLayout.GrammarFormGlossesPath}");
 
         return new SeedStepReport { Kind = GrammarFormGlossesSeed.Kind, Action = "export", SeedVersion = manifest.GrammarFormGlosses.SeedVersion }
-            .WithCount(GrammarFormGlossesSeed.GlossesCount, lines.Count);
+            .WithCount(GrammarFormGlossesSeed.GlossesCount, lines.Count)
+            .WithCount(GrammarFormGlossesSeed.ConfirmedCount, lines.Count(l => l.Status == GrammarFormGlossesSeed.Confirmed))
+            .WithCount(GrammarFormGlossesSeed.ProposedCount, lines.Count(l => l.Status == GrammarFormGlossesSeed.Proposed));
     }
 
     /// <summary>The lines of the seed file, or null when it does not exist.</summary>

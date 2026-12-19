@@ -81,7 +81,7 @@ public class GrammarFormGlossesDatabaseTests
     }
 
     [Fact]
-    public async Task Seed_exports_only_confirmed_glosses_and_restores_them_without_overwriting_a_human_gloss()
+    public async Task Seed_exports_confirmed_and_proposed_glosses_never_rejected_and_restores_them_without_overwriting_a_human_gloss()
     {
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);
         Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
@@ -111,17 +111,20 @@ public class GrammarFormGlossesDatabaseTests
                 Options.Create(new AppSettings { DatabaseSeeding = settings }), NullLogger<GrammarFormGlossesSeedService>.Instance);
 
             var export = await seed.ExportAsync(connection, transaction, layout, null, token);
-            export.Counts[GrammarFormGlossesSeed.GlossesCount].ShouldBe(2);
+            export.Counts[GrammarFormGlossesSeed.GlossesCount].ShouldBe(3);
+            export.Counts[GrammarFormGlossesSeed.ConfirmedCount].ShouldBe(2);
+            export.Counts[GrammarFormGlossesSeed.ProposedCount].ShouldBe(1);
             var lines = await seed.ReadFileAsync(layout, token);
-            lines!.Select(l => l.Code).ShouldBe(["V-AAI-1S", "V-AAI-3S"], ignoreOrder: true);
+            lines!.Select(l => l.Code).ShouldBe(["V-AAI-1S", "V-AAI-2S", "V-AAI-3S"], ignoreOrder: true);
+            File.ReadLines(layout.Resolve(SeedLayout.GrammarFormGlossesPath)).First().ShouldBe("LemmaKey,Code,Suffix,Gloss,Status,Source");
 
-            // empty table: the import restores both as confirmed human glosses
+            // empty table: the import restores the confirmed glosses with their source and the proposal as proposed/ai
             await connection.ExecuteAsync(new CommandDefinition("""DELETE FROM "unshackled-word"."LemmaFormGlosses" """, null, transaction, cancellationToken: token));
             var first = await seed.ImportAsync(connection, transaction, layout, null, token);
-            first.Counts[GrammarFormGlossesSeed.Inserted].ShouldBe(2);
+            first.Counts[GrammarFormGlossesSeed.Inserted].ShouldBe(3);
             var restored = await connection.QueryAsync<(string Code, string Gloss, string Status, string Source)>(new CommandDefinition(
                 """SELECT "Code", "Gloss", "Status", "Source" FROM "unshackled-word"."LemmaFormGlosses" ORDER BY "Code" """, null, transaction, cancellationToken: token));
-            restored.ToList().ShouldBe([("V-AAI-1S", "ich löste", "confirmed", "human"), ("V-AAI-3S", "er/sie/es löste", "confirmed", "human")]);
+            restored.ToList().ShouldBe([("V-AAI-1S", "ich löste", "confirmed", "ai"), ("V-AAI-2S", "du löstest", "proposed", "ai"), ("V-AAI-3S", "er/sie/es löste", "confirmed", "human")]);
 
             // a local human gloss is never overwritten, a second import changes nothing
             await connection.ExecuteAsync(new CommandDefinition("""UPDATE "unshackled-word"."LemmaFormGlosses" SET "Gloss" = 'er löste' WHERE "Code" = 'V-AAI-3S'""", null, transaction, cancellationToken: token));
@@ -136,5 +139,46 @@ public class GrammarFormGlossesDatabaseTests
         {
             Directory.Delete(root, true);
         }
+    }
+
+    [Fact]
+    public async Task A_proposed_seed_line_never_overwrites_a_confirmed_gloss_nor_revives_a_rejected_one_but_refreshes_a_proposal()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new TestFactory(connectionString!);
+        using var connection = await factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync(new CommandDefinition("""DELETE FROM "unshackled-word"."LemmaFormGlosses" WHERE "LemmaKey" = @LemmaKey""", new { LemmaKey }, transaction, cancellationToken: token));
+        foreach (var (code, gloss, status, source) in new[]
+                 {
+                     ("V-AAI-3S", "er löste", "confirmed", "human"), ("V-AAI-2S", "du löstest", "rejected", "ai"), ("V-AAI-1S", "ich löste alt", "proposed", "ai")
+                 })
+        {
+            await connection.ExecuteAsync(new CommandDefinition(Insert, new { LemmaKey, Code = code, Gloss = gloss, Status = status, Source = source }, transaction, cancellationToken: token));
+        }
+
+        List<GrammarFormGlossSeedLine> lines =
+        [
+            new() { LemmaKey = LemmaKey, Code = "V-AAI-3S", Gloss = "er/sie/es löste", Status = "proposed" },
+            new() { LemmaKey = LemmaKey, Code = "V-AAI-2S", Gloss = "du löstest neu", Status = "proposed" },
+            new() { LemmaKey = LemmaKey, Code = "V-AAI-1S", Gloss = "ich löste", Status = "proposed" },
+            new() { LemmaKey = LemmaKey, Code = "V-AAI-1P", Gloss = "wir lösten", Status = "proposed" }
+        ];
+        var report = await GrammarFormGlossesSeed.ImportAsync(connection, transaction, lines, null, token);
+        report.Counts[GrammarFormGlossesSeed.Inserted].ShouldBe(1);
+        report.Counts[GrammarFormGlossesSeed.Updated].ShouldBe(1);
+        report.Counts[GrammarFormGlossesSeed.ProposedCount].ShouldBe(4);
+
+        var rows = await connection.QueryAsync<(string Code, string Gloss, string Status, string Source)>(new CommandDefinition(
+            """SELECT "Code", "Gloss", "Status", "Source" FROM "unshackled-word"."LemmaFormGlosses" WHERE "LemmaKey" = @LemmaKey ORDER BY "Code" """, new { LemmaKey }, transaction, cancellationToken: token));
+        rows.ToList().ShouldBe(
+        [
+            ("V-AAI-1P", "wir lösten", "proposed", "ai"), ("V-AAI-1S", "ich löste", "proposed", "ai"), ("V-AAI-2S", "du löstest", "rejected", "ai"), ("V-AAI-3S", "er löste", "confirmed", "human")
+        ]);
+
+        transaction.Rollback();
     }
 }
