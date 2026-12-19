@@ -128,7 +128,6 @@ public sealed partial class GrammarFormAdditionRepository : IGrammarFormAddition
                               , "Source" = @Source
                               , "Status" = 'confirmed'
                               , "Origin" = 'human'
-                              , "AgentRunId" = NULL
                               , "UserId" = @UserId
                               , "UpdatedAt" = now()
                             WHERE 1=1

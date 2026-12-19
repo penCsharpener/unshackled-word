@@ -2503,7 +2503,7 @@ export const de = {
       title: "Ergänzte Grammatikformen",
       what: "Spielt die Formen, die Maintainer auf der Grammatik-Seite ergänzt haben (assets/seed/grammar/form-additions.csv), ein und schreibt sie beim Export zurück. Es sind Formen, die in keinem Text vorkommen; sie bleiben bei jedem Neuaufbau der Formentabellen erhalten. Exportiert werden bestätigte Formen und offene KI-Vorschläge (mit Status in der Datei), abgelehnte nie.",
       rules:
-        "Fehlende Formen kommen neu dazu; abweichende Strong-Variante, Form oder Quelle werden aktualisiert; lokal ergänzte Formen, die nicht in der Datei stehen, bleiben erhalten.",
+        "Fehlende Formen kommen neu dazu; ein lokaler KI-Vorschlag wird nach der Datei aktualisiert (eine bestätigte Zeile bestätigt ihn); lokal bestätigte Formen werden nie überschrieben, lokal verworfene nie wiederbelebt; lokal ergänzte Formen, die nicht in der Datei stehen, bleiben erhalten.",
       preview:
         "Vorschau ({{confirmed}} bestätigt, {{proposed}} KI-Vorschläge in der Datei): {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{skipped}} übersprungen.",
       previewFailed: "Die Vorschau konnte nicht geladen werden.",
@@ -4769,7 +4769,9 @@ export const de = {
       slots: "Leere Felder",
       report: {
         title:
-          "{{proposed}} Vorschläge warten auf Prüfung, {{nulls}} ohne solche Form, {{rejected}} Antworten abgelehnt",
+          "{{proposed}} Formen vorgeschlagen, {{nulls}} ohne solche Form, {{rejected}} Antworten abgelehnt",
+        reviewed:
+          "Geprüft: {{confirmed}} übernommen, {{edited}} bearbeitet, {{rejected}} verworfen; {{open}} offen",
         empty: "Dieser Lauf hat nichts vorgeschlagen.",
         failed: "Der Bericht konnte nicht geladen werden.",
         code: "Code",

@@ -17,6 +17,8 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 Done: 0037.1 – 0037.9 (0.22.0 – 0.22.17; 0037.7f shipped as 0.22.15, the double-accent merge as 0.22.14, gate and review as 0.22.17). Components `ParadigmTable`, `ParadigmTableGroup`, `FormChip`, `FormVersePanel` approved; `GrammarFormsSection` and the page-local `/grammar` parts registered in `Components.md`.
 
+Done: 0037.10 – 0037.12 (0.22.21 – 0.22.25; gate and review as 0.22.25): review status of added forms (migration 0071), maintainer view of proposals, agent mode `form-fill` (migration 0072), run card and review tab "Formen-Vorschläge". `FormFillRunCard`, `FormFillReviewSection`/`FormFillReviewRow` registered in `Components.md`.
+
 Deviations kept so far (check in the final review):
 
 - λύω has 29 NT codes (the plan said 33).
@@ -30,6 +32,18 @@ Deviations kept so far (check in the final review):
 - Kept after review: the gloss run selection lives in `AgentRuns.BibleBookId` (language × 100 + part-of-speech index, `FormGlossSelection`), like `vocab-form`/`vocab-root` (course id) and `composition` (language id); no FK on that column, documented in the `Mode` column comment of migration 0069; a test pins the stored values (lists are append-only). A separate column would need migration 0070 for no gain. The generic run list on Wartung → KI-Läufe shows such runs with a meaningless verse range, as it already does for the vocab and composition runs.
 - Greek double-accent spellings (ἀπέστειλέν) merge into the single-accent form key (0.22.14, maintainer request): a double-accent spelling is only displayed when no single-accent spelling exists.
 - No live `form-gloss` AI run yet (needs a logged-in maintainer).
+- The ai/human column of `LemmaFormAdditions` is `Origin` (`Source` stays the free-text reason). Every maintainer edit saves confirmed/human and keeps the run id (so the run report counts edits); a maintainer POST of an open or rejected proposal confirms that row. Seed import never overwrites a confirmed row, never revives a rejected one and no longer refreshes local confirmed rows; proposals are exported flagged, rejected rows not.
+- form-fill run settings reuse the `AgentRuns` columns like form-gloss runs: language × 100 + part of speech in `BibleBookId` (`FormGlossSelection`), group cap in `ToRefId`, includeRejected in `IncludeConfirmed`; the table filter lives in `LemmaFormFillRuns`. KI-Läufe scope label `forms:grc/verb` ("Formen · Griechisch · Verb"). Checked in both directions (start, resume, report, scope label).
+- form-fill answers `null` are stored only in the run report (`LemmaFormFillRunItems`), so a new run asks those slots again; a resume skips the groups the run has answered (they count towards the cap). Slots exist only for unsuffixed verb cells (nominal and suffixed tables have none), so the run items key has no `Suffix`.
+- Hebrew slot derivation is unit-tested only. No live `form-fill` AI run yet.
+- The review list filters by table in memory (`tableFilter`, unpaged read, then paged); status counts ignore the table filter.
+- The `Mode` column comment of 0071 does not spell out the form-fill encoding (the migration was already applied; documented here and in `architecture.md`).
+
+Gate 0037.12 (2026-12-19, 0.22.25):
+
+- Migrations 0071 and 0072 run twice by hand without error; the migration project on the dev DB: "No new scripts need to be executed"; health check `migrations` healthy with `ExpectedMigration` 72. `rg -n "TODO 0037" src`: nothing. en strings: every de key has an en key (script over both objects). `Components.md` lists the new page parts. `bun run check`: clean (Biome only the 10 known warnings in unrelated files, type check, 1731 vitest tests).
+- Backend tests: Domain 793/793, McpServer 53/53; failures only the known ones (Application: AgentPromptExample/AgentPromptProvider greek-v2; Infrastructure: LxxReview, LxxAgent, AiKeyStorage, SyntaxChapter, VocabSeed, VocabSession, Composition*/VocabCompositionSync (that class cannot resolve its DB host here); WebApi: DqCompositionChecks, UserAdmin; SeedDb: StrongsCompositionRunner). All form-fill and addition review tests pass, the DB tests included.
+- Review fixes (0.22.25): resume of a form-fill run no longer re-asks the groups it has answered (and no longer moves past the group cap when answered groups lost their empty slots); a maintainer edit keeps the run id and the run report counts confirmed, edited and rejected proposals (risk "AI-proposed forms look plausible"); the review list's table filter and enrichment got an endpoint-level test; the import card's rules text describes the new seed rules; docs (`architecture.md`, `decisions-features.md`, `05-api-ui.md`) updated.
 
 Gate 0037.9 (2026-12-19, 0.22.17):
 

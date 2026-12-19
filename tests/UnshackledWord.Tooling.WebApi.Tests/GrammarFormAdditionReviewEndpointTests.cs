@@ -3,10 +3,12 @@ using FastEndpoints;
 using Microsoft.AspNetCore.Http;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.GrammarForms;
+using UnshackledWord.Application.Features.GrammarForms.FormFill;
 using UnshackledWord.Domain.Models.Grammar;
 using UnshackledWord.Domain.WebApi.GrammarForms;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using GetLemmaEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetLemma.Endpoint;
+using ListReviewEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.GrammarForms.ListAdditionReview.Endpoint;
 using ReviewEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.GrammarForms.ReviewAddition.Endpoint;
 
 namespace UnshackledWord.Tooling.WebApi.Tests;
@@ -95,5 +97,30 @@ public class GrammarFormAdditionReviewEndpointTests
         unknown.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
 
         await _additions.DidNotReceiveWithAnyArgs().SetStatusAsync(default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task ReviewList_TableFilter_KeepsTheRowsOfMatchingTables_WithTheirAttestedNeighbours()
+    {
+        static GrammarFormAdditionReviewRow Row(int id, string code, string form) =>
+            new() { Addition = new GrammarFormAdditionResponse { Id = id, LemmaKey = Luo.LemmaKey, Code = code, Form = form } };
+
+        var list = new GrammarFormAdditionReviewListResponse
+        {
+            Total = 3,
+            Rows = [Row(1, "V-PAI-1P", "λύομεν"), Row(2, "V-PAP-NSM", "λύων"), Row(3, "N-NSM", "λύος")],
+        };
+
+        await ListReviewEndpoint.EnrichAsync(list.Rows, _reads, CancellationToken.None);
+        list.Rows[0].Table.ShouldStartWith("finite.indicative");
+        list.Rows[0].Neighbours.Select(n => n.Form).ShouldBe(["λύει"]);
+        list.Rows[2].Table.ShouldBeEmpty();
+
+        FormFillTableFilter.TryParse("finite.indicative.*", out var filter, out _).ShouldBeTrue();
+        ListReviewEndpoint.ApplyTableFilter(list, filter, page: 1);
+
+        list.Rows.Select(r => r.Addition.Id).ShouldBe([1]);
+        list.Total.ShouldBe(1);
+        await _reads.Received(1).FindGroupAsync(Luo.LemmaKey, Arg.Any<CancellationToken>());
     }
 }

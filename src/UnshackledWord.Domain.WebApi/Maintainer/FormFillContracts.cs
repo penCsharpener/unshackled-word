@@ -55,6 +55,9 @@ public sealed class FormFillRunProposal
     public string Code { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+
+    /// <summary><c>ai</c> while unchanged, <c>human</c> once a maintainer edited it.</summary>
+    public string Origin { get; set; } = string.Empty;
 }
 
 /// <summary>A slot without proposal: <c>null</c> (no such form), <c>rejected</c> (validator) or <c>extra</c> (code not asked).</summary>
@@ -79,6 +82,12 @@ public sealed class FormFillRunReportResponse
     public int Nulls { get; set; }
     public int Rejected { get; set; }
     public int Extras { get; set; }
+
+    /// <summary>Review outcome of the proposals so far: confirmed unchanged, edited by a maintainer (saved as human), rejected (risk "AI-proposed forms look plausible").</summary>
+    public int ReviewConfirmed { get; set; }
+    public int ReviewEdited { get; set; }
+    public int ReviewRejected { get; set; }
+
     public List<FormFillRunProposal> Proposals { get; set; } = [];
     public List<FormFillRunItem> Items { get; set; } = [];
 }

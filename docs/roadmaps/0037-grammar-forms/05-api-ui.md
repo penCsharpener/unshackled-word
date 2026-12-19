@@ -26,6 +26,7 @@ Maintainer (`Admin`/`Maintainer`):
 - `POST api/maintainer/grammar-forms/rebuild` (202, background, advisory lock), `GET api/maintainer/grammar-forms/status` → last runs, row counts per corpus/status, `stale` when a source changed after the last run (max `UpdatedAt` of `LxxWordTags`, STEP import date).
 - Added forms: `POST api/maintainer/grammar-forms/additions` (`lemmaKey`, `strongs`, `code`, `suffix`, `form`, `source`, `gloss?`), `PUT …/additions/{id}`, `DELETE …/additions/{id}`; 409 when the form is attested or already added, 400 when the code does not fit the lemma or the form has foreign letters. Each answers with the group's updated sections so the page re-renders without a second call.
 - Gloss runs: `api/maintainer/grammar-forms/gloss-runs` (estimate, start, report) as in the other agent modes; `GET/PUT api/maintainer/grammar-forms/glosses?status=proposed` for the review list (confirm, edit, reject).
+- AI-proposed added forms (0037.10–0037.11f): `GET/PUT api/maintainer/grammar-forms/additions/review` (`lemma`, `status`, `tableFilter`, `page`; actions confirm, edit, reject; 409 when a proposal has become attested); form-fill runs `api/maintainer/grammar-forms/additions/runs` (`estimate`, start, `{runId}/report`).
 
 ## Pages
 
@@ -36,6 +37,7 @@ Maintainer (`Admin`/`Maintainer`):
 - **Verse panel**: header "λύσας · V-AAP-NSM · Aorist Partizip Aktiv, Nom. Sg. m. · 2 Stellen", the gloss, then the hits; each hit links to the chapter.
 - **Wartung → Import/Export Daten:** card "Grammatikformen" (last rebuild, counts, stale hint, button "Neu aufbauen").
 - **Wartung → KI-Läufe:** run card mode `form-gloss`; review list "Formen-Glossen" (lemma, code, label, proposal, confirm/edit/reject).
+- **Wartung → KI:** run card "Formen ergänzen (KI)" (mode `form-fill`); tab "Formen-Vorschläge" (lemma, slot label, proposed form, attested forms of the same table; confirm/edit/reject).
 - **Add dialog** (maintainers): `Dialog` with form (original font, RTL for Hebrew), code (fixed when opened from a cell; otherwise dropdowns per key that build the code, the code field editable for experts, the decoded label shown live), source/note, optional German; errors inline.
 - **Strong's page and word detail:** link "Alle Formen" → `/grammar/:lemmaKey`.
 

@@ -29,7 +29,7 @@ public sealed class FormFillStartResult
 }
 
 /// <summary>
-/// Estimate and start of a <c>form-fill</c> run (roadmap 0037.11): selects lemma groups by language, part of speech and table filter, most frequent first, with empty slots (no form, no addition) (<see cref="FormGlossRunExecutor"/> does the work). An <c>AgentRuns</c> row of mode <c>form-fill</c>, so key, caps (the admin
+/// Estimate and start of a <c>form-fill</c> run (roadmap 0037.11): selects lemma groups by language, part of speech and table filter, most frequent first, with empty slots (no form, no addition) (<see cref="FormFillRunExecutor"/> does the work). An <c>AgentRuns</c> row of mode <c>form-fill</c>, so key, caps (the admin
 /// token cap <c>AgentMaxTokensPerRun</c> through <see cref="IAgentRunCaps"/>), cost, status, cancel and resume are the ones of every run.
 /// </summary>
 public sealed class FormFillRunService

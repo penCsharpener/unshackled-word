@@ -49,7 +49,18 @@ export interface FormFillRunReport {
   nulls: number;
   rejected: number;
   extras: number;
-  proposals: { additionId: number; lemmaKey: string; code: string; form: string; status: string }[];
+  /** Review outcome so far: confirmed unchanged, edited by a maintainer, rejected. */
+  reviewConfirmed: number;
+  reviewEdited: number;
+  reviewRejected: number;
+  proposals: {
+    additionId: number;
+    lemmaKey: string;
+    code: string;
+    form: string;
+    status: string;
+    origin: string;
+  }[];
   items: {
     lemmaKey: string;
     code: string;

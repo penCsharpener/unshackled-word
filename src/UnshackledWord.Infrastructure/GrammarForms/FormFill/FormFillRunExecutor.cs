@@ -9,7 +9,7 @@ namespace UnshackledWord.Infrastructure.GrammarForms.FormFill;
 /// <summary>
 /// The run loop of mode <c>form-fill</c> (roadmap 0037.11): selects the lemma groups of the run's language and part of speech (<c>BibleBookId</c>, see
 /// <c>FormGlossSelection</c>) with slots without addition, most frequent first, up to the run's group cap (<c>ToRefId</c>), and asks the model once per group
-/// (<see cref="FormFiller"/>). Accepted forms become proposed additions with the run id; null and rejected answers are listed in <c>LemmaFormFillRunItems</c>. Resume selects again (only slots without addition). Stops before the group whose estimated cost or tokens would pass the run's caps.
+/// (<see cref="FormFiller"/>). Accepted forms become proposed additions with the run id; null and rejected answers are listed in <c>LemmaFormFillRunItems</c>. Resume skips the groups the run has answered already (they still count towards the group cap) and asks the others again. Stops before the group whose estimated cost or tokens would pass the run's caps.
 /// </summary>
 public sealed class FormFillRunExecutor
 {
@@ -53,7 +53,7 @@ public sealed class FormFillRunExecutor
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
-            await _runs.SetRunStatusUnlessCancelledAsync(runId, AgentRunStatuses.Failed, "Interrupted by shutdown; resume continues with the slots without addition.", CancellationToken.None);
+            await _runs.SetRunStatusUnlessCancelledAsync(runId, AgentRunStatuses.Failed, "Interrupted by shutdown; resume continues with the groups not answered yet.", CancellationToken.None);
         }
         catch (Exception e)
         {
@@ -95,7 +95,8 @@ public sealed class FormFillRunExecutor
         }
 
         var filter = await _repository.GetTableFilterAsync(run.Id, CancellationToken.None);
-        var groups = await _repository.PlanAsync(selection, filter, Math.Max(1, run.ToRefId), run.IncludeConfirmed, token: stop);
+        var handled = await _repository.GetHandledGroupsAsync(run.Id, CancellationToken.None);
+        var groups = await _repository.PlanAsync(selection, filter, Math.Max(1, run.ToRefId), run.IncludeConfirmed, handled: handled, token: stop);
         var prefixTokens = FormFillPackage.EstimateTokens(prompt.StaticPrefix);
         var tokens = run.InputTokens + run.OutputTokens;
         var cost = run.CostUsd;

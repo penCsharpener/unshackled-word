@@ -116,6 +116,21 @@ export function FormFillRunReport({ runId, status }: { runId: number; status: st
           rejected: number(data.rejected),
         })}
       </summary>
+      {data.proposed > 0 ? (
+        <p className="mt-1 text-fg-muted" data-testid="form-fill-run-reviewed">
+          {t("formFill.run.report.reviewed", {
+            confirmed: number(data.reviewConfirmed),
+            edited: number(data.reviewEdited),
+            rejected: number(data.reviewRejected),
+            open: number(
+              Math.max(
+                0,
+                data.proposed - data.reviewConfirmed - data.reviewEdited - data.reviewRejected,
+              ),
+            ),
+          })}
+        </p>
+      ) : null}
       {rows.length > 0 ? (
         <div className="mt-2 max-h-80 overflow-auto rounded-md border border-border">
           <table className="w-full text-left text-sm">

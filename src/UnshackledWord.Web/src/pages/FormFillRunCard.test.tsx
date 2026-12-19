@@ -39,6 +39,9 @@ function stubFetch() {
         nulls: 2,
         rejected: 1,
         extras: 0,
+        reviewConfirmed: 7,
+        reviewEdited: 1,
+        reviewRejected: 1,
         proposals: [],
         items: [
           {
@@ -74,10 +77,11 @@ describe("FormFillRunCard (roadmap 0037.11f)", () => {
     expect(await screen.findByText("555")).toBeInTheDocument();
     expect(await screen.findByText("Already attested.")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "12 Vorschläge warten auf Prüfung, 2 ohne solche Form, 1 Antworten abgelehnt",
-      ),
+      screen.getByText("12 Formen vorgeschlagen, 2 ohne solche Form, 1 Antworten abgelehnt"),
     ).toBeInTheDocument();
+    expect(screen.getByTestId("form-fill-run-reviewed")).toHaveTextContent(
+      "Geprüft: 7 übernommen, 1 bearbeitet, 1 verworfen; 3 offen",
+    );
 
     await userEvent.type(screen.getByRole("textbox", { name: "Tabellen" }), "finite.indicative.*");
     const start = screen.getByRole("button", { name: "Lauf starten" });

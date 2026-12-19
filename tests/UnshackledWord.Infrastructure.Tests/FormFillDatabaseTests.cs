@@ -75,7 +75,7 @@ public class FormFillDatabaseTests
         var repository = new FormFillRepository(factory, new LemmaFormsReadRepository(factory), new GrammarFormAdditionRepository(factory, Substitute.For<IAdminLogRepository>()));
         var verbs = new FormGlossSelection("grc", "verb");
         FormFillTableFilter.TryParse("finite.indicative.*", out var filter, out _);
-        var plan = (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token)).SingleOrDefault();
+        var plan = (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token: token)).SingleOrDefault();
         Assert.SkipWhen(plan is null || plan.Slots.All(s => s.Code != "V-PAI-1S") || plan.Slots.All(s => s.Code != "V-PAI-2S"), "LemmaFormGroups has no λύω with an empty V-PAI-1S slot (run the forms rebuild).");
 
         plan!.Slots.ShouldAllBe(s => s.TableId.StartsWith("finite.indicative") && s.Label.Length > 0);
@@ -115,6 +115,12 @@ public class FormFillDatabaseTests
             report.Nulls.ShouldBe(plan.Slots.Count - 2);
             report.TableFilter.ShouldBe("finite.indicative.*");
 
+            // a resume of this run does not ask the answered group again, although its null slots stay empty (a new run asks them)
+            var handled = await repository.GetHandledGroupsAsync(runId, token);
+            handled.ShouldBe([LuoKey]);
+            (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, handled, token)).ShouldBeEmpty();
+            (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token: token)).Single().Slots.ShouldContain(s => s.Code == "V-PAI-2S");
+
             var stored = await connection.QuerySingleAsync<(string Status, string Origin, string Source)>("""
                 SELECT "Status", "Origin", "Source" FROM "unshackled-word"."LemmaFormAdditions" WHERE "AgentRunId" = @RunId
                 """, new { RunId = runId });
@@ -124,7 +130,7 @@ public class FormFillDatabaseTests
             (await connection.ExecuteScalarAsync<int>("""SELECT count(*)::int FROM "unshackled-word"."LemmaForms" WHERE "Corpus" = 'added'""")).ShouldBe(confirmedBefore);
 
             // the proposal blocks its slot; a second proposal of the same form is refused and changes nothing
-            (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token)).Single().Slots.ShouldNotContain(s => s.Code == "V-PAI-1S");
+            (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token: token)).Single().Slots.ShouldNotContain(s => s.Code == "V-PAI-1S");
             var duplicate = GrammarFormAdditionRules.Check((await new LemmaFormsReadRepository(factory).FindGroupAsync(LuoKey, token))!, null, "V-PAI-1S", "", "λύω", out _);
             (await repository.AddProposalAsync(LuoKey, duplicate!, runId, userId, token)).ShouldBeFalse();
 
@@ -132,6 +138,10 @@ public class FormFillDatabaseTests
             await connection.ExecuteAsync("""UPDATE "unshackled-word"."LemmaFormAdditions" SET "Status" = 'confirmed', "Origin" = 'human' WHERE "AgentRunId" = @RunId""", new { RunId = runId });
             (await repository.AddProposalAsync(LuoKey, duplicate!, runId, userId, token)).ShouldBeFalse();
             (await connection.ExecuteScalarAsync<string>("""SELECT "Status" FROM "unshackled-word"."LemmaFormAdditions" WHERE "AgentRunId" = @RunId""", new { RunId = runId })).ShouldBe("confirmed");
+
+            // a maintainer edit (confirmed/human, run id kept) counts as edited in the report
+            var reviewed = await repository.GetReportAsync(runId, token);
+            (reviewed.ReviewConfirmed, reviewed.ReviewEdited, reviewed.ReviewRejected).ShouldBe((0, 1, 0));
         }
         finally
         {

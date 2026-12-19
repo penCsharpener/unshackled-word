@@ -2476,7 +2476,7 @@ export const en: Translation = {
       title: "Added grammar forms",
       what: "Imports the forms that maintainers added on the Grammar page (assets/seed/grammar/form-additions.csv) and writes them back on export. They are forms that occur in no text; they survive every rebuild of the forms tables. Confirmed forms and open AI proposals are exported (with their status in the file), rejected ones never.",
       rules:
-        "Missing forms are inserted; a differing Strong's variant, form or source is updated; local additions the file does not have stay.",
+        "Missing forms are inserted; a local AI proposal is updated from the file (a confirmed line confirms it); locally confirmed forms are never overwritten, locally rejected ones never revived; local additions the file does not have stay.",
       preview:
         "Preview ({{confirmed}} confirmed, {{proposed}} AI proposals in the file): {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{skipped}} skipped.",
       previewFailed: "The preview could not be loaded.",
@@ -4713,7 +4713,9 @@ export const en: Translation = {
       slots: "Empty cells",
       report: {
         title:
-          "{{proposed}} proposals await review, {{nulls}} without such a form, {{rejected}} answers rejected",
+          "{{proposed}} forms proposed, {{nulls}} without such a form, {{rejected}} answers rejected",
+        reviewed:
+          "Reviewed: {{confirmed}} confirmed, {{edited}} edited, {{rejected}} rejected; {{open}} open",
         empty: "This run proposed nothing.",
         failed: "The report could not be loaded.",
         code: "Code",

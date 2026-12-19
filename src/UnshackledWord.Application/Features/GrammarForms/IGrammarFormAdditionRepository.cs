@@ -21,7 +21,7 @@ public interface IGrammarFormAdditionRepository
     Task<GrammarFormAddition> InsertAsync(string lemmaKey, GrammarFormAdditionCandidate candidate, string source, int actorUserId, string? gloss, CancellationToken token = default);
 
     /// <summary>
-    /// Changes the addition; a maintainer edit always saves it as confirmed/human (roadmap 0037.10, also when it was a proposal). A non-empty <paramref name="gloss"/>
+    /// Changes the addition; a maintainer edit always saves it as confirmed/human (roadmap 0037.10, also when it was a proposal); the run id stays, so the run report counts the edit. A non-empty <paramref name="gloss"/>
     /// is stored as the confirmed human gloss of its code.
     /// </summary>
     Task<GrammarFormAddition> UpdateAsync(GrammarFormAddition before, GrammarFormAdditionCandidate candidate, string source, int actorUserId, string? gloss = null,

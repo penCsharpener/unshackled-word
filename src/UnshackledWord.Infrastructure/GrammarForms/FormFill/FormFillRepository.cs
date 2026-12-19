@@ -42,7 +42,7 @@ public sealed class FormFillRepository : IFormFillRepository
         """;
 
     private const string SelectProposals = """
-        SELECT a."Id" AS "AdditionId", a."LemmaKey", a."Code", a."Form", a."Status"
+        SELECT a."Id" AS "AdditionId", a."LemmaKey", a."Code", a."Form", a."Status", a."Origin"
         FROM "unshackled-word"."LemmaFormAdditions" a
         WHERE a."AgentRunId" = @RunId
         ORDER BY a."LemmaKey" COLLATE "C", a."Code" COLLATE "C", a."FormKey" COLLATE "C"
@@ -61,30 +61,60 @@ public sealed class FormFillRepository : IFormFillRepository
 
     /// <summary>
     /// The packages of a run: up to <paramref name="limit"/> lemma groups with at least one empty slot in the selected tables, most frequent first
-    /// (<paramref name="lemmaKey"/> narrows to one group).
+    /// (<paramref name="lemmaKey"/> narrows to one group). Groups in <paramref name="handled"/> (already answered by this run, see <see cref="GetHandledGroupsAsync"/>)
+    /// count towards the limit but are not asked again, so a resume continues with the groups the run has not reached instead of re-asking its null answers or
+    /// moving on past the group cap.
     /// </summary>
     public async Task<List<FormFillGroupPlan>> PlanAsync(UnshackledWord.Application.Features.GrammarForms.Glosses.FormGlossSelection selection, FormFillTableFilter? filter, int limit, bool includeRejected, string? lemmaKey = null,
-        CancellationToken token = default)
+        IReadOnlySet<string>? handled = null, CancellationToken token = default)
     {
         using var connection = await _connectionFactory.CreateDbConnectionAsync(token);
         var keys = (await connection.QueryAsync<string>(new CommandDefinition(SelectGroupKeys,
             new { selection.Language, selection.PartOfSpeech, LemmaKey = lemmaKey }, cancellationToken: token, commandTimeout: 120))).ToList();
         var plans = new List<FormFillGroupPlan>();
+        var counted = 0;
 
         foreach (var key in keys)
         {
-            if (plans.Count >= limit)
+            if (counted >= limit)
             {
                 break;
+            }
+
+            if (handled is not null && handled.Contains(key))
+            {
+                counted++;
+                continue;
             }
 
             if (await PlanGroupAsync(key, filter, includeRejected, token) is { Slots.Count: > 0 } plan)
             {
                 plans.Add(plan);
+                counted++;
             }
         }
 
         return plans;
+    }
+
+    /// <summary>The lemma groups a run has answered already: a report item or an addition with its run id.</summary>
+    public async Task<HashSet<string>> GetHandledGroupsAsync(int runId, CancellationToken token = default)
+    {
+        const string sql = """
+            SELECT i."LemmaKey"
+            FROM "unshackled-word"."LemmaFormFillRunItems" i
+            WHERE 1=1
+                AND i."AgentRunId" = @RunId
+            UNION
+            SELECT a."LemmaKey"
+            FROM "unshackled-word"."LemmaFormAdditions" a
+            WHERE 1=1
+                AND a."AgentRunId" = @RunId
+            """;
+
+        using var connection = await _connectionFactory.CreateDbConnectionAsync(token);
+
+        return (await connection.QueryAsync<string>(new CommandDefinition(sql, new { RunId = runId }, cancellationToken: token))).ToHashSet(StringComparer.Ordinal);
     }
 
     public async Task<FormFillGroupPlan?> PlanGroupAsync(string lemmaKey, FormFillTableFilter? filter, bool includeRejected, CancellationToken token = default)
@@ -191,6 +221,9 @@ public sealed class FormFillRepository : IFormFillRepository
             Nulls = items.Count(i => i.Kind == FormFillItemKind.Null),
             Rejected = items.Count(i => i.Kind == FormFillItemKind.Rejected),
             Extras = items.Count(i => i.Kind == FormFillItemKind.Extra),
+            ReviewConfirmed = proposals.Count(p => p.Status == GrammarFormAdditionStatus.Confirmed && p.Origin == GrammarFormAdditionOrigin.Ai),
+            ReviewEdited = proposals.Count(p => p.Status == GrammarFormAdditionStatus.Confirmed && p.Origin == GrammarFormAdditionOrigin.Human),
+            ReviewRejected = proposals.Count(p => p.Status == GrammarFormAdditionStatus.Rejected),
             Proposals = proposals,
             Items = items,
         };
