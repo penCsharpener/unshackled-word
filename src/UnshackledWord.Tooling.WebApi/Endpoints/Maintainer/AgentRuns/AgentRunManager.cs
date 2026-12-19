@@ -62,6 +62,11 @@ public sealed class AgentRunManager : IHostedService
                     // Roadmap 0036.2: German translation of Strong's texts; start, cancel, resume and status are the ones of every run.
                     await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanRunExecutor>().RunAsync(runId, _shutdown.Token);
                 }
+                else if (run?.Mode == AgentModes.FormGloss)
+                {
+                    // Roadmap 0037.7: German glosses of the Grammatik forms; start, cancel, resume and status are the ones of every run.
+                    await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunExecutor>().RunAsync(runId, _shutdown.Token);
+                }
                 else
                 {
                     await scope.ServiceProvider.GetRequiredService<AgentRunExecutor>().RunAsync(runId, _shutdown.Token);

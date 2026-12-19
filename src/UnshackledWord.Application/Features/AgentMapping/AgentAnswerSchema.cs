@@ -59,6 +59,11 @@ public static class AgentAnswerSchema
         {"type":"object","properties":{"texts":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["lexicon","derivation","strongsDef"]},"german":{"type":"string"}},"required":["kind","german"]}}},"required":["texts"]}
         """;
 
+    /// <summary>Run mode <c>form-gloss</c> (roadmap 0037.7): per code (and Hebrew suffix) of the package one German <c>gloss</c>.</summary>
+    public const string FormGlossJson = """
+        {"type":"object","properties":{"glosses":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"suffix":{"type":"string"},"gloss":{"type":"string"}},"required":["code","gloss"]}}},"required":["glosses"]}
+        """;
+
     /// <summary>The schema of a run mode.</summary>
     public static string For(AgentMode mode) => mode switch
     {
@@ -75,5 +80,6 @@ public static class AgentAnswerSchema
         : language.StartsWith(AgentPromptProvider.LemmaPrefix, StringComparison.Ordinal) ? LemmaJson
         : language == AgentPromptProvider.LxxTagLanguage ? LxxJson
         : language == AgentPromptProvider.StrongsGermanLanguage ? StrongsGermanJson
+        : language == AgentPromptProvider.FormGlossLanguage ? FormGlossJson
         : Json;
 }

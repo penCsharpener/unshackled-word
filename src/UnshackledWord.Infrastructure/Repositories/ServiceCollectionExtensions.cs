@@ -102,6 +102,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanTranslator>();
         services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanTranslateService>();
         services.AddScoped<UnshackledWord.Infrastructure.StrongsGerman.StrongsGermanRunExecutor>();
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.Glosses.IFormGlossRepository>(sp => sp.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRepository>());
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlosser>();
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunService>();
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunExecutor>();
 
         // Septuagint reader (roadmap 0028.4)
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxReadRepository, UnshackledWord.Infrastructure.Lxx.LxxReadRepository>();

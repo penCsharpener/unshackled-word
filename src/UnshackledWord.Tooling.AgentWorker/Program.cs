@@ -279,7 +279,7 @@ public partial class Program
         await RunExecutorAsync(services, mode, runId, cts.Token);
         var run = (await runs.GetRunAsync(runId))!;
 
-        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition or AgentModes.StrongsGerman)
+        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition or AgentModes.StrongsGerman or AgentModes.FormGloss)
         {
             // these modes have no verse counters; the status note holds their counts
             Console.WriteLine($"run #{runId} {run.Status}: tokens in {run.InputTokens} (cached {run.CachedInputTokens}) out {run.OutputTokens}, cost {run.CostUsd} USD");
@@ -307,6 +307,7 @@ public partial class Program
         AgentModes.VocabRoot => services.GetRequiredService<VocabRootRunExecutor>().RunAsync(runId, token),
         AgentModes.Composition => services.GetRequiredService<CompositionRunExecutor>().RunAsync(runId, token),
         AgentModes.StrongsGerman => services.GetRequiredService<StrongsGermanRunExecutor>().RunAsync(runId, token),
+        AgentModes.FormGloss => services.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunExecutor>().RunAsync(runId, token),
         _ => services.GetRequiredService<AgentRunExecutor>().RunAsync(runId, token),
     };
 

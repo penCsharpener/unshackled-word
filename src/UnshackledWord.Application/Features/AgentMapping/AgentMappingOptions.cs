@@ -103,6 +103,12 @@ public static class AgentModes
     /// </summary>
     public const string StrongsGerman = "strongs-german";
 
+    /// <summary>
+    /// Run mode of the German glosses of the Grammatik forms (roadmap 0037.7); no <see cref="AgentMode"/> value. <c>BibleBookId</c> holds language and part of
+    /// speech (<c>FormGlossSelection.Encode</c>), <c>FromRefId</c> 1 and <c>ToRefId</c> the lemma group cap; <c>IncludeConfirmed</c> = also ask codes a former run had rejected.
+    /// </summary>
+    public const string FormGloss = "form-gloss";
+
     public static string ToDb(this AgentMode mode) => mode switch
     {
         AgentMode.Redo => Redo,
