@@ -3767,6 +3767,10 @@ export const de = {
       lemma: "Lemmata & Rollen",
       "lxx-tag": "LXX taggen",
       "strongs-german": "Strong-Texte übersetzen",
+      "vocab-form": "Vokabel-Grundformen",
+      "vocab-root": "Vokabel-Wurzeln",
+      composition: "Wortzusammensetzung",
+      "form-gloss": "Formen-Glossen",
     },
     chapter: { aiRedo: "KI neu zuordnen …" },
     dialog: {
@@ -3862,6 +3866,7 @@ export const de = {
       },
     },
     runs: {
+      scopeCourse: "Kurs {{id}}",
       title: "KI-Läufe",
       intro:
         "Alle Läufe der KI-Zuordnung. Die Liste aktualisiert sich selbst, solange ein Lauf arbeitet.",

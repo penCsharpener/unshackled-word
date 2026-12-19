@@ -214,7 +214,7 @@ export function FormGlossRunCard() {
             { value: "", label: t("formGlosses.run.allParts") },
             ...FORM_GLOSS_PARTS_OF_SPEECH.map((value) => ({
               value,
-              label: t(`grammar.partOfSpeech.${value}`),
+              label: t(`bible.grammar.partOfSpeech.${value}`),
             })),
           ]}
         />

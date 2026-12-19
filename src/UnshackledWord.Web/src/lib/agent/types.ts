@@ -143,6 +143,8 @@ export interface AgentRun {
   fromRefId: number;
   toRefId: number;
   mode: string;
+  /** Scope of a non-verse mode: `grc`, `grc/verb`, `course:12`; absent for verse modes. */
+  scope?: string;
   status: AgentRunStatus;
   statusNote?: string;
   /** User whose key the run uses; absent for a keyless local profile. */

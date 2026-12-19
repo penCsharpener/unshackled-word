@@ -113,6 +113,9 @@ public sealed class AgentRunDto
     public int ToRefId { get; set; }
     public string Mode { get; set; } = string.Empty;
 
+    /// <summary>Scope of a non-verse mode (see <c>AgentRunMapper.ScopeOf</c>); null for verse modes, where <c>Book</c> and the ref ids are the range.</summary>
+    public string? Scope { get; set; }
+
     /// <summary>queued, running, completed, failed, cancelled, budget-exceeded.</summary>
     public string Status { get; set; } = string.Empty;
 

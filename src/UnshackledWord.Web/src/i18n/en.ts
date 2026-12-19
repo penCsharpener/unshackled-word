@@ -3722,6 +3722,10 @@ export const en: Translation = {
       lemma: "Lemmas & roles",
       "lxx-tag": "Tag LXX",
       "strongs-german": "Translate Strong's texts",
+      "vocab-form": "Vocab dictionary forms",
+      "vocab-root": "Vocab roots",
+      composition: "Word composition",
+      "form-gloss": "Form glosses",
     },
     chapter: { aiRedo: "Let AI redo this …" },
     dialog: {
@@ -3813,6 +3817,7 @@ export const en: Translation = {
       },
     },
     runs: {
+      scopeCourse: "Course {{id}}",
       title: "AI runs",
       intro: "All runs of the AI mapping. The list refreshes itself while a run is working.",
       empty: "No run yet.",

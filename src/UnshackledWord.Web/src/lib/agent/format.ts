@@ -57,3 +57,18 @@ export function runKeyLabel(
     name: run.keyUserName ?? t("agent.key.ownerUser", { id: run.keyUserId }),
   });
 }
+
+/** Scope of a non-verse run (`grc`, `grc/verb`, `course:12`); "–" when the mode stores none. */
+export function formatRunScope(scope: string | undefined, t: TFunction): string {
+  if (!scope) return "–";
+  if (scope.startsWith("course:")) return t("agent.runs.scopeCourse", { id: scope.slice(7) });
+  const [language, partOfSpeech] = scope.split("/");
+  const lang = t(`formGlosses.run.languages.${language}`, { defaultValue: language });
+  return partOfSpeech
+    ? `${lang} · ${t(`bible.grammar.partOfSpeech.${partOfSpeech}`, { defaultValue: partOfSpeech })}`
+    : lang;
+}
+
+/** Non-verse modes keep other data in the book and ref columns, so their verse range is meaningless. */
+export const isVerseMode = (mode: string): boolean =>
+  ["redo", "fill-open", "lemma", "lxx-tag"].includes(mode);

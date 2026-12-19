@@ -7,7 +7,14 @@ import { FormError } from "@/components/FormError";
 import { ProgressBar } from "@/components/ProgressBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TextField } from "@/components/TextField";
-import { formatCost, formatRunRange, formatTokens, runKeyLabel } from "@/lib/agent/format";
+import {
+  formatCost,
+  formatRunRange,
+  formatRunScope,
+  formatTokens,
+  isVerseMode,
+  runKeyLabel,
+} from "@/lib/agent/format";
 import { useAgentRuns, useCancelAgentRun, useResumeAgentRun } from "@/lib/agent/queries";
 import { type AgentRun, canResumeRun, isRunActive, runTone } from "@/lib/agent/types";
 import { describeApiErrors } from "@/lib/api";
@@ -208,7 +215,9 @@ export function AgentRunsSection() {
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-2 py-2">
-                      {formatRunRange(run, name(run.book))}
+                      {isVerseMode(run.mode)
+                        ? formatRunRange(run, name(run.book))
+                        : formatRunScope(run.scope, t)}
                       <p className="text-xs text-fg-muted">
                         {t(`agent.mode.${run.mode}`, { defaultValue: run.mode })}
                       </p>

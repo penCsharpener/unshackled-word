@@ -230,4 +230,28 @@ describe("AgentRunsSection", () => {
     expect(within(rowOf(23)).getByText("Schlüssel: Bea")).toBeInTheDocument();
     expect(within(rowOf(24)).getByText("Schlüssel: Nutzer 6")).toBeInTheDocument();
   });
+
+  it("shows the type and a scope instead of the verse range for non-verse modes", async () => {
+    stubFetch({
+      "GET /auth/me": () =>
+        json({ userId: 1, email: "a@b.de", displayName: "Ada", roles: ["Admin"] }),
+      "GET /meta-bible/structure": () => json(books),
+      "GET /maintainer/agent-runs?limit=50": () =>
+        json({
+          runs: [
+            { ...run, id: 31, mode: "form-gloss", book: 101, scope: "grc/verb" },
+            { ...run, id: 32, mode: "vocab-root", book: 5, scope: "course:5" },
+            { ...run, id: 33, mode: "strongs-german", book: 0 },
+          ],
+        }),
+    });
+    renderSection();
+    await screen.findByText("#31");
+    expect(within(rowOf(31)).getByText("Griechisch · Verb")).toBeInTheDocument();
+    expect(within(rowOf(31)).getByText("Formen-Glossen")).toBeInTheDocument();
+    expect(within(rowOf(32)).getByText("Kurs 5")).toBeInTheDocument();
+    expect(within(rowOf(32)).getByText("Vokabel-Wurzeln")).toBeInTheDocument();
+    expect(within(rowOf(33)).getByText("–")).toBeInTheDocument();
+    expect(within(rowOf(33)).queryByText(/Markus|#0/)).not.toBeInTheDocument();
+  });
 });
