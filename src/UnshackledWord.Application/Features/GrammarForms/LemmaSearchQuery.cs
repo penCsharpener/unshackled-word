@@ -15,7 +15,7 @@ public sealed partial record StrongsToken(char Letter, string Digits, string Suf
     /// True when <paramref name="key"/> (<c>G3089</c>, <c>H6965B</c>) is this number (leading zeros ignored; with a suffix, the suffix must equal too). Fewer than four typed
     /// digits are a prefix only: <c>G30</c> lists G3000 to G3099, not G0030; <c>G0030</c> is G0030.
     /// </summary>
-    public bool IsExact(string key) => Digits.Length >= 4 && TryParse(key, out var letter, out var digits, out var suffix)
+    public bool IsExact(string key) => Digits.Length >= 4 && SameLetter(key) && TryParse(key, out var letter, out var digits, out var suffix)
         && letter == Letter && int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) == Number
         && (Suffix.Length == 0 || string.Equals(Suffix, suffix, StringComparison.OrdinalIgnoreCase));
 
@@ -27,8 +27,12 @@ public sealed partial record StrongsToken(char Letter, string Digits, string Suf
             return true;
         }
 
-        return Suffix.Length == 0 && TryParse(key, out var letter, out var digits, out _) && letter == Letter && digits.StartsWith(Digits, StringComparison.Ordinal);
+        return Suffix.Length == 0 && SameLetter(key) && TryParse(key, out var letter, out var digits, out _) && letter == Letter
+            && digits.StartsWith(Digits, StringComparison.Ordinal);
     }
+
+    // Cheap test before the regex: the search runs this for every key of every group
+    private bool SameLetter(string key) => key.Length > 0 && char.ToUpperInvariant(key[0]) == Letter;
 
     /// <summary>Splits a stored key such as <c>G3089</c> or <c>H6965B</c>.</summary>
     public static bool TryParse(string key, out char letter, out string digits, out string suffix)

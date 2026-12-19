@@ -56,6 +56,8 @@ public static class GrammarFormAdditionStore
             return 0;
         }
 
+        await GrammarFormsRepository.LockFormWritesAsync(connection, transaction, token);
+
         const string delete = """
                               DELETE FROM "unshackled-word"."LemmaForms" f
                               USING "unshackled-word"."LemmaFormGroups" g

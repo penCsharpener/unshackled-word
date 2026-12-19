@@ -20,6 +20,12 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
 
     public const int RebuildLockKey = 1;
 
+    /// <summary>
+    /// Second key of the transaction-level advisory lock that every writer of <c>LemmaForms</c> takes first (full replace, per-lemma refresh, refresh of the
+    /// <c>added</c> rows): two writers of the same group (an LXX confirm and an added form of λύω) wait for each other instead of deadlocking on the group row.
+    /// </summary>
+    public const int WriteLockKey = 2;
+
     /// <summary>Rows per INSERT statement.</summary>
     public const int BatchSize = 50_000;
 
@@ -326,6 +332,16 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         transaction.Commit();
     }
 
+    /// <summary>Waits for the <see cref="WriteLockKey"/> lock; it is released with the transaction. Re-entrant within one transaction.</summary>
+    public static Task LockFormWritesAsync(IDbConnection connection, IDbTransaction transaction, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT pg_advisory_xact_lock(@LockClass, @WriteLockKey)
+                           """;
+
+        return connection.ExecuteAsync(new CommandDefinition(sql, new { LockClass, WriteLockKey }, transaction, CommandTimeout, cancellationToken: token));
+    }
+
     /// <summary>DELETE + batched unnest inserts on a given connection and transaction (public for a database test that rolls back).</summary>
     public static async Task ReplaceAsync(IDbConnection connection, IDbTransaction transaction, IReadOnlyCollection<string> languages, GrammarFormsBuild build,
         CancellationToken token = default)
@@ -336,6 +352,7 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
                                   AND g."Language" = ANY(@Languages)
                               """;
 
+        await LockFormWritesAsync(connection, transaction, token);
         await connection.ExecuteAsync(new CommandDefinition(delete, new { Languages = languages.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
 
         await InsertAsync(connection, transaction, build, token);
@@ -376,6 +393,7 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
                                   AND g."BaseStrongs" = ANY(@BaseStrongs)
                               """;
 
+        await LockFormWritesAsync(connection, transaction, token);
         await connection.ExecuteAsync(new CommandDefinition(delete, new { BaseStrongs = baseStrongs.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
 
         await InsertAsync(connection, transaction, build, token);

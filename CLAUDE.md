@@ -17,7 +17,7 @@ Free (no copyright/licence strings) Bible study data in German, Greek and Hebrew
 - **Backend:** .NET 11, FastEndpoints, Serilog, FluentValidation, Postgres 18+, Dapper only. EF Core (old BibleTagger) is obsolete. Raw SQL follows the project's SQL-formatting skill for raw string literals.
 - **Frontend (new, replaces Astro/Svelte/Next.js/Blazor experiments, which are reference for functionality only; the Bible chapter picker design is worth porting):** React 19+ SPA, TypeScript 7+, Vite 8 (Rolldown), Tailwind v4, Bun 1.4+, Biome. Clean modern layout, light/dark mode, mobile through 4k. UI in German and English via i18n.
 - **Frontend conventions:** develop only inside Docker containers (no host `node_modules`). Use design tokens only, no hardcoded colors/spacing/font sizes. Check `Components.md` (repo root) before building and register every new component there. Propose new components in chat first; prefer a prop/variant over a new component. Never add a dependency without asking. Interactive state (selection, hover, editing, drafts) must re-render only the component that shows it: keep it in the smallest owning component or pass each child only its own slice, never hold per-item state at page level, memoize list items (`React.memo`, stable callbacks, `useMemo`), and add a render-count test for new interactive lists. Run type check and lint before finishing. Planned: Biome rules against arbitrary Tailwind values, inline styles and raw `<button>`, plus a CI script scanning for banned patterns and duplicate component names.
-- Further per-feature decisions (editing model, priorities, object storage, notes, TSK, similar verses, LXX, grammar search, vocab roots, personal AI keys): [docs/claude/decisions-features.md](docs/claude/decisions-features.md).
+- Further per-feature decisions (editing model, priorities, object storage, notes, TSK, similar verses, LXX, grammar search, grammar forms, vocab roots, personal AI keys): [docs/claude/decisions-features.md](docs/claude/decisions-features.md).
 
 ## Commands
 
@@ -46,7 +46,7 @@ Layered projects under `src/`:
 - `Tooling.WebApi` – FastEndpoints API (route prefix `api`, camelCase JSON, nulls omitted); one endpoint folder per feature under `Endpoints/` (BibleTagger, Elberfelder, MetaBible). Swagger/OpenAPI enabled in Development with open CORS.
 - `Tooling.BibleTagger` – Blazor app (with ASP.NET Identity account pages) that talks to the Web API (`UNSHACKLEDWORD_APIURL`) and has its own EF Core `Data/Migrations`.
 
-- Condensed: scripture references (`Domain/Models/BibleStructure/References/`), `Tooling.SeedDb` CLI over `SeedCatalog`, `Infrastructure/Seed`; per-roadmap feature layout (agent mapping, vocab, notes, TSK, Greek editions, verse similarity, LXX, grammar search, vocab roots, personal AI keys, seed setup): [docs/claude/architecture.md](docs/claude/architecture.md).
+- Condensed: scripture references (`Domain/Models/BibleStructure/References/`), `Tooling.SeedDb` CLI over `SeedCatalog`, `Infrastructure/Seed`; per-roadmap feature layout (agent mapping, vocab, notes, TSK, Greek editions, verse similarity, LXX, grammar search, grammar forms, vocab roots, personal AI keys, seed setup): [docs/claude/architecture.md](docs/claude/architecture.md).
 
 Tests in `tests/` mirror the layers (Application, Domain, Infrastructure, Persistence.Sqlite, SeedDb); `TestTooling` holds shared helpers.
 
@@ -58,7 +58,7 @@ Tests in `tests/` mirror the layers (Application, Domain, Infrastructure, Persis
 
 ## Index of detail files
 
-- [docs/claude/decisions-features.md](docs/claude/decisions-features.md): read before touching translations/revisions, notes, TSK, LXX, grammar search, vocab roots, personal AI keys, object storage, or when you need the editing model and priorities.
+- [docs/claude/decisions-features.md](docs/claude/decisions-features.md): read before touching translations/revisions, notes, TSK, LXX, grammar search, grammar forms, vocab roots, personal AI keys, object storage, or when you need the editing model and priorities.
 - [docs/claude/architecture.md](docs/claude/architecture.md): read before touching code of a per-roadmap feature (which folders, tables, migrations, endpoints, frontend files), scripture references, SeedDb or seed setup.
 - [docs/claude/commands.md](docs/claude/commands.md): read for the full command list, running frontend checks in Docker, old frontends, EF migrations of BibleTagger, Bruno.
 - [docs/deployment.md](docs/deployment.md): read for deployment, Garage setup/backup and personal AI key configuration.

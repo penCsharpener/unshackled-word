@@ -1,4 +1,5 @@
 using FastEndpoints;
+using Microsoft.Extensions.Caching.Memory;
 using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Domain.WebApi.GrammarForms;
 using UnshackledWord.Tooling.WebApi.RateLimiting;
@@ -9,11 +10,18 @@ namespace UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.SearchLemmas;
 [RateLimitGroup(RateLimitGroups.Search)]
 public sealed class Endpoint : Endpoint<SearchGrammarLemmasRequest, SearchGrammarLemmasResponse>
 {
-    private readonly ILemmaFormsReadRepository _repository;
+    // The ranking runs over every group of a language (~14,000 rows, ~160 ms with the German gloss lookup): the list is read and folded once
+    // per language and kept as long as a shared cache may keep the answer anyway, so typing in the picker never hits the database
+    private static readonly HashSet<string> Languages = ["grc", "hbo", "arc"];
+    private static readonly TimeSpan GroupsLifetime = TimeSpan.FromMinutes(5);
 
-    public Endpoint(ILemmaFormsReadRepository repository)
+    private readonly ILemmaFormsReadRepository _repository;
+    private readonly IMemoryCache _cache;
+
+    public Endpoint(ILemmaFormsReadRepository repository, IMemoryCache cache)
     {
         _repository = repository;
+        _cache = cache;
     }
 
     public override void Configure()
@@ -36,7 +44,21 @@ public sealed class Endpoint : Endpoint<SearchGrammarLemmasRequest, SearchGramma
         }
 
         var language = string.IsNullOrWhiteSpace(req.Language) ? null : req.Language.Trim().ToLowerInvariant();
-        var groups = await _repository.GetGroupsAsync(language, ct);
+        if (language is not null && !Languages.Contains(language))
+        {
+            // No group has another language; this also bounds the cache keys to four
+            await Send.OkAsync(new SearchGrammarLemmasResponse(), ct);
+
+            return;
+        }
+
+        var groups = await _cache.GetOrCreateAsync(
+            $"grammar-lemma-groups:{language ?? "*"}",
+            async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = GroupsLifetime;
+                return LemmaSearch.Prepare(await _repository.GetGroupsAsync(language, CancellationToken.None));
+            }) ?? [];
         var hits = LemmaSearch.Rank(groups, query, req.Take is > 0 ? req.Take : LemmaSearch.DefaultTake);
 
         await Send.OkAsync(new SearchGrammarLemmasResponse

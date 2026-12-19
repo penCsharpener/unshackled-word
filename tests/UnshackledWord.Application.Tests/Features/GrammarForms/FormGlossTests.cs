@@ -159,6 +159,18 @@ public class FormGlossTests
     }
 
     [Fact]
+    public void Selection_StoredValuesStayStable_SoResumedRunsSelectTheSameGroups()
+    {
+        // Stored in AgentRuns.BibleBookId: the lists may only grow at the end
+        new FormGlossSelection("grc", null).Encode().ShouldBe(100);
+        new FormGlossSelection("grc", "verb").Encode().ShouldBe(101);
+        new FormGlossSelection("hbo", "noun").Encode().ShouldBe(202);
+        new FormGlossSelection("arc", "article").Encode().ShouldBe(311);
+        FormGlossSelection.Decode(312).ShouldBeNull();
+        FormGlossSelection.Decode(400).ShouldBeNull();
+    }
+
+    [Fact]
     public void Label_OfAHebrewRow_UsesTheGrammarSearchLabels_AndNamesTheSuffix()
     {
         var row = new FormGlossCandidateRow

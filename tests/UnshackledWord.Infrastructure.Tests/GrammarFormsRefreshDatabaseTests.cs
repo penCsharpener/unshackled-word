@@ -73,6 +73,9 @@ public class GrammarFormsRefreshDatabaseTests
         var build = GreekFormsBuilder.Build(sources, GreekMorphologyDecoder.Decode, lexicon);
 
         using var transaction = connection.BeginTransaction();
+
+        // Other database tests write λύω's rows in parallel: wait for them first, so the watch times the refresh only
+        await GrammarFormsRepository.LockFormWritesAsync(connection, transaction, token);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         await GrammarFormsRepository.ReplaceGreekGroupsAsync(connection, transaction, ["G3089"], build, token);
         watch.Stop();

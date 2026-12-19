@@ -4,7 +4,9 @@ namespace UnshackledWord.Application.Features.GrammarForms.Glosses;
 
 /// <summary>
 /// The selection of a <c>form-gloss</c> run (roadmap 0037.7): language and optional part of speech of the lemma groups, most frequent first. The run row stores it in
-/// <c>AgentRuns.BibleBookId</c> as <c>language × 100 + part of speech index</c> (0 = every part of speech), so resume selects the same groups again.
+/// <c>AgentRuns.BibleBookId</c> as <c>language × 100 + part of speech index</c> (0 = every part of speech), so resume selects the same groups again
+/// (like <c>vocab-form</c>/<c>vocab-root</c> store the course id and <c>composition</c> the language there). Stored runs depend on the order of
+/// <see cref="Languages"/> and <see cref="PartsOfSpeech"/>: append new entries at the end only.
 /// </summary>
 public sealed record FormGlossSelection(string Language, string? PartOfSpeech)
 {
