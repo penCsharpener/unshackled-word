@@ -32,8 +32,8 @@ const keyLabel = (t: TFunction, name: KeyName, value: string | undefined) =>
   value ? t(`bible.grammar.${name}.${value}`, { defaultValue: value }) : "";
 
 /**
- * The raw `LemmaForms` rows of a lemma as a plain table: the "Datenzeilen" block (roadmap 0037.2f). It moves behind
- * its switch at the end of the page in 0037.3f. Key columns without any value in the rows are left out.
+ * The raw `LemmaForms` rows of a lemma as a plain table: the "Datenzeilen" block (roadmap 0037.2f), shown at the
+ * end of the page behind the switch "Datenzeilen zeigen" (0037.3f). Key columns without any value in the rows are left out.
  */
 export function LemmaRowsTable({ lemmaKey, language }: { lemmaKey: string; language: string }) {
   const { t } = useTranslation();

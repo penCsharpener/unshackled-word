@@ -794,6 +794,24 @@
     border-top-style: dashed;
   }
 
+  /* Collapsible paradigm section card (pages/grammar/ParadigmSections.tsx): own chevron instead of the marker. */
+  .paradigm-summary {
+    list-style: none;
+  }
+
+  .paradigm-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .paradigm-summary::after {
+    content: "▾";
+    color: var(--color-fg-muted);
+  }
+
+  details:not([open]) > .paradigm-summary::after {
+    content: "▸";
+  }
+
   /* Switch (components/Switch.tsx): track and knob sized from spacing, knob slides by translate. */
   .switch {
     --switch-w: calc(var(--spacing) * 7);

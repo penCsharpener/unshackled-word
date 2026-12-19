@@ -6,8 +6,8 @@ import { FormError } from "@/components/FormError";
 import { ApiError } from "@/lib/api";
 import { useGrammarLemma } from "@/lib/grammar/queries";
 import { LemmaHeadCard } from "./grammar/LemmaHeadCard";
-import { LemmaRowsTable } from "./grammar/LemmaRowsTable";
 import { grammarPath, LemmaSearch } from "./grammar/LemmaSearch";
+import { ParadigmSections } from "./grammar/ParadigmSections";
 
 /** Example lemmas of the start page (roadmap 0037.2f). */
 const EXAMPLES = [
@@ -49,24 +49,31 @@ function LemmaView({ lemmaKey }: { lemmaKey: string }) {
       <FormError message={t("grammar.lemma.loadFailed")} />
     );
   }
-  const { group } = lemma.data;
+  const { group, sections = [], paradigmGroups = [] } = lemma.data;
+  const rowCount = paradigmGroups.reduce((sum, family) => sum + family.rows.length, 0);
   return (
     <>
       <LemmaHeadCard group={group} />
-      <LemmaRowsTable lemmaKey={lemmaKey} language={group.language} />
+      <ParadigmSections
+        lemmaKey={lemmaKey}
+        language={group.language}
+        sections={sections}
+        rowCount={rowCount}
+      />
     </>
   );
 }
 
 /**
  * `/grammar` and `/grammar/:lemmaKey` (roadmap 0037.2f): lemma search with language chips and example lemmas, and for a
- * chosen lemma the header card and the raw data rows. The router decodes the key (spaces, Greek, Hebrew).
+ * chosen lemma the header card, the paradigm tables (0037.3f) and the raw data rows behind their switch. The router
+ * decodes the key (spaces, Greek, Hebrew).
  */
 export function GrammarPage() {
   const { t } = useTranslation();
   const { lemmaKey } = useParams();
   return (
-    <section className="grid w-full gap-4">
+    <section className="grid w-full grid-cols-1 gap-4">
       <div className="grid max-w-3xl gap-1">
         <h1 className="text-2xl font-semibold">{t("grammar.title")}</h1>
         <p className="text-fg-muted">{t("grammar.intro")}</p>

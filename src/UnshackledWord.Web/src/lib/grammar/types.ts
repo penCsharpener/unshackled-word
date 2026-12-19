@@ -59,8 +59,52 @@ export interface GrammarFormRow {
   status: "confirmed" | "proposed";
 }
 
+/** One form in a paradigm cell (roadmap 0037.3). */
+export interface GrammarCellForm {
+  code: string;
+  form: string;
+  spellings: string[];
+  occurrences: number;
+  corpus: "nt" | "ot" | "lxx" | "added";
+  status: "confirmed" | "proposed";
+}
+
+export interface GrammarCell {
+  columnKey: string;
+  forms: GrammarCellForm[];
+}
+
+/** A paradigm row; `labelKeys` are language-neutral keys (`person.second`, `number.singular`, `case.genitive`, …). */
+export interface GrammarTableRow {
+  rowKey: string;
+  labelKeys: string[];
+  cells: GrammarCell[];
+}
+
+export interface GrammarColumn {
+  key: string;
+  labelKey: string;
+}
+
+export interface GrammarTable {
+  id: string;
+  titleKeys: string[];
+  deponent?: boolean;
+  columns: GrammarColumn[];
+  rows: GrammarTableRow[];
+}
+
+export interface GrammarSection {
+  id: string;
+  titleKey: string;
+  tables: GrammarTable[];
+}
+
 export interface GrammarLemmaResponse {
   group: GrammarLemmaGroup;
+  /** Raw rows per paradigm family; their total is the count of the "Datenzeilen" switch. */
+  paradigmGroups?: { paradigmGroup: string; rows: GrammarFormRow[] }[];
+  sections?: GrammarSection[];
 }
 
 export interface GrammarLemmaRowsResponse {
