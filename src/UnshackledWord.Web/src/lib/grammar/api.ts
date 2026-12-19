@@ -25,10 +25,11 @@ export const grammarApi = {
     formKey: string,
     page: number,
     signal?: AbortSignal,
-    options: { corpus?: string; suffix?: string } = {},
+    options: { corpus?: string; suffix?: string; status?: string } = {},
   ) => {
     const params = new URLSearchParams({ code, formKey, page: String(page) });
-    if (options.corpus === "ot") params.set("corpus", "ot");
+    if (options.corpus === "ot" || options.corpus === "lxx") params.set("corpus", options.corpus);
+    if (options.status === "proposed") params.set("status", "proposed");
     if (options.suffix) params.set("suffix", options.suffix);
     return api.get<GetStrongsOccurrencesResponse>(
       `${lemmaPath(lemmaKey)}/occurrences?${params}`,

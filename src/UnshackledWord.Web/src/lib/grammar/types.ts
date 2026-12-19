@@ -66,7 +66,8 @@ export interface GrammarCellForm {
   formKey: string;
   spellings: string[];
   occurrences: number;
-  corpus: "nt" | "ot" | "lxx" | "added";
+  /** `both`: an NT and an LXX form of the same spelling merged into one chip (client side only). */
+  corpus: "nt" | "ot" | "lxx" | "added" | "both";
   status: "confirmed" | "proposed";
   /** Hebrew/Aramaic state marker (`absolute`, `construct`, `determined`). */
   state?: string;

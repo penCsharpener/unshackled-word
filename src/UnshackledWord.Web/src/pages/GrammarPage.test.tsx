@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
-import { json, stubApi } from "@/test/authHelpers";
+import { AuthProvider } from "@/lib/auth/AuthContext";
+import { json, me, stubApi } from "@/test/authHelpers";
 import { GrammarPage } from "./GrammarPage";
 
 const KEY = "G3089 λύω";
@@ -125,7 +126,9 @@ function renderGrammar(route: string) {
   });
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </QueryClientProvider>,
   );
   return router;
@@ -226,5 +229,107 @@ describe("GrammarPage", () => {
     stubApi({});
     renderGrammar(`/grammar/${encodeURIComponent("G9999 nix")}`);
     expect(await screen.findByText("Dieses Wort gibt es nicht.")).toBeInTheDocument();
+  });
+
+  describe("with LXX forms", () => {
+    const lxxForm = (code: string, text: string, status: string, corpus = "lxx") => ({
+      code,
+      form: text,
+      formKey: text,
+      spellings: [],
+      occurrences: 2,
+      corpus,
+      status,
+    });
+    const lxxSections = [
+      {
+        id: "imperative",
+        titleKey: "section.imperative",
+        tables: [
+          {
+            id: "imperative.active",
+            titleKeys: ["mood.imperative", "voice.active"],
+            columns: [{ key: "aorist", labelKey: "tense.aorist" }],
+            rows: [
+              {
+                rowKey: "second.singular",
+                labelKeys: ["person.second", "number.singular"],
+                cells: [
+                  {
+                    columnKey: "aorist",
+                    forms: [
+                      lxxForm("V-AAM-2S", "λῦσον", "confirmed", "nt"),
+                      lxxForm("V-AAM-2S", "λῦσον", "confirmed"),
+                      lxxForm("V-AAM-2S", "λύσεις", "proposed"),
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    const hit = (status: string) => ({
+      lxxWordId: 7,
+      lxxVerseId: 8,
+      status,
+      ref: "Gen.1:1",
+      textForm: "default",
+      bibleBookId: 1,
+      chapter: 1,
+      verse: 1,
+      subverse: 0,
+      words: [{ text: "λύσεις", matched: true }],
+    });
+    const stub = (roles: string[] | null) =>
+      stubApi({
+        "GET /auth/me": () => (roles ? json({ ...me, roles }) : new Response("", { status: 401 })),
+        [`GET /grammar/lemmas/${encoded}`]: () =>
+          json({
+            group: { ...group, countLxxConfirmed: 2, countLxxProposed: 2 },
+            sections: lxxSections,
+          }),
+        [`GET /grammar/lemmas/${encoded}/rows`]: () => json({ rows: [] }),
+        [`GET /grammar/lemmas/${encoded}/occurrences?code=V-AAM-2S&formKey=%CE%BB%CF%8D%CF%83%CE%B5%CE%B9%CF%82&page=1&corpus=lxx&status=proposed`]:
+          () =>
+            json({
+              strongs: "G3089",
+              language: "greek",
+              page: 1,
+              pageSize: 30,
+              totalItems: 1,
+              totalPages: 1,
+              items: [],
+              corpus: "lxx",
+              lxxItems: [hit("proposed")],
+            }),
+      });
+
+    it("merges confirmed NT and LXX, keeps proposed apart and filters by corpus", async () => {
+      stub(null);
+      const user = userEvent.setup();
+      renderGrammar(`/grammar/${encoded}`);
+      const merged = await screen.findByText("λῦσον");
+      expect(merged.closest("[data-form-id]")?.textContent).toContain("4");
+      expect(screen.getByText("λύσεις")).toHaveClass("italic");
+      expect(screen.queryByRole("switch", { name: "nur vorgeschlagene" })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "NT" }));
+      expect(screen.queryByText("λύσεις")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "LXX" }));
+      expect(screen.getByText("λύσεις")).toBeInTheDocument();
+    });
+
+    it("lets a maintainer filter proposed forms and open the LXX review from a hit", async () => {
+      stub(["Maintainer"]);
+      const user = userEvent.setup();
+      renderGrammar(`/grammar/${encoded}`);
+      await user.click(await screen.findByRole("switch", { name: "nur vorgeschlagene" }));
+      expect(screen.queryByText("λῦσον")).not.toBeInTheDocument();
+      await user.click(screen.getByText("λύσεις"));
+      const link = await screen.findByRole("link", { name: "Gen.1:1 in der LXX-Prüfung öffnen" });
+      expect(link).toHaveAttribute("href", "/edit/lxx/1/1");
+    });
   });
 });

@@ -761,6 +761,8 @@ export interface GetStrongsOccurrencesResponse {
 export interface LxxStrongsOccurrence {
   lxxWordId: number;
   lxxVerseId: number;
+  /** Set by the Grammatik form hits (roadmap 0037.6f); absent in the Strong's list (confirmed only). */
+  status?: "confirmed" | "proposed";
   /** Rahlfs label, e.g. `Gen.1:1`. */
   ref: string;
   textForm: string;

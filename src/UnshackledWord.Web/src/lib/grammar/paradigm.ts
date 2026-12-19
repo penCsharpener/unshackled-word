@@ -53,6 +53,14 @@ export function tableCaption(t: TFunction, table: GrammarTable, section: Grammar
 export const formId = (code: string, formKey: string, suffix?: string | null) =>
   suffix ? `${code}~${formKey}~${suffix}` : `${code}~${formKey}`;
 
+/** Id of a cell form: a proposed LXX form gets its own id so it never selects the confirmed chip of the same spelling. */
+export const cellFormId = (form: {
+  code: string;
+  formKey: string;
+  suffix?: string | null;
+  status: string;
+}) => formId(form.code, form.formKey, form.suffix) + (form.status === "proposed" ? "~!p" : "");
+
 const SUFFIX = /^\d[a-z]{2}$/;
 
 /** Splits a `?form=` value into code and form key; null when it is not `code~formKey`. */
@@ -75,8 +83,9 @@ export interface FormContext {
   code: string;
   formKey: string;
   suffix?: string;
-  /** Corpus of the form; the occurrences query passes `ot` for Hebrew and Aramaic. */
+  /** Corpus of the form; the occurrences query passes `ot` for Hebrew and Aramaic and `lxx` for LXX forms (`both`: NT and LXX merged). */
   corpus: string;
+  status: "confirmed" | "proposed";
   occurrences: number;
   /** "Aorist Partizip Aktiv, Nom. Sg. m.": table caption, row and column label. */
   label: string;
@@ -101,7 +110,7 @@ export function findFormContext(
     for (const table of section.tables) {
       for (const row of table.rows) {
         for (const cell of row.cells) {
-          const form = cell.forms.find((f) => formId(f.code, f.formKey, f.suffix) === id);
+          const form = cell.forms.find((f) => cellFormId(f) === id);
           if (!form) continue;
           const column =
             table.columns.length > 1
@@ -122,6 +131,7 @@ export function findFormContext(
             formKey: form.formKey,
             suffix: form.suffix,
             corpus: form.corpus,
+            status: form.status,
             occurrences: form.occurrences,
             label: parts.join(", "),
           };
@@ -140,7 +150,7 @@ export function tableRows(t: TFunction, table: GrammarTable): ParadigmTableRow[]
     cells: row.cells.map((cell) => ({
       columnKey: cell.columnKey,
       forms: cell.forms.map((form) => ({
-        id: formId(form.code, form.formKey, form.suffix),
+        id: cellFormId(form),
         form: form.form,
         code: form.code,
         spellings: form.spellings,

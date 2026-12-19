@@ -4860,6 +4860,13 @@ export const de = {
       },
       suffixLabel: "Suffix {{pgn}}",
       variants: "Strong's-Varianten",
+      corpus: {
+        label: "Textbasis",
+        nt: "NT",
+        lxx: "LXX",
+        both: "beide",
+        onlyProposed: "nur vorgeschlagene",
+      },
       variantsAll: "alle",
       short: {
         person: { first: "1.", second: "2.", third: "3." },
@@ -4877,8 +4884,8 @@ export const de = {
       chip: {
         count_one: "{{count}} Stelle",
         count_other: "{{count}} Stellen",
-        proposed_one: "LXX, Tag nur vorgeschlagen ({{count}} Stelle)",
-        proposed_other: "LXX, Tag nur vorgeschlagen ({{count}} Stellen)",
+        proposed_one: "LXX, Tag vorgeschlagen, noch nicht geprüft ({{count}} Stelle)",
+        proposed_other: "LXX, Tag vorgeschlagen, noch nicht geprüft ({{count}} Stellen)",
         added: "Nicht im Bibeltext belegt – von einem Maintainer ergänzt",
         addedMarker: "ergänzt",
         lxx: "LXX",
@@ -4901,6 +4908,9 @@ export const de = {
       empty: "Zu dieser Form gibt es keine Stellen.",
       pagination: "Seiten der Stellen",
       openInReader: "{{reference}} im Leser öffnen",
+      proposed: "vorgeschlagen",
+      reviewLxx: "In LXX prüfen",
+      reviewLxxLabel: "{{reference}} in der LXX-Prüfung öffnen",
     },
     rows: {
       title: "Datenzeilen",

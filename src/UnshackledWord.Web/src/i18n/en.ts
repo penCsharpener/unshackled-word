@@ -4801,6 +4801,13 @@ export const en: Translation = {
       },
       suffixLabel: "Suffix {{pgn}}",
       variants: "Strong's variants",
+      corpus: {
+        label: "Text base",
+        nt: "NT",
+        lxx: "LXX",
+        both: "both",
+        onlyProposed: "proposed only",
+      },
       variantsAll: "all",
       short: {
         person: { first: "1st", second: "2nd", third: "3rd" },
@@ -4818,8 +4825,8 @@ export const en: Translation = {
       chip: {
         count_one: "{{count}} verse",
         count_other: "{{count}} verses",
-        proposed_one: "LXX, tag only proposed ({{count}} verse)",
-        proposed_other: "LXX, tag only proposed ({{count}} verses)",
+        proposed_one: "LXX, tag proposed, not yet reviewed ({{count}} verse)",
+        proposed_other: "LXX, tag proposed, not yet reviewed ({{count}} verses)",
         added: "Not attested in the Bible text – added by a maintainer",
         addedMarker: "added",
         lxx: "LXX",
@@ -4842,6 +4849,9 @@ export const en: Translation = {
       empty: "This form has no occurrences.",
       pagination: "Pages of occurrences",
       openInReader: "Open {{reference}} in the reader",
+      proposed: "proposed",
+      reviewLxx: "Review in LXX",
+      reviewLxxLabel: "Open {{reference}} in the LXX review",
     },
     rows: {
       title: "Data rows",

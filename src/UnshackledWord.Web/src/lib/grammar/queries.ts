@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { grammarApi } from "./api";
 import type { GrammarLanguageFilter } from "./types";
 
-const STALE_MS = 5 * 60 * 1000;
+/** Short: a maintainer corrects LXX tags in the review and comes back to the page, which then refetches on focus. */
+const STALE_MS = 30 * 1000;
 
 export const grammarKeys = {
   search: (q: string, language: GrammarLanguageFilter) =>
@@ -14,8 +15,9 @@ export const grammarKeys = {
     formKey: string,
     suffix: string,
     corpus: string,
+    status: string,
     page: number,
-  ) => ["grammar", "occurrences", lemmaKey, code, formKey, suffix, corpus, page] as const,
+  ) => ["grammar", "occurrences", lemmaKey, code, formKey, suffix, corpus, status, page] as const,
   rows: (lemmaKey: string) => ["grammar", "rows", lemmaKey] as const,
 };
 
@@ -49,7 +51,7 @@ export function useGrammarRows(lemmaKey: string) {
 /** One page of the verses where a form occurs (the verse panel); `code` and `formKey` undefined = panel closed. */
 export function useGrammarOccurrences(
   lemmaKey: string,
-  form: { code: string; formKey: string; suffix?: string; corpus?: string } | null,
+  form: { code: string; formKey: string; suffix?: string; corpus?: string; status?: string } | null,
   page: number,
 ) {
   return useQuery({
@@ -59,12 +61,14 @@ export function useGrammarOccurrences(
       form?.formKey ?? "",
       form?.suffix ?? "",
       form?.corpus ?? "",
+      form?.status ?? "",
       page,
     ),
     queryFn: ({ signal }) =>
       grammarApi.occurrences(lemmaKey, form?.code ?? "", form?.formKey ?? "", page, signal, {
         corpus: form?.corpus,
         suffix: form?.suffix,
+        status: form?.status,
       }),
     staleTime: STALE_MS,
     placeholderData: keepPreviousData,

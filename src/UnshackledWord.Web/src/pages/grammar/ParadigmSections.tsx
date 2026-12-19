@@ -7,10 +7,21 @@ import { EmptyState } from "@/components/EmptyState";
 import { ParadigmTable } from "@/components/ParadigmTable";
 import { ParadigmTableGroup } from "@/components/ParadigmTableGroup";
 import { Switch } from "@/components/Switch";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
+import {
+  CORPUS_CHOICES,
+  CORPUS_PARAM,
+  type CorpusChoice,
+  corpusFilter,
+  corpusStats,
+  PROPOSED_PARAM,
+  parseCorpus,
+} from "@/lib/grammar/corpus";
 import { GRAMMAR_DISPLAY_KEYS, useParadigmView, useStoredFlag } from "@/lib/grammar/display";
 import {
+  cellFormId,
   findFormContext,
-  formId,
   type ParadigmView,
   paradigmLabel,
   splitPerTense,
@@ -31,7 +42,7 @@ const PAGE_PARAM = "fpage";
 const sectionHasForm = (section: GrammarSection, id: string) =>
   section.tables.some((table) =>
     table.rows.some((row) =>
-      row.cells.some((cell) => cell.forms.some((f) => formId(f.code, f.formKey, f.suffix) === id)),
+      row.cells.some((cell) => cell.forms.some((f) => cellFormId(f) === id)),
     ),
   );
 
@@ -139,6 +150,32 @@ function ViewToggle({
   );
 }
 
+/** Textbasis (NT · LXX · beide) of a Greek lemma that has LXX forms. */
+const CorpusToggle = memo(function CorpusToggle({
+  value,
+  onChange,
+}: {
+  value: CorpusChoice;
+  onChange: (value: CorpusChoice) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a labelled group of toggle buttons
+    <div role="group" aria-label={t("grammar.paradigm.corpus.label")} className="flex gap-1">
+      {CORPUS_CHOICES.map((choice) => (
+        <Button
+          key={choice}
+          size="sm"
+          aria-pressed={value === choice}
+          onClick={() => onChange(choice)}
+        >
+          {t(`grammar.paradigm.corpus.${choice}`)}
+        </Button>
+      ))}
+    </div>
+  );
+});
+
 /** One chip per Strong's variant (`H6965`, `H6965I`, …); "alle" shows every variant, one chip narrows the tables to it. */
 const VariantChips = memo(function VariantChips({
   variants,
@@ -235,6 +272,9 @@ export function ParadigmSections({
   const [view, setView] = useParadigmView();
   const [hideEmpty, setHideEmpty] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.hideEmpty);
   const variants = useMemo(() => sectionVariants(sections), [sections]);
+  const stats = useMemo(() => corpusStats(sections), [sections]);
+  const { user } = useAuth();
+  const maintainer = hasWriteRole(user);
 
   // The open form lives in the URL (`?form=CODE~formKey`, page `?fpage=`) so reload and back restore the panel.
   const navigate = useNavigate();
@@ -244,7 +284,12 @@ export function ParadigmSections({
   const params = new URLSearchParams(location.search);
   const variantParam = params.get(VARIANT_PARAM);
   const variant = variantParam && variants.includes(variantParam) ? variantParam : null;
-  const visible = useMemo(() => applyVariant(sections, variant), [sections, variant]);
+  const corpus = stats.lxx ? parseCorpus(params.get(CORPUS_PARAM)) : "both";
+  const onlyProposed = maintainer && stats.proposed && params.get(PROPOSED_PARAM) === "1";
+  const visible = useMemo(
+    () => applyVariant(sections, variant, corpusFilter(corpus, onlyProposed)),
+    [sections, variant, corpus, onlyProposed],
+  );
   const shown = useMemo(
     () => (view === "perTense" ? visible.map(splitPerTense) : visible),
     [visible, view],
@@ -297,6 +342,24 @@ export function ParadigmSections({
       }),
     [update],
   );
+  const selectCorpus = useCallback(
+    (value: CorpusChoice) =>
+      update((next) => {
+        if (value === "both") next.delete(CORPUS_PARAM);
+        else next.set(CORPUS_PARAM, value);
+        return true;
+      }),
+    [update],
+  );
+  const setOnlyProposed = useCallback(
+    (on: boolean) =>
+      update((next) => {
+        if (on) next.set(PROPOSED_PARAM, "1");
+        else next.delete(PROPOSED_PARAM);
+        return true;
+      }),
+    [update],
+  );
   const closePanel = useCallback(
     () =>
       update((next) => {
@@ -326,6 +389,19 @@ export function ParadigmSections({
             </span>
             <ViewToggle view={view} onChange={setView} />
           </div>
+        ) : null}
+        {stats.lxx ? (
+          <div className="flex items-center gap-2">
+            <span className="text-xs tracking-wide text-fg-muted uppercase">
+              {t("grammar.paradigm.corpus.label")}
+            </span>
+            <CorpusToggle value={corpus} onChange={selectCorpus} />
+          </div>
+        ) : null}
+        {maintainer && stats.proposed ? (
+          <Switch checked={onlyProposed} onCheckedChange={setOnlyProposed} className="text-sm">
+            {t("grammar.paradigm.corpus.onlyProposed")}
+          </Switch>
         ) : null}
         <div className="flex items-center gap-2">
           <span className="text-xs tracking-wide text-fg-muted uppercase">

@@ -1,17 +1,76 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
 import { Pagination } from "@/components/Pagination";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
 import { bookAbbreviation, chapterPath } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
-import type { StrongsOccurrence, StrongsOccurrenceToken } from "@/lib/bible/types";
+import type {
+  LxxStrongsOccurrence,
+  StrongsOccurrence,
+  StrongsOccurrenceToken,
+} from "@/lib/bible/types";
 import type { FormContext } from "@/lib/grammar/paradigm";
 import { useGrammarOccurrences } from "@/lib/grammar/queries";
 
 const words = (tokens: StrongsOccurrenceToken[]) => tokens.map((token) => token.text).join(" ");
+
+/** One LXX hit of an LXX form: Rahlfs label, status, the Greek verse; maintainers open proposed ones in the LXX review. */
+function LxxHit({ item, maintainer }: { item: LxxStrongsOccurrence; maintainer: boolean }) {
+  const { t } = useTranslation();
+  const proposed = item.status === "proposed";
+  const elb = item.elb;
+  return (
+    <li className="grid gap-1 border-b border-border py-2">
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        {elb ? (
+          <Link
+            to={`/bible/${elb.bibleBookId}/${elb.chapter}#v${elb.verse}`}
+            aria-label={t("grammar.panel.openInReader", { reference: item.ref })}
+            className="font-medium text-accent underline"
+          >
+            {item.ref}
+          </Link>
+        ) : (
+          <span className="font-medium text-fg-muted">{item.ref}</span>
+        )}
+        {proposed ? (
+          <span className="rounded-sm border border-border px-1 text-xs text-fg-muted italic">
+            {t("grammar.panel.proposed")}
+          </span>
+        ) : null}
+        {proposed && maintainer ? (
+          <Link
+            to={`/edit/lxx/${item.bibleBookId}/${item.chapter}`}
+            aria-label={t("grammar.panel.reviewLxxLabel", { reference: item.ref })}
+            className="text-accent underline"
+          >
+            {t("grammar.panel.reviewLxx")}
+          </Link>
+        ) : null}
+      </p>
+      <p lang="grc" className={`font-original text-sm ${proposed ? "text-fg-muted italic" : ""}`}>
+        {item.words.map((token, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: tokens are positional and can repeat
+          <span key={index}>
+            {index > 0 ? " " : ""}
+            {token.matched ? (
+              <mark className="rounded-sm bg-mark-same px-1 font-semibold text-fg">
+                {token.text}
+              </mark>
+            ) : (
+              token.text
+            )}
+          </span>
+        ))}
+      </p>
+    </li>
+  );
+}
 
 function Hit({
   item,
@@ -86,7 +145,17 @@ export function FormVersePanel({
   const { t, i18n } = useTranslation();
   const closeRef = useRef<HTMLButtonElement>(null);
   const structure = useBibleStructure();
-  const occurrences = useGrammarOccurrences(lemmaKey, form, page);
+  const { user } = useAuth();
+  const maintainer = hasWriteRole(user);
+  // A merged NT + LXX chip lists one corpus at a time (NT first); the toggle appears only then.
+  const [merged, setMerged] = useState<"nt" | "lxx">("nt");
+  const lxx = form.corpus === "lxx" || (form.corpus === "both" && merged === "lxx");
+  const query = {
+    ...form,
+    corpus: form.corpus === "both" ? merged : form.corpus,
+    status: lxx ? form.status : undefined,
+  };
+  const occurrences = useGrammarOccurrences(lemmaKey, query, page);
   const data = occurrences.data;
 
   useEffect(() => {
@@ -103,6 +172,7 @@ export function FormVersePanel({
   }, [form.code, form.formKey]);
 
   const hebrew = form.corpus === "ot";
+  const hits = lxx ? data?.lxxItems : data?.items;
   const referenceOf = (item: StrongsOccurrence) => {
     const book = structure.data?.find((b) => b.id === item.bibleBookId);
     return `${book ? bookAbbreviation(book, i18n.language) : item.bibleBookId} ${item.chapter},${item.verse}`;
@@ -129,6 +199,28 @@ export function FormVersePanel({
           <p className="text-sm">
             {t("grammar.panel.count", { count: data?.totalItems ?? form.occurrences })}
           </p>
+          {form.corpus === "both" ? (
+            // biome-ignore lint/a11y/useSemanticElements: a labelled group of toggle buttons
+            <div
+              role="group"
+              aria-label={t("grammar.paradigm.corpus.label")}
+              className="flex gap-1"
+            >
+              {(["nt", "lxx"] as const).map((choice) => (
+                <Button
+                  key={choice}
+                  size="sm"
+                  aria-pressed={merged === choice}
+                  onClick={() => {
+                    setMerged(choice);
+                    onPageChange(1);
+                  }}
+                >
+                  {t(`grammar.paradigm.corpus.${choice}`)}
+                </Button>
+              ))}
+            </div>
+          ) : null}
         </div>
         <Button
           ref={closeRef}
@@ -143,10 +235,10 @@ export function FormVersePanel({
       </header>
       <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4">
         {occurrences.isError ? <FormError message={t("grammar.panel.loadFailed")} /> : null}
-        {data && data.items.length === 0 ? (
+        {data && (hits?.length ?? 0) === 0 ? (
           <EmptyState>{t("grammar.panel.empty")}</EmptyState>
         ) : null}
-        {data && data.items.length > 0 ? (
+        {data && !lxx && data.items.length > 0 ? (
           <ul>
             {data.items.map((item) => (
               <Hit
@@ -155,6 +247,13 @@ export function FormVersePanel({
                 reference={referenceOf(item)}
                 hebrew={hebrew}
               />
+            ))}
+          </ul>
+        ) : null}
+        {data && lxx && (data.lxxItems?.length ?? 0) > 0 ? (
+          <ul>
+            {data.lxxItems?.map((item) => (
+              <LxxHit key={`${item.lxxWordId}`} item={item} maintainer={maintainer} />
             ))}
           </ul>
         ) : null}
