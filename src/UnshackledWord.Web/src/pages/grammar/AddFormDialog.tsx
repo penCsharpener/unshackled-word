@@ -16,7 +16,7 @@ import {
 } from "@/lib/grammar/additionCode";
 import { codeLabel } from "@/lib/grammar/additionLabel";
 import { paradigmLabel } from "@/lib/grammar/paradigm";
-import { useSaveGrammarAddition } from "@/lib/grammar/queries";
+import { useReviewGrammarAddition, useSaveGrammarAddition } from "@/lib/grammar/queries";
 import type { GrammarAddition } from "@/lib/grammar/types";
 
 export interface AddFormDialogProps {
@@ -53,7 +53,11 @@ export function AddFormDialog({
 }: AddFormDialogProps) {
   const { t } = useTranslation();
   const hebrew = language !== "grc";
-  const save = useSaveGrammarAddition(lemmaKey);
+  const saveAddition = useSaveGrammarAddition(lemmaKey);
+  const review = useReviewGrammarAddition(lemmaKey);
+  // an AI proposal is changed through the review ("edit" saves it confirmed), everything else through the plain update
+  const proposal = addition?.status === "proposed";
+  const save = proposal ? review : saveAddition;
   const formRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState(addition?.form ?? "");
   const [code, setCode] = useState(addition?.code ?? fixedCode ?? "");
@@ -95,18 +99,30 @@ export function AddFormDialog({
     }
     setError("");
     try {
-      await save.mutateAsync({
-        id: addition?.id,
-        body: {
-          lemmaKey,
+      if (proposal && addition) {
+        await review.mutateAsync({
+          id: addition.id,
+          action: "edit",
           strongs: strongs || undefined,
           code: trimmedCode,
-          suffix: addition?.suffix,
+          suffix: addition.suffix,
           form: text,
           source: source.trim() || undefined,
-          gloss: addition ? undefined : gloss.trim() || undefined,
-        },
-      });
+        });
+      } else {
+        await saveAddition.mutateAsync({
+          id: addition?.id,
+          body: {
+            lemmaKey,
+            strongs: strongs || undefined,
+            code: trimmedCode,
+            suffix: addition?.suffix,
+            form: text,
+            source: source.trim() || undefined,
+            gloss: addition ? undefined : gloss.trim() || undefined,
+          },
+        });
+      }
       onSaved?.();
       onClose();
     } catch (failure) {

@@ -2473,11 +2473,11 @@ export const en: Translation = {
     },
     grammarAdditions: {
       title: "Added grammar forms",
-      what: "Imports the forms that maintainers added on the Grammar page (assets/seed/grammar/form-additions.csv) and writes them back on export. They are forms that occur in no text; they survive every rebuild of the forms tables.",
+      what: "Imports the forms that maintainers added on the Grammar page (assets/seed/grammar/form-additions.csv) and writes them back on export. They are forms that occur in no text; they survive every rebuild of the forms tables. Confirmed forms and open AI proposals are exported (with their status in the file), rejected ones never.",
       rules:
         "Missing forms are inserted; a differing Strong's variant, form or source is updated; local additions the file does not have stay.",
       preview:
-        "Preview: {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{skipped}} skipped.",
+        "Preview ({{confirmed}} confirmed, {{proposed}} AI proposals in the file): {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{skipped}} skipped.",
       previewFailed: "The preview could not be loaded.",
       noSeed: "The seed folder has no file of added grammar forms.",
       import: "Import added forms",
@@ -4932,6 +4932,7 @@ export const en: Translation = {
         addedMarker: "added",
         aiGloss: "AI",
         aiGlossTip: "Proposed by the AI, not yet confirmed",
+        aiAddedTip: "AI proposal for an added form, not yet confirmed",
         lxx: "LXX",
       },
       display: {
@@ -4960,6 +4961,8 @@ export const en: Translation = {
       addedNote:
         "This form occurs in no text (NT, LXX, OT). A maintainer added it because grammars list it.",
       addedSource: "Source: {{source}}",
+      proposedAddedNote:
+        "AI proposal, not attested in the Bible text. Readers see the form only after it is confirmed.",
     },
     add: {
       cellLabel: "Add form: {{code}}",
@@ -4998,6 +5001,11 @@ export const en: Translation = {
       remove: "Remove",
       removeTitle: "Remove added form",
       removeConfirm: "Remove “{{form}}”?",
+      confirm: "Confirm",
+      reject: "Reject",
+      rejectTitle: "Reject AI proposal",
+      rejectConfirm: "Reject “{{form}}”? The form will not be proposed again.",
+      reviewFailed: "The review could not be saved.",
       removeFailed: "The form could not be removed.",
       loadFailed: "The added forms could not be loaded.",
     },

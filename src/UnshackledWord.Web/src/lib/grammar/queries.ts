@@ -1,6 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { grammarApi } from "./api";
-import type { GrammarAdditionBody, GrammarAdditionResult, GrammarLanguageFilter } from "./types";
+import type {
+  GrammarAdditionBody,
+  GrammarAdditionResult,
+  GrammarAdditionReviewBody,
+  GrammarLanguageFilter,
+} from "./types";
 
 /** Short: a maintainer corrects LXX tags in the review and comes back to the page, which then refetches on focus. */
 const STALE_MS = 30 * 1000;
@@ -109,6 +114,15 @@ export function useSaveGrammarAddition(lemmaKey: string) {
       request.id === undefined
         ? grammarApi.addAddition(request.body)
         : grammarApi.updateAddition(request.id, request.body),
+    onSuccess: (result) => refreshAfter(queryClient, lemmaKey, result),
+  });
+}
+
+/** Maintainer: confirm, edit (saved confirmed) or reject a proposed added form. */
+export function useReviewGrammarAddition(lemmaKey: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: GrammarAdditionReviewBody) => grammarApi.reviewAddition(body),
     onSuccess: (result) => refreshAfter(queryClient, lemmaKey, result),
   });
 }

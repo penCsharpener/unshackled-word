@@ -43,7 +43,7 @@ export function corpusStats(sections: GrammarSection[]): {
 
 /**
  * The predicate of the corpus switch, "nur vorgeschlagene" and "ergänzte Formen"; undefined when nothing is filtered.
- * Added forms belong to no corpus, so the corpus choice never hides them; only their own switch does.
+ * Added forms belong to no corpus, so the corpus choice never hides them; only their own switch does. "nur vorgeschlagene" keeps the proposed additions.
  */
 export function corpusFilter(
   choice: CorpusChoice,
@@ -52,7 +52,7 @@ export function corpusFilter(
 ): ((form: GrammarCellForm) => boolean) | undefined {
   if (choice === "both" && !onlyProposed && showAdded) return undefined;
   return (form) => {
-    if (form.corpus === "added") return showAdded && !onlyProposed;
+    if (form.corpus === "added") return showAdded && (!onlyProposed || form.status === "proposed");
     if (onlyProposed && form.status !== "proposed") return false;
     if (choice === "nt") return form.corpus !== "lxx";
     if (choice === "lxx") return form.corpus === "lxx";

@@ -17,7 +17,7 @@ export interface FormChipProps {
   lang?: string;
   /** LXX-only form: the `LXX` marker. */
   lxx?: boolean;
-  /** Tag only proposed (LXX): grey italic, together with the marker and the tip, never colour alone. */
+  /** Tag only proposed (LXX form or added form, the latter with the "KI" marker): grey italic, together with the marker and the tip, never colour alone. */
   proposed?: boolean;
   /** Added by a maintainer, not attested: the `ergänzt` marker, no count. */
   added?: boolean;
@@ -80,6 +80,11 @@ export const FormChip = memo(function FormChip({
       ) : null}
       {lxx ? <span className={MARKER}>{t("grammar.paradigm.chip.lxx")}</span> : null}
       {added ? <span className={MARKER}>{t("grammar.paradigm.chip.addedMarker")}</span> : null}
+      {added && proposed ? (
+        <span className={MARKER} title={t("grammar.paradigm.chip.aiAddedTip")}>
+          {t("grammar.paradigm.chip.aiGloss")}
+        </span>
+      ) : null}
       {gloss ? (
         <span className="block text-xs text-fg-muted">
           {gloss}

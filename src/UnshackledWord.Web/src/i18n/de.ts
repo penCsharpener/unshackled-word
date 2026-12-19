@@ -2500,11 +2500,11 @@ export const de = {
     },
     grammarAdditions: {
       title: "Ergänzte Grammatikformen",
-      what: "Spielt die Formen, die Maintainer auf der Grammatik-Seite ergänzt haben (assets/seed/grammar/form-additions.csv), ein und schreibt sie beim Export zurück. Es sind Formen, die in keinem Text vorkommen; sie bleiben bei jedem Neuaufbau der Formentabellen erhalten.",
+      what: "Spielt die Formen, die Maintainer auf der Grammatik-Seite ergänzt haben (assets/seed/grammar/form-additions.csv), ein und schreibt sie beim Export zurück. Es sind Formen, die in keinem Text vorkommen; sie bleiben bei jedem Neuaufbau der Formentabellen erhalten. Exportiert werden bestätigte Formen und offene KI-Vorschläge (mit Status in der Datei), abgelehnte nie.",
       rules:
         "Fehlende Formen kommen neu dazu; abweichende Strong-Variante, Form oder Quelle werden aktualisiert; lokal ergänzte Formen, die nicht in der Datei stehen, bleiben erhalten.",
       preview:
-        "Vorschau: {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{skipped}} übersprungen.",
+        "Vorschau ({{confirmed}} bestätigt, {{proposed}} KI-Vorschläge in der Datei): {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{skipped}} übersprungen.",
       previewFailed: "Die Vorschau konnte nicht geladen werden.",
       noSeed: "Im Seed-Ordner liegt keine Datei mit ergänzten Grammatikformen.",
       import: "Ergänzte Formen importieren",
@@ -4992,6 +4992,7 @@ export const de = {
         lxx: "LXX",
         aiGloss: "KI",
         aiGlossTip: "Von der KI vorgeschlagen, noch nicht bestätigt",
+        aiAddedTip: "KI-Vorschlag für eine ergänzte Form, noch nicht bestätigt",
       },
       display: {
         label: "Anzeige",
@@ -5019,6 +5020,8 @@ export const de = {
       addedNote:
         "Diese Form kommt in keinem Text vor (NT, LXX, AT). Ein Maintainer hat sie ergänzt, weil sie in Grammatiken steht.",
       addedSource: "Quelle: {{source}}",
+      proposedAddedNote:
+        "KI-Vorschlag, nicht im Bibeltext belegt. Leser sehen die Form erst nach der Übernahme.",
     },
     add: {
       cellLabel: "Form ergänzen: {{code}}",
@@ -5057,6 +5060,11 @@ export const de = {
       remove: "Entfernen",
       removeTitle: "Ergänzte Form entfernen",
       removeConfirm: "„{{form}}“ entfernen?",
+      confirm: "Übernehmen",
+      reject: "Verwerfen",
+      rejectTitle: "KI-Vorschlag verwerfen",
+      rejectConfirm: "„{{form}}“ verwerfen? Die Form wird nicht erneut vorgeschlagen.",
+      reviewFailed: "Die Prüfung konnte nicht gespeichert werden.",
       removeFailed: "Die Form konnte nicht entfernt werden.",
       loadFailed: "Die ergänzten Formen konnten nicht geladen werden.",
     },

@@ -4,6 +4,7 @@ import type {
   GrammarAddition,
   GrammarAdditionBody,
   GrammarAdditionResult,
+  GrammarAdditionReviewBody,
   GrammarLanguageFilter,
   GrammarLemmaHit,
   GrammarLemmaResponse,
@@ -62,5 +63,7 @@ export const grammarApi = {
   addAddition: (body: GrammarAdditionBody) => api.post<GrammarAdditionResult>(ADDITIONS, body),
   updateAddition: (id: number, body: GrammarAdditionBody) =>
     api.put<GrammarAdditionResult>(`${ADDITIONS}/${id}`, body),
+  reviewAddition: (body: GrammarAdditionReviewBody) =>
+    api.put<GrammarAdditionResult>(`${ADDITIONS}/review`, body),
   removeAddition: (id: number) => api.delete<GrammarAdditionResult>(`${ADDITIONS}/${id}`),
 };

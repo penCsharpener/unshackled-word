@@ -132,7 +132,24 @@ export interface GrammarAddition {
   form: string;
   formKey: string;
   source: string;
+  /** `proposed` (AI, maintainers only), `confirmed` or `rejected` (roadmap 0037.10). */
+  status?: "proposed" | "confirmed" | "rejected";
+  /** `ai` (form-fill run) or `human`. */
+  origin?: "ai" | "human";
   updatedAt: string;
+}
+
+export type GrammarAdditionReviewAction = "confirm" | "edit" | "reject";
+
+/** Body of `PUT api/maintainer/grammar-forms/additions/review`; null/absent fields keep the stored value. */
+export interface GrammarAdditionReviewBody {
+  id: number;
+  action: GrammarAdditionReviewAction;
+  strongs?: string;
+  code?: string;
+  suffix?: string;
+  form?: string;
+  source?: string;
 }
 
 /** Body of adding and changing an added form; `lemmaKey` is ignored when changing. */
