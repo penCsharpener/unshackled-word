@@ -9,17 +9,23 @@ public static class FormFillSlots
 {
     /// <summary>
     /// Every cell without a form of the tables the <paramref name="filter"/> selects, as a slot with its code and German label; cells that are not one verb form
-    /// (nominal tables, deponent voices, suffixed Hebrew tables) are no slots. Skips slots with a proposed or confirmed addition, and with a rejected one unless
-    /// <paramref name="includeRejected"/>.
+    /// (nominal tables, deponent voices, suffixed Hebrew tables) are no slots. Skips slots with a proposed or confirmed addition; slots with a rejected addition and
+    /// the <paramref name="answeredNone"/> codes (an earlier form-fill run answered "no such form") are skipped too unless <paramref name="includeRejected"/> (re-ask).
     /// </summary>
     public static List<FormFillSlot> Derive(IReadOnlyList<ParadigmSection> sections, string language, string partOfSpeech, FormFillTableFilter? filter,
-        IEnumerable<GrammarFormAddition> additions, bool includeRejected)
+        IEnumerable<GrammarFormAddition> additions, bool includeRejected, IReadOnlySet<string>? answeredNone = null)
     {
         var hebrew = language is LemmaLanguage.Hebrew or LemmaLanguage.Aramaic;
         var blocked = additions
             .Where(a => a.Suffix.Length == 0 && (a.Status != GrammarFormAdditionStatus.Rejected || !includeRejected))
             .Select(a => a.Code)
             .ToHashSet(StringComparer.Ordinal);
+
+        if (!includeRejected && answeredNone is not null)
+        {
+            blocked.UnionWith(answeredNone);
+        }
+
         var slots = new List<FormFillSlot>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
 

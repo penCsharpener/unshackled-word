@@ -4759,9 +4759,9 @@ export const de = {
       limit: "Lemmata",
       limitHint: "Ganze Zahl von 1 bis {{max}}",
       limitInvalid: "Die Zahl der Lemmata muss zwischen 1 und {{max}} liegen.",
-      includeRejected: "Abgelehnte erneut versuchen",
+      includeRejected: "Abgelehnte und „keine Form“ erneut fragen",
       includeRejectedHint:
-        "Füllt auch Felder noch einmal, deren Vorschlag abgelehnt wurde. Offene und bestätigte Vorschläge sperren ihr Feld immer.",
+        "Fragt auch Felder noch einmal ab, deren Vorschlag abgelehnt wurde oder für die ein früherer Lauf „keine solche Form“ geantwortet hat. Ohne diese Option werden solche Felder übersprungen. Offene und bestätigte Vorschläge sperren ihr Feld immer.",
       start: "Lauf starten",
       startFailed: "Der Lauf konnte nicht gestartet werden.",
       noGroups: "Keine Lemmata mit leeren Feldern in dieser Auswahl.",

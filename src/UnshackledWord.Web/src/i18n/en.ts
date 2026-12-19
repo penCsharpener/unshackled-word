@@ -4703,9 +4703,9 @@ export const en: Translation = {
       limit: "Lemmas",
       limitHint: "Whole number from 1 to {{max}}",
       limitInvalid: "The number of lemmas must be between 1 and {{max}}.",
-      includeRejected: "Retry rejected",
+      includeRejected: "Re-ask rejected and “no form” cells",
       includeRejectedHint:
-        "Also fills cells whose proposal was rejected. Open and confirmed proposals always block their cell.",
+        "Also asks again for cells whose proposal was rejected or that an earlier run answered with “no such form”. Without this option such cells are skipped. Open and confirmed proposals always block their cell.",
       start: "Start run",
       startFailed: "The run could not be started.",
       noGroups: "No lemmas with empty cells in this selection.",

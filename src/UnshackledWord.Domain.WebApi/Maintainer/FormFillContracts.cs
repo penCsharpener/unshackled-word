@@ -15,7 +15,10 @@ public class FormFillRunRangeRequest
     /// <summary>Lemma groups to ask, most frequent first (1..500, default 20).</summary>
     public int? Limit { get; set; }
 
-    /// <summary>Also fill slots whose addition a maintainer had rejected (a proposed or confirmed addition always blocks its slot).</summary>
+    /// <summary>
+    /// Re-ask: also fill slots whose addition a maintainer had rejected and slots an earlier run answered "no such form" (null); both are skipped by default. A
+    /// proposed or confirmed addition always blocks its slot.
+    /// </summary>
     public bool IncludeRejected { get; set; }
 
     public string Profile { get; set; } = string.Empty;

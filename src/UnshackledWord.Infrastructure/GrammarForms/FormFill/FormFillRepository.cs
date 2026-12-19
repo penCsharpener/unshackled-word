@@ -27,6 +27,14 @@ public sealed class FormFillRepository : IFormFillRepository
                , g."LemmaKey" COLLATE "C"
         """;
 
+    private const string SelectAnsweredNone = """
+        SELECT DISTINCT i."LemmaKey", i."Code"
+        FROM "unshackled-word"."LemmaFormFillRunItems" i
+        WHERE 1=1
+            AND i."Kind" = 'null'
+            AND (@LemmaKey::text IS NULL OR i."LemmaKey" = @LemmaKey)
+        """;
+
     private const string UpsertItem = """
         INSERT INTO "unshackled-word"."LemmaFormFillRunItems" ("AgentRunId", "LemmaKey", "Code", "Kind", "Form", "Reason")
         VALUES (@RunId, @LemmaKey, @Code, @Kind, @Form, @Reason)
@@ -63,7 +71,8 @@ public sealed class FormFillRepository : IFormFillRepository
     /// The packages of a run: up to <paramref name="limit"/> lemma groups with at least one empty slot in the selected tables, most frequent first
     /// (<paramref name="lemmaKey"/> narrows to one group). Groups in <paramref name="handled"/> (already answered by this run, see <see cref="GetHandledGroupsAsync"/>)
     /// count towards the limit but are not asked again, so a resume continues with the groups the run has not reached instead of re-asking its null answers or
-    /// moving on past the group cap.
+    /// moving on past the group cap. Slots any form-fill run answered null ("no such form") are skipped unless <paramref name="includeRejected"/> (re-ask), and a group
+    /// left without a slot is not planned and does not count towards the limit.
     /// </summary>
     public async Task<List<FormFillGroupPlan>> PlanAsync(UnshackledWord.Application.Features.GrammarForms.Glosses.FormGlossSelection selection, FormFillTableFilter? filter, int limit, bool includeRejected, string? lemmaKey = null,
         IReadOnlySet<string>? handled = null, CancellationToken token = default)
@@ -71,6 +80,7 @@ public sealed class FormFillRepository : IFormFillRepository
         using var connection = await _connectionFactory.CreateDbConnectionAsync(token);
         var keys = (await connection.QueryAsync<string>(new CommandDefinition(SelectGroupKeys,
             new { selection.Language, selection.PartOfSpeech, LemmaKey = lemmaKey }, cancellationToken: token, commandTimeout: 120))).ToList();
+        var answeredNone = includeRejected ? null : await GetAnsweredNoneAsync(connection, lemmaKey, token);
         var plans = new List<FormFillGroupPlan>();
         var counted = 0;
 
@@ -87,7 +97,7 @@ public sealed class FormFillRepository : IFormFillRepository
                 continue;
             }
 
-            if (await PlanGroupAsync(key, filter, includeRejected, token) is { Slots.Count: > 0 } plan)
+            if (await PlanGroupAsync(key, filter, includeRejected, answeredNone?.GetValueOrDefault(key), token) is { Slots.Count: > 0 } plan)
             {
                 plans.Add(plan);
                 counted++;
@@ -95,6 +105,17 @@ public sealed class FormFillRepository : IFormFillRepository
         }
 
         return plans;
+    }
+
+    /// <summary>The codes per lemma group that any form-fill run answered null (report items of kind null).</summary>
+    private static async Task<Dictionary<string, HashSet<string>>> GetAnsweredNoneAsync(System.Data.IDbConnection connection, string? lemmaKey, CancellationToken token)
+    {
+        var rows = await connection.QueryAsync<(string LemmaKey, string Code)>(new CommandDefinition(SelectAnsweredNone, new { LemmaKey = lemmaKey }, cancellationToken: token,
+            commandTimeout: 120));
+
+        return rows
+            .GroupBy(r => r.LemmaKey, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(r => r.Code).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
     /// <summary>The lemma groups a run has answered already: a report item or an addition with its run id.</summary>
@@ -117,7 +138,8 @@ public sealed class FormFillRepository : IFormFillRepository
         return (await connection.QueryAsync<string>(new CommandDefinition(sql, new { RunId = runId }, cancellationToken: token))).ToHashSet(StringComparer.Ordinal);
     }
 
-    public async Task<FormFillGroupPlan?> PlanGroupAsync(string lemmaKey, FormFillTableFilter? filter, bool includeRejected, CancellationToken token = default)
+    public async Task<FormFillGroupPlan?> PlanGroupAsync(string lemmaKey, FormFillTableFilter? filter, bool includeRejected, IReadOnlySet<string>? answeredNone = null,
+        CancellationToken token = default)
     {
         var group = await _groups.FindGroupAsync(lemmaKey, token);
 
@@ -129,7 +151,7 @@ public sealed class FormFillRepository : IFormFillRepository
         var forms = await _groups.GetFormsAsync(group.Id, token);
         var additions = await _additions.ListAsync(lemmaKey, token);
         var sections = ParadigmLayoutBuilder.Build(forms, group.PartOfSpeech);
-        var slots = FormFillSlots.Derive(sections, group.Language, group.PartOfSpeech, filter, additions, includeRejected);
+        var slots = FormFillSlots.Derive(sections, group.Language, group.PartOfSpeech, filter, additions, includeRejected, answeredNone);
 
         if (slots.Count == 0)
         {

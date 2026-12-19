@@ -166,7 +166,7 @@ public sealed class FormFillRunService
 
         if (groups.Count == 0)
         {
-            return Plan.Fail(FormFillOutcomeKind.NotFound, "No lemma group with empty slots is left in the selected tables (slots with a proposed, confirmed or rejected addition are skipped; set includeRejected for rejected ones).");
+            return Plan.Fail(FormFillOutcomeKind.NotFound, "No lemma group with empty slots is left in the selected tables (slots with a proposed, confirmed or rejected addition and slots an earlier run answered 'no such form' are skipped; set includeRejected to re-ask rejected and 'no such form' slots).");
         }
 
         return new Plan

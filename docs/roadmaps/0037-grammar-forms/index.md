@@ -17,7 +17,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 Done: 0037.1 – 0037.9 (0.22.0 – 0.22.17; 0037.7f shipped as 0.22.15, the double-accent merge as 0.22.14, gate and review as 0.22.17). Components `ParadigmTable`, `ParadigmTableGroup`, `FormChip`, `FormVersePanel` approved; `GrammarFormsSection` and the page-local `/grammar` parts registered in `Components.md`.
 
-Done: 0037.10 – 0037.12 (0.22.21 – 0.22.25; gate and review as 0.22.25): review status of added forms (migration 0071), maintainer view of proposals, agent mode `form-fill` (migration 0072), run card and review tab "Formen-Vorschläge". `FormFillRunCard`, `FormFillReviewSection`/`FormFillReviewRow` registered in `Components.md`.
+Done: 0037.10 – 0037.12 (0.22.21 – 0.22.25; gate and review as 0.22.25): review status of added forms (migration 0071), maintainer view of proposals, agent mode `form-fill` (migration 0072), run card and review tab "Formen-Vorschläge"; 0.22.26: new runs skip slots answered "no such form" (migration 0073, `ExpectedMigration` 73). `FormFillRunCard`, `FormFillReviewSection`/`FormFillReviewRow` registered in `Components.md`.
 
 Deviations kept so far (check in the final review):
 
@@ -33,11 +33,11 @@ Deviations kept so far (check in the final review):
 - Greek double-accent spellings (ἀπέστειλέν) merge into the single-accent form key (0.22.14, maintainer request): a double-accent spelling is only displayed when no single-accent spelling exists.
 - No live `form-gloss` AI run yet (needs a logged-in maintainer).
 - The ai/human column of `LemmaFormAdditions` is `Origin` (`Source` stays the free-text reason). Every maintainer edit saves confirmed/human and keeps the run id (so the run report counts edits); a maintainer POST of an open or rejected proposal confirms that row. Seed import never overwrites a confirmed row, never revives a rejected one and no longer refreshes local confirmed rows; proposals are exported flagged, rejected rows not.
-- form-fill run settings reuse the `AgentRuns` columns like form-gloss runs: language × 100 + part of speech in `BibleBookId` (`FormGlossSelection`), group cap in `ToRefId`, includeRejected in `IncludeConfirmed`; the table filter lives in `LemmaFormFillRuns`. KI-Läufe scope label `forms:grc/verb` ("Formen · Griechisch · Verb"). Checked in both directions (start, resume, report, scope label).
-- form-fill answers `null` are stored only in the run report (`LemmaFormFillRunItems`), so a new run asks those slots again; a resume skips the groups the run has answered (they count towards the cap). Slots exist only for unsuffixed verb cells (nominal and suffixed tables have none), so the run items key has no `Suffix`.
+- form-fill run settings reuse the `AgentRuns` columns like form-gloss runs: language × 100 + part of speech in `BibleBookId` (`FormGlossSelection`), group cap in `ToRefId`, includeRejected (re-ask rejected and `null`-answered slots) in `IncludeConfirmed`; the table filter lives in `LemmaFormFillRuns`. KI-Läufe scope label `forms:grc/verb` ("Formen · Griechisch · Verb"). Checked in both directions (start, resume, report, scope label).
+- form-fill answers `null` are stored only in the run report (`LemmaFormFillRunItems`); since 0.22.26 (migration 0073) a new run skips every slot any earlier run answered `null` unless the re-ask option is set (groups left with no slot are not planned and do not count towards the cap); a resume skips the groups the run has answered (they count towards the cap). Slots exist only for unsuffixed verb cells (nominal and suffixed tables have none), so the run items key has no `Suffix`.
 - Hebrew slot derivation is unit-tested only. No live `form-fill` AI run yet.
 - The review list filters by table in memory (`tableFilter`, unpaged read, then paged); status counts ignore the table filter.
-- The `Mode` column comment of 0071 does not spell out the form-fill encoding (the migration was already applied; documented here and in `architecture.md`).
+- The `Mode` column comment of 0071 did not spell out the form-fill encoding; migration 0073 rewrites the `Mode`, `BibleBookId`, `FromHebRefId`, `ToHebRefId` and `IncludeConfirmed` comments for every mode.
 
 Gate 0037.12 (2026-12-19, 0.22.25):
 

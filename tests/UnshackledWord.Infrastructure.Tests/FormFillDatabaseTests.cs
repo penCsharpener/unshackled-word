@@ -90,6 +90,7 @@ public class FormFillDatabaseTests
             RETURNING "Id"
             """, new { UserId = userId, Selection = verbs.Encode() });
         var confirmedBefore = await connection.ExecuteScalarAsync<int>("""SELECT count(*)::int FROM "unshackled-word"."LemmaForms" WHERE "Corpus" = 'added'""");
+        var addedBefore = await AddedFormIdsAsync(connection, [LuoKey]);
 
         try
         {
@@ -149,6 +150,94 @@ public class FormFillDatabaseTests
                 DELETE FROM "unshackled-word"."LemmaFormAdditions" WHERE "AgentRunId" = @RunId;
                 DELETE FROM "unshackled-word"."AgentRuns" WHERE "Id" = @RunId;
                 """, new { RunId = runId });
+            await DeleteNewAddedFormsAsync(connection, [LuoKey], addedBefore);
+        }
+    }
+
+    [Fact]
+    public async Task ANewRun_SkipsSlotsAnsweredNone_ReAsksThemWithTheFlag_AndDoesNotCountGroupsLeftEmpty()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new TestFactory(connectionString!);
+        var repository = new FormFillRepository(factory, new LemmaFormsReadRepository(factory), new GrammarFormAdditionRepository(factory, Substitute.For<IAdminLogRepository>()));
+        var verbs = new FormGlossSelection("grc", "verb");
+        FormFillTableFilter.TryParse("finite.indicative.*", out var filter, out _);
+        var first = (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, token: token)).SingleOrDefault();
+        Assert.SkipWhen(first is null || first.Slots.Count < 2, "LemmaFormGroups has no Greek verb with empty indicative slots (run the forms rebuild).");
+
+        var key = first!.Group.LemmaKey;
+        var codes = first.Slots.Select(s => s.Code).ToList();
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        var userId = await connection.ExecuteScalarAsync<int>("""SELECT min("Id") FROM "unshackled-word"."Users" """);
+        var runId = await connection.ExecuteScalarAsync<int>("""
+            INSERT INTO "unshackled-word"."AgentRuns" ("CreatedByUserId", "AiUserId", "Profile", "Model", "PromptVersion", "BibleBookId", "FromHebRefId", "ToHebRefId", "Mode", "Status")
+            VALUES (@UserId, @UserId, 'test', 'test', 'form-fill-v1', @Selection, 1, 1, 'form-fill', 'completed')
+            RETURNING "Id"
+            """, new { UserId = userId, Selection = verbs.Encode() });
+        var addedBefore = await AddedFormIdsAsync(connection, [key]);
+
+        try
+        {
+            // an earlier run answered the first slot "no such form" and rejected the second: a new run skips the first, still asks the second
+            await repository.SetItemAsync(runId, key, codes[0], FormFillItemKind.Null, null, null, token);
+            await repository.SetItemAsync(runId, key, codes[1], FormFillItemKind.Rejected, "xyz", "test", token);
+
+            var plain = (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, key, token: token)).Single();
+            plain.Slots.ShouldNotContain(s => s.Code == codes[0]);
+            plain.Slots.ShouldContain(s => s.Code == codes[1]);
+            plain.Slots.Count.ShouldBe(codes.Count - 1);
+
+            // the re-ask flag asks it again
+            var reAsked = (await repository.PlanAsync(verbs, filter, 1, includeRejected: true, key, token: token)).Single();
+            reAsked.Slots.ShouldContain(s => s.Code == codes[0]);
+            reAsked.Slots.Count.ShouldBe(codes.Count);
+
+            // every slot answered null: the group is not planned and does not count towards the cap, the next group takes its place
+            foreach (var code in codes)
+            {
+                await repository.SetItemAsync(runId, key, code, FormFillItemKind.Null, null, null, token);
+            }
+
+            (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, key, token: token)).ShouldBeEmpty();
+            (await repository.PlanAsync(verbs, filter, 1, includeRejected: true, key, token: token)).Single().Group.LemmaKey.ShouldBe(key);
+            var next = await repository.PlanAsync(verbs, filter, 1, includeRejected: false, token: token);
+            next.Count.ShouldBe(1);
+            next.Single().Group.LemmaKey.ShouldNotBe(key);
+        }
+        finally
+        {
+            await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."AgentRuns" WHERE "Id" = @RunId""", new { RunId = runId });
+            await DeleteNewAddedFormsAsync(connection, [key], addedBefore);
+        }
+
+        (await connection.ExecuteScalarAsync<int>("""SELECT count(*)::int FROM "unshackled-word"."LemmaFormFillRunItems" WHERE "AgentRunId" = @RunId""", new { RunId = runId })).ShouldBe(0);
+    }
+
+    private const string SelectAddedFormIds = """
+        SELECT f."Id"
+        FROM "unshackled-word"."LemmaForms" f
+        JOIN "unshackled-word"."LemmaFormGroups" g ON g."Id" = f."GroupId"
+        WHERE 1=1
+            AND f."Corpus" = 'added'
+            AND g."LemmaKey" = ANY(@Keys)
+        """;
+
+    /// <summary>The added <c>LemmaForms</c> rows of the groups before the test, so the cleanup removes only rows the test caused.</summary>
+    private static async Task<int[]> AddedFormIdsAsync(NpgsqlConnection connection, string[] keys) =>
+        (await connection.QueryAsync<int>(SelectAddedFormIds, new { Keys = keys })).ToArray();
+
+    private static async Task DeleteNewAddedFormsAsync(NpgsqlConnection connection, string[] keys, int[] before)
+    {
+        var created = (await AddedFormIdsAsync(connection, keys)).Except(before).ToArray();
+
+        if (created.Length > 0)
+        {
+            await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."LemmaForms" WHERE "Id" = ANY(@Ids)""", new { Ids = created });
         }
     }
 }

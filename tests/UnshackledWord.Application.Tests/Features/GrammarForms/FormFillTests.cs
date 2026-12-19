@@ -124,6 +124,25 @@ public class FormFillTests
         withRejected.ShouldNotContain("V-PAI-1P");
     }
 
+    [Fact]
+    public void Derive_SkipsSlotsAnsweredNone_UnlessReAsked()
+    {
+        var forms = new[] { Form("V-PAI-1S", "λύω") };
+        var answeredNone = new HashSet<string>(StringComparer.Ordinal) { "V-PAI-2S", "V-PAI-3P" };
+        FormFillTableFilter.TryParse("finite.indicative.active", out var filter, out _);
+        var sections = ParadigmLayoutBuilder.Build(forms, "verb");
+
+        var plain = FormFillSlots.Derive(sections, "grc", "verb", filter, [], includeRejected: false, answeredNone).Select(s => s.Code).ToList();
+        var reAsked = FormFillSlots.Derive(sections, "grc", "verb", filter, [], includeRejected: true, answeredNone).Select(s => s.Code).ToList();
+
+        plain.ShouldNotContain("V-PAI-2S");
+        plain.ShouldNotContain("V-PAI-3P");
+        plain.ShouldContain("V-PAI-3S");
+        reAsked.ShouldContain("V-PAI-2S");
+        reAsked.ShouldContain("V-PAI-3P");
+        reAsked.Count.ShouldBe(plain.Count + 2);
+    }
+
     private static FormFillGroupPlan Plan(params string[] slotCodes)
     {
         var slots = slotCodes.Select(c => new FormFillSlot(c, FormFillSlots.Label(c, "grc", "verb"), "finite.indicative.active", "x", "y")).ToList();

@@ -10,7 +10,7 @@
 - **Maintainers can add unattested forms** (2026-12-18), e.g. λύομεν for λύω, because textbooks list them. They are shown marked "ergänzt", without a count and without verses, and a display switch hides them.
 - **The data-model design is reviewed by the maintainer before implementation** (2026-12-18), together with the [click dummy](click-dummy.html).
 
-- **AI-proposed added forms (2026-12-19):** AI may propose forms for empty slots (agent mode `form-fill`, rows 0037.10–0037.12, extra rows in this roadmap). Proposals are invisible to readers until a maintainer confirms them; they go into the seed flagged as proposals. Full rule-generated paradigms stay out of scope: the AI fills chosen tables of chosen lemmas, a maintainer reviews every form.
+- **AI-proposed added forms (2026-12-19):** AI may propose forms for empty slots (agent mode `form-fill`, rows 0037.10–0037.12, extra rows in this roadmap). Proposals are invisible to readers until a maintainer confirms them; they go into the seed flagged as proposals. Full rule-generated paradigms stay out of scope: the AI fills chosen tables of chosen lemmas, a maintainer reviews every form. A slot a form-fill run answered "no such form" (`null`) is not asked again by later runs unless the maintainer sets the re-ask option, which also re-asks slots with a rejected addition (0.22.26).
 
 ## Plan decisions (open for review)
 

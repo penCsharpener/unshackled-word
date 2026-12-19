@@ -111,7 +111,7 @@ public static class AgentModes
 
     /// <summary>
     /// Run mode of the AI proposals for empty slots of the Grammatik tables (roadmap 0037.11); no <see cref="AgentMode"/> value. <c>BibleBookId</c> holds language and part
-    /// of speech like <see cref="FormGloss"/>, <c>FromRefId</c> 1 and <c>ToRefId</c> the lemma group cap; <c>IncludeConfirmed</c> = also fill slots a maintainer had rejected;
+    /// of speech like <see cref="FormGloss"/>, <c>FromRefId</c> 1 and <c>ToRefId</c> the lemma group cap; <c>IncludeConfirmed</c> = also ask slots a maintainer had rejected and slots an earlier run answered null;
     /// the table filter is in <c>LemmaFormFillRuns</c>.
     /// </summary>
     public const string FormFill = "form-fill";

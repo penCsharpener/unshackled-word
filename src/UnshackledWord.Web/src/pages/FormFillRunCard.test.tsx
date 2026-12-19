@@ -103,6 +103,27 @@ describe("FormFillRunCard (roadmap 0037.11f)", () => {
     });
   });
 
+  it("re-asks rejected and “no form” cells only with the switch", async () => {
+    const mock = stubFetch();
+    render(
+      <QueryClientProvider client={testQueryClient()}>
+        <FormFillRunCard />
+      </QueryClientProvider>,
+    );
+    const reAsk = screen.getByRole("switch", { name: "Abgelehnte und „keine Form“ erneut fragen" });
+    expect(reAsk).toHaveAttribute("title", expect.stringContaining("übersprungen"));
+    await userEvent.click(reAsk);
+    const start = screen.getByRole("button", { name: "Lauf starten" });
+    await waitFor(() => expect(start).toBeEnabled());
+    await userEvent.click(start);
+    await waitFor(() => {
+      const bodies = mock.mock.calls
+        .filter(([url, init]) => String(url).endsWith("/additions/runs") && init?.method === "POST")
+        .map(([, init]) => JSON.parse(String(init?.body)));
+      expect(bodies).toEqual([expect.objectContaining({ includeRejected: true })]);
+    });
+  });
+
   it("refuses an unusable table filter without a request", async () => {
     stubFetch();
     render(
