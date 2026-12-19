@@ -30,6 +30,29 @@ public class GreekFormsBuilderTests
     }
 
     [Fact]
+    public void DoubleAccentSpelling_MergesIntoTheSingleAccentForm()
+    {
+        var build = Build(
+            new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAI-3S", "ἀπέστειλέν", 18),
+            new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAI-3S", "ἀπέστειλεν", 3));
+
+        var form = build.Forms.ShouldHaveSingleItem();
+        form.Form.ShouldBe("ἀπέστειλεν");
+        form.Spellings.ShouldBe(["ἀπέστειλέν"]);
+        form.Occurrences.ShouldBe(21);
+    }
+
+    [Fact]
+    public void DoubleAccentSpelling_IsShownWhenItIsTheOnlyOne()
+    {
+        var build = Build(new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAI-3S", "ἀπέστειλέν", 2));
+
+        var form = build.Forms.ShouldHaveSingleItem();
+        form.Form.ShouldBe("ἀπέστειλέν");
+        form.Spellings.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void GraveAndCapitalSpellings_AreListedUnderTheMostFrequentOne()
     {
         var build = Build(

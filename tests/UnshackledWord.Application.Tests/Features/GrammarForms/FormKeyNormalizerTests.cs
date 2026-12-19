@@ -16,6 +16,18 @@ public class FormKeyNormalizerTests
     public void Display_RemovesPunctuationAndParagraphMarks(string raw, string expected) =>
         FormKeyNormalizer.Display(raw).ShouldBe(expected);
 
+    [Theory]
+    [InlineData("ἀπέστειλέν", "ἀπέστειλεν")]
+    [InlineData("ἄνθρωπός", "ἄνθρωπος")]
+    public void Key_MergesTheEncliticAccentIntoTheSingleAccentSpelling(string doubled, string single) =>
+        FormKeyNormalizer.Key(doubled, LemmaLanguage.Greek).ShouldBe(FormKeyNormalizer.Key(single, LemmaLanguage.Greek));
+
+    [Theory]
+    [InlineData("ἀπέστειλεν")]
+    [InlineData("λῦσαι")]
+    public void Key_LeavesSingleAccentWordsAlone(string word) =>
+        FormKeyNormalizer.Key(word, LemmaLanguage.Greek).ShouldBe(word.ToLowerInvariant());
+
     [Fact]
     public void Display_KeepsTheElisionMark() =>
         FormKeyNormalizer.Display("ἀλλ᾽").ShouldBe("ἀλλ᾽");

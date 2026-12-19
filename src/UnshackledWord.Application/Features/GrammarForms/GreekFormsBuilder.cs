@@ -57,7 +57,8 @@ public static class GreekFormsBuilder
                 var spellings = g
                     .GroupBy(w => w.Form, StringComparer.Ordinal)
                     .Select(s => (Form: s.Key, Count: s.Sum(w => w.Source.Occurrences)))
-                    .OrderByDescending(s => s.Count)
+                    .OrderBy(s => FormKeyNormalizer.AccentCount(s.Form) > 1)
+                    .ThenByDescending(s => s.Count)
                     .ThenBy(s => s.Form, StringComparer.Ordinal)
                     .Select(s => s.Form)
                     .ToList();

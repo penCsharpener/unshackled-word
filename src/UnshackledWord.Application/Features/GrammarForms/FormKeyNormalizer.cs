@@ -72,7 +72,48 @@ public static class FormKeyNormalizer
             builder.Append(c == CombiningGrave ? CombiningAcute : char.ToLowerInvariant(c));
         }
 
+        if (!hebrew)
+        {
+            DropEncliticAccent(builder);
+        }
+
         return builder.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    /// <summary>Number of Greek accents (acute, grave, circumflex) in a spelling; 2 marks the extra accent written before an enclitic (ἀπέστειλέν).</summary>
+    public static int AccentCount(string? value) =>
+        (value ?? string.Empty).Normalize(NormalizationForm.FormD).Count(IsGreekAccent);
+
+    private static bool IsGreekAccent(char c) => c is CombiningGrave or CombiningAcute or '͂';
+
+    /// <summary>A word with two accents whose last one is an acute on the final vowel loses that one (ἀπέστειλέν → ἀπέστειλεν, ἄνθρωπός → ἄνθρωπος).</summary>
+    private static void DropEncliticAccent(StringBuilder decomposed)
+    {
+        var accents = 0;
+        var last = -1;
+        for (var i = 0; i < decomposed.Length; i++)
+        {
+            if (IsGreekAccent(decomposed[i]))
+            {
+                accents++;
+                last = i;
+            }
+        }
+
+        if (accents != 2 || decomposed[last] != CombiningAcute)
+        {
+            return;
+        }
+
+        for (var i = last + 1; i < decomposed.Length; i++)
+        {
+            if ("αεηιουω".Contains(decomposed[i]))
+            {
+                return;
+            }
+        }
+
+        decomposed.Remove(last, 1);
     }
 
     /// <summary>Unicode punctuation (. , ; · ¶ [ ] maqaf, sof pasuq …) and ¬; apostrophes that mark elision stay (U+2019, U+02BC; U+1FBD is no punctuation).</summary>
