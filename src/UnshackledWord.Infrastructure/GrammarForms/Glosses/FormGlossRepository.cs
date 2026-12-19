@@ -6,7 +6,7 @@ using UnshackledWord.Domain.WebApi.Maintainer;
 namespace UnshackledWord.Infrastructure.GrammarForms.Glosses;
 
 /// <summary>Dapper access of the <c>form-gloss</c> runs (roadmap 0037.7): the selection of codes without gloss, the proposal writes and the run report.</summary>
-public sealed class FormGlossRepository : IFormGlossRepository
+public sealed partial class FormGlossRepository : IFormGlossRepository
 {
     // Codes of confirmed rows (nt, ot, confirmed lxx, added) of the selected groups that have no proposed or confirmed gloss; codes a former run rejected are left out
     // unless asked for. Codes found only in proposed LXX rows are not glossed (their tagging is not reviewed). Groups most frequent first, at most @Limit; per code the
@@ -46,7 +46,7 @@ public sealed class FormGlossRepository : IFormGlossRepository
                         AND x."LemmaKey" = g."LemmaKey"
                         AND x."Code" = f."Code"
                         AND x."Suffix" = COALESCE(f."Suffix", '')
-                        AND (x."Status" IN ('proposed', 'confirmed') OR x."Source" = 'human')
+                        AND (x."Status" IN ('proposed', 'confirmed') OR x."Source" = 'human' OR (x."Status" = 'rejected' AND NOT @IncludeRejected))
                 )
                 AND
                 (

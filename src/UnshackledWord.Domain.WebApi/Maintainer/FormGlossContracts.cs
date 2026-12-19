@@ -71,3 +71,79 @@ public sealed class FormGlossRunReportResponse
     public List<FormGlossRunProposal> Proposals { get; set; } = [];
     public List<FormGlossRunItem> Items { get; set; } = [];
 }
+
+/// <summary>Review list of the glosses (<c>GET api/maintainer/grammar-forms/glosses</c>, roadmap 0037.7f).</summary>
+public sealed class ListFormGlossesRequest
+{
+    /// <summary>Part of the lemma key (Strong's number or lemma), empty = all groups.</summary>
+    public string? Lemma { get; set; }
+
+    /// <summary><c>proposed</c> (default), <c>confirmed</c>, <c>rejected</c> or <c>all</c>.</summary>
+    public string? Status { get; set; }
+
+    /// <summary>1-based page of 50 rows.</summary>
+    public int? Page { get; set; }
+}
+
+/// <summary>One gloss of the review list with the decoded label and an example spelling of its code.</summary>
+public sealed class FormGlossReviewRow
+{
+    public string LemmaKey { get; set; } = string.Empty;
+    public string Lemma { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string Suffix { get; set; } = string.Empty;
+
+    /// <summary>Decoded German label of the code (empty when the group is gone).</summary>
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Most frequent spelling of the code in the group (empty when the group is gone).</summary>
+    public string Example { get; set; } = string.Empty;
+
+    public string Gloss { get; set; } = string.Empty;
+
+    /// <summary><c>proposed</c>, <c>confirmed</c> or <c>rejected</c>.</summary>
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary><c>ai</c> or <c>human</c>.</summary>
+    public string Source { get; set; } = string.Empty;
+
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class FormGlossListResponse
+{
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+
+    /// <summary>Rows of the whole filter (all pages).</summary>
+    public int Total { get; set; }
+
+    /// <summary>Rows per status for the lemma filter (the status filter is not applied).</summary>
+    public int Proposed { get; set; }
+    public int Confirmed { get; set; }
+    public int Rejected { get; set; }
+
+    public List<FormGlossReviewRow> Rows { get; set; } = [];
+}
+
+/// <summary>Review of one gloss (<c>PUT api/maintainer/grammar-forms/glosses</c>).</summary>
+public sealed class ReviewFormGlossRequest
+{
+    public string LemmaKey { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+    public string Suffix { get; set; } = string.Empty;
+
+    /// <summary><c>confirm</c>, <c>edit</c> (needs <see cref="Gloss"/>; saved confirmed as human) or <c>reject</c>.</summary>
+    public string Action { get; set; } = string.Empty;
+
+    public string? Gloss { get; set; }
+}
+
+/// <summary>The gloss after a review.</summary>
+public sealed class ReviewFormGlossResponse
+{
+    public string Gloss { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+    public DateTimeOffset UpdatedAt { get; set; }
+}

@@ -109,6 +109,7 @@ describe("MaintainerPage", () => {
       "Vocabulary",
       "Word formation",
       "Strong's texts",
+      "Form glosses",
       "AI",
       "AI examples",
     ]);

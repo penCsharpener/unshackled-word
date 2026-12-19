@@ -16,6 +16,8 @@ import { AgentExampleSection } from "./agent/AgentExampleSection";
 import { AgentRunsSection } from "./agent/AgentRunsSection";
 import { ApiTokensSection } from "./agent/ApiTokensSection";
 import { CompositionSection } from "./CompositionSection";
+import { FormGlossReviewSection } from "./FormGlossReviewSection";
+import { FormGlossRunCard } from "./FormGlossRunCard";
 import { LinkRolesSection } from "./LinkRolesSection";
 import { LxxSection } from "./LxxSection";
 import { LxxTaggingSection } from "./LxxTaggingSection";
@@ -38,6 +40,7 @@ const MAINTAINER_TABS = [
   "vocab",
   "composition",
   "strongsGerman",
+  "formGlosses",
   "ai",
   "examples",
 ] as const;
@@ -142,9 +145,11 @@ export function MaintainerPage() {
     vocab: <VocabJobsSection />,
     composition: <CompositionSection />,
     strongsGerman: <StrongsGermanRunCard />,
+    formGlosses: <FormGlossReviewSection />,
     ai: (
       <>
         <AgentRunsSection />
+        <FormGlossRunCard />
         <ApiTokensSection />
       </>
     ),

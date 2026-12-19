@@ -15,6 +15,7 @@ namespace UnshackledWord.Infrastructure.Tests;
 /// for every code and the rejected answers to the report, the next selection skips the glossed codes, and a confirmed or human gloss is never overwritten. Every row
 /// the test writes belongs to its own run or test key and is removed at the end. Skipped without <c>UNSHACKLEDWORD_TEST_POSTGRES</c>.
 /// </summary>
+[Collection("FormGlossDb")]
 public class FormGlossDatabaseTests
 {
     private const string EnvVar = "UNSHACKLEDWORD_TEST_POSTGRES";
