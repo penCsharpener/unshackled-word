@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import type { GetStrongsOccurrencesResponse } from "@/lib/bible/types";
 import type {
   GrammarLanguageFilter,
   GrammarLemmaHit,
@@ -17,6 +18,20 @@ export const grammarApi = {
   },
   lemma: (lemmaKey: string, signal?: AbortSignal) =>
     api.get<GrammarLemmaResponse>(lemmaPath(lemmaKey), signal),
+  /** Verse hits of one form (roadmap 0037.4), 30 per page; NT only so far. */
+  occurrences: (
+    lemmaKey: string,
+    code: string,
+    formKey: string,
+    page: number,
+    signal?: AbortSignal,
+  ) => {
+    const params = new URLSearchParams({ code, formKey, page: String(page) });
+    return api.get<GetStrongsOccurrencesResponse>(
+      `${lemmaPath(lemmaKey)}/occurrences?${params}`,
+      signal,
+    );
+  },
   rows: (lemmaKey: string, signal?: AbortSignal) =>
     api.get<GrammarLemmaRowsResponse>(`${lemmaPath(lemmaKey)}/rows`, signal),
 };

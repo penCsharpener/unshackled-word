@@ -4827,6 +4827,16 @@ export const en: Translation = {
         showRows: "Show data rows ({{count}})",
       },
     },
+    panel: {
+      title: "Occurrences",
+      close: "Close occurrences",
+      count_one: "{{count}} occurrence",
+      count_other: "{{count}} occurrences",
+      loadFailed: "The occurrences could not be loaded.",
+      empty: "This form has no occurrences.",
+      pagination: "Pages of occurrences",
+      openInReader: "Open {{reference}} in the reader",
+    },
     rows: {
       title: "Data rows",
       titleCount: "Data rows ({{count}})",

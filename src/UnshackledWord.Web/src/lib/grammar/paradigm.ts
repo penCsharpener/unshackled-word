@@ -26,7 +26,66 @@ export function tableCaption(t: TFunction, table: GrammarTable, section: Grammar
   return keys.map((key) => paradigmLabel(t, key)).join(" ");
 }
 
-/** The rows of a table in `ParadigmTable` shape; each form gets the id `code|form`. */
+/** Id of a form: the morphology code and the normalised form key, as in `?form=` and the occurrences query. */
+export const formId = (code: string, formKey: string) => `${code}~${formKey}`;
+
+/** Splits a `?form=` value into code and form key; null when it is not `code~formKey`. */
+export function parseFormId(value: string | null): { code: string; formKey: string } | null {
+  if (!value) return null;
+  const at = value.indexOf("~");
+  if (at <= 0 || at === value.length - 1) return null;
+  return { code: value.slice(0, at), formKey: value.slice(at + 1) };
+}
+
+export interface FormContext {
+  form: string;
+  code: string;
+  formKey: string;
+  occurrences: number;
+  /** "Aorist Partizip Aktiv, Nom. Sg. m.": table caption, row and column label. */
+  label: string;
+}
+
+/** Finds a form by its id in the sections and describes it for the verse panel; undefined when the lemma has no such form. */
+export function findFormContext(
+  t: TFunction,
+  sections: GrammarSection[],
+  id: string,
+): FormContext | undefined {
+  for (const section of sections) {
+    for (const table of section.tables) {
+      for (const row of table.rows) {
+        for (const cell of row.cells) {
+          const form = cell.forms.find((f) => formId(f.code, f.formKey) === id);
+          if (!form) continue;
+          const column =
+            table.columns.length > 1
+              ? table.columns.find((c) => c.key === cell.columnKey)
+              : undefined;
+          const parts = [
+            tableCaption(t, table, section),
+            [
+              row.labelKeys.map((key) => paradigmLabel(t, key, true)).join(" "),
+              column ? paradigmLabel(t, column.labelKey, true) : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          ].filter(Boolean);
+          return {
+            form: form.form,
+            code: form.code,
+            formKey: form.formKey,
+            occurrences: form.occurrences,
+            label: parts.join(", "),
+          };
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The rows of a table in `ParadigmTable` shape; each form gets the id `code~formKey` (also the `?form=` value of the page). */
 export function tableRows(t: TFunction, table: GrammarTable): ParadigmTableRow[] {
   return table.rows.map((row) => ({
     key: row.rowKey,
@@ -34,7 +93,7 @@ export function tableRows(t: TFunction, table: GrammarTable): ParadigmTableRow[]
     cells: row.cells.map((cell) => ({
       columnKey: cell.columnKey,
       forms: cell.forms.map((form) => ({
-        id: `${form.code}|${form.form}`,
+        id: formId(form.code, form.formKey),
         form: form.form,
         code: form.code,
         spellings: form.spellings,

@@ -11,4 +11,7 @@ public interface ILemmaFormsReadRepository
 
     /// <summary>The rows of a group, unordered between paradigm groups (callers group them).</summary>
     Task<IReadOnlyList<LemmaFormInfo>> GetFormsAsync(int groupId, CancellationToken token = default);
+
+    /// <summary>The distinct NT spellings (<c>StepGreekWords.Greek</c>, with punctuation as in the source) of words of these Strong's variants with this morphology code.</summary>
+    Task<IReadOnlyList<string>> GetGreekSurfacesAsync(IReadOnlyList<string> strongs, string code, CancellationToken token = default);
 }

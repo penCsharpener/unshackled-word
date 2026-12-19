@@ -47,7 +47,7 @@ public sealed class WordOriginalRow
 }
 
 /// <summary>Optional concordance filters, combined with AND. Rendering is a German word key (compared lower-cased); Codes is the morphology code set (roadmap 0029.8, null = no restriction, empty = no hit).</summary>
-public sealed record StrongsOccurrenceFilter(int? Book = null, string? Rendering = null, IReadOnlyList<string>? Codes = null)
+public sealed record StrongsOccurrenceFilter(int? Book = null, string? Rendering = null, IReadOnlyList<string>? Codes = null, IReadOnlyList<string>? Surfaces = null)
 {
     public static StrongsOccurrenceFilter None { get; } = new();
 }

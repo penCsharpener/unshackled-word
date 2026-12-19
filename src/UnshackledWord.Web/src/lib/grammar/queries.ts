@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { grammarApi } from "./api";
 import type { GrammarLanguageFilter } from "./types";
 
@@ -8,6 +8,8 @@ export const grammarKeys = {
   search: (q: string, language: GrammarLanguageFilter) =>
     ["grammar", "search", q, language] as const,
   lemma: (lemmaKey: string) => ["grammar", "lemma", lemmaKey] as const,
+  occurrences: (lemmaKey: string, code: string, formKey: string, page: number) =>
+    ["grammar", "occurrences", lemmaKey, code, formKey, page] as const,
   rows: (lemmaKey: string) => ["grammar", "rows", lemmaKey] as const,
 };
 
@@ -35,5 +37,22 @@ export function useGrammarRows(lemmaKey: string) {
     queryFn: ({ signal }) => grammarApi.rows(lemmaKey, signal),
     staleTime: STALE_MS,
     retry: false,
+  });
+}
+
+/** One page of the verses where a form occurs (the verse panel); `code` and `formKey` undefined = panel closed. */
+export function useGrammarOccurrences(
+  lemmaKey: string,
+  form: { code: string; formKey: string } | null,
+  page: number,
+) {
+  return useQuery({
+    queryKey: grammarKeys.occurrences(lemmaKey, form?.code ?? "", form?.formKey ?? "", page),
+    queryFn: ({ signal }) =>
+      grammarApi.occurrences(lemmaKey, form?.code ?? "", form?.formKey ?? "", page, signal),
+    staleTime: STALE_MS,
+    placeholderData: keepPreviousData,
+    retry: false,
+    enabled: form !== null,
   });
 }

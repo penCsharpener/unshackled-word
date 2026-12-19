@@ -18,4 +18,4 @@ public sealed record ParadigmRow(string RowKey, IReadOnlyList<string> LabelKeys,
 
 public sealed record ParadigmCell(string ColumnKey, IReadOnlyList<ParadigmCellForm> Forms);
 
-public sealed record ParadigmCellForm(string Code, string Form, IReadOnlyList<string> Spellings, int Occurrences, string Corpus, string Status);
+public sealed record ParadigmCellForm(string Code, string Form, string FormKey, IReadOnlyList<string> Spellings, int Occurrences, string Corpus, string Status);

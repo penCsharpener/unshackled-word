@@ -220,7 +220,7 @@ public static class ParadigmLayoutBuilder
         .. rows
             .OrderByDescending(r => r.Occurrences)
             .ThenBy(r => r.Code, StringComparer.Ordinal)
-            .Select(r => new ParadigmCellForm(r.Code, r.Form, r.Spellings, r.Occurrences, r.Corpus, r.Status)),
+            .Select(r => new ParadigmCellForm(r.Code, r.Form, r.FormKey, r.Spellings, r.Occurrences, r.Corpus, r.Status)),
     ];
 
     /// <summary>Robinson verb codes carry the voice letter after the tense (<c>V-2ADI-3S</c>): D, O, E, N mark deponents.</summary>

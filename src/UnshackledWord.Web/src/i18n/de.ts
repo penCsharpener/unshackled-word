@@ -4886,6 +4886,16 @@ export const de = {
         showRows: "Datenzeilen zeigen ({{count}})",
       },
     },
+    panel: {
+      title: "Stellen",
+      close: "Stellen schließen",
+      count_one: "{{count}} Stelle",
+      count_other: "{{count}} Stellen",
+      loadFailed: "Die Stellen konnten nicht geladen werden.",
+      empty: "Zu dieser Form gibt es keine Stellen.",
+      pagination: "Seiten der Stellen",
+      openInReader: "{{reference}} im Leser öffnen",
+    },
     rows: {
       title: "Datenzeilen",
       titleCount: "Datenzeilen ({{count}})",

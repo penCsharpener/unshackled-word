@@ -162,6 +162,10 @@ public sealed class GrammarCellFormResponse
 {
     public string Code { get; set; } = string.Empty;
     public string Form { get; set; } = string.Empty;
+
+    /// <summary>Normalised form key; with <see cref="Code"/> the identity of the form (the occurrences query takes both).</summary>
+    public string FormKey { get; set; } = string.Empty;
+
     public List<string> Spellings { get; set; } = [];
     public int Occurrences { get; set; }
     public string Corpus { get; set; } = string.Empty;
@@ -172,4 +176,25 @@ public sealed class GrammarCellFormResponse
 public sealed class GetGrammarLemmaRowsResponse
 {
     public List<GrammarFormRowResponse> Rows { get; set; } = [];
+}
+
+/// <summary>Route and query of <c>GET api/grammar/lemmas/{lemmaKey}/occurrences</c> (roadmap 0037.4); the answer is a <c>GetStrongsOccurrencesResponse</c>.</summary>
+public sealed class GetGrammarOccurrencesRequest
+{
+    public string LemmaKey { get; set; } = string.Empty;
+
+    /// <summary>Morphology code of the form, e.g. <c>V-AAP-NSM</c>.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Normalised form (<c>FormKey</c> of the row), e.g. <c>λυσας</c> accented as stored.</summary>
+    public string FormKey { get; set; } = string.Empty;
+
+    /// <summary>Only <c>nt</c> (default) so far; <c>lxx</c> follows in roadmap 0037.6.</summary>
+    public string? Corpus { get; set; }
+
+    /// <summary><c>confirmed</c> (default) or <c>proposed</c>.</summary>
+    public string? Status { get; set; }
+
+    /// <summary>1-based, 30 hits per page.</summary>
+    public int Page { get; set; } = 1;
 }

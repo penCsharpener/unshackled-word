@@ -63,6 +63,7 @@ export interface GrammarFormRow {
 export interface GrammarCellForm {
   code: string;
   form: string;
+  formKey: string;
   spellings: string[];
   occurrences: number;
   corpus: "nt" | "ot" | "lxx" | "added";

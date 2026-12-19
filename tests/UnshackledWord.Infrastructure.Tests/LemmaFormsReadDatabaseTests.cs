@@ -1,8 +1,11 @@
 using System.Data;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Infrastructure.GrammarForms;
+using UnshackledWord.Infrastructure.Repositories;
+using UnshackledWord.Infrastructure.Services;
 
 namespace UnshackledWord.Infrastructure.Tests;
 
@@ -83,5 +86,42 @@ public class LemmaFormsReadDatabaseTests
         group.GlossDe.ShouldBe("lösen");
         (await repository.GetFormsAsync(group.Id, TestContext.Current.CancellationToken)).ShouldNotBeEmpty();
         (await repository.FindGroupAsync("G9999 nope", TestContext.Current.CancellationToken)).ShouldBeNull();
+    });
+
+    private static async Task WithOccurrenceServiceAsync(Func<GrammarOccurrenceService, Task> test)
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+
+        using var factory = new TestFactory(connectionString!);
+        var forms = new LemmaFormsReadRepository(factory);
+        Assert.SkipWhen((await forms.GetGroupsAsync(null, TestContext.Current.CancellationToken)).Count == 0, "LemmaFormGroups is empty (run the forms rebuild).");
+
+        await test(new GrammarOccurrenceService(forms, new StrongsStatsRepository(new DbReader(factory, NullLogger<DbReader>.Instance))));
+    }
+
+    [Fact]
+    public async Task Occurrences_OfLusasAorist_AreTheVersesWithThatFormAndMarkTheGermanWord() => await WithOccurrenceServiceAsync(async service =>
+    {
+        var outcome = await service.GetAsync("G3089 λύω", "V-AAP-NSM", "λύσας", null, null, 1, TestContext.Current.CancellationToken);
+
+        var response = outcome.Response.ShouldNotBeNull();
+        response.TotalItems.ShouldBe(2);
+        response.Items.Count.ShouldBe(2);
+        response.Items.ShouldAllBe(i => i.OriginalVerse.Any(t => t.Matched && FormKeyNormalizer.Key(t.Text, LemmaLanguage.Greek) == "λύσας"));
+        response.Items.ShouldAllBe(i => i.Keyword.Any(t => t.Matched));
+    });
+
+    [Fact]
+    public async Task Occurrences_ValidateParametersAndUnknownLemma() => await WithOccurrenceServiceAsync(async service =>
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        (await service.GetAsync("G9999 nope", "V-AAP-NSM", "λύσας", null, null, 1, token)).NotFound.ShouldBeTrue();
+        (await service.GetAsync("G3089 λύω", "V-AAP-NSM", "λύσας", "ot", null, 1, token)).Error.ShouldBe("corpus");
+        (await service.GetAsync("G3089 λύω", "V-AAP-NSM", "λύσας", null, "x", 1, token)).Error.ShouldBe("status");
+        (await service.GetAsync("G3089 λύω", "V-AAP-NSM", "λύσας", null, null, 0, token)).Error.ShouldBe("page");
+        (await service.GetAsync("G3089 λύω", "V-AAP-NSM", "λύσας", "nt", "proposed", 1, token)).Response!.TotalItems.ShouldBe(0);
+        (await service.GetAsync("G3089 λύω", "V-AAP-NSM", "nonexistent", null, null, 1, token)).Response!.TotalItems.ShouldBe(0);
     });
 }

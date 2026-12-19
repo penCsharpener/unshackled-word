@@ -23,6 +23,8 @@ export interface ParadigmTableColumn {
 
 export interface ParadigmTableProps {
   caption: ReactNode;
+  /** Keeps the caption for screen readers only (a table without a title of its own, whose section already names it). */
+  captionHidden?: boolean;
   columns: ParadigmTableColumn[];
   /** Every possible row; empty ones show "–" unless `hideEmptyRows`. */
   rows: ParadigmTableRow[];
@@ -103,6 +105,7 @@ const ParadigmRow = memo(function ParadigmRow({
  */
 export function ParadigmTable({
   caption,
+  captionHidden = false,
   columns,
   rows,
   hideEmptyRows = false,
@@ -117,11 +120,20 @@ export function ParadigmTable({
     [rows, hideEmptyRows],
   );
   const withHeader = rows.some((row) => row.label !== "");
+  // Each row gets only its own slice of the selection, so a change re-renders the old and the new row only.
+  const rowOfSelected = selectedFormId
+    ? shown.find((row) => row.cells.some((cell) => cell.forms.some((f) => f.id === selectedFormId)))
+        ?.key
+    : undefined;
   return (
     // `relative` keeps the absolutely positioned sr-only labels inside the scroll box (no page overflow on phones).
     <div className="relative min-w-0 max-w-full overflow-x-auto" dir={dir}>
       <table className="border-separate border-spacing-0 text-sm">
-        <caption className="pb-2 text-start font-semibold whitespace-nowrap">{caption}</caption>
+        <caption
+          className={captionHidden ? "sr-only" : "pb-2 text-start font-semibold whitespace-nowrap"}
+        >
+          {caption}
+        </caption>
         <thead>
           <tr>
             {withHeader ? <td className="border-b border-border bg-surface-muted" /> : null}
@@ -145,7 +157,7 @@ export function ParadigmTable({
               withHeader={withHeader}
               lang={lang}
               emptyLabel={emptyLabel}
-              selectedFormId={selectedFormId}
+              selectedFormId={row.key === rowOfSelected ? selectedFormId : null}
               onSelectForm={onSelectForm}
             />
           ))}

@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ParadigmTable } from "@/components/ParadigmTable";
@@ -8,6 +9,8 @@ import { ParadigmTableGroup } from "@/components/ParadigmTableGroup";
 import { Switch } from "@/components/Switch";
 import { GRAMMAR_DISPLAY_KEYS, useParadigmView, useStoredFlag } from "@/lib/grammar/display";
 import {
+  findFormContext,
+  formId,
   type ParadigmView,
   paradigmLabel,
   splitPerTense,
@@ -15,15 +18,27 @@ import {
   tableRows,
 } from "@/lib/grammar/paradigm";
 import type { GrammarSection } from "@/lib/grammar/types";
+import { FormVersePanel } from "./FormVersePanel";
 import { LemmaRowsTable } from "./LemmaRowsTable";
 
 const sectionAnchor = (id: string) => `grammar-sec-${id}`;
 const ROWS_ANCHOR = "grammar-sec-rows";
+const FORM_PARAM = "form";
+const PAGE_PARAM = "fpage";
+
+/** True when the form with this id is one of the section's forms. */
+const sectionHasForm = (section: GrammarSection, id: string) =>
+  section.tables.some((table) =>
+    table.rows.some((row) =>
+      row.cells.some((cell) => cell.forms.some((f) => formId(f.code, f.formKey) === id)),
+    ),
+  );
 
 function prepare(t: TFunction, section: GrammarSection) {
   return section.tables.map((table) => ({
     id: table.id,
     caption: tableCaption(t, table, section),
+    captionHidden: table.titleKeys.length === 0,
     deponent: table.deponent === true,
     columns: table.columns.map((column) => ({
       key: column.key,
@@ -37,10 +52,19 @@ interface SectionCardProps {
   section: GrammarSection;
   hideEmpty: boolean;
   language: string;
+  /** Id of the selected form when it is in this section, else null (a selection re-renders only the old and new section). */
+  selectedFormId: string | null;
+  onSelectForm: (id: string) => void;
 }
 
 /** One collapsible section card ("Finite Verbformen", "Partizipien", …) with its tables side by side. */
-const SectionCard = memo(function SectionCard({ section, hideEmpty, language }: SectionCardProps) {
+const SectionCard = memo(function SectionCard({
+  section,
+  hideEmpty,
+  language,
+  selectedFormId,
+  onSelectForm,
+}: SectionCardProps) {
   const { t } = useTranslation();
   const tables = useMemo(() => prepare(t, section), [t, section]);
   const dir = language === "grc" ? "ltr" : "rtl";
@@ -65,6 +89,7 @@ const SectionCard = memo(function SectionCard({ section, hideEmpty, language }: 
             {tables.map((table) => (
               <ParadigmTable
                 key={table.id}
+                captionHidden={table.captionHidden}
                 caption={
                   <>
                     {table.caption}
@@ -82,6 +107,8 @@ const SectionCard = memo(function SectionCard({ section, hideEmpty, language }: 
                 dir={dir}
                 lang={language}
                 emptyLabel={t("grammar.paradigm.empty")}
+                selectedFormId={selectedFormId}
+                onSelectForm={onSelectForm}
               />
             ))}
           </ParadigmTableGroup>
@@ -168,6 +195,66 @@ export function ParadigmSections({
   );
   const hasFinite = sections.some((section) => section.id === "finite");
 
+  // The open form lives in the URL (`?form=CODE~formKey`, page `?fpage=`) so reload and back restore the panel.
+  const navigate = useNavigate();
+  const location = useLocation();
+  const latest = useRef({ navigate, location });
+  latest.current = { navigate, location };
+  const params = new URLSearchParams(location.search);
+  const selectedId = params.get(FORM_PARAM);
+  const panelPage = Math.max(1, Number.parseInt(params.get(PAGE_PARAM) ?? "1", 10) || 1);
+  const formContext = useMemo(
+    () => (selectedId ? findFormContext(t, sections, selectedId) : undefined),
+    [t, sections, selectedId],
+  );
+  const selectedSection = useMemo(
+    () =>
+      selectedId ? shown.find((section) => sectionHasForm(section, selectedId))?.id : undefined,
+    [shown, selectedId],
+  );
+
+  /** Applies `change` to the search params; it returns whether the history entry is replaced (else a new one is pushed). */
+  const update = useCallback((change: (next: URLSearchParams) => boolean) => {
+    const { navigate: go, location: here } = latest.current;
+    const next = new URLSearchParams(here.search);
+    const replace = change(next);
+    const search = next.toString();
+    go(
+      { search: search ? `?${search}` : "", hash: here.hash },
+      { replace, preventScrollReset: true },
+    );
+  }, []);
+  // Opening adds a history entry (back closes the panel); switching form, paging and closing replace it.
+  const selectForm = useCallback(
+    (id: string) =>
+      update((next) => {
+        const open = next.has(FORM_PARAM);
+        if (next.get(FORM_PARAM) === id) next.delete(FORM_PARAM);
+        else next.set(FORM_PARAM, id);
+        next.delete(PAGE_PARAM);
+        return open;
+      }),
+    [update],
+  );
+  const closePanel = useCallback(
+    () =>
+      update((next) => {
+        next.delete(FORM_PARAM);
+        next.delete(PAGE_PARAM);
+        return true;
+      }),
+    [update],
+  );
+  const setPanelPage = useCallback(
+    (page: number) =>
+      update((next) => {
+        if (page <= 1) next.delete(PAGE_PARAM);
+        else next.set(PAGE_PARAM, String(page));
+        return true;
+      }),
+    [update],
+  );
+
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -222,11 +309,22 @@ export function ParadigmSections({
               section={section}
               hideEmpty={hideEmpty}
               language={language}
+              selectedFormId={section.id === selectedSection ? selectedId : null}
+              onSelectForm={selectForm}
             />
           ))}
           <RowsBlock lemmaKey={lemmaKey} language={language} count={rowCount} />
         </div>
       </div>
+      {formContext ? (
+        <FormVersePanel
+          lemmaKey={lemmaKey}
+          form={formContext}
+          page={panelPage}
+          onPageChange={setPanelPage}
+          onClose={closePanel}
+        />
+      ) : null}
     </div>
   );
 }

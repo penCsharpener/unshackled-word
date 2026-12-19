@@ -102,6 +102,21 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
         return [.. rows.Select(r => r.ToInfo())];
     }
 
+    public async Task<IReadOnlyList<string>> GetGreekSurfacesAsync(IReadOnlyList<string> strongs, string code, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT DISTINCT w."Greek"
+                           FROM "unshackled-word"."StepGreekWords" w
+                           WHERE 1=1
+                               AND w."DisambiguatedStrongs" = ANY(@Strongs)
+                               AND w."Morphology" = @Code
+                               AND w."LxxRefId" >= @FirstNtRefId
+                           """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<string>(new CommandDefinition(sql, new { Strongs = strongs.ToArray(), Code = code, FirstNtRefId = GrammarFormsRepository.FirstNtRefId }, cancellationToken: token));
+        return [.. rows];
+    }
+
     private static string[] Split(string joined) => joined.Length == 0 ? [] : joined.Split(ArraySeparator);
 
     private sealed record GroupRow(int Id, string Language, string LemmaKey, string BaseStrongs, string Lemma, string LemmaNoDiacritics, string Transliteration,
