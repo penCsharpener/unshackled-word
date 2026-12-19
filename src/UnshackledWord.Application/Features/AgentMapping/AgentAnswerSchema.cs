@@ -64,6 +64,11 @@ public static class AgentAnswerSchema
         {"type":"object","properties":{"glosses":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"suffix":{"type":"string"},"gloss":{"type":"string"}},"required":["code","gloss"]}}},"required":["glosses"]}
         """;
 
+    /// <summary>Run mode <c>form-fill</c> (roadmap 0037.11): per slot (code) the <c>form</c> or null when the word has no such form.</summary>
+    public const string FormFillJson = """
+        {"type":"object","properties":{"slots":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"form":{"type":["string","null"]}},"required":["code","form"]}}},"required":["slots"]}
+        """;
+
     /// <summary>The schema of a run mode.</summary>
     public static string For(AgentMode mode) => mode switch
     {
@@ -81,5 +86,6 @@ public static class AgentAnswerSchema
         : language == AgentPromptProvider.LxxTagLanguage ? LxxJson
         : language == AgentPromptProvider.StrongsGermanLanguage ? StrongsGermanJson
         : language == AgentPromptProvider.FormGlossLanguage ? FormGlossJson
+        : language == AgentPromptProvider.FormFillLanguage ? FormFillJson
         : Json;
 }

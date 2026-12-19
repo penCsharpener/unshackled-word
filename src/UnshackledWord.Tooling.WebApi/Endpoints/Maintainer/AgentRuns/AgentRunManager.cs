@@ -67,6 +67,11 @@ public sealed class AgentRunManager : IHostedService
                     // Roadmap 0037.7: German glosses of the Grammatik forms; start, cancel, resume and status are the ones of every run.
                     await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunExecutor>().RunAsync(runId, _shutdown.Token);
                 }
+                else if (run?.Mode == AgentModes.FormFill)
+                {
+                    // Roadmap 0037.11: AI proposals for empty slots of the Grammatik tables; start, cancel, resume and status are the ones of every run.
+                    await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRunExecutor>().RunAsync(runId, _shutdown.Token);
+                }
                 else
                 {
                     await scope.ServiceProvider.GetRequiredService<AgentRunExecutor>().RunAsync(runId, _shutdown.Token);
@@ -175,7 +180,7 @@ public static class AgentRunMapper
     {
         switch (r.Mode)
         {
-            case AgentModes.FormGloss:
+            case AgentModes.FormGloss or AgentModes.FormFill:
                 var selection = UnshackledWord.Application.Features.GrammarForms.Glosses.FormGlossSelection.Decode(r.BibleBookId);
                 return selection is null ? null : selection.PartOfSpeech is null ? selection.Language : $"{selection.Language}/{selection.PartOfSpeech}";
             case AgentModes.Composition:

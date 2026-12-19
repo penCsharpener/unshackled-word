@@ -109,6 +109,13 @@ public static class AgentModes
     /// </summary>
     public const string FormGloss = "form-gloss";
 
+    /// <summary>
+    /// Run mode of the AI proposals for empty slots of the Grammatik tables (roadmap 0037.11); no <see cref="AgentMode"/> value. <c>BibleBookId</c> holds language and part
+    /// of speech like <see cref="FormGloss"/>, <c>FromRefId</c> 1 and <c>ToRefId</c> the lemma group cap; <c>IncludeConfirmed</c> = also fill slots a maintainer had rejected;
+    /// the table filter is in <c>LemmaFormFillRuns</c>.
+    /// </summary>
+    public const string FormFill = "form-fill";
+
     public static string ToDb(this AgentMode mode) => mode switch
     {
         AgentMode.Redo => Redo,

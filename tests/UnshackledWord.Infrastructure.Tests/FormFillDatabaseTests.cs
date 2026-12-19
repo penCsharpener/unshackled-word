@@ -1,0 +1,144 @@
+using System.Data;
+using Dapper;
+using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
+using NSubstitute;
+using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.AgentMapping;
+using UnshackledWord.Application.Features.GrammarForms;
+using UnshackledWord.Application.Features.GrammarForms.FormFill;
+using UnshackledWord.Application.Features.GrammarForms.Glosses;
+using UnshackledWord.Application.Features.UserAdmin;
+using UnshackledWord.Infrastructure.GrammarForms;
+using UnshackledWord.Infrastructure.GrammarForms.FormFill;
+
+namespace UnshackledWord.Infrastructure.Tests;
+
+/// <summary>
+/// Roadmap 0037.11 against a database whose forms were rebuilt: the selection of λύω lists empty slots of the indicative tables, a run (stub model) writes proposed AI
+/// additions that never reach <c>LemmaForms</c>, null and rejected slots are in the report, and a confirmed addition is never touched. Rows the test writes belong to
+/// its own run and are removed at the end. Skipped without <c>UNSHACKLEDWORD_TEST_POSTGRES</c>.
+/// </summary>
+[Collection("FormGlossDb")]
+public class FormFillDatabaseTests
+{
+    private const string EnvVar = "UNSHACKLEDWORD_TEST_POSTGRES";
+    private const string LuoKey = "G3089 λύω";
+
+    private sealed class TestFactory(string connectionString) : IDbConnectionFactory
+    {
+        public IDbConnection DbConnection { get; set; } = new NpgsqlConnection(connectionString);
+
+        public Task BulkInsertAsync<T>(string tableName, string[] columns, ICollection<T> dataList, Action<IBinaryImporter, T> mapping, CancellationToken token = default) =>
+            throw new NotSupportedException();
+
+        public IDbConnection CreateDbConnection() => new NpgsqlConnection(connectionString);
+
+        public async Task<IDbConnection> CreateDbConnectionAsync(CancellationToken token = default)
+        {
+            var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync(token);
+            return connection;
+        }
+
+        public void Dispose() => DbConnection.Dispose();
+
+        public ValueTask DisposeAsync()
+        {
+            DbConnection.Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>First slot: a form; second: null; third: wrong letters (both calls); the others: null.</summary>
+    private sealed class ScriptedModel : IAgentModelClient
+    {
+        public Task<AgentModelResult> CompleteAsync(AgentModelRequest request, CancellationToken token)
+        {
+            var json = request.PackageJson[request.PackageJson.IndexOf('{')..];
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            var codes = document.RootElement.GetProperty("slots").EnumerateArray().Select(s => s.GetProperty("code").GetString()!).ToList();
+            var slots = codes.Select(code => new { code, form = code == "V-PAI-1S" ? "λύω" : code == "V-PAI-2S" ? "xyz" : (string?)null }).ToList();
+
+            return Task.FromResult(new AgentModelResult { Json = System.Text.Json.JsonSerializer.Serialize(new { slots }), InputTokens = 10, OutputTokens = 10, Model = "test" });
+        }
+    }
+
+    [Fact]
+    public async Task ARun_WritesProposedAdditions_ReportsNullsAndRejections_AndNeverTouchesConfirmedOrLemmaForms()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new TestFactory(connectionString!);
+        var repository = new FormFillRepository(factory, new LemmaFormsReadRepository(factory), new GrammarFormAdditionRepository(factory, Substitute.For<IAdminLogRepository>()));
+        var verbs = new FormGlossSelection("grc", "verb");
+        FormFillTableFilter.TryParse("finite.indicative.*", out var filter, out _);
+        var plan = (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token)).SingleOrDefault();
+        Assert.SkipWhen(plan is null || plan.Slots.All(s => s.Code != "V-PAI-1S") || plan.Slots.All(s => s.Code != "V-PAI-2S"), "LemmaFormGroups has no λύω with an empty V-PAI-1S slot (run the forms rebuild).");
+
+        plan!.Slots.ShouldAllBe(s => s.TableId.StartsWith("finite.indicative") && s.Label.Length > 0);
+        plan.Attested.ShouldNotBeEmpty();
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(token);
+        var userId = await connection.ExecuteScalarAsync<int>("""SELECT min("Id") FROM "unshackled-word"."Users" """);
+        var runId = await connection.ExecuteScalarAsync<int>("""
+            INSERT INTO "unshackled-word"."AgentRuns" ("CreatedByUserId", "AiUserId", "Profile", "Model", "PromptVersion", "BibleBookId", "FromHebRefId", "ToHebRefId", "Mode", "Status")
+            VALUES (@UserId, @UserId, 'test', 'test', 'form-fill-v1', @Selection, 1, 1, 'form-fill', 'running')
+            RETURNING "Id"
+            """, new { UserId = userId, Selection = verbs.Encode() });
+        var confirmedBefore = await connection.ExecuteScalarAsync<int>("""SELECT count(*)::int FROM "unshackled-word"."LemmaForms" WHERE "Corpus" = 'added'""");
+
+        try
+        {
+            await repository.SetTableFilterAsync(runId, filter, token);
+            (await repository.GetTableFilterAsync(runId, token))!.Pattern.ShouldBe("finite.indicative.*");
+
+            var filler = new FormFiller(repository, Substitute.For<IAgentRunRepository>(), NullLogger<FormFiller>.Instance);
+            var profile = new AgentProfile { Name = "test", Kind = AgentProviderKinds.Ollama, BaseUrl = "http://localhost:11434", Model = "test" };
+            var run = new AgentRunRecord { Id = runId, AiUserId = userId, Model = "test" };
+
+            var result = await filler.FillAsync(new ScriptedModel(), profile, new AgentPrompt("form-fill-v1", "form-fill", "PREFIX"), run, plan, token);
+
+            foreach (var item in result.Items.Where(i => !i.IsProposed))
+            {
+                await repository.SetItemAsync(runId, item.LemmaKey, item.Code, item.Kind, item.Form, item.Reason, token);
+            }
+
+            var report = await repository.GetReportAsync(runId, token);
+            report.Proposed.ShouldBe(1);
+            var proposal = report.Proposals.Single();
+            (proposal.LemmaKey, proposal.Code, proposal.Form, proposal.Status).ShouldBe((LuoKey, "V-PAI-1S", "λύω", "proposed"));
+            report.Items.Single(i => i.Kind == FormFillItemKind.Rejected).Code.ShouldBe("V-PAI-2S");
+            report.Nulls.ShouldBe(plan.Slots.Count - 2);
+            report.TableFilter.ShouldBe("finite.indicative.*");
+
+            var stored = await connection.QuerySingleAsync<(string Status, string Origin, string Source)>("""
+                SELECT "Status", "Origin", "Source" FROM "unshackled-word"."LemmaFormAdditions" WHERE "AgentRunId" = @RunId
+                """, new { RunId = runId });
+            stored.ShouldBe(("proposed", "ai", $"KI-Lauf {runId}"));
+
+            // nothing public: no new LemmaForms row
+            (await connection.ExecuteScalarAsync<int>("""SELECT count(*)::int FROM "unshackled-word"."LemmaForms" WHERE "Corpus" = 'added'""")).ShouldBe(confirmedBefore);
+
+            // the proposal blocks its slot; a second proposal of the same form is refused and changes nothing
+            (await repository.PlanAsync(verbs, filter, 1, includeRejected: false, LuoKey, token)).Single().Slots.ShouldNotContain(s => s.Code == "V-PAI-1S");
+            var duplicate = GrammarFormAdditionRules.Check((await new LemmaFormsReadRepository(factory).FindGroupAsync(LuoKey, token))!, null, "V-PAI-1S", "", "λύω", out _);
+            (await repository.AddProposalAsync(LuoKey, duplicate!, runId, userId, token)).ShouldBeFalse();
+
+            // a confirmed addition is never touched
+            await connection.ExecuteAsync("""UPDATE "unshackled-word"."LemmaFormAdditions" SET "Status" = 'confirmed', "Origin" = 'human' WHERE "AgentRunId" = @RunId""", new { RunId = runId });
+            (await repository.AddProposalAsync(LuoKey, duplicate!, runId, userId, token)).ShouldBeFalse();
+            (await connection.ExecuteScalarAsync<string>("""SELECT "Status" FROM "unshackled-word"."LemmaFormAdditions" WHERE "AgentRunId" = @RunId""", new { RunId = runId })).ShouldBe("confirmed");
+        }
+        finally
+        {
+            await connection.ExecuteAsync("""
+                DELETE FROM "unshackled-word"."LemmaFormAdditions" WHERE "AgentRunId" = @RunId;
+                DELETE FROM "unshackled-word"."AgentRuns" WHERE "Id" = @RunId;
+                """, new { RunId = runId });
+        }
+    }
+}

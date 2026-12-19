@@ -107,6 +107,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlosser>();
         services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunService>();
         services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunExecutor>();
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.FormFill.IFormFillRepository>(sp => sp.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRepository>());
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFiller>();
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRunService>();
+        services.AddScoped<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRunExecutor>();
 
         // Septuagint reader (roadmap 0028.4)
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxReadRepository, UnshackledWord.Infrastructure.Lxx.LxxReadRepository>();
