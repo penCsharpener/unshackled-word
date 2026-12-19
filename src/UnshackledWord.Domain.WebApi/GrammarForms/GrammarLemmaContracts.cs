@@ -170,6 +170,12 @@ public sealed class GrammarCellFormResponse
     public int Occurrences { get; set; }
     public string Corpus { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+
+    /// <summary>Hebrew/Aramaic nominal state (absolute, construct, determined), shown as a marker on participles; null for Greek.</summary>
+    public string? State { get; set; }
+
+    /// <summary>Hebrew pronominal suffix (<c>3ms</c>); with <see cref="Code"/> and <see cref="FormKey"/> the identity of a suffixed form. Null otherwise.</summary>
+    public string? Suffix { get; set; }
 }
 
 /// <summary>Answer of <c>GET api/grammar/lemmas/{lemmaKey}/rows</c>: every <c>LemmaForms</c> row of the group, flat, in paradigm order (the "Datenzeilen" block).</summary>
@@ -189,11 +195,14 @@ public sealed class GetGrammarOccurrencesRequest
     /// <summary>Normalised form (<c>FormKey</c> of the row), e.g. <c>λυσας</c> accented as stored.</summary>
     public string FormKey { get; set; } = string.Empty;
 
-    /// <summary>Only <c>nt</c> (default) so far; <c>lxx</c> follows in roadmap 0037.6.</summary>
+    /// <summary><c>nt</c> (default for Greek) or <c>ot</c> (default for Hebrew/Aramaic); <c>lxx</c> follows in roadmap 0037.6.</summary>
     public string? Corpus { get; set; }
 
     /// <summary><c>confirmed</c> (default) or <c>proposed</c>.</summary>
     public string? Status { get; set; }
+
+    /// <summary>Hebrew pronominal suffix of the form (<c>3ms</c>); empty for forms without one.</summary>
+    public string? Suffix { get; set; }
 
     /// <summary>1-based, 30 hits per page.</summary>
     public int Page { get; set; } = 1;

@@ -21,6 +21,12 @@ public static class LemmaFormStatus
 /// <summary>One distinct surface spelling of the Greek NT words (SQL group-by over <c>StepGreekWords</c>) with its number of words.</summary>
 public sealed record GreekWordFormSource(string Strongs, string Lemma, string LemmaNoDiacritics, string Code, string Greek, int Occurrences);
 
+/// <summary>One distinct spelling of the Hebrew/Aramaic words (SQL group-by over <c>StepHebrewWords</c>): STEP's disambiguated Strong's string with the root in braces (<c>H9001/{H6965B}</c>), the segmented grammar code (<c>Hc/Vqw3ms</c>), the segmented normalised text (<c>וַ/יָּ֣קָם</c>) and the number of words.</summary>
+public sealed record HebrewWordFormSource(string DisambiguatedStrongs, string Grammar, string HebrewNormalised, int Occurrences);
+
+/// <summary>Lemma, transliteration and gloss of a disambiguated Hebrew/Aramaic Strong's number (<c>StepStrongsLexicon</c>).</summary>
+public sealed record HebrewLexiconEntry(string Strongs, string Lemma, string LemmaNoDiacritics, string Transliteration, string Gloss);
+
 /// <summary>Transliteration and gloss of a disambiguated Strong's number (<c>StepStrongsLexicon</c>, else the most frequent word gloss).</summary>
 public sealed record LemmaLexiconEntry(string Strongs, string Transliteration, string Gloss);
 
@@ -56,7 +62,21 @@ public sealed record LemmaFormRow(
     int Occurrences);
 
 /// <summary>What a rebuild writes; <see cref="SkippedWords"/> counts words whose code or form could not be used (precision over coverage).</summary>
-public sealed record GrammarFormsBuild(IReadOnlyList<LemmaFormGroupRow> Groups, IReadOnlyList<LemmaFormRow> Forms, int SkippedWords, IReadOnlyList<string> SkippedCodes);
+public sealed record GrammarFormsBuild(
+    IReadOnlyList<LemmaFormGroupRow> Groups,
+    IReadOnlyList<LemmaFormRow> Forms,
+    int SkippedWords,
+    IReadOnlyList<string> SkippedCodes,
+    IReadOnlyDictionary<string, int>? SkipReasons = null)
+{
+    /// <summary>Greek and Hebrew builds side by side, written in one transaction.</summary>
+    public static GrammarFormsBuild Merge(params GrammarFormsBuild[] builds) => new(
+        [.. builds.SelectMany(b => b.Groups)],
+        [.. builds.SelectMany(b => b.Forms)],
+        builds.Sum(b => b.SkippedWords),
+        [.. builds.SelectMany(b => b.SkippedCodes).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+        builds.SelectMany(b => b.SkipReasons ?? new Dictionary<string, int>()).GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Value)));
+}
 
 public enum GrammarFormsRebuildStatus
 {

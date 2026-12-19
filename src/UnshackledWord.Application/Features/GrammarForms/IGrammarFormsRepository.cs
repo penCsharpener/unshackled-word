@@ -17,11 +17,17 @@ public interface IGrammarFormsRepository
     /// <summary>Transliteration and gloss per disambiguated Strong's number of the Greek NT words.</summary>
     Task<IReadOnlyList<LemmaLexiconEntry>> GetGreekLexiconAsync(CancellationToken token = default);
 
+    /// <summary>Distinct (Strong's string, grammar, normalised text) of the Hebrew/Aramaic words with their counts.</summary>
+    Task<IReadOnlyList<HebrewWordFormSource>> GetHebrewFormsAsync(CancellationToken token = default);
+
+    /// <summary>Lemma, transliteration and gloss per disambiguated Hebrew/Aramaic Strong's number.</summary>
+    Task<IReadOnlyList<HebrewLexiconEntry>> GetHebrewLexiconAsync(CancellationToken token = default);
+
     /// <summary>
-    /// In one transaction: deletes the groups of <paramref name="language"/> (their forms cascade), inserts <paramref name="build"/> and marks
-    /// the run finished with its counts.
+    /// In one transaction: deletes the groups of <paramref name="languages"/> (their forms cascade), inserts <paramref name="build"/> (each group
+    /// carries its own language) and marks the run finished with its counts.
     /// </summary>
-    Task ReplaceAsync(int runId, string language, GrammarFormsBuild build, CancellationToken token = default);
+    Task ReplaceAsync(int runId, IReadOnlyCollection<string> languages, GrammarFormsBuild build, CancellationToken token = default);
 
     Task MarkFailedAsync(int runId, string error, CancellationToken token = default);
 

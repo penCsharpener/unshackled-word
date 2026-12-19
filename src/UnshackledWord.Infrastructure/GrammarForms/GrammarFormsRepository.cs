@@ -191,12 +191,50 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         return rows.AsList();
     }
 
-    public async Task ReplaceAsync(int runId, string language, GrammarFormsBuild build, CancellationToken token = default)
+    public async Task<IReadOnlyList<HebrewWordFormSource>> GetHebrewFormsAsync(CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT w."DisambiguatedStrongs" AS "DisambiguatedStrongs"
+                                , w."Grammar"              AS "Grammar"
+                                , w."HebrewNormalised"     AS "HebrewNormalised"
+                                , count(*)::int4           AS "Occurrences"
+                           FROM "unshackled-word"."StepHebrewWords" w
+                           WHERE 1=1
+                               AND w."Grammar" <> ''
+                               AND w."DisambiguatedStrongs" <> ''
+                           GROUP BY w."DisambiguatedStrongs", w."Grammar", w."HebrewNormalised"
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<HebrewWordFormSource>(new CommandDefinition(sql, commandTimeout: CommandTimeout, cancellationToken: token));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<HebrewLexiconEntry>> GetHebrewLexiconAsync(CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT l."StrongsKey"                           AS "Strongs"
+                                , l."OriginalWord"                         AS "Lemma"
+                                , l."OriginalWordNoDiacritics"             AS "LemmaNoDiacritics"
+                                , COALESCE(l."Transliteration", '')        AS "Transliteration"
+                                , COALESCE(btrim(l."Gloss"), '')           AS "Gloss"
+                           FROM "unshackled-word"."StepStrongsLexicon" l
+                           WHERE 1=1
+                               AND l."StrongsKey" LIKE 'H%'
+                               AND COALESCE(btrim(l."OriginalWord"), '') <> ''
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<HebrewLexiconEntry>(new CommandDefinition(sql, commandTimeout: CommandTimeout, cancellationToken: token));
+        return rows.AsList();
+    }
+
+    public async Task ReplaceAsync(int runId, IReadOnlyCollection<string> languages, GrammarFormsBuild build, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
         using var transaction = connection.BeginTransaction();
 
-        await ReplaceAsync(connection, transaction, language, build, token);
+        await ReplaceAsync(connection, transaction, languages, build, token);
 
         // clock_timestamp(), not now(): inside the transaction now() is the time the replace began.
         const string finished = """
@@ -217,21 +255,21 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
     }
 
     /// <summary>DELETE + batched unnest inserts on a given connection and transaction (public for a database test that rolls back).</summary>
-    public static async Task ReplaceAsync(IDbConnection connection, IDbTransaction transaction, string language, GrammarFormsBuild build,
+    public static async Task ReplaceAsync(IDbConnection connection, IDbTransaction transaction, IReadOnlyCollection<string> languages, GrammarFormsBuild build,
         CancellationToken token = default)
     {
         const string delete = """
                               DELETE FROM "unshackled-word"."LemmaFormGroups" g
                               WHERE 1=1
-                                  AND g."Language" = @Language
+                                  AND g."Language" = ANY(@Languages)
                               """;
 
-        await connection.ExecuteAsync(new CommandDefinition(delete, new { Language = language }, transaction, CommandTimeout, cancellationToken: token));
+        await connection.ExecuteAsync(new CommandDefinition(delete, new { Languages = languages.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
 
         const string insertGroups = """
                                     INSERT INTO "unshackled-word"."LemmaFormGroups" ("Language", "LemmaKey", "BaseStrongs", "Lemma", "LemmaNoDiacritics", "Transliteration", "Gloss",
                                                                                      "PartOfSpeech", "Variants", "CountNt", "CountOt", "CountLxxConfirmed", "CountLxxProposed")
-                                    SELECT @Language
+                                    SELECT u."Language"
                                          , u."LemmaKey"
                                          , u."BaseStrongs"
                                          , u."Lemma"
@@ -244,9 +282,9 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
                                          , u."CountOt"
                                          , u."CountLxxConfirmed"
                                          , u."CountLxxProposed"
-                                    FROM unnest(@LemmaKeys::text[], @BaseStrongs::text[], @Lemmas::text[], @NoDiacritics::text[], @Transliterations::text[], @Glosses::text[],
+                                    FROM unnest(@Languages::text[], @LemmaKeys::text[], @BaseStrongs::text[], @Lemmas::text[], @NoDiacritics::text[], @Transliterations::text[], @Glosses::text[],
                                                 @PartsOfSpeech::text[], @Variants::text[], @CountNt::int4[], @CountOt::int4[], @CountLxxConfirmed::int4[], @CountLxxProposed::int4[])
-                                        AS u ("LemmaKey", "BaseStrongs", "Lemma", "LemmaNoDiacritics", "Transliteration", "Gloss",
+                                        AS u ("Language", "LemmaKey", "BaseStrongs", "Lemma", "LemmaNoDiacritics", "Transliteration", "Gloss",
                                               "PartOfSpeech", "Variants", "CountNt", "CountOt", "CountLxxConfirmed", "CountLxxProposed")
                                     """;
 
@@ -256,8 +294,8 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
 
             await connection.ExecuteAsync(new CommandDefinition(insertGroups, new
             {
-                Language = language,
                 Separator = ArraySeparator,
+                Languages = batch.Select(g => g.Language).ToArray(),
                 LemmaKeys = batch.Select(g => g.LemmaKey).ToArray(),
                 BaseStrongs = batch.Select(g => g.BaseStrongs).ToArray(),
                 Lemmas = batch.Select(g => g.Lemma).ToArray(),

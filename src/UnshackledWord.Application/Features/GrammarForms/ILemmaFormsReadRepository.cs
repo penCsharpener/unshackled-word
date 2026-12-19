@@ -14,4 +14,10 @@ public interface ILemmaFormsReadRepository
 
     /// <summary>The distinct NT spellings (<c>StepGreekWords.Greek</c>, with punctuation as in the source) of words of these Strong's variants with this morphology code.</summary>
     Task<IReadOnlyList<string>> GetGreekSurfacesAsync(IReadOnlyList<string> strongs, string code, CancellationToken token = default);
+
+    /// <summary>The distinct (grammar, normalised text) pairs of the Hebrew/Aramaic words of these Strong's variants (as in <c>StepHebrewWords</c>, with prefixes); the caller reduces them to the root segment.</summary>
+    Task<IReadOnlyList<HebrewWordSurface>> GetHebrewSurfacesAsync(IReadOnlyList<string> strongs, CancellationToken token = default);
 }
+
+/// <summary>Grammar code and segmented text of one Hebrew/Aramaic spelling, both with their <c>/</c> separators.</summary>
+public sealed record HebrewWordSurface(string Grammar, string HebrewNormalised);

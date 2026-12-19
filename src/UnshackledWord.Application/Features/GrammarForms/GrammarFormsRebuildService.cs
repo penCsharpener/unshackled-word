@@ -6,9 +6,9 @@ using UnshackledWord.Domain.Models.Grammar;
 namespace UnshackledWord.Application.Features.GrammarForms;
 
 /// <summary>
-/// Rebuilds the derived forms tables of the Grammatik page (roadmap 0037.1, Greek NT only so far): advisory lock, run row in
-/// <c>LemmaFormRebuilds</c>, SQL group-by over <c>StepGreekWords</c>, decoding through <see cref="IMorphologyCodeIndex"/>,
-/// <see cref="GreekFormsBuilder"/>, then one transaction that replaces the Greek groups and finishes the run row. On an exception the run row
+/// Rebuilds the derived forms tables of the Grammatik page (roadmap 0037.1 Greek NT, 0037.5 Hebrew/Aramaic): advisory lock, run row in
+/// <c>LemmaFormRebuilds</c>, SQL group-by over <c>StepGreekWords</c> and <c>StepHebrewWords</c>, decoding through <see cref="IMorphologyCodeIndex"/>,
+/// <see cref="GreekFormsBuilder"/>, <see cref="HebrewFormsBuilder"/>, then one transaction that replaces the Greek, Hebrew and Aramaic groups and finishes the run row. On an exception the run row
 /// gets the error and the old rows stay. Used by the SeedDb verb <c>grammar-forms</c> (and the maintainer job of 0037.1f).
 /// </summary>
 public sealed class GrammarFormsRebuildService
@@ -24,6 +24,14 @@ public sealed class GrammarFormsRebuildService
         _repository = repository;
         _codes = codes;
         _logger = logger;
+    }
+
+    private void LogLanguage(int runId, string label, GrammarFormsBuild build, IReadOnlyDictionary<string, int>? groupsPerLanguage)
+    {
+        _logger.LogInformation("Grammar forms run {RunId} {Label}: {Groups} groups, {Rows} rows, {Skipped} words skipped {Reasons} {PerLanguage}",
+            runId, label, build.Groups.Count, build.Forms.Count, build.SkippedWords,
+            build.SkipReasons is { Count: > 0 } ? string.Join(", ", build.SkipReasons.Select(r => $"{r.Key}={r.Value}")) : "-",
+            groupsPerLanguage is null ? string.Empty : string.Join(", ", groupsPerLanguage.Select(g => $"{g.Key}={g.Value}")));
     }
 
     public async Task<GrammarFormsRebuildResult> RebuildAsync(CancellationToken token = default)
@@ -43,7 +51,7 @@ public sealed class GrammarFormsRebuildService
 
         var watch = Stopwatch.StartNew();
         var runId = await _repository.CreateRunAsync(ScopeAll, null, token);
-        _logger.LogInformation("Grammar forms run {RunId} started (Greek NT)", runId);
+        _logger.LogInformation("Grammar forms run {RunId} started (Greek NT, Hebrew/Aramaic OT)", runId);
 
         try
         {
@@ -52,9 +60,18 @@ public sealed class GrammarFormsRebuildService
             var index = (await _codes.GetGreekAsync(token)).ToDictionary(e => e.Code, e => e.Keys, StringComparer.Ordinal);
 
             // The index is cached for 30 minutes; a code imported since then is decoded directly.
-            var build = GreekFormsBuilder.Build(sources, code => index.TryGetValue(code, out var keys) ? keys : GreekMorphologyDecoder.Decode(code), lexicon);
+            var greek = GreekFormsBuilder.Build(sources, code => index.TryGetValue(code, out var keys) ? keys : GreekMorphologyDecoder.Decode(code), lexicon);
 
-            await _repository.ReplaceAsync(runId, LemmaLanguage.Greek, build, token);
+            var hebrewSources = await _repository.GetHebrewFormsAsync(token);
+            var hebrewLexicon = (await _repository.GetHebrewLexiconAsync(token)).ToDictionary(e => e.Strongs, StringComparer.Ordinal);
+            var hebrew = HebrewFormsBuilder.Build(hebrewSources, hebrewLexicon);
+
+            LogLanguage(runId, "Greek", greek, null);
+            LogLanguage(runId, "Hebrew/Aramaic", hebrew, hebrew.Groups.GroupBy(g => g.Language).ToDictionary(g => g.Key, g => g.Count()));
+
+            var build = GrammarFormsBuild.Merge(greek, hebrew);
+
+            await _repository.ReplaceAsync(runId, [LemmaLanguage.Greek, LemmaLanguage.Hebrew, LemmaLanguage.Aramaic], build, token);
 
             var durationMs = (int)watch.ElapsedMilliseconds;
             _logger.LogInformation("Grammar forms run {RunId} succeeded: {Groups} groups, {Rows} rows, {Skipped} words skipped, {Duration:F1} s",

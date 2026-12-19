@@ -46,7 +46,7 @@ public sealed class WordOriginalRow
     public string? Gloss { get; set; }
 }
 
-/// <summary>Optional concordance filters, combined with AND. Rendering is a German word key (compared lower-cased); Codes is the morphology code set (roadmap 0029.8, null = no restriction, empty = no hit).</summary>
+/// <summary>Optional concordance filters, combined with AND. Rendering is a German word key (compared lower-cased); Codes is the morphology code set (roadmap 0029.8, null = no restriction, empty = no hit). Surfaces are exact spellings: <c>StepGreekWords.Greek</c>, for Hebrew <c>StepHebrewWords.HebrewNormalised</c> (roadmap 0037.4/0037.5).</summary>
 public sealed record StrongsOccurrenceFilter(int? Book = null, string? Rendering = null, IReadOnlyList<string>? Codes = null, IReadOnlyList<string>? Surfaces = null)
 {
     public static StrongsOccurrenceFilter None { get; } = new();

@@ -14,10 +14,15 @@ public sealed class GrammarOccurrenceOutcome
     public string? Error { get; init; }
 }
 
-/// <summary>Verse hits of one form of the Grammatik page (roadmap 0037.4): the NT occurrences reader narrowed to Strong's variants of the group, one code and one form key.</summary>
+/// <summary>
+/// Verse hits of one form of the Grammatik page (roadmap 0037.4, 0037.5): the NT (Greek) or OT (Hebrew/Aramaic) occurrences reader narrowed to the Strong's variants of
+/// the group, one code and one form key (and, for Hebrew, the pronominal suffix).
+/// </summary>
 public interface IGrammarOccurrenceService
 {
     Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, CancellationToken token = default);
+
+    Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, string? suffix, CancellationToken token = default);
 }
 
 public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
@@ -33,9 +38,12 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
         _stats = stats;
     }
 
-    public async Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, CancellationToken token = default)
+    public Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, CancellationToken token = default)
+        => GetAsync(lemmaKey, code, formKey, corpus, status, page, null, token);
+
+    public async Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, string? suffix, CancellationToken token = default)
     {
-        if (!string.IsNullOrWhiteSpace(corpus) && corpus != "nt") return new() { Error = "corpus" };
+        if (!string.IsNullOrWhiteSpace(corpus) && corpus is not ("nt" or "ot")) return new() { Error = "corpus" };
         if (!string.IsNullOrWhiteSpace(status) && status is not ("confirmed" or "proposed")) return new() { Error = "status" };
         if (string.IsNullOrWhiteSpace(code)) return new() { Error = "code" };
         if (string.IsNullOrWhiteSpace(formKey)) return new() { Error = "formKey" };
@@ -43,31 +51,41 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
 
         var group = await _forms.FindGroupAsync(lemmaKey.Normalize(NormalizationForm.FormC).Trim(), token);
         if (group is null) return new() { NotFound = true };
-        if (group.Language != LemmaLanguage.Greek) return new() { Error = "corpus" };
+        var hebrew = group.Language != LemmaLanguage.Greek;
+        if (!string.IsNullOrWhiteSpace(corpus) && corpus != (hebrew ? "ot" : "nt")) return new() { Error = "corpus" };
 
         var key = formKey.Normalize(NormalizationForm.FormC).Trim();
+        var trimmedCode = code.Trim();
+        IReadOnlyList<string> codes = [trimmedCode];
         IReadOnlyList<string> surfaces = [];
 
-        // NT words are all confirmed; a proposed list stays empty until the LXX corpus (0037.6).
+        // NT and OT words are all confirmed; a proposed list stays empty until the LXX corpus (0037.6).
         if (status != "proposed")
         {
-            var all = await _forms.GetGreekSurfacesAsync(group.Variants, code.Trim(), token);
-            surfaces = [.. all.Where(s => FormKeyNormalizer.Key(s, LemmaLanguage.Greek) == key)];
+            if (hebrew)
+            {
+                (codes, surfaces) = await HebrewMatchesAsync(group.Variants, trimmedCode, string.IsNullOrWhiteSpace(suffix) ? null : suffix.Trim(), key, token);
+            }
+            else
+            {
+                var all = await _forms.GetGreekSurfacesAsync(group.Variants, trimmedCode, token);
+                surfaces = [.. all.Where(s => FormKeyNormalizer.Key(s, LemmaLanguage.Greek) == key)];
+            }
         }
 
-        var filter = new StrongsOccurrenceFilter(Codes: [code.Trim()], Surfaces: surfaces);
-        var total = surfaces.Count == 0 ? 0 : await _stats.CountOccurrencesAsync(group.Variants, false, filter, token);
+        var filter = new StrongsOccurrenceFilter(Codes: codes, Surfaces: surfaces);
+        var total = surfaces.Count == 0 ? 0 : await _stats.CountOccurrencesAsync(group.Variants, hebrew, filter, token);
         var rows = total == 0 || (long)(page - 1) * PageSize >= total
             ? []
-            : await _stats.GetOccurrencesAsync(group.Variants, false, filter, (page - 1) * PageSize, PageSize, token);
+            : await _stats.GetOccurrencesAsync(group.Variants, hebrew, filter, (page - 1) * PageSize, PageSize, token);
 
         return new()
         {
             Response = new GetStrongsOccurrencesResponse
             {
                 Strongs = group.BaseStrongs,
-                Language = "greek",
-                Corpus = "nt",
+                Language = hebrew ? "hebrew" : "greek",
+                Corpus = hebrew ? "ot" : "nt",
                 Page = page,
                 PageSize = PageSize,
                 TotalItems = total,
@@ -75,5 +93,24 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
                 Items = [.. rows.Select(StrongsOccurrenceService.ToResponse)],
             },
         };
+    }
+
+    /// <summary>
+    /// The full grammar strings (<c>Hc/Vqw3ms</c>) and segmented texts (<c>וַ/יָּ֣קָם</c>) of the words whose root segment has this code, suffix and form key; the reader matches on
+    /// them, so prefixed spellings of the form are found too.
+    /// </summary>
+    private async Task<(IReadOnlyList<string> Codes, IReadOnlyList<string> Surfaces)> HebrewMatchesAsync(
+        IReadOnlyList<string> variants, string code, string? suffix, string formKey, CancellationToken token)
+    {
+        var pairs = await _forms.GetHebrewSurfacesAsync(variants, token);
+        var matching = pairs
+            .Where(p =>
+            {
+                var root = HebrewFormsBuilder.SplitRoot(p.Grammar, p.HebrewNormalised, out _);
+                return root is not null && root.Code == code && root.Suffix == suffix && root.FormKey == formKey;
+            })
+            .ToList();
+
+        return ([.. matching.Select(p => p.Grammar).Distinct()], [.. matching.Select(p => p.HebrewNormalised).Distinct()]);
     }
 }

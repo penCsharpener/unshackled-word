@@ -7,7 +7,7 @@ namespace UnshackledWord.Application.Features.GrammarForms.Layout;
 /// A table appears only when a form fills it, a tense column only when a form has it, rows always list every slot of the table.
 /// Section ids equal the <see cref="ParadigmGroup"/> names; table ids are <c>{section}.{key}.{key}</c>.
 /// </summary>
-public static class ParadigmLayoutBuilder
+public static partial class ParadigmLayoutBuilder
 {
     public const string FiniteSectionId = ParadigmGroup.Finite;
 
@@ -26,6 +26,11 @@ public static class ParadigmLayoutBuilder
     /// <param name="partOfSpeech">The group's part of speech; tells nouns (case × number) from adjectives (three genders) in the nominal family. Inferred from the rows when null.</param>
     public static IReadOnlyList<ParadigmSection> Build(IReadOnlyList<LemmaFormInfo> rows, string? partOfSpeech = null)
     {
+        if (IsHebrew(rows))
+        {
+            return BuildHebrew(rows);
+        }
+
         var sections = new List<ParadigmSection>();
         Add(sections, ParadigmGroup.Finite, BuildFinite(Of(rows, ParadigmGroup.Finite)));
         Add(sections, ParadigmGroup.Imperative, BuildImperative(Of(rows, ParadigmGroup.Imperative)));
@@ -220,7 +225,7 @@ public static class ParadigmLayoutBuilder
         .. rows
             .OrderByDescending(r => r.Occurrences)
             .ThenBy(r => r.Code, StringComparer.Ordinal)
-            .Select(r => new ParadigmCellForm(r.Code, r.Form, r.FormKey, r.Spellings, r.Occurrences, r.Corpus, r.Status)),
+            .Select(r => new ParadigmCellForm(r.Code, r.Form, r.FormKey, r.Spellings, r.Occurrences, r.Corpus, r.Status, r.State, r.Suffix)),
     ];
 
     /// <summary>Robinson verb codes carry the voice letter after the tense (<c>V-2ADI-3S</c>): D, O, E, N mark deponents.</summary>

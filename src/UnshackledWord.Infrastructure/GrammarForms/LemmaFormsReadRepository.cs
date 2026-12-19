@@ -117,6 +117,21 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
         return [.. rows];
     }
 
+    public async Task<IReadOnlyList<HebrewWordSurface>> GetHebrewSurfacesAsync(IReadOnlyList<string> strongs, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT DISTINCT w."Grammar"          AS "Grammar"
+                                         , w."HebrewNormalised" AS "HebrewNormalised"
+                           FROM "unshackled-word"."StepHebrewWords" w
+                           WHERE 1=1
+                               AND split_part(w."RootDisambiguatedStrongsInstance", '_', 1) = ANY(@Strongs)
+                               AND w."Grammar" <> ''
+                           """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<HebrewWordSurface>(new CommandDefinition(sql, new { Strongs = strongs.ToArray() }, cancellationToken: token));
+        return [.. rows];
+    }
+
     private static string[] Split(string joined) => joined.Length == 0 ? [] : joined.Split(ArraySeparator);
 
     private sealed record GroupRow(int Id, string Language, string LemmaKey, string BaseStrongs, string Lemma, string LemmaNoDiacritics, string Transliteration,

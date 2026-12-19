@@ -6,7 +6,7 @@ using UnshackledWord.Tooling.WebApi.RateLimiting;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetOccurrences;
 
-/// <summary>Public verse hits of one form of a lemma group (roadmap 0037.4): the NT occurrences reader narrowed to code and form key.</summary>
+/// <summary>Public verse hits of one form of a lemma group (roadmap 0037.4): the NT/OT occurrences reader narrowed to code, form key and Hebrew suffix.</summary>
 [RateLimitGroup(RateLimitGroups.Search)]
 public sealed class Endpoint : Endpoint<GetGrammarOccurrencesRequest, GetStrongsOccurrencesResponse>
 {
@@ -22,12 +22,12 @@ public sealed class Endpoint : Endpoint<GetGrammarOccurrencesRequest, GetStrongs
         Get("lemmas/{lemmaKey}/occurrences");
         Group<RouteGroupConfig>();
         AllowAnonymous();
-        Summary(s => s.Summary = "Verse hits (reference, Elb1871 verse with the mapped German word marked, original verse) of one form: lemma group (lemmaKey like 'G3089 λύω', URL-encoded), morphology code and form key, 30 per page. corpus: nt (default); status: confirmed (default) or proposed. 404 for an unknown lemma key, 400 for an invalid parameter.");
+        Summary(s => s.Summary = "Verse hits (reference, Elb1871 verse with the mapped German word marked, original verse) of one form: lemma group (lemmaKey like 'G3089 λύω', URL-encoded), morphology code and form key, 30 per page. corpus: nt (Greek, default) or ot (Hebrew/Aramaic, default); suffix: the Hebrew pronominal suffix of the form (3ms); status: confirmed (default) or proposed. 404 for an unknown lemma key, 400 for an invalid parameter.");
     }
 
     public override async Task HandleAsync(GetGrammarOccurrencesRequest req, CancellationToken ct)
     {
-        var outcome = await _service.GetAsync(req.LemmaKey, req.Code, req.FormKey, req.Corpus, req.Status, req.Page, ct);
+        var outcome = await _service.GetAsync(req.LemmaKey, req.Code, req.FormKey, req.Corpus, req.Status, req.Page, req.Suffix, ct);
         if (outcome.NotFound)
         {
             await Send.NotFoundAsync(ct);

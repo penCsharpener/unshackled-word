@@ -86,7 +86,7 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
                     ColumnKey = c.ColumnKey,
                     Forms = [.. c.Forms.Select(f => new GrammarCellFormResponse
                     {
-                        Code = f.Code, Form = f.Form, FormKey = f.FormKey, Spellings = [.. f.Spellings], Occurrences = f.Occurrences, Corpus = f.Corpus, Status = f.Status,
+                        Code = f.Code, Form = f.Form, FormKey = f.FormKey, Spellings = [.. f.Spellings], Occurrences = f.Occurrences, Corpus = f.Corpus, Status = f.Status, State = f.State, Suffix = f.Suffix,
                     })],
                 })],
             })],

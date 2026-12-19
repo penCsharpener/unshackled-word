@@ -527,6 +527,7 @@ public sealed class StrongsStatsRepository : IStrongsStatsRepository
                                      AND split_part(shw."RootDisambiguatedStrongsInstance", '_', 1) = ANY(@Keys)
                                      AND (@Book::int IS NULL OR COALESCE(vm."HebRefId", shw."LxxRefId") / 1000000 = @Book::int)
                                     AND (@Codes::text[] IS NULL OR shw."Grammar" = ANY(@Codes))
+                                    AND (@Surfaces::text[] IS NULL OR shw."HebrewNormalised" = ANY(@Surfaces))
                                      AND (@Rendering::text IS NULL OR EXISTS (SELECT 1
                                                                               FROM "unshackled-word"."Elb1871HebrewMapping" ehm
                                                                                   JOIN "unshackled-word"."Elb1871Words" ew ON ew."Id" = ehm."ElbWordId"
@@ -628,6 +629,7 @@ public sealed class StrongsStatsRepository : IStrongsStatsRepository
                                          AND split_part(shw."RootDisambiguatedStrongsInstance", '_', 1) = ANY(@Keys)
                                          AND (@Book::int IS NULL OR COALESCE(vm."HebRefId", shw."LxxRefId") / 1000000 = @Book::int)
                                         AND (@Codes::text[] IS NULL OR shw."Grammar" = ANY(@Codes))
+                                        AND (@Surfaces::text[] IS NULL OR shw."HebrewNormalised" = ANY(@Surfaces))
                                          AND (@Rendering::text IS NULL OR EXISTS (SELECT 1
                                                                                   FROM "unshackled-word"."Elb1871HebrewMapping" ehm
                                                                                       JOIN "unshackled-word"."Elb1871Words" ew ON ew."Id" = ehm."ElbWordId"
