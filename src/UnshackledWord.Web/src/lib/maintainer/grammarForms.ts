@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { SeedJob } from "./seedJobs";
+import { type SeedJob, type SeedStatus, type SeedStepReport, seedKeys } from "./seedJobs";
 
 export type GrammarFormsRunStatus = "running" | "succeeded" | "failed";
 
@@ -56,5 +56,30 @@ export function useStartGrammarFormsRebuild() {
   return useMutation({
     mutationFn: () => api.post<{ job: SeedJob }>("/maintainer/grammar-forms/rebuild", undefined),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: grammarFormsKeys.status }),
+  });
+}
+
+const ADDITIONS_SEED = "/maintainer/grammar-forms/additions/seed";
+
+/** Dry run of the additions seed import (`counts` inserted, updated, unchanged, skipped, addedRows). */
+export const grammarAdditionsSeedApi = {
+  importPreview: (signal?: AbortSignal) =>
+    api.get<SeedStepReport>(`${ADDITIONS_SEED}/import/preview`, signal),
+};
+
+/** Starts the seed export or import job of the added forms (operations `grammarAdditionsSeedExport` / `…Import`), polled through `useSeedStatus`. */
+export function useStartGrammarAdditionsSeedJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (operation: "export" | "import") =>
+      api.post<SeedJob>(`${ADDITIONS_SEED}/${operation}`, undefined),
+    onSuccess: (job) => {
+      queryClient.setQueryData<SeedStatus>(seedKeys.status, (previous) => ({
+        imports: previous?.imports ?? [],
+        assetsProblem: previous?.assetsProblem,
+        job,
+      }));
+      return queryClient.invalidateQueries({ queryKey: seedKeys.status });
+    },
   });
 }

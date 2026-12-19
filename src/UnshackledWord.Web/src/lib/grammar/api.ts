@@ -1,6 +1,9 @@
 import { api } from "@/lib/api";
 import type { GetStrongsOccurrencesResponse } from "@/lib/bible/types";
 import type {
+  GrammarAddition,
+  GrammarAdditionBody,
+  GrammarAdditionResult,
   GrammarLanguageFilter,
   GrammarLemmaHit,
   GrammarLemmaResponse,
@@ -8,6 +11,8 @@ import type {
 } from "./types";
 
 const lemmaPath = (lemmaKey: string) => `/grammar/lemmas/${encodeURIComponent(lemmaKey)}`;
+
+const ADDITIONS = "/maintainer/grammar-forms/additions";
 
 export const grammarApi = {
   search: async (q: string, language: GrammarLanguageFilter, signal?: AbortSignal) => {
@@ -38,4 +43,16 @@ export const grammarApi = {
   },
   rows: (lemmaKey: string, signal?: AbortSignal) =>
     api.get<GrammarLemmaRowsResponse>(`${lemmaPath(lemmaKey)}/rows`, signal),
+  /** Maintainer: the added forms of a group with id and source. */
+  additions: async (lemmaKey: string, signal?: AbortSignal) => {
+    const result = await api.get<{ additions: GrammarAddition[] }>(
+      `${ADDITIONS}?${new URLSearchParams({ lemmaKey })}`,
+      signal,
+    );
+    return result.additions;
+  },
+  addAddition: (body: GrammarAdditionBody) => api.post<GrammarAdditionResult>(ADDITIONS, body),
+  updateAddition: (id: number, body: GrammarAdditionBody) =>
+    api.put<GrammarAdditionResult>(`${ADDITIONS}/${id}`, body),
+  removeAddition: (id: number) => api.delete<GrammarAdditionResult>(`${ADDITIONS}/${id}`),
 };

@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { ParadigmTableRow } from "@/components/ParadigmTable";
+import { cellCode } from "./additionCode";
 import type { GrammarSection, GrammarTable } from "./types";
 
 /** Paradigm view of the finite tables: one table per mood × voice, or one per tense as well (roadmap 0037.3f). */
@@ -142,13 +143,24 @@ export function findFormContext(
   return undefined;
 }
 
-/** The rows of a table in `ParadigmTable` shape; each form gets the id `code~formKey` (also the `?form=` value of the page). */
-export function tableRows(t: TFunction, table: GrammarTable): ParadigmTableRow[] {
+/**
+ * The rows of a table in `ParadigmTable` shape; each form gets the id `code~formKey` (also the `?form=` value of the page).
+ * With `addable` (maintainers, roadmap 0037.6bf) every empty cell that stands for one verb form carries its code for the "+".
+ */
+export function tableRows(
+  t: TFunction,
+  table: GrammarTable,
+  addable?: { hebrew: boolean },
+): ParadigmTableRow[] {
   return table.rows.map((row) => ({
     key: row.rowKey,
     label: row.labelKeys.map((key) => paradigmLabel(t, key, true)).join(" "),
     cells: row.cells.map((cell) => ({
       columnKey: cell.columnKey,
+      addCode:
+        addable && cell.forms.length === 0
+          ? (cellCode(table.id, row.rowKey, cell.columnKey, addable.hebrew) ?? undefined)
+          : undefined,
       forms: cell.forms.map((form) => ({
         id: cellFormId(form),
         form: form.form,

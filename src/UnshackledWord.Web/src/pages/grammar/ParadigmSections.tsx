@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { memo, useCallback, useMemo, useRef } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/grammar/paradigm";
 import type { GrammarSection } from "@/lib/grammar/types";
 import { applyVariant, sectionVariants, VARIANT_PARAM } from "@/lib/grammar/variants";
+import { AddFormDialog } from "./AddFormDialog";
 import { FormVersePanel } from "./FormVersePanel";
 import { LemmaRowsTable } from "./LemmaRowsTable";
 
@@ -46,7 +47,7 @@ const sectionHasForm = (section: GrammarSection, id: string) =>
     ),
   );
 
-function prepare(t: TFunction, section: GrammarSection) {
+function prepare(t: TFunction, section: GrammarSection, addable?: { hebrew: boolean }) {
   return section.tables.map((table) => ({
     id: table.id,
     caption: tableCaption(t, table, section),
@@ -56,7 +57,7 @@ function prepare(t: TFunction, section: GrammarSection) {
       key: column.key,
       label: paradigmLabel(t, column.labelKey, true),
     })),
-    rows: tableRows(t, table),
+    rows: tableRows(t, table, addable),
   }));
 }
 
@@ -67,6 +68,8 @@ interface SectionCardProps {
   /** Id of the selected form when it is in this section, else null (a selection re-renders only the old and new section). */
   selectedFormId: string | null;
   onSelectForm: (id: string) => void;
+  /** Maintainer: opens the add dialog with the cell's code, or with none from "+ Form ergänzen" (roadmap 0037.6bf). */
+  onAdd?: (code: string | null) => void;
 }
 
 /** One collapsible section card ("Finite Verbformen", "Partizipien", …) with its tables side by side. */
@@ -76,9 +79,15 @@ const SectionCard = memo(function SectionCard({
   language,
   selectedFormId,
   onSelectForm,
+  onAdd,
 }: SectionCardProps) {
   const { t } = useTranslation();
-  const tables = useMemo(() => prepare(t, section), [t, section]);
+  const hebrew = language !== "grc";
+  const tables = useMemo(
+    () => prepare(t, section, onAdd ? { hebrew } : undefined),
+    [t, section, onAdd, hebrew],
+  );
+  const addLabel = useCallback((code: string) => t("grammar.add.cellLabel", { code }), [t]);
   const dir = language === "grc" ? "ltr" : "rtl";
   const titleId = `${sectionAnchor(section.id)}-title`;
   return (
@@ -121,9 +130,16 @@ const SectionCard = memo(function SectionCard({
                 emptyLabel={t("grammar.paradigm.empty")}
                 selectedFormId={selectedFormId}
                 onSelectForm={onSelectForm}
+                onAddForm={onAdd}
+                addLabel={addLabel}
               />
             ))}
           </ParadigmTableGroup>
+          {onAdd ? (
+            <Button size="sm" className="mt-3" onClick={() => onAdd(null)}>
+              {t("grammar.add.section")}
+            </Button>
+          ) : null}
         </div>
       </details>
     </section>
@@ -256,6 +272,8 @@ export interface ParadigmSectionsProps {
   sections: GrammarSection[];
   /** Number of raw rows, for the "Datenzeilen zeigen (n)" switch. */
   rowCount: number;
+  /** Strong's variants of the group (the add dialog asks for one when there are several). */
+  variants?: string[];
 }
 
 /**
@@ -267,10 +285,12 @@ export function ParadigmSections({
   language,
   sections,
   rowCount,
+  variants: groupVariants = [],
 }: ParadigmSectionsProps) {
   const { t } = useTranslation();
   const [view, setView] = useParadigmView();
   const [hideEmpty, setHideEmpty] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.hideEmpty);
+  const [showAdded, setShowAdded] = useStoredFlag(GRAMMAR_DISPLAY_KEYS.showAdded, true);
   const variants = useMemo(() => sectionVariants(sections), [sections]);
   const stats = useMemo(() => corpusStats(sections), [sections]);
   const { user } = useAuth();
@@ -287,8 +307,8 @@ export function ParadigmSections({
   const corpus = stats.lxx ? parseCorpus(params.get(CORPUS_PARAM)) : "both";
   const onlyProposed = maintainer && stats.proposed && params.get(PROPOSED_PARAM) === "1";
   const visible = useMemo(
-    () => applyVariant(sections, variant, corpusFilter(corpus, onlyProposed)),
-    [sections, variant, corpus, onlyProposed],
+    () => applyVariant(sections, variant, corpusFilter(corpus, onlyProposed, showAdded)),
+    [sections, variant, corpus, onlyProposed, showAdded],
   );
   const shown = useMemo(
     () => (view === "perTense" ? visible.map(splitPerTense) : visible),
@@ -309,6 +329,12 @@ export function ParadigmSections({
       selectedId ? shown.find((section) => sectionHasForm(section, selectedId))?.id : undefined,
     [shown, selectedId],
   );
+
+  // Maintainer: the add dialog (a code from a cell's "+", or none from "+ Form ergänzen"); the sections only get the stable opener.
+  const [adding, setAdding] = useState<{ code: string | null } | null>(null);
+  const openAdd = useCallback((code: string | null) => setAdding({ code }), []);
+  const closeAdd = useCallback(() => setAdding(null), []);
+  const onAdd = maintainer && showAdded ? openAdd : undefined;
 
   /** Applies `change` to the search params; it returns whether the history entry is replaced (else a new one is pushed). */
   const update = useCallback((change: (next: URLSearchParams) => boolean) => {
@@ -410,6 +436,11 @@ export function ParadigmSections({
           <Switch checked={hideEmpty} onCheckedChange={setHideEmpty} className="text-sm">
             {t("grammar.paradigm.display.hideEmpty")}
           </Switch>
+          {stats.added || maintainer ? (
+            <Switch checked={showAdded} onCheckedChange={setShowAdded} className="text-sm">
+              {t("grammar.paradigm.display.showAdded")}
+            </Switch>
+          ) : null}
         </div>
       </div>
       {variants.length > 1 ? (
@@ -451,6 +482,7 @@ export function ParadigmSections({
               language={language}
               selectedFormId={section.id === selectedSection ? selectedId : null}
               onSelectForm={selectForm}
+              onAdd={onAdd}
             />
           ))}
           <RowsBlock lemmaKey={lemmaKey} language={language} count={rowCount} />
@@ -463,6 +495,18 @@ export function ParadigmSections({
           page={panelPage}
           onPageChange={setPanelPage}
           onClose={closePanel}
+          language={language}
+          variants={groupVariants}
+        />
+      ) : null}
+      {adding ? (
+        <AddFormDialog
+          lemmaKey={lemmaKey}
+          language={language}
+          variants={groupVariants}
+          variant={variant}
+          fixedCode={adding.code}
+          onClose={closeAdd}
         />
       ) : null}
     </div>

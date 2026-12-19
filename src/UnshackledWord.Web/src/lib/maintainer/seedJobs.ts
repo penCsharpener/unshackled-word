@@ -16,6 +16,8 @@ export type SeedOperation =
   | "lxxSeedImport"
   | "compositionSeedExport"
   | "compositionSeedImport"
+  | "grammarAdditionsSeedExport"
+  | "grammarAdditionsSeedImport"
   | "strongsGermanSeedExport"
   | "strongsGermanSeedImport"
   | "verseSimilarity"
@@ -89,7 +91,14 @@ export interface SeedJobResult {
 export interface SeedJob {
   id: string;
   operation: SeedOperation;
-  kind: SeedKind | "notes" | "tsk" | "lxx" | "composition" | "strongs-german";
+  kind:
+    | SeedKind
+    | "notes"
+    | "tsk"
+    | "lxx"
+    | "composition"
+    | "strongs-german"
+    | "grammar-form-additions";
   status: SeedJobState;
   startedAt: string;
   finishedAt?: string;

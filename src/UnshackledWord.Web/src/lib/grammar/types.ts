@@ -118,3 +118,32 @@ export interface GrammarLemmaResponse {
 export interface GrammarLemmaRowsResponse {
   rows: GrammarFormRow[];
 }
+
+/** One added form (`api/maintainer/grammar-forms/additions`, roadmap 0037.6b). */
+export interface GrammarAddition {
+  id: number;
+  lemmaKey: string;
+  strongs: string;
+  code: string;
+  suffix?: string;
+  form: string;
+  formKey: string;
+  source: string;
+  updatedAt: string;
+}
+
+/** Body of adding and changing an added form; `lemmaKey` is ignored when changing. */
+export interface GrammarAdditionBody {
+  lemmaKey: string;
+  strongs?: string;
+  code: string;
+  suffix?: string;
+  form: string;
+  source?: string;
+}
+
+/** Answer of the additions endpoints: the addition and the group as `GET grammar/lemmas/{lemmaKey}` returns it. */
+export interface GrammarAdditionResult {
+  addition: GrammarAddition;
+  lemma?: GrammarLemmaResponse;
+}

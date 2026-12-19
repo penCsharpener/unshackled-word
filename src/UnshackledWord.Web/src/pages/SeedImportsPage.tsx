@@ -12,6 +12,10 @@ import {
 } from "@/lib/composition/seedApi";
 import type { SeedKind } from "@/lib/maintainer/api";
 import {
+  grammarAdditionsSeedApi,
+  useStartGrammarAdditionsSeedJob,
+} from "@/lib/maintainer/grammarForms";
+import {
   useSeedStatus,
   useStartSeedJob,
   useVocabSeedImportPreview,
@@ -226,6 +230,69 @@ function StrongsGermanSeedCard({ blocked }: { blocked: boolean }) {
   );
 }
 
+/**
+ * Card "Ergänzte Grammatikformen" (roadmap 0037.6bf): imports `assets/seed/grammar/form-additions.csv` after a dry run that says what
+ * would change; export writes the file. Both reports show in the page's job panel.
+ */
+function GrammarAdditionsSeedCard({ blocked }: { blocked: boolean }) {
+  const { t } = useTranslation();
+  const start = useStartGrammarAdditionsSeedJob();
+  const job = useSeedStatus(true).data?.job;
+  // fetched again after every finished job of this kind (import and export change what it counts)
+  const finished =
+    job?.kind === "grammar-form-additions" && job.status === "succeeded" ? job.id : null;
+  const preview = useQuery({
+    queryKey: ["maintainer", "grammarAdditionsSeedPreview", finished],
+    queryFn: ({ signal }) => grammarAdditionsSeedApi.importPreview(signal),
+    retry: false,
+  });
+  const counts = preview.data?.counts;
+  const error = start.error;
+  const message = !error
+    ? ""
+    : error instanceof ApiError && error.status === 409
+      ? t("maintainer.seedJobs.busy")
+      : describeApiError(error, t("imports.grammarAdditions.startFailed"));
+
+  return (
+    <section
+      aria-labelledby="grammar-additions-seed-card-title"
+      className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+    >
+      <h2 id="grammar-additions-seed-card-title" className="text-lg font-semibold">
+        {t("imports.grammarAdditions.title")}
+      </h2>
+      <p>{t("imports.grammarAdditions.what")}</p>
+      <p className="text-sm text-fg-muted">{t("imports.grammarAdditions.rules")}</p>
+      {preview.isError ? (
+        <p className="text-sm text-fg-muted">{t("imports.grammarAdditions.previewFailed")}</p>
+      ) : preview.data?.skipped ? (
+        <p role="status" className="text-sm text-fg-muted">
+          {t("imports.grammarAdditions.noSeed")}
+        </p>
+      ) : counts ? (
+        <p role="status" className="text-sm font-medium">
+          {t("imports.grammarAdditions.preview", {
+            inserted: counts.inserted ?? 0,
+            updated: counts.updated ?? 0,
+            unchanged: counts.unchanged ?? 0,
+            skipped: counts.skipped ?? 0,
+          })}
+        </p>
+      ) : null}
+      <FormError message={message} />
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Button variant="primary" disabled={blocked} onClick={() => start.mutate("import")}>
+          {t("imports.grammarAdditions.import")}
+        </Button>
+        <Button variant="secondary" disabled={blocked} onClick={() => start.mutate("export")}>
+          {t("imports.grammarAdditions.export")}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** "Importe": every seed import as its own explained button; nothing is imported automatically. */
 export function SeedImportsPage() {
   const { t } = useTranslation();
@@ -344,6 +411,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <GrammarFormsSection blocked={blocked} />
+        </li>
+        <li>
+          <GrammarAdditionsSeedCard blocked={blocked} />
         </li>
         <li>
           <CompositionSeedCard blocked={blocked} />

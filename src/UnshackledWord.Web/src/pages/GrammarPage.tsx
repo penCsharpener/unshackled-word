@@ -59,6 +59,7 @@ function LemmaView({ lemmaKey }: { lemmaKey: string }) {
         language={group.language}
         sections={sections}
         rowCount={rowCount}
+        variants={group.variants}
       />
     </>
   );

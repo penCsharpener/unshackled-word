@@ -5,6 +5,7 @@ import type { ParadigmView } from "./paradigm";
 /** `localStorage` keys of the grammar page's display switches (roadmap 0037.3f, 04-paradigms.md). */
 export const GRAMMAR_DISPLAY_KEYS = {
   hideEmpty: "uw.grammar.hideEmpty",
+  showAdded: "uw.grammar.showAdded",
   showRows: "uw.grammar.showRows",
   view: "uw.grammar.view",
 } as const;
@@ -25,9 +26,12 @@ function write(key: string, value: string): void {
   }
 }
 
-/** An on/off display switch kept in this browser (default off). */
-export function useStoredFlag(key: string): [boolean, (value: boolean) => void] {
-  const [value, setState] = useState(() => read(key) === "true");
+/** An on/off display switch kept in this browser (default off, or `fallback` while nothing is stored). */
+export function useStoredFlag(key: string, fallback = false): [boolean, (value: boolean) => void] {
+  const [value, setState] = useState(() => {
+    const stored = read(key);
+    return stored === null ? fallback : stored === "true";
+  });
   const set = useCallback(
     (next: boolean) => {
       write(key, String(next));

@@ -1,4 +1,5 @@
 import { memo, type ReactNode, useMemo } from "react";
+import { Button } from "./Button";
 import { FormChip, type FormChipProps } from "./FormChip";
 
 export type ParadigmTableForm = Omit<FormChipProps, "lang" | "selected" | "onSelect">;
@@ -6,6 +7,8 @@ export type ParadigmTableForm = Omit<FormChipProps, "lang" | "selected" | "onSel
 export interface ParadigmTableCell {
   columnKey: string;
   forms: ParadigmTableForm[];
+  /** Code of the form this cell stands for; an empty cell with a code gets the faint "+" when the table has `onAddForm`. */
+  addCode?: string;
 }
 
 export interface ParadigmTableRow {
@@ -37,6 +40,10 @@ export interface ParadigmTableProps {
   emptyLabel: string;
   selectedFormId?: string | null;
   onSelectForm?: (id: string) => void;
+  /** Maintainer: turns the "–" of an empty cell that has an `addCode` into a faint "+" button (roadmap 0037.6bf); gets the code. */
+  onAddForm?: (code: string) => void;
+  /** Accessible name of that button, e.g. "Form ergänzen: V-PAI-1P". */
+  addLabel?: (code: string) => string;
 }
 
 const isEmpty = (row: ParadigmTableRow) => row.cells.every((cell) => cell.forms.length === 0);
@@ -49,6 +56,8 @@ interface RowProps {
   emptyLabel: string;
   selectedFormId?: string | null;
   onSelectForm?: (id: string) => void;
+  onAddForm?: (code: string) => void;
+  addLabel?: (code: string) => string;
 }
 
 const ParadigmRow = memo(function ParadigmRow({
@@ -59,6 +68,8 @@ const ParadigmRow = memo(function ParadigmRow({
   emptyLabel,
   selectedFormId,
   onSelectForm,
+  onAddForm,
+  addLabel,
 }: RowProps) {
   return (
     <tr data-row-key={row.key}>
@@ -71,10 +82,24 @@ const ParadigmRow = memo(function ParadigmRow({
         </th>
       ) : null}
       {columns.map((column) => {
-        const forms = row.cells.find((cell) => cell.columnKey === column.key)?.forms ?? [];
+        const cell = row.cells.find((candidate) => candidate.columnKey === column.key);
+        const forms = cell?.forms ?? [];
+        const addCode = onAddForm ? cell?.addCode : undefined;
         return (
           <td key={column.key} className="min-w-28 border-b border-border px-1 py-1 align-top">
-            {forms.length === 0 ? (
+            {forms.length === 0 && addCode ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                data-add-code={addCode}
+                aria-label={addLabel?.(addCode) ?? addCode}
+                title={addLabel?.(addCode) ?? addCode}
+                onClick={() => onAddForm?.(addCode)}
+                className="w-full px-1 py-0 font-normal text-border hover:text-fg"
+              >
+                +
+              </Button>
+            ) : forms.length === 0 ? (
               <>
                 <span aria-hidden="true" className="px-1 text-border">
                   –
@@ -114,6 +139,8 @@ export function ParadigmTable({
   emptyLabel,
   selectedFormId,
   onSelectForm,
+  onAddForm,
+  addLabel,
 }: ParadigmTableProps) {
   const shown = useMemo(
     () => (hideEmptyRows ? rows.filter((row) => !isEmpty(row)) : rows),
@@ -159,6 +186,8 @@ export function ParadigmTable({
               emptyLabel={emptyLabel}
               selectedFormId={row.key === rowOfSelected ? selectedFormId : null}
               onSelectForm={onSelectForm}
+              onAddForm={onAddForm}
+              addLabel={addLabel}
             />
           ))}
         </tbody>

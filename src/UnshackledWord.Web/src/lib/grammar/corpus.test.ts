@@ -60,10 +60,12 @@ describe("corpus switch", () => {
     expect(corpusStats(section([form("nt", "confirmed", 1)]))).toEqual({
       lxx: false,
       proposed: false,
+      added: false,
     });
     expect(corpusStats(section([form("lxx", "proposed", 1)]))).toEqual({
       lxx: true,
       proposed: true,
+      added: false,
     });
   });
 

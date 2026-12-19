@@ -101,6 +101,17 @@ public sealed class GrammarFormAdditionResponse
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>Query of <c>GET api/maintainer/grammar-forms/additions</c>.</summary>
+public sealed class ListGrammarFormAdditionsRequest
+{
+    public string LemmaKey { get; set; } = string.Empty;
+}
+
+public sealed class ListGrammarFormAdditionsResponse
+{
+    public List<GrammarFormAdditionResponse> Additions { get; set; } = [];
+}
+
 /// <summary>Answer of the additions endpoints: the saved (or removed) addition and the group as <c>GET api/grammar/lemmas/{lemmaKey}</c> returns it, so the page re-renders.</summary>
 public sealed class SaveGrammarFormAdditionResponse
 {

@@ -145,3 +145,30 @@ describe("alignParadigmRows", () => {
     expect(height(2, "third.singular")).toBe("");
   });
 });
+
+describe("ParadigmTable add buttons", () => {
+  const addRows: ParadigmTableRow[] = [
+    {
+      key: "first.plural",
+      label: "1. Pl.",
+      cells: [
+        { columnKey: "present", forms: [], addCode: "V-PAI-1P" },
+        { columnKey: "aorist", forms: [chip("b", "ἐλύσαμεν")], addCode: "V-AAI-1P" },
+      ],
+    },
+  ];
+  const props = { caption: "Indikativ Aktiv", columns, rows: addRows, emptyLabel: "keine Form" };
+
+  it("shows a + only in empty cells with a code, and only when the table can add", async () => {
+    const onAddForm = vi.fn();
+    const { rerender } = render(
+      <ParadigmTable {...props} onAddForm={onAddForm} addLabel={(code) => `ergänzen ${code}`} />,
+    );
+    expect(screen.getAllByRole("button", { name: /ergänzen/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "ergänzen V-PAI-1P" }));
+    expect(onAddForm).toHaveBeenCalledWith("V-PAI-1P");
+
+    rerender(<ParadigmTable {...props} />);
+    expect(screen.queryByRole("button", { name: /ergänzen/ })).not.toBeInTheDocument();
+  });
+});

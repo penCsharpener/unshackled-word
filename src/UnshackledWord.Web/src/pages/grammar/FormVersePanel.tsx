@@ -16,6 +16,7 @@ import type {
 } from "@/lib/bible/types";
 import type { FormContext } from "@/lib/grammar/paradigm";
 import { useGrammarOccurrences } from "@/lib/grammar/queries";
+import { AddedFormBody } from "./AddedFormBody";
 
 const words = (tokens: StrongsOccurrenceToken[]) => tokens.map((token) => token.text).join(" ");
 
@@ -129,6 +130,9 @@ export interface FormVersePanelProps {
   page: number;
   onPageChange: (page: number) => void;
   onClose: () => void;
+  /** Language of the lemma (`grc`, `hbo`, `arc`) and its Strong's variants; only the panel of an added form (0037.6bf) uses them. */
+  language?: string;
+  variants?: string[];
 }
 
 /**
@@ -141,6 +145,8 @@ export function FormVersePanel({
   page,
   onPageChange,
   onClose,
+  language = "grc",
+  variants = [],
 }: FormVersePanelProps) {
   const { t, i18n } = useTranslation();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -155,7 +161,9 @@ export function FormVersePanel({
     corpus: form.corpus === "both" ? merged : form.corpus,
     status: lxx ? form.status : undefined,
   };
-  const occurrences = useGrammarOccurrences(lemmaKey, query, page);
+  // An added form is in no text: nothing to load, the panel says so instead of listing verses.
+  const added = form.corpus === "added";
+  const occurrences = useGrammarOccurrences(lemmaKey, added ? null : query, page);
   const data = occurrences.data;
 
   useEffect(() => {
@@ -171,7 +179,7 @@ export function FormVersePanel({
     closeRef.current?.focus();
   }, [form.code, form.formKey]);
 
-  const hebrew = form.corpus === "ot";
+  const hebrew = form.corpus === "ot" || (added && language !== "grc");
   const hits = lxx ? data?.lxxItems : data?.items;
   const referenceOf = (item: StrongsOccurrence) => {
     const book = structure.data?.find((b) => b.id === item.bibleBookId);
@@ -196,9 +204,11 @@ export function FormVersePanel({
             <span className="rounded-sm border border-border px-1 text-xs">{form.code}</span>
             <span>{form.label}</span>
           </p>
-          <p className="text-sm">
-            {t("grammar.panel.count", { count: data?.totalItems ?? form.occurrences })}
-          </p>
+          {added ? null : (
+            <p className="text-sm">
+              {t("grammar.panel.count", { count: data?.totalItems ?? form.occurrences })}
+            </p>
+          )}
           {form.corpus === "both" ? (
             // biome-ignore lint/a11y/useSemanticElements: a labelled group of toggle buttons
             <div
@@ -234,6 +244,15 @@ export function FormVersePanel({
         </Button>
       </header>
       <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4">
+        {added ? (
+          <AddedFormBody
+            lemmaKey={lemmaKey}
+            language={language}
+            variants={variants}
+            form={form}
+            onClose={onClose}
+          />
+        ) : null}
         {occurrences.isError ? <FormError message={t("grammar.panel.loadFailed")} /> : null}
         {data && (hits?.length ?? 0) === 0 ? (
           <EmptyState>{t("grammar.panel.empty")}</EmptyState>

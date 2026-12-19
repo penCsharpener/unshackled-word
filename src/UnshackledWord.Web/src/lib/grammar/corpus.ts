@@ -13,10 +13,15 @@ export const CORPUS_CHOICES: CorpusChoice[] = ["nt", "lxx", "both"];
 export const parseCorpus = (value: string | null): CorpusChoice =>
   value === "nt" || value === "lxx" ? value : "both";
 
-/** What the sections hold: the switch shows only when there are LXX forms, the maintainer filter when some are proposed. */
-export function corpusStats(sections: GrammarSection[]): { lxx: boolean; proposed: boolean } {
+/** What the sections hold: the switch shows only when there are LXX forms, the maintainer filter when some are proposed, "ergänzte Formen" when some are added. */
+export function corpusStats(sections: GrammarSection[]): {
+  lxx: boolean;
+  proposed: boolean;
+  added: boolean;
+} {
   let lxx = false;
   let proposed = false;
+  let added = false;
   for (const section of sections) {
     for (const table of section.tables) {
       for (const row of table.rows) {
@@ -24,21 +29,27 @@ export function corpusStats(sections: GrammarSection[]): { lxx: boolean; propose
           for (const form of cell.forms) {
             if (form.corpus === "lxx") lxx = true;
             if (form.status === "proposed") proposed = true;
+            if (form.corpus === "added") added = true;
           }
         }
       }
     }
   }
-  return { lxx, proposed };
+  return { lxx, proposed, added };
 }
 
-/** The predicate of the corpus switch and "nur vorgeschlagene"; null when nothing is filtered. */
+/**
+ * The predicate of the corpus switch, "nur vorgeschlagene" and "ergänzte Formen"; undefined when nothing is filtered.
+ * Added forms belong to no corpus, so the corpus choice never hides them; only their own switch does.
+ */
 export function corpusFilter(
   choice: CorpusChoice,
   onlyProposed: boolean,
+  showAdded = true,
 ): ((form: GrammarCellForm) => boolean) | undefined {
-  if (choice === "both" && !onlyProposed) return undefined;
+  if (choice === "both" && !onlyProposed && showAdded) return undefined;
   return (form) => {
+    if (form.corpus === "added") return showAdded && !onlyProposed;
     if (onlyProposed && form.status !== "proposed") return false;
     if (choice === "nt") return form.corpus !== "lxx";
     if (choice === "lxx") return form.corpus === "lxx";
