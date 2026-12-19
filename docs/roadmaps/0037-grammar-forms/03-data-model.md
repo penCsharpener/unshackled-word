@@ -120,6 +120,17 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."LemmaFormAdditions"
 
 Writes go through `GrammarFormAdditionService`, which refuses an addition equal to an attested row, writes the `LemmaFormAdditions` row and refreshes the group's `added` rows in `LemmaForms` in the same transaction (no full rebuild). Changes are logged in the admin log (entity `lemma-form-addition`, before/after). An optional German gloss typed in the dialog is written to `LemmaFormGlosses` as `confirmed`/`human`.
 
+### Review status for added forms (migration 0071)
+
+```sql
+ALTER TABLE "unshackled-word"."LemmaFormAdditions"
+    ADD COLUMN IF NOT EXISTS "Status"     varchar(10) NOT NULL DEFAULT 'confirmed',  -- proposed | confirmed | rejected
+    ADD COLUMN IF NOT EXISTS "Source"     varchar(5)  NOT NULL DEFAULT 'human',      -- ai | human
+    ADD COLUMN IF NOT EXISTS "AgentRunId" bigint NULL REFERENCES "unshackled-word"."AgentRuns" ("Id") ON DELETE SET NULL;
+```
+
+CHECKs on both value lists; `AgentRuns_Mode_CK` allows `form-fill`. Only confirmed rows are copied into `LemmaForms`; the unique key (LemmaKey, Code, Suffix, FormKey) stays, so a rejected proposal blocks the same form from being proposed again.
+
 ## German glosses (migration 0069, content, seeded)
 
 ```sql

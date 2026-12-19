@@ -9,3 +9,5 @@
 - **Hebrew root segment extraction depends on `HebrewNormalised` segment counts matching the grammar code's segments.** Where they differ (maqqef, ketiv/qere, `\` separators), the form would be wrong. The rebuild skips such words and counts them in the run row instead of guessing; a count above a few hundred means the splitter needs work before 0037.5f ships.
 - **Not solved here:** German Elb1871 forms, full textbook paradigms (forms that never occur), paradigm drills in the trainer. Signal to start the drills: readers using the Grammatik page from the vocab card.
 - **Assumption:** the maintainer accepts option A of [03-data-model.md](03-data-model.md); B or C would change 0037.1, 0037.5 and 0037.6.
+
+- **AI-proposed forms look as plausible as real ones.** A wrong augment, accent or contraction (ἐλύσαμεν vs ἐλύσομεν) is hard to spot in a list. Mitigation: proposals are never public before review; the review row shows the attested forms of the same table next to the proposal; the run is limited to chosen tables; edits and rejections are counted in the report so a weak prompt shows up early.

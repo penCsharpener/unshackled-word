@@ -10,6 +10,8 @@
 - **Maintainers can add unattested forms** (2026-12-18), e.g. λύομεν for λύω, because textbooks list them. They are shown marked "ergänzt", without a count and without verses, and a display switch hides them.
 - **The data-model design is reviewed by the maintainer before implementation** (2026-12-18), together with the [click dummy](click-dummy.html).
 
+- **AI-proposed added forms (2026-12-19):** AI may propose forms for empty slots (agent mode `form-fill`, rows 0037.10–0037.12, extra rows in this roadmap). Proposals are invisible to readers until a maintainer confirms them; they go into the seed flagged as proposals. Full rule-generated paradigms stay out of scope: the AI fills chosen tables of chosen lemmas, a maintainer reviews every form.
+
 ## Plan decisions (open for review)
 
 - **Long, narrow table; status is a row attribute.** A form found both confirmed and proposed in the LXX is two rows with their own counts, not two column sets. One table for all parts of speech; the layout per part of speech is application code, not schema ([03-data-model.md](03-data-model.md)).
