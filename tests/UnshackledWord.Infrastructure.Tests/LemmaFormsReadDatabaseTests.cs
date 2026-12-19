@@ -97,7 +97,7 @@ public class LemmaFormsReadDatabaseTests
         var forms = new LemmaFormsReadRepository(factory);
         Assert.SkipWhen((await forms.GetGroupsAsync(null, TestContext.Current.CancellationToken)).Count == 0, "LemmaFormGroups is empty (run the forms rebuild).");
 
-        await test(new GrammarOccurrenceService(forms, new StrongsStatsRepository(new DbReader(factory, NullLogger<DbReader>.Instance))));
+        await test(new GrammarOccurrenceService(forms, new StrongsStatsRepository(new DbReader(factory, NullLogger<DbReader>.Instance)), new UnshackledWord.Infrastructure.Lxx.LxxStrongsOccurrenceRepository(factory)));
     }
 
     [Fact]

@@ -1,7 +1,9 @@
 using System.Data;
+using Dapper;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Domain.Models.Settings;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -18,10 +20,12 @@ public sealed class LxxSeedService
     private readonly SeedManifestStore _manifestStore;
     private readonly DatabaseSeedSettings _settings;
     private readonly ILogger<LxxSeedService> _logger;
+    private readonly IGrammarFormsRefresher? _refresher;
 
     public LxxSeedService(IDbConnectionFactory factory, IFileService fileService, SeedManifestStore manifestStore, IOptions<AppSettings> options,
-        ILogger<LxxSeedService> logger)
+        ILogger<LxxSeedService> logger, IGrammarFormsRefresher? refresher = null)
     {
+        _refresher = refresher;
         _factory = factory;
         _fileService = fileService;
         _manifestStore = manifestStore;
@@ -114,9 +118,12 @@ public sealed class LxxSeedService
         using var connection = await _factory.CreateDbConnectionAsync(token);
         using var transaction = connection.BeginTransaction();
 
+        // Tags the import replaces (mirror deletes and rewrites them) and tags it writes decide which Greek groups of the Grammatik page change.
+        var before = (await connection.QueryAsync<string>(new CommandDefinition(TouchedStrongsSql, transaction: transaction, cancellationToken: token))).ToList();
         var report = await ImportAsync(connection, transaction, layout, mirror, progress, token);
 
         transaction.Commit();
+        await RefreshFormsAsync(before.Concat((await ReadFilesAsync(layout, token))?.Tags.Select(t => t.Strongs) ?? []), token);
         _logger.LogInformation("LXX seed import (mirror {Mirror}): {Counts}", mirror, string.Join(", ", report.Counts.Select(kv => $"{kv.Key}={kv.Value}")));
 
         return report;
@@ -209,11 +216,36 @@ public sealed class LxxSeedService
         using var connection = await _factory.CreateDbConnectionAsync(token);
         using var transaction = connection.BeginTransaction();
 
-        var report = await ApplyInitialSeedAsync(connection, transaction, CreateRepoLayout(), token);
+        var layout = CreateRepoLayout();
+        var report = await ApplyInitialSeedAsync(connection, transaction, layout, token);
 
         transaction.Commit();
+        await RefreshFormsAsync((await ReadFilesAsync(layout, token))?.Tags.Select(t => t.Strongs) ?? [], token);
 
         return report;
+    }
+
+    /// <summary>The Strong's numbers of the confirmed and AI-proposed tags the seed manages (the nt-form prefill rows are not touched by the import).</summary>
+    private const string TouchedStrongsSql = """
+                                             SELECT DISTINCT t."Strongs"
+                                             FROM "unshackled-word"."LxxWordTags" t
+                                             WHERE 1=1
+                                                 AND t."Source" <> 'nt-form'
+                                             """;
+
+    /// <summary>Per-lemma refresh of the Grammatik forms (roadmap 0037.6) after the commit; a failure is logged by the refresher and leaves the status stale.</summary>
+    private async Task RefreshFormsAsync(IEnumerable<string> strongs, CancellationToken token)
+    {
+        if (_refresher is null)
+        {
+            return;
+        }
+
+        var distinct = strongs.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.Ordinal).ToList();
+        if (distinct.Count > 0)
+        {
+            await _refresher.RefreshGreekGroupsAsync(distinct, token);
+        }
     }
 
     private SeedLayout RequireRepoLayout()

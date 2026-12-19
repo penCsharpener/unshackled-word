@@ -5,6 +5,7 @@ using Dapper;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AgentMapping.Lxx;
+using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Application.Features.Lxx.Review;
 
 namespace UnshackledWord.Infrastructure.Lxx;
@@ -13,10 +14,12 @@ namespace UnshackledWord.Infrastructure.Lxx;
 public sealed class LxxReviewRepository : ILxxReviewRepository
 {
     private readonly IDbConnectionFactory _factory;
+    private readonly IGrammarFormsRefresher? _refresher;
 
-    public LxxReviewRepository(IDbConnectionFactory factory)
+    public LxxReviewRepository(IDbConnectionFactory factory, IGrammarFormsRefresher? refresher = null)
     {
         _factory = factory;
+        _refresher = refresher;
     }
 
     public async Task<IReadOnlyList<LxxReviewChapterCountRow>> GetChapterCountsAsync(CancellationToken token = default)
@@ -56,6 +59,11 @@ public sealed class LxxReviewRepository : ILxxReviewRepository
         else
         {
             transaction.Commit();
+            if (_refresher is not null && result.TouchedStrongs is { Count: > 0 } touched)
+            {
+                // After the commit, so the refresh sees the new tags; it never throws (a failure leaves the Grammatik status stale).
+                await _refresher.RefreshGreekGroupsAsync(touched, token);
+            }
         }
 
         return result;
@@ -91,8 +99,12 @@ public sealed class LxxReviewRepository : ILxxReviewRepository
             }
         }
 
+        var touchedStrongs = new List<string>();
         if (write.Tags.Count > 0)
         {
+            var wordIds = write.Tags.Select(t => t.LxxWordId).ToArray();
+            touchedStrongs.AddRange(await connection.QueryAsync<string>(new CommandDefinition(LxxReviewSql.TagStrongsOf, new { Ids = wordIds }, transaction, cancellationToken: token)));
+            touchedStrongs.AddRange(write.Tags.Select(t => t.Strongs));
             await connection.ExecuteAsync(new CommandDefinition(LxxReviewSql.UpsertConfirmedTags, new
             {
                 Ids = write.Tags.Select(t => t.LxxWordId).ToArray(),
@@ -131,7 +143,7 @@ public sealed class LxxReviewRepository : ILxxReviewRepository
             }, transaction, cancellationToken: token));
         }
 
-        return new LxxReviewApplied<T>(decided.Result, false);
+        return new LxxReviewApplied<T>(decided.Result, false, [.. touchedStrongs.Distinct(StringComparer.Ordinal)]);
     }
 
     private static async Task<LxxReviewState> ReadStateAsync(IDbConnection connection, IDbTransaction? transaction, List<LxxAgentUnitRow> units, CancellationToken token)
@@ -407,6 +419,14 @@ public static class LxxReviewSql
                                         """;
 
     /// <summary>Parallel arrays Ids, Lemmas, Strongs, Morphologies, Sources; every row becomes confirmed with the reviewer as user.</summary>
+    /// <summary>Parameter Ids (word ids). The Strong's numbers of the tags that exist before the upsert replaces them.</summary>
+    public const string TagStrongsOf = """
+                                       SELECT DISTINCT t."Strongs"
+                                       FROM "unshackled-word"."LxxWordTags" t
+                                       WHERE 1=1
+                                           AND t."LxxWordId" = ANY(@Ids)
+                                       """;
+
     public const string UpsertConfirmedTags = """
                                               INSERT INTO "unshackled-word"."LxxWordTags" ("LxxWordId", "Lemma", "Strongs", "Morphology", "Status", "Source", "UserId", "UpdatedAt")
                                               SELECT p."LxxWordId"

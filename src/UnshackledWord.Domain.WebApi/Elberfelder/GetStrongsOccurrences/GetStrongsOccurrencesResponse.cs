@@ -69,6 +69,9 @@ public sealed class LxxStrongsOccurrenceResponse
     public int LxxWordId { get; set; }
     public int LxxVerseId { get; set; }
 
+    /// <summary>Status of the tag (<c>confirmed</c>/<c>proposed</c>); only set by the Grammatik form occurrences (roadmap 0037.6).</summary>
+    public string? Status { get; set; }
+
     /// <summary>Rahlfs label, e.g. <c>Gen.1:1</c>, <c>1Ki.2:35.1</c>.</summary>
     public string Ref { get; set; } = string.Empty;
 

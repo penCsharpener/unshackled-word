@@ -60,6 +60,7 @@ public sealed class StrongsOccurrenceService : IStrongsOccurrenceService
         {
             LxxWordId = row.LxxWordId,
             LxxVerseId = row.LxxVerseId,
+            Status = row.Status,
             Ref = LxxChapterReadService.FormatRef(row.BibleBookId, row.Chapter, row.Verse, row.Subverse),
             TextForm = row.TextForm,
             BibleBookId = row.BibleBookId,

@@ -42,6 +42,7 @@ public sealed class Endpoint : EndpointWithoutRequest<GrammarFormsStatusResponse
             Groups = counts.Groups,
             Corpora = counts.Corpora.Select(c => new GrammarFormsCorpusCountResponse { Corpus = c.Corpus, Status = c.Status, Rows = c.Rows }).ToList(),
             Running = jobOfOurs?.Status == SeedJobResponse.Running || await _repository.IsRebuildLockHeldAsync(ct),
+            Stale = await _repository.IsLxxStaleAsync(ct),
             Job = jobOfOurs
         }, ct);
     }

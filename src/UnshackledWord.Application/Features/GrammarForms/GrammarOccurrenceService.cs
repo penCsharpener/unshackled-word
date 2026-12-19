@@ -1,4 +1,5 @@
 using System.Text;
+using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Application.Features.StrongsOccurrences;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Study;
@@ -31,11 +32,13 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
 
     private readonly ILemmaFormsReadRepository _forms;
     private readonly IStrongsStatsRepository _stats;
+    private readonly ILxxStrongsOccurrenceRepository _lxx;
 
-    public GrammarOccurrenceService(ILemmaFormsReadRepository forms, IStrongsStatsRepository stats)
+    public GrammarOccurrenceService(ILemmaFormsReadRepository forms, IStrongsStatsRepository stats, ILxxStrongsOccurrenceRepository lxx)
     {
         _forms = forms;
         _stats = stats;
+        _lxx = lxx;
     }
 
     public Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, CancellationToken token = default)
@@ -43,7 +46,7 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
 
     public async Task<GrammarOccurrenceOutcome> GetAsync(string lemmaKey, string code, string formKey, string? corpus, string? status, int page, string? suffix, CancellationToken token = default)
     {
-        if (!string.IsNullOrWhiteSpace(corpus) && corpus is not ("nt" or "ot")) return new() { Error = "corpus" };
+        if (!string.IsNullOrWhiteSpace(corpus) && corpus is not ("nt" or "ot" or "lxx")) return new() { Error = "corpus" };
         if (!string.IsNullOrWhiteSpace(status) && status is not ("confirmed" or "proposed")) return new() { Error = "status" };
         if (string.IsNullOrWhiteSpace(code)) return new() { Error = "code" };
         if (string.IsNullOrWhiteSpace(formKey)) return new() { Error = "formKey" };
@@ -52,10 +55,15 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
         var group = await _forms.FindGroupAsync(lemmaKey.Normalize(NormalizationForm.FormC).Trim(), token);
         if (group is null) return new() { NotFound = true };
         var hebrew = group.Language != LemmaLanguage.Greek;
-        if (!string.IsNullOrWhiteSpace(corpus) && corpus != (hebrew ? "ot" : "nt")) return new() { Error = "corpus" };
+        if (!string.IsNullOrWhiteSpace(corpus) && corpus != (hebrew ? "ot" : "nt") && !(corpus == "lxx" && !hebrew)) return new() { Error = "corpus" };
 
         var key = formKey.Normalize(NormalizationForm.FormC).Trim();
         var trimmedCode = code.Trim();
+        if (corpus == "lxx")
+        {
+            return await GetLxxAsync(group, trimmedCode, key, status, page, token);
+        }
+
         IReadOnlyList<string> codes = [trimmedCode];
         IReadOnlyList<string> surfaces = [];
 
@@ -91,6 +99,37 @@ public sealed class GrammarOccurrenceService : IGrammarOccurrenceService
                 TotalItems = total,
                 TotalPages = (int)Math.Ceiling((double)total / PageSize),
                 Items = [.. rows.Select(StrongsOccurrenceService.ToResponse)],
+            },
+        };
+    }
+
+    /// <summary>
+    /// LXX hits of one Greek form (roadmap 0037.6): the tags of the group's Strong's variants with this code whose word spelling has this form key, confirmed
+    /// ones first. <paramref name="status"/> narrows to confirmed or proposed; each item names its tag status.
+    /// </summary>
+    private async Task<GrammarOccurrenceOutcome> GetLxxAsync(LemmaGroupInfo group, string code, string key, string? status, int page, CancellationToken token)
+    {
+        var filterStatus = string.IsNullOrWhiteSpace(status) ? null : status;
+        var surfaces = (await _forms.GetLxxSurfacesAsync(group.Variants, code, filterStatus, token))
+            .Where(s => FormKeyNormalizer.Key(s, LemmaLanguage.Greek) == key)
+            .ToList();
+        var total = surfaces.Count == 0 ? 0 : await _lxx.CountFormAsync(group.Variants, code, surfaces, filterStatus, token);
+        var rows = total == 0 || (long)(page - 1) * PageSize >= total
+            ? []
+            : await _lxx.GetFormPageAsync(group.Variants, code, surfaces, filterStatus, (page - 1) * PageSize, PageSize, token);
+
+        return new()
+        {
+            Response = new GetStrongsOccurrencesResponse
+            {
+                Strongs = group.BaseStrongs,
+                Language = "greek",
+                Corpus = "lxx",
+                Page = page,
+                PageSize = PageSize,
+                TotalItems = total,
+                TotalPages = (int)Math.Ceiling((double)total / PageSize),
+                LxxItems = [.. rows.Select(StrongsOccurrenceService.ToLxxResponse)],
             },
         };
     }

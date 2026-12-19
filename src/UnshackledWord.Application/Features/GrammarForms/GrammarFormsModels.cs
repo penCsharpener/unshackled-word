@@ -18,8 +18,12 @@ public static class LemmaFormStatus
     public const string Proposed = "proposed";
 }
 
-/// <summary>One distinct surface spelling of the Greek NT words (SQL group-by over <c>StepGreekWords</c>) with its number of words.</summary>
-public sealed record GreekWordFormSource(string Strongs, string Lemma, string LemmaNoDiacritics, string Code, string Greek, int Occurrences);
+/// <summary>
+/// One distinct surface spelling of the Greek words with its number of words: NT words (SQL group-by over <c>StepGreekWords</c>, always confirmed) or
+/// LXX words (<c>LxxWordTags</c> ⨝ <c>LxxWords</c>, 0037.6) with the status of their tag.
+/// </summary>
+public sealed record GreekWordFormSource(string Strongs, string Lemma, string LemmaNoDiacritics, string Code, string Greek, int Occurrences,
+    string Corpus = LemmaFormCorpus.Nt, string Status = LemmaFormStatus.Confirmed);
 
 /// <summary>One distinct spelling of the Hebrew/Aramaic words (SQL group-by over <c>StepHebrewWords</c>): STEP's disambiguated Strong's string with the root in braces (<c>H9001/{H6965B}</c>), the segmented grammar code (<c>Hc/Vqw3ms</c>), the segmented normalised text (<c>וַ/יָּ֣קָם</c>) and the number of words.</summary>
 public sealed record HebrewWordFormSource(string DisambiguatedStrongs, string Grammar, string HebrewNormalised, int Occurrences);

@@ -43,6 +43,9 @@ public sealed class GrammarFormsStatusResponse
     /// <summary>A rebuild runs (this process or SeedDb).</summary>
     public bool Running { get; set; }
 
+    /// <summary>An LXX tag changed after the newest successful run, or a per-lemma refresh failed after the last full rebuild: the LXX rows may be out of date, run a rebuild.</summary>
+    public bool Stale { get; set; }
+
     /// <summary>The running or last job of this API process; null when none ran since the start.</summary>
     public SeedJobResponse? Job { get; set; }
 }

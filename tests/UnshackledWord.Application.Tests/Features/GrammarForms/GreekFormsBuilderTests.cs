@@ -104,4 +104,71 @@ public class GreekFormsBuilderTests
     [Fact]
     public void MissingLexiconEntry_LeavesTransliterationAndGlossEmpty() =>
         Build(new GreekWordFormSource("G0001", "Α", "α", "N-LI", "Α", 4)).Groups.ShouldHaveSingleItem().Gloss.ShouldBeEmpty();
+
+    private static GreekWordFormSource Lxx(string strongs, string lemma, string code, string greek, int count, string status) =>
+        new(strongs, lemma, GreekFormsBuilder.StripDiacritics(lemma), code, greek, count, LemmaFormCorpus.Lxx, status);
+
+    [Fact]
+    public void LxxWords_LandInTheNtGroup_WithTheirStatus_AndKeepTheNtRows()
+    {
+        var nt = Build(new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAN", "λῦσαι", 5));
+        var both = Build(
+            new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAN", "λῦσαι", 5),
+            Lxx("G3089", "λύω", "V-AAN", "λῦσαι", 7, LemmaFormStatus.Proposed),
+            Lxx("G3089", "λύω", "V-AAN", "λῦσαι", 2, LemmaFormStatus.Confirmed));
+
+        var group = both.Groups.ShouldHaveSingleItem();
+        group.LemmaKey.ShouldBe(nt.Groups.Single().LemmaKey);
+        group.CountNt.ShouldBe(5);
+        group.CountLxxProposed.ShouldBe(7);
+        group.CountLxxConfirmed.ShouldBe(2);
+        both.Forms.Select(f => (f.Corpus, f.Status, f.Occurrences)).ShouldBe([
+            (LemmaFormCorpus.Lxx, LemmaFormStatus.Confirmed, 2),
+            (LemmaFormCorpus.Lxx, LemmaFormStatus.Proposed, 7),
+            (LemmaFormCorpus.Nt, LemmaFormStatus.Confirmed, 5)], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void LxxOnlyLemma_GetsItsOwnGroup_WithVariantsAndNoNtCount()
+    {
+        var build = Build(
+            new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAN", "λῦσαι", 5),
+            Lxx("G1234B", "ἀγαθύνω", "V-PAI-1S", "ἀγαθύνω", 3, LemmaFormStatus.Proposed));
+
+        var lxxOnly = build.Groups.Single(g => g.BaseStrongs == "G1234");
+        lxxOnly.CountNt.ShouldBe(0);
+        lxxOnly.CountLxxProposed.ShouldBe(3);
+        lxxOnly.Variants.ShouldBe(["G1234B"]);
+        lxxOnly.LemmaNoDiacritics.ShouldBe("αγαθυνω");
+        build.Forms.Single(f => f.LemmaKey == lxxOnly.LemmaKey).Status.ShouldBe(LemmaFormStatus.Proposed);
+    }
+
+    [Fact]
+    public void LxxWordsOfAnotherPartOfSpeech_NeverRenameTheNtGroup()
+    {
+        // Same base number and lemma, LXX uses it as a noun far more often than the NT uses the verb: the NT group keeps the plain key.
+        var build = Build(
+            new GreekWordFormSource("G3089", "λύω", "λυω", "V-AAN", "λῦσαι", 5),
+            Lxx("G3089", "λύω", "N-NSF", "λύω", 500, LemmaFormStatus.Proposed));
+
+        build.Groups.Select(g => g.LemmaKey).Order().ShouldBe(["G3089 λύω", "G3089 λύω (noun)"]);
+        build.Groups.Single(g => g.PartOfSpeech == "verb").LemmaKey.ShouldBe("G3089 λύω");
+    }
+
+    [Fact]
+    public void LxxWordWithUnusableCode_IsSkipped_NotGuessed()
+    {
+        var build = Build(Lxx("G3089", "λύω", "ZZZ-NOPE", "λῦσαι", 4, LemmaFormStatus.Proposed));
+
+        build.Forms.ShouldBeEmpty();
+        build.Groups.ShouldBeEmpty();
+        build.SkippedWords.ShouldBe(4);
+    }
+
+    [Fact]
+    public void StripDiacritics_RemovesAccentsBreathingsAndIotaSubscript()
+    {
+        GreekFormsBuilder.StripDiacritics("λύω").ShouldBe("λυω");
+        GreekFormsBuilder.StripDiacritics("ᾄδω").ShouldBe("αδω");
+    }
 }

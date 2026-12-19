@@ -128,6 +128,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRepository, UnshackledWord.Infrastructure.GrammarForms.GrammarFormsRepository>();
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.ILemmaFormsReadRepository, UnshackledWord.Infrastructure.GrammarForms.LemmaFormsReadRepository>();
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRefresher>(sp => sp.GetRequiredService<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>());
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarOccurrenceService, UnshackledWord.Application.Features.GrammarForms.GrammarOccurrenceService>();
 
         // Notes (roadmap 0023)

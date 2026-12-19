@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<UnshackledWord.Application.Features.GrammarSearch.IMorphologyCodeIndex, UnshackledWord.Infrastructure.GrammarSearch.MorphologyCodeIndex>();
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRepository, UnshackledWord.Infrastructure.GrammarForms.GrammarFormsRepository>();
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>();
+        services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRefresher>(sp => sp.GetRequiredService<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>());
         services.AddScoped<ISeedVerb, GrammarFormsVerb>();
 
         return services;

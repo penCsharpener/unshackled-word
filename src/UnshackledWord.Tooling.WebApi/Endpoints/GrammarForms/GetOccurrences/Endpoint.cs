@@ -43,7 +43,7 @@ public sealed class Endpoint : Endpoint<GetGrammarOccurrencesRequest, GetStrongs
             return;
         }
 
-        HttpContext.Response.Headers.CacheControl = "public, max-age=3600";
+        HttpContext.Response.Headers.CacheControl = req.Corpus == "lxx" ? "public, max-age=60" : "public, max-age=3600";
         await Send.OkAsync(outcome.Response, ct);
     }
 }

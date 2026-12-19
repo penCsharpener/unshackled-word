@@ -11,11 +11,14 @@ public interface IGrammarFormsRepository
 
     Task<int> CreateRunAsync(string scope, string? lemmaKey, CancellationToken token = default);
 
-    /// <summary>Distinct (Strong's, lemma, code, spelling) of the Greek NT words with their counts.</summary>
-    Task<IReadOnlyList<GreekWordFormSource>> GetGreekNtFormsAsync(CancellationToken token = default);
+    /// <summary>Distinct (Strong's, lemma, code, spelling) of the Greek NT words with their counts; only these Strong's strings when <paramref name="strongs"/> is given.</summary>
+    Task<IReadOnlyList<GreekWordFormSource>> GetGreekNtFormsAsync(IReadOnlyCollection<string>? strongs = null, CancellationToken token = default);
 
-    /// <summary>Transliteration and gloss per disambiguated Strong's number of the Greek NT words.</summary>
-    Task<IReadOnlyList<LemmaLexiconEntry>> GetGreekLexiconAsync(CancellationToken token = default);
+    /// <summary>Distinct (Strong's, lemma, code, spelling, tag status) of the LXX words with a tag (<c>Corpus = lxx</c>) with their counts; only these Strong's strings when <paramref name="strongs"/> is given.</summary>
+    Task<IReadOnlyList<GreekWordFormSource>> GetGreekLxxFormsAsync(IReadOnlyCollection<string>? strongs = null, CancellationToken token = default);
+
+    /// <summary>Transliteration and gloss per disambiguated Strong's number of the Greek NT words and the LXX tags; only these Strong's strings when <paramref name="strongs"/> is given.</summary>
+    Task<IReadOnlyList<LemmaLexiconEntry>> GetGreekLexiconAsync(IReadOnlyCollection<string>? strongs = null, CancellationToken token = default);
 
     /// <summary>Distinct (Strong's string, grammar, normalised text) of the Hebrew/Aramaic words with their counts.</summary>
     Task<IReadOnlyList<HebrewWordFormSource>> GetHebrewFormsAsync(CancellationToken token = default);
@@ -28,6 +31,12 @@ public interface IGrammarFormsRepository
     /// carries its own language) and marks the run finished with its counts.
     /// </summary>
     Task ReplaceAsync(int runId, IReadOnlyCollection<string> languages, GrammarFormsBuild build, CancellationToken token = default);
+
+    /// <summary>Per-lemma refresh: in one transaction deletes the Greek groups of these base numbers (<c>G3089</c>), inserts <paramref name="build"/> and finishes the run row.</summary>
+    Task ReplaceGreekGroupsAsync(int runId, IReadOnlyCollection<string> baseStrongs, GrammarFormsBuild build, CancellationToken token = default);
+
+    /// <summary>True when an LXX tag changed after the newest successful run, or a per-lemma refresh failed after the last full rebuild.</summary>
+    Task<bool> IsLxxStaleAsync(CancellationToken token = default);
 
     Task MarkFailedAsync(int runId, string error, CancellationToken token = default);
 

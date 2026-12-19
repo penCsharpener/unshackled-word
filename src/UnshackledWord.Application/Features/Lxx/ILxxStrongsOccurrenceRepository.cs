@@ -8,6 +8,13 @@ public interface ILxxStrongsOccurrenceRepository
 
     /// <summary>One page of confirmed tags in LXX reading order (<c>SortOrder</c>, word position), with the whole verse and the Elb1871 verse text.</summary>
     Task<IReadOnlyList<LxxStrongsOccurrenceRow>> GetConfirmedPageAsync(IReadOnlyList<string> keys, int skip, int take, CancellationToken token = default);
+
+    /// <summary>Tags of one form (roadmap 0037.6): one of <paramref name="keys"/>, morphology <paramref name="code"/>, a spelling of <paramref name="surfaces"/>; <paramref name="status"/> null takes both.</summary>
+    Task<int> CountFormAsync(IReadOnlyList<string> keys, string code, IReadOnlyList<string> surfaces, string? status, CancellationToken token = default);
+
+    /// <summary>One page of the tags counted by <see cref="CountFormAsync"/>, confirmed first, then in LXX reading order; <see cref="LxxStrongsOccurrenceRow.Status"/> is set.</summary>
+    Task<IReadOnlyList<LxxStrongsOccurrenceRow>> GetFormPageAsync(IReadOnlyList<string> keys, string code, IReadOnlyList<string> surfaces, string? status, int skip, int take,
+        CancellationToken token = default);
 }
 
 public sealed record LxxStrongsCounts(int Confirmed, int Proposed);
@@ -15,6 +22,10 @@ public sealed record LxxStrongsCounts(int Confirmed, int Proposed);
 public sealed class LxxStrongsOccurrenceRow
 {
     public int LxxWordId { get; init; }
+
+    /// <summary>Status of the tag (<c>confirmed</c>/<c>proposed</c>); only set by <see cref="ILxxStrongsOccurrenceRepository.GetFormPageAsync"/>.</summary>
+    public string? Status { get; init; }
+
     public int LxxVerseId { get; init; }
     public int Position { get; init; }
     public int BibleBookId { get; init; }

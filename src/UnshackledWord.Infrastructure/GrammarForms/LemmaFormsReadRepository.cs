@@ -117,6 +117,22 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
         return [.. rows];
     }
 
+    public async Task<IReadOnlyList<string>> GetLxxSurfacesAsync(IReadOnlyList<string> strongs, string code, string? status, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT DISTINCT w."Greek"
+                           FROM "unshackled-word"."LxxWordTags" t
+                               JOIN "unshackled-word"."LxxWords" w ON w."Id" = t."LxxWordId"
+                           WHERE 1=1
+                               AND t."Strongs" = ANY(@Strongs)
+                               AND t."Morphology" = @Code
+                               AND (@Status::text IS NULL OR t."Status" = @Status)
+                           """;
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<string>(new CommandDefinition(sql, new { Strongs = strongs.ToArray(), Code = code, Status = status }, cancellationToken: token));
+        return [.. rows];
+    }
+
     public async Task<IReadOnlyList<HebrewWordSurface>> GetHebrewSurfacesAsync(IReadOnlyList<string> strongs, CancellationToken token = default)
     {
         const string sql = """

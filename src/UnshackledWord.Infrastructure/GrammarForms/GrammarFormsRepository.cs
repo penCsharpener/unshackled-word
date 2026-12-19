@@ -73,6 +73,29 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         return rows.ToList();
     }
 
+    public async Task<bool> IsLxxStaleAsync(CancellationToken token = default)
+    {
+        // Stale: an LXX tag changed after the newest successful run (any scope), or a per-lemma refresh failed after the newest successful full rebuild.
+        const string sql = """
+                           SELECT (SELECT max(t."UpdatedAt") FROM "unshackled-word"."LxxWordTags" t)
+                                      > COALESCE((SELECT max(r."FinishedAt") FROM "unshackled-word"."LemmaFormRebuilds" r WHERE r."FinishedAt" IS NOT NULL AND r."Error" IS NULL),
+                                                 '-infinity'::timestamptz)
+                                  OR EXISTS (SELECT 1
+                                             FROM "unshackled-word"."LemmaFormRebuilds" f
+                                             WHERE 1=1
+                                                 AND f."Scope" = 'lemma'
+                                                 AND f."Error" IS NOT NULL
+                                                 AND f."StartedAt" > COALESCE((SELECT max(a."FinishedAt")
+                                                                               FROM "unshackled-word"."LemmaFormRebuilds" a
+                                                                               WHERE a."Scope" = 'all' AND a."FinishedAt" IS NOT NULL AND a."Error" IS NULL),
+                                                                              '-infinity'::timestamptz))
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+
+        return await connection.ExecuteScalarAsync<bool?>(new CommandDefinition(sql, cancellationToken: token)) ?? false;
+    }
+
     public async Task<GrammarFormsCounts> GetCountsAsync(CancellationToken token = default)
     {
         const string groupSql = """
@@ -145,49 +168,96 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
         return await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, new { Scope = scope, LemmaKey = lemmaKey }, cancellationToken: token));
     }
 
-    public async Task<IReadOnlyList<GreekWordFormSource>> GetGreekNtFormsAsync(CancellationToken token = default)
+    public async Task<IReadOnlyList<GreekWordFormSource>> GetGreekNtFormsAsync(IReadOnlyCollection<string>? strongs = null, CancellationToken token = default)
     {
-        const string sql = """
-                           SELECT w."DisambiguatedStrongs" AS "Strongs"
-                                , w."Lemma"                AS "Lemma"
-                                , w."LemmaNoDiacritics"    AS "LemmaNoDiacritics"
-                                , w."Morphology"           AS "Code"
-                                , w."Greek"                AS "Greek"
-                                , count(*)::int4           AS "Occurrences"
-                           FROM "unshackled-word"."StepGreekWords" w
-                           WHERE 1=1
-                               AND w."LxxRefId" >= @FirstNtRefId
-                               AND w."Morphology" <> ''
-                           GROUP BY w."DisambiguatedStrongs", w."Lemma", w."LemmaNoDiacritics", w."Morphology", w."Greek"
-                           """;
+        var filter = strongs is null ? string.Empty : "AND w.\"DisambiguatedStrongs\" = ANY(@Strongs)";
+        var sql = $"""
+                   SELECT w."DisambiguatedStrongs" AS "Strongs"
+                        , w."Lemma"                AS "Lemma"
+                        , w."LemmaNoDiacritics"    AS "LemmaNoDiacritics"
+                        , w."Morphology"           AS "Code"
+                        , w."Greek"                AS "Greek"
+                        , count(*)::int4           AS "Occurrences"
+                        , 'nt'::text               AS "Corpus"
+                        , 'confirmed'::text        AS "Status"
+                   FROM "unshackled-word"."StepGreekWords" w
+                   WHERE 1=1
+                       AND w."LxxRefId" >= @FirstNtRefId
+                       AND w."Morphology" <> ''
+                       {filter}
+                   GROUP BY w."DisambiguatedStrongs", w."Lemma", w."LemmaNoDiacritics", w."Morphology", w."Greek"
+                   """;
 
         using var connection = await _factory.CreateDbConnectionAsync(token);
-        var rows = await connection.QueryAsync<GreekWordFormSource>(new CommandDefinition(sql, new { FirstNtRefId }, commandTimeout: CommandTimeout,
-            cancellationToken: token));
+        var rows = await connection.QueryAsync<GreekWordFormSource>(new CommandDefinition(sql, new { FirstNtRefId, Strongs = strongs?.ToArray() },
+            commandTimeout: CommandTimeout, cancellationToken: token));
         return rows.AsList();
     }
 
-    public async Task<IReadOnlyList<LemmaLexiconEntry>> GetGreekLexiconAsync(CancellationToken token = default)
+    public async Task<IReadOnlyList<GreekWordFormSource>> GetGreekLxxFormsAsync(IReadOnlyCollection<string>? strongs = null, CancellationToken token = default)
     {
-        const string sql = """
-                           WITH word_strongs AS (
-                               SELECT w."DisambiguatedStrongs"                     AS "Strongs"
-                                    , mode() WITHIN GROUP (ORDER BY w."Gloss")    AS "WordGloss"
-                               FROM "unshackled-word"."StepGreekWords" w
-                               WHERE 1=1
-                                   AND w."LxxRefId" >= @FirstNtRefId
-                               GROUP BY w."DisambiguatedStrongs"
-                           )
-                           SELECT ws."Strongs"                                                   AS "Strongs"
-                                , COALESCE(l."Transliteration", '')                              AS "Transliteration"
-                                , COALESCE(NULLIF(btrim(l."Gloss"), ''), btrim(ws."WordGloss"), '') AS "Gloss"
-                           FROM word_strongs ws
-                               LEFT JOIN "unshackled-word"."StepStrongsLexicon" l ON l."StrongsKey" = ws."Strongs"
-                           """;
+        var filter = strongs is null ? string.Empty : "AND t.\"Strongs\" = ANY(@Strongs)";
+        var sql = $"""
+                   SELECT t."Strongs"      AS "Strongs"
+                        , t."Lemma"        AS "Lemma"
+                        , ''::text         AS "LemmaNoDiacritics"
+                        , t."Morphology"   AS "Code"
+                        , w."Greek"        AS "Greek"
+                        , count(*)::int4   AS "Occurrences"
+                        , 'lxx'::text      AS "Corpus"
+                        , t."Status"       AS "Status"
+                   FROM "unshackled-word"."LxxWordTags" t
+                       JOIN "unshackled-word"."LxxWords" w ON w."Id" = t."LxxWordId"
+                   WHERE 1=1
+                       AND t."Morphology" <> ''
+                       AND t."Status" IN ('confirmed', 'proposed')
+                       {filter}
+                   GROUP BY t."Strongs", t."Lemma", t."Morphology", w."Greek", t."Status"
+                   """;
 
         using var connection = await _factory.CreateDbConnectionAsync(token);
-        var rows = await connection.QueryAsync<LemmaLexiconEntry>(new CommandDefinition(sql, new { FirstNtRefId }, commandTimeout: CommandTimeout,
-            cancellationToken: token));
+        var rows = (await connection.QueryAsync<GreekWordFormSource>(new CommandDefinition(sql, new { Strongs = strongs?.ToArray() },
+            commandTimeout: CommandTimeout, cancellationToken: token))).AsList();
+
+        // The tags carry no lemma without diacritics; the NT words do (STEP's field), so an LXX-only lemma gets it computed the same way.
+        return [.. rows.Select(r => r with { LemmaNoDiacritics = GreekFormsBuilder.StripDiacritics(r.Lemma) })];
+    }
+
+    public async Task<IReadOnlyList<LemmaLexiconEntry>> GetGreekLexiconAsync(IReadOnlyCollection<string>? strongs = null, CancellationToken token = default)
+    {
+        var ntFilter = strongs is null ? string.Empty : "AND w.\"DisambiguatedStrongs\" = ANY(@Strongs)";
+        var lxxFilter = strongs is null ? string.Empty : "AND t.\"Strongs\" = ANY(@Strongs)";
+        var sql = $"""
+                   WITH word_strongs AS (
+                       SELECT w."DisambiguatedStrongs"                     AS "Strongs"
+                            , mode() WITHIN GROUP (ORDER BY w."Gloss")    AS "WordGloss"
+                       FROM "unshackled-word"."StepGreekWords" w
+                       WHERE 1=1
+                           AND w."LxxRefId" >= @FirstNtRefId
+                           {ntFilter}
+                       GROUP BY w."DisambiguatedStrongs"
+                       UNION ALL
+                       SELECT DISTINCT t."Strongs"
+                            , NULL::text
+                       FROM "unshackled-word"."LxxWordTags" t
+                       WHERE 1=1
+                           AND t."Morphology" <> ''
+                           {lxxFilter}
+                           AND NOT EXISTS (SELECT 1
+                                           FROM "unshackled-word"."StepGreekWords" nt
+                                           WHERE nt."DisambiguatedStrongs" = t."Strongs"
+                                               AND nt."LxxRefId" >= @FirstNtRefId)
+                   )
+                   SELECT ws."Strongs"                                                   AS "Strongs"
+                        , COALESCE(l."Transliteration", '')                              AS "Transliteration"
+                        , COALESCE(NULLIF(btrim(l."Gloss"), ''), btrim(ws."WordGloss"), '') AS "Gloss"
+                   FROM word_strongs ws
+                       LEFT JOIN "unshackled-word"."StepStrongsLexicon" l ON l."StrongsKey" = ws."Strongs"
+                   """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<LemmaLexiconEntry>(new CommandDefinition(sql, new { FirstNtRefId, Strongs = strongs?.ToArray() },
+            commandTimeout: CommandTimeout, cancellationToken: token));
         return rows.AsList();
     }
 
@@ -266,6 +336,51 @@ public sealed class GrammarFormsRepository : IGrammarFormsRepository
 
         await connection.ExecuteAsync(new CommandDefinition(delete, new { Languages = languages.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
 
+        await InsertAsync(connection, transaction, build, token);
+    }
+
+    public async Task ReplaceGreekGroupsAsync(int runId, IReadOnlyCollection<string> baseStrongs, GrammarFormsBuild build, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+
+        await ReplaceGreekGroupsAsync(connection, transaction, baseStrongs, build, token);
+
+        const string finished = """
+                                UPDATE "unshackled-word"."LemmaFormRebuilds" r
+                                SET "FinishedAt" = clock_timestamp()
+                                  , "Groups" = @Groups
+                                  , "Rows" = @Rows
+                                  , "Skipped" = @Skipped
+                                  , "Error" = NULL
+                                WHERE 1=1
+                                    AND r."Id" = @RunId
+                                """;
+
+        await connection.ExecuteAsync(new CommandDefinition(finished,
+            new { Groups = build.Groups.Count, Rows = build.Forms.Count, Skipped = build.SkippedWords, RunId = runId }, transaction, cancellationToken: token));
+
+        transaction.Commit();
+    }
+
+    /// <summary>Per-lemma refresh (0037.6): deletes the Greek groups of these base numbers (forms cascade) and inserts <paramref name="build"/> (public for a database test that rolls back).</summary>
+    public static async Task ReplaceGreekGroupsAsync(IDbConnection connection, IDbTransaction transaction, IReadOnlyCollection<string> baseStrongs, GrammarFormsBuild build,
+        CancellationToken token = default)
+    {
+        const string delete = """
+                              DELETE FROM "unshackled-word"."LemmaFormGroups" g
+                              WHERE 1=1
+                                  AND g."Language" = 'grc'
+                                  AND g."BaseStrongs" = ANY(@BaseStrongs)
+                              """;
+
+        await connection.ExecuteAsync(new CommandDefinition(delete, new { BaseStrongs = baseStrongs.ToArray() }, transaction, CommandTimeout, cancellationToken: token));
+
+        await InsertAsync(connection, transaction, build, token);
+    }
+
+    private static async Task InsertAsync(IDbConnection connection, IDbTransaction transaction, GrammarFormsBuild build, CancellationToken token)
+    {
         const string insertGroups = """
                                     INSERT INTO "unshackled-word"."LemmaFormGroups" ("Language", "LemmaKey", "BaseStrongs", "Lemma", "LemmaNoDiacritics", "Transliteration", "Gloss",
                                                                                      "PartOfSpeech", "Variants", "CountNt", "CountOt", "CountLxxConfirmed", "CountLxxProposed")

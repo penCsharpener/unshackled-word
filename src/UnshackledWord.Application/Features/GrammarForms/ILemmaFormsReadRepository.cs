@@ -15,6 +15,9 @@ public interface ILemmaFormsReadRepository
     /// <summary>The distinct NT spellings (<c>StepGreekWords.Greek</c>, with punctuation as in the source) of words of these Strong's variants with this morphology code.</summary>
     Task<IReadOnlyList<string>> GetGreekSurfacesAsync(IReadOnlyList<string> strongs, string code, CancellationToken token = default);
 
+    /// <summary>The distinct spellings (<c>LxxWords.Greek</c>) of LXX words tagged with one of these Strong's numbers and this morphology code; <paramref name="status"/> (<c>confirmed</c>/<c>proposed</c>) narrows the tags, null takes both.</summary>
+    Task<IReadOnlyList<string>> GetLxxSurfacesAsync(IReadOnlyList<string> strongs, string code, string? status, CancellationToken token = default);
+
     /// <summary>The distinct (grammar, normalised text) pairs of the Hebrew/Aramaic words of these Strong's variants (as in <c>StepHebrewWords</c>, with prefixes); the caller reduces them to the root segment.</summary>
     Task<IReadOnlyList<HebrewWordSurface>> GetHebrewSurfacesAsync(IReadOnlyList<string> strongs, CancellationToken token = default);
 }

@@ -126,8 +126,11 @@ public sealed class LxxReviewWrite
 /// <summary>What the plan callback decided: <see cref="Write"/> null writes nothing (the transaction is rolled back).</summary>
 public sealed record LxxReviewPlan<T>(T Result, LxxReviewWrite? Write);
 
-/// <summary><see cref="Conflict"/>: a proposal to close was no longer open, nothing was written.</summary>
-public sealed record LxxReviewApplied<T>(T Result, bool Conflict);
+/// <summary>
+/// <see cref="Conflict"/>: a proposal to close was no longer open, nothing was written. <see cref="TouchedStrongs"/>: the Strong's numbers of the tags that were
+/// replaced (before) and written (after), for the per-lemma refresh of the Grammatik forms (roadmap 0037.6).
+/// </summary>
+public sealed record LxxReviewApplied<T>(T Result, bool Conflict, IReadOnlyList<string>? TouchedStrongs = null);
 
 /// <summary>Reads and the one write path of the LXX review page (roadmap 0028.7f), implemented in Infrastructure.</summary>
 public interface ILxxReviewRepository
