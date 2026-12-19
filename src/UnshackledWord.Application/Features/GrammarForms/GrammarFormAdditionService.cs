@@ -49,6 +49,16 @@ public sealed class GrammarFormAdditionService
         }
 
         var refused = await CheckAsync(group, strongs, code, suffix, form, source, null, token);
+
+        // The same form as an open or rejected AI proposal: the maintainer's addition confirms that row (the unique key allows one row per form)
+        if (refused.Result is { Outcome: GrammarFormAdditionOutcome.Duplicate, Addition: { } pending } && pending.Status != GrammarFormAdditionStatus.Confirmed
+            && refused.Candidate is not null)
+        {
+            var confirmed = await _repository.UpdateAsync(pending, refused.Candidate, refused.Source!, actorUserId, gloss, token);
+
+            return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Saved, Addition: confirmed);
+        }
+
         if (refused.Result is not null)
         {
             return refused.Result;
@@ -75,9 +85,46 @@ public sealed class GrammarFormAdditionService
             return refused.Result;
         }
 
-        var saved = await _repository.UpdateAsync(before, refused.Candidate!, refused.Source!, actorUserId, token);
+        var saved = await _repository.UpdateAsync(before, refused.Candidate!, refused.Source!, actorUserId, token: token);
 
         return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Saved, Addition: saved);
+    }
+
+    /// <summary>
+    /// Review of one addition (roadmap 0037.10): <c>confirm</c> and <c>reject</c> set the status; <c>edit</c> saves the changed fields (null keeps the stored value)
+    /// after the addition rules as confirmed/human. A proposal (or rejected row) whose form has become attested can only be rejected (<see cref="GrammarFormAdditionOutcome.Attested"/>).
+    /// </summary>
+    public async Task<GrammarFormAdditionResult> ReviewAsync(int id, GrammarFormAdditionReviewAction action, string? strongs, string? code, string? suffix, string? form,
+        string? source, int actorUserId, CancellationToken token = default)
+    {
+        var before = await _repository.GetAsync(id, token);
+        if (before is null)
+        {
+            return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.NotFound, $"Keine ergänzte Form {id}.");
+        }
+
+        var group = await _groups.FindGroupAsync(before.LemmaKey, token);
+        var attested = group is null ? 0 : await _repository.CountAttestedAsync(group.Id, before.Code, before.Suffix, before.FormKey, token);
+        var refusal = GrammarFormAdditionRules.ReviewRefusal(before, action, attested);
+        if (refusal is not null)
+        {
+            return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Attested, refusal, before, attested);
+        }
+
+        switch (action)
+        {
+            case GrammarFormAdditionReviewAction.Edit:
+                return await UpdateAsync(id, strongs ?? before.Strongs, code ?? before.Code, suffix ?? before.Suffix, form ?? before.Form, source ?? before.Source,
+                    actorUserId, token);
+            case GrammarFormAdditionReviewAction.Confirm when before.Status == GrammarFormAdditionStatus.Confirmed:
+            case GrammarFormAdditionReviewAction.Reject when before.Status == GrammarFormAdditionStatus.Rejected:
+                return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Saved, Addition: before);
+            default:
+                var status = action == GrammarFormAdditionReviewAction.Confirm ? GrammarFormAdditionStatus.Confirmed : GrammarFormAdditionStatus.Rejected;
+                var saved = await _repository.SetStatusAsync(before, status, actorUserId, token);
+
+                return new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Saved, Addition: saved);
+        }
     }
 
     public async Task<GrammarFormAdditionResult> DeleteAsync(int id, int actorUserId, CancellationToken token = default)
@@ -117,9 +164,17 @@ public sealed class GrammarFormAdditionService
         var duplicate = await _repository.FindDuplicateAsync(group.LemmaKey, candidate.Code, candidate.Suffix, candidate.FormKey, exceptId, token);
         if (duplicate is not null)
         {
-            return (new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Duplicate, "bereits ergänzt", duplicate), null, null);
+            // Candidate and source travel along so AddAsync can confirm a pending proposal of the same form
+            return (new GrammarFormAdditionResult(GrammarFormAdditionOutcome.Duplicate, DuplicateMessage(duplicate), duplicate), candidate, trimmedSource);
         }
 
         return (null, candidate, trimmedSource);
     }
+
+    private static string DuplicateMessage(GrammarFormAddition duplicate) => duplicate.Status switch
+    {
+        GrammarFormAdditionStatus.Proposed => "bereits vorgeschlagen",
+        GrammarFormAdditionStatus.Rejected => "bereits verworfen",
+        _ => "bereits ergänzt",
+    };
 }

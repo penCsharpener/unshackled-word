@@ -101,6 +101,13 @@ public sealed class GrammarFormAdditionResponse
     public string Form { get; set; } = string.Empty;
     public string FormKey { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
+
+    /// <summary><c>proposed</c>, <c>confirmed</c> or <c>rejected</c> (roadmap 0037.10).</summary>
+    public string Status { get; set; } = "confirmed";
+
+    /// <summary><c>ai</c> (form-fill run) or <c>human</c> (roadmap 0037.10).</summary>
+    public string Origin { get; set; } = "human";
+
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -120,6 +127,66 @@ public sealed class SaveGrammarFormAdditionResponse
 {
     public GrammarFormAdditionResponse Addition { get; set; } = new();
     public GrammarForms.GetGrammarLemmaResponse? Lemma { get; set; }
+}
+
+/// <summary>Filter of the review list of added forms (<c>GET api/maintainer/grammar-forms/additions/review</c>, roadmap 0037.10).</summary>
+public sealed class ListGrammarFormAdditionReviewRequest
+{
+    /// <summary>Part of the lemma key (Strong's number or lemma), empty = all groups.</summary>
+    public string? Lemma { get; set; }
+
+    /// <summary><c>proposed</c> (default), <c>confirmed</c>, <c>rejected</c> or <c>all</c>.</summary>
+    public string? Status { get; set; }
+
+    /// <summary>1-based page of 50 rows.</summary>
+    public int? Page { get; set; }
+}
+
+/// <summary>One added form of the review list with the decoded German label of its code.</summary>
+public sealed class GrammarFormAdditionReviewRow
+{
+    public GrammarFormAdditionResponse Addition { get; set; } = new();
+    public string Lemma { get; set; } = string.Empty;
+
+    /// <summary>Decoded German label of the code (empty when the group is gone or the code no longer decodes).</summary>
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Occurrences of attested rows with the same code, suffix and form (0 = not attested); an attested proposal can only be rejected.</summary>
+    public int Attested { get; set; }
+}
+
+/// <summary>One page of the review list of added forms.</summary>
+public sealed class GrammarFormAdditionReviewListResponse
+{
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+
+    /// <summary>Rows of the whole filter (all pages).</summary>
+    public int Total { get; set; }
+
+    /// <summary>Rows per status for the lemma filter (the status filter is not applied).</summary>
+    public int Proposed { get; set; }
+    public int Confirmed { get; set; }
+    public int Rejected { get; set; }
+
+    public List<GrammarFormAdditionReviewRow> Rows { get; set; } = [];
+}
+
+/// <summary>Review of one added form (<c>PUT api/maintainer/grammar-forms/additions/review</c>, roadmap 0037.10).</summary>
+public sealed class ReviewGrammarFormAdditionRequest
+{
+    public int Id { get; set; }
+
+    /// <summary><c>confirm</c>, <c>edit</c> (same rules as adding; saved confirmed as human; null fields keep the stored value) or <c>reject</c>.</summary>
+    public string Action { get; set; } = string.Empty;
+
+    public string? Strongs { get; set; }
+    public string? Code { get; set; }
+    public string? Suffix { get; set; }
+    public string? Form { get; set; }
+
+    /// <summary>Free-text reason; null keeps the stored one.</summary>
+    public string? Source { get; set; }
 }
 
 /// <summary>Seed job names of the added forms (roadmap 0037.6b).</summary>

@@ -2,6 +2,7 @@ using System.Data;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Domain.Models.Settings;
 using UnshackledWord.Domain.WebApi.Maintainer;
 
@@ -76,7 +77,9 @@ public sealed class GrammarFormAdditionsSeedService
         progress?.Report($"Wrote {lines.Count} added forms to seed/{SeedLayout.GrammarFormAdditionsPath}");
 
         return new SeedStepReport { Kind = GrammarFormAdditionsSeed.Kind, Action = "export", SeedVersion = manifest.GrammarFormAdditions.SeedVersion }
-            .WithCount(GrammarFormAdditionsSeed.AdditionsCount, lines.Count);
+            .WithCount(GrammarFormAdditionsSeed.AdditionsCount, lines.Count)
+            .WithCount(GrammarFormAdditionsSeed.ConfirmedCount, lines.Count(l => l.Status == GrammarFormAdditionStatus.Confirmed))
+            .WithCount(GrammarFormAdditionsSeed.ProposedCount, lines.Count(l => l.Status == GrammarFormAdditionStatus.Proposed));
     }
 
     /// <summary>The lines of the seed file, or null when it does not exist.</summary>

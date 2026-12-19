@@ -23,6 +23,9 @@ public static class GrammarFormAdditionStore
                                         , a."UserId"
                                         , a."CreatedAt"
                                         , a."UpdatedAt"
+                                        , a."Status"
+                                        , a."Origin"
+                                        , a."AgentRunId"
                                         """;
 
     /// <summary>Dapper row of <c>LemmaFormAdditions</c> (settable properties: Npgsql reads timestamptz as DateTime), with the group's language when joined.</summary>
@@ -39,14 +42,19 @@ public static class GrammarFormAdditionStore
         public int? UserId { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public string Status { get; set; } = GrammarFormAdditionStatus.Confirmed;
+        public string Origin { get; set; } = GrammarFormAdditionOrigin.Human;
+        public int? AgentRunId { get; set; }
         public string Language { get; set; } = string.Empty;
 
         public GrammarFormAddition ToAddition() => new(Id, LemmaKey, Strongs, Code, Suffix, Form, FormKey, Source, UserId,
-            new DateTimeOffset(DateTime.SpecifyKind(CreatedAt, DateTimeKind.Utc)), new DateTimeOffset(DateTime.SpecifyKind(UpdatedAt, DateTimeKind.Utc)));
+            new DateTimeOffset(DateTime.SpecifyKind(CreatedAt, DateTimeKind.Utc)), new DateTimeOffset(DateTime.SpecifyKind(UpdatedAt, DateTimeKind.Utc)), Status, Origin,
+            AgentRunId);
     }
 
     /// <summary>
-    /// Replaces the <c>added</c> rows of the groups with these lemma keys (all groups when null) by their additions; an addition whose code, suffix and form key
+    /// Replaces the <c>added</c> rows of the groups with these lemma keys (all groups when null) by their confirmed additions (proposed and rejected ones are never
+    /// copied, roadmap 0037.10); an addition whose code, suffix and form key
     /// are attested in the group (a confirmed row; proposed LXX tags do not count) is not copied (the attested row shows the form), one whose group does not exist waits for the next rebuild. Returns the rows written.
     /// </summary>
     public static async Task<int> RefreshAddedRowsAsync(IDbConnection connection, IDbTransaction transaction, IReadOnlyCollection<string>? lemmaKeys, CancellationToken token = default)
@@ -74,6 +82,7 @@ public static class GrammarFormAdditionStore
                                    JOIN "unshackled-word"."LemmaFormGroups" g ON g."LemmaKey" = a."LemmaKey"
                                WHERE 1=1
                                    AND (@All OR a."LemmaKey" = ANY(@LemmaKeys))
+                                   AND a."Status" = 'confirmed'
                                    AND NOT EXISTS (
                                        SELECT 1
                                        FROM "unshackled-word"."LemmaForms" f
@@ -117,7 +126,7 @@ public static class GrammarFormAdditionStore
         return rows.Select(r => r.ToAddition()).ToList();
     }
 
-    /// <summary>Additions whose code, suffix and form key are attested in their group, with the occurrences of the attested rows.</summary>
+    /// <summary>Additions (confirmed or proposed; rejected ones are done) whose code, suffix and form key are attested in their group, with the occurrences of the attested rows.</summary>
     public static async Task<IReadOnlyList<AttestedAddition>> GetAttestedAsync(IDbConnectionFactory factory, CancellationToken token = default)
     {
         const string sql = """
@@ -135,6 +144,8 @@ public static class GrammarFormAdditionStore
                                                                     AND f."Code" = a."Code"
                                                                     AND f."FormKey" = a."FormKey"
                                                                     AND f."Suffix" IS NOT DISTINCT FROM NULLIF(a."Suffix", '')
+                           WHERE 1=1
+                               AND a."Status" <> 'rejected'
                            GROUP BY a."Id", a."LemmaKey", a."Code", a."Suffix", a."Form"
                            ORDER BY a."LemmaKey", a."Code", a."Suffix", a."Form"
                            """;

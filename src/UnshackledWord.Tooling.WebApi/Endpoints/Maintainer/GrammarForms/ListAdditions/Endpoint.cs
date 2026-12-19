@@ -2,6 +2,7 @@ using FastEndpoints;
 using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.GrammarForms;
 using UnshackledWord.Domain.WebApi.Maintainer;
+using UnshackledWord.Infrastructure.GrammarForms;
 using UnshackledWord.Tooling.WebApi.Auth;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.GrammarForms.ListAdditions;
@@ -19,7 +20,7 @@ public sealed class Endpoint : Endpoint<ListGrammarFormAdditionsRequest, ListGra
         Get("grammar-forms/additions");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "The added forms of the lemma group `lemmaKey` (id, strongs, code, suffix, form, form key, source); the public lemma read carries only the corpus `added`, this carries what editing needs.");
+        Summary(s => s.Summary = "The added forms of the lemma group `lemmaKey` (id, strongs, code, suffix, form, form key, source, status `proposed`/`confirmed`/`rejected`, origin `ai`/`human`); the public lemma read carries only the corpus `added`, this carries what editing needs.");
     }
 
     public override async Task HandleAsync(ListGrammarFormAdditionsRequest req, CancellationToken ct)
@@ -27,18 +28,7 @@ public sealed class Endpoint : Endpoint<ListGrammarFormAdditionsRequest, ListGra
         var rows = await _repository.ListAsync(req.LemmaKey, ct);
         await Send.OkAsync(new ListGrammarFormAdditionsResponse
         {
-            Additions = [.. rows.Select(a => new GrammarFormAdditionResponse
-            {
-                Id = a.Id,
-                LemmaKey = a.LemmaKey,
-                Strongs = a.Strongs,
-                Code = a.Code,
-                Suffix = a.Suffix.Length == 0 ? null : a.Suffix,
-                Form = a.Form,
-                FormKey = a.FormKey,
-                Source = a.Source,
-                UpdatedAt = a.UpdatedAt
-            })]
+            Additions = [.. rows.Select(GrammarFormAdditionResponses.From)]
         }, ct);
     }
 }

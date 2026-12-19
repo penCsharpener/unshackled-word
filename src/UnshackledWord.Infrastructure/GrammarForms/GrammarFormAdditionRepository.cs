@@ -8,7 +8,7 @@ using UnshackledWord.Application.Features.UserAdmin;
 namespace UnshackledWord.Infrastructure.GrammarForms;
 
 /// <summary>Table <c>LemmaFormAdditions</c> (migration 0068): each write refreshes the group's <c>added</c> rows and appends an admin log entry in the same transaction.</summary>
-public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionRepository
+public sealed partial class GrammarFormAdditionRepository : IGrammarFormAdditionRepository
 {
     private readonly IDbConnectionFactory _factory;
     private readonly IAdminLogRepository _adminLog;
@@ -116,7 +116,7 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
     }
 
     public async Task<GrammarFormAddition> UpdateAsync(GrammarFormAddition before, GrammarFormAdditionCandidate candidate, string source, int actorUserId,
-        CancellationToken token = default)
+        string? gloss = null, CancellationToken token = default)
     {
         const string sql = $"""
                             UPDATE "unshackled-word"."LemmaFormAdditions" a
@@ -126,6 +126,9 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
                               , "Form" = @Form
                               , "FormKey" = @FormKey
                               , "Source" = @Source
+                              , "Status" = 'confirmed'
+                              , "Origin" = 'human'
+                              , "AgentRunId" = NULL
                               , "UserId" = @UserId
                               , "UpdatedAt" = now()
                             WHERE 1=1
@@ -147,10 +150,45 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
             UserId = actorUserId
         }, transaction, cancellationToken: token))).ToAddition();
         await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, [before.LemmaKey], token);
+        if (!string.IsNullOrWhiteSpace(gloss))
+        {
+            await SaveHumanGlossAsync(connection, transaction, saved.LemmaKey, saved.Code, saved.Suffix, gloss.Trim(), actorUserId, token);
+        }
+
         await _adminLog.AppendAsync(new AdminLogEntry(actorUserId, AdminLogActions.LemmaFormUpdated, DetailsJson: Details(before, saved)), transaction, token);
         transaction.Commit();
 
         return saved;
+    }
+
+    public async Task<GrammarFormAddition> SetStatusAsync(GrammarFormAddition before, string status, int actorUserId, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        var saved = await SetStatusAsync(connection, transaction, before.Id, status, actorUserId, token);
+        await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, [before.LemmaKey], token);
+        await _adminLog.AppendAsync(new AdminLogEntry(actorUserId, AdminLogActions.LemmaFormUpdated, DetailsJson: Details(before, saved)), transaction, token);
+        transaction.Commit();
+
+        return saved;
+    }
+
+    /// <summary>Sets the status of one addition on a given connection and transaction (public for a database test that rolls back); does not refresh <c>LemmaForms</c>.</summary>
+    public static async Task<GrammarFormAddition> SetStatusAsync(IDbConnection connection, IDbTransaction transaction, int id, string status, int? userId,
+        CancellationToken token = default)
+    {
+        const string sql = $"""
+                            UPDATE "unshackled-word"."LemmaFormAdditions" a
+                            SET "Status" = @Status
+                              , "UserId" = @UserId
+                              , "UpdatedAt" = now()
+                            WHERE 1=1
+                                AND a."Id" = @Id
+                            RETURNING {GrammarFormAdditionStore.SelectColumns}
+                            """;
+
+        return (await connection.QuerySingleAsync<GrammarFormAdditionStore.AdditionRow>(new CommandDefinition(sql, new { Id = id, Status = status, UserId = userId },
+            transaction, cancellationToken: token))).ToAddition();
     }
 
     public async Task DeleteAsync(GrammarFormAddition before, int actorUserId, CancellationToken token = default)
@@ -171,13 +209,18 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
 
     public Task<IReadOnlyList<AttestedAddition>> GetAttestedAsync(CancellationToken token = default) => GrammarFormAdditionStore.GetAttestedAsync(_factory, token);
 
-    /// <summary>Inserts one addition on a given connection and transaction (public for a database test that rolls back).</summary>
+    /// <summary>
+    /// Inserts one addition on a given connection and transaction (public for a database test that rolls back); confirmed/human unless a form-fill run writes a
+    /// proposal (<paramref name="status"/> proposed, <paramref name="origin"/> ai, <paramref name="agentRunId"/>). Does not refresh <c>LemmaForms</c>.
+    /// </summary>
     public static async Task<GrammarFormAddition> InsertAsync(IDbConnection connection, IDbTransaction transaction, string lemmaKey, GrammarFormAdditionCandidate candidate,
-        string source, int? userId, CancellationToken token = default)
+        string source, int? userId, CancellationToken token = default, string status = GrammarFormAdditionStatus.Confirmed,
+        string origin = GrammarFormAdditionOrigin.Human, int? agentRunId = null)
     {
         const string sql = $"""
-                            INSERT INTO "unshackled-word"."LemmaFormAdditions" AS a ("LemmaKey", "Strongs", "Code", "Suffix", "Form", "FormKey", "Source", "UserId")
-                            VALUES (@LemmaKey, @Strongs, @Code, @Suffix, @Form, @FormKey, @Source, @UserId)
+                            INSERT INTO "unshackled-word"."LemmaFormAdditions" AS a ("LemmaKey", "Strongs", "Code", "Suffix", "Form", "FormKey", "Source", "UserId",
+                                                                                     "Status", "Origin", "AgentRunId")
+                            VALUES (@LemmaKey, @Strongs, @Code, @Suffix, @Form, @FormKey, @Source, @UserId, @Status, @Origin, @AgentRunId)
                             RETURNING {GrammarFormAdditionStore.SelectColumns}
                             """;
 
@@ -190,7 +233,10 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
             candidate.Form,
             candidate.FormKey,
             Source = source,
-            UserId = userId
+            UserId = userId,
+            Status = status,
+            Origin = origin,
+            AgentRunId = agentRunId
         }, transaction, cancellationToken: token))).ToAddition();
     }
 
@@ -198,5 +244,5 @@ public sealed class GrammarFormAdditionRepository : IGrammarFormAdditionReposito
         JsonSerializer.Serialize(new { entity = "lemma-form-addition", lemmaKey = (after ?? before)!.LemmaKey, before = Describe(before), after = Describe(after) });
 
     private static object? Describe(GrammarFormAddition? a) =>
-        a is null ? null : new { a.Id, a.Strongs, a.Code, a.Suffix, a.Form, a.Source };
+        a is null ? null : new { a.Id, a.Strongs, a.Code, a.Suffix, a.Form, a.Source, a.Status, a.Origin };
 }

@@ -20,7 +20,15 @@ public interface IGrammarFormAdditionRepository
     /// <summary>Inserts the addition; a non-empty <paramref name="gloss"/> is stored in the same transaction as the confirmed human German gloss of its code (roadmap 0037.8).</summary>
     Task<GrammarFormAddition> InsertAsync(string lemmaKey, GrammarFormAdditionCandidate candidate, string source, int actorUserId, string? gloss, CancellationToken token = default);
 
-    Task<GrammarFormAddition> UpdateAsync(GrammarFormAddition before, GrammarFormAdditionCandidate candidate, string source, int actorUserId, CancellationToken token = default);
+    /// <summary>
+    /// Changes the addition; a maintainer edit always saves it as confirmed/human (roadmap 0037.10, also when it was a proposal). A non-empty <paramref name="gloss"/>
+    /// is stored as the confirmed human gloss of its code.
+    /// </summary>
+    Task<GrammarFormAddition> UpdateAsync(GrammarFormAddition before, GrammarFormAdditionCandidate candidate, string source, int actorUserId, string? gloss = null,
+        CancellationToken token = default);
+
+    /// <summary>Sets the review status (confirm, reject; roadmap 0037.10), refreshes the group's <c>added</c> rows and logs <c>lemma_form_updated</c> in one transaction.</summary>
+    Task<GrammarFormAddition> SetStatusAsync(GrammarFormAddition before, string status, int actorUserId, CancellationToken token = default);
 
     Task DeleteAsync(GrammarFormAddition before, int actorUserId, CancellationToken token = default);
 

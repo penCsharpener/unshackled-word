@@ -157,4 +157,200 @@ public class GrammarFormAdditionsDatabaseTests
 
         definition.ShouldBe("""UNIQUE NULLS NOT DISTINCT ("GroupId", "Strongs", "Corpus", "Status", "Code", "Suffix", "FormKey")""");
     }
+
+    // ---- roadmap 0037.10: review status ------------------------------------------------------------------------------------------------------
+
+    private static async Task<GrammarFormAddition> InsertAsync(IDbConnection c, IDbTransaction t, LemmaGroupInfo group, string code, string form, string status,
+        CancellationToken token)
+    {
+        var candidate = GrammarFormAdditionRules.Check(group, null, code, null, form, out var error);
+        error.ShouldBeNull();
+        var origin = status == GrammarFormAdditionStatus.Confirmed ? GrammarFormAdditionOrigin.Human : GrammarFormAdditionOrigin.Ai;
+
+        return await GrammarFormAdditionRepository.InsertAsync(c, t, LuoKey, candidate!, "Test", null, token, status, origin);
+    }
+
+    private static async Task<(TestFactory Factory, LemmaFormsReadRepository Reads, LemmaGroupInfo Group)> OpenAsync(CancellationToken token)
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+        var factory = new TestFactory(connectionString!);
+        var reads = new LemmaFormsReadRepository(factory);
+        var group = await reads.FindGroupAsync(LuoKey, token);
+        Assert.SkipWhen(group is null, "LemmaFormGroups has no λύω (run the forms rebuild).");
+
+        return (factory, reads, group!);
+    }
+
+    [Fact]
+    public async Task ProposedAddition_IsMaintainerOnly_UntilConfirmed_AndTheRebuildCopiesOnlyConfirmedOnes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (factory, _, group) = await OpenAsync(token);
+        using var owned = factory;
+        using var connection = await factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync(new CommandDefinition("""DELETE FROM "unshackled-word"."LemmaFormAdditions" """, null, transaction, cancellationToken: token));
+        await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, null, token);
+
+        // proposed λύομεν: not in LemmaForms (what anonymous readers get), but in the maintainer view
+        var proposal = await InsertAsync(connection, transaction, group, "V-PAI-1P", "λύομεν", GrammarFormAdditionStatus.Proposed, token);
+        proposal.Status.ShouldBe(GrammarFormAdditionStatus.Proposed);
+        proposal.Origin.ShouldBe(GrammarFormAdditionOrigin.Ai);
+        (await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, [LuoKey], token)).ShouldBe(0);
+        (await AddedRowsAsync(connection, transaction, "λύομεν")).ShouldBeEmpty();
+        var additions = await GrammarFormAdditionStore.ListAsync(connection, transaction, LuoKey, token);
+        var maintainer = GrammarFormAdditionRules.ProposedFormInfos(additions, group.Language, []).ShouldHaveSingleItem();
+        (maintainer.Form, maintainer.Corpus, maintainer.Status).ShouldBe(("λύομεν", LemmaFormCorpus.Added, LemmaFormStatus.Proposed));
+
+        // confirmed: copied into LemmaForms for everyone, no longer a proposal
+        var confirmed = await GrammarFormAdditionRepository.SetStatusAsync(connection, transaction, proposal.Id, GrammarFormAdditionStatus.Confirmed, null, token);
+        confirmed.Status.ShouldBe(GrammarFormAdditionStatus.Confirmed);
+        (await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, [LuoKey], token)).ShouldBe(1);
+        (await AddedRowsAsync(connection, transaction, "λύομεν")).ShouldBe([(LemmaFormCorpus.Added, 0)]);
+        GrammarFormAdditionRules.ProposedFormInfos(await GrammarFormAdditionStore.ListAsync(connection, transaction, LuoKey, token), group.Language, []).ShouldBeEmpty();
+
+        // a proposed and a rejected form next to it: the rebuild of the group copies only the confirmed one
+        await InsertAsync(connection, transaction, group, "V-PAI-2S", "λύεις", GrammarFormAdditionStatus.Proposed, token);
+        await InsertAsync(connection, transaction, group, "V-PAI-1S", "λύω", GrammarFormAdditionStatus.Rejected, token);
+        var forms = new GrammarFormsRepository(factory);
+        var candidates = GrammarFormsRebuildService.StrongsCandidates(["G3089"]);
+        var sources = (await forms.GetGreekNtFormsAsync(candidates, token)).Concat(await forms.GetGreekLxxFormsAsync(candidates, token));
+        var lexicon = (await forms.GetGreekLexiconAsync(candidates, token)).ToDictionary(e => e.Strongs, StringComparer.Ordinal);
+        await GrammarFormsRepository.ReplaceGreekGroupsAsync(connection, transaction, ["G3089"], GreekFormsBuilder.Build(sources, GreekMorphologyDecoder.Decode, lexicon), token);
+        (await connection.QueryAsync<string>(new CommandDefinition("""
+            SELECT f."Form" FROM "unshackled-word"."LemmaForms" f JOIN "unshackled-word"."LemmaFormGroups" g ON g."Id" = f."GroupId"
+            WHERE g."LemmaKey" = @LemmaKey AND f."Corpus" = 'added'
+            """, new { LemmaKey = LuoKey }, transaction, cancellationToken: token))).ShouldBe(["λύομεν"]);
+
+        transaction.Rollback();
+    }
+
+    [Fact]
+    public async Task Seed_ExportsProposals_NotRejected_AndImportNeverOverwritesConfirmedOrRevivesRejected()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (factory, _, group) = await OpenAsync(token);
+        using var owned = factory;
+        var root = Path.Combine(Path.GetTempPath(), "grammar-additions-review-seed-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            using var connection = await factory.CreateDbConnectionAsync(token);
+            using var transaction = connection.BeginTransaction();
+            await connection.ExecuteAsync(new CommandDefinition("""DELETE FROM "unshackled-word"."LemmaFormAdditions" """, null, transaction, cancellationToken: token));
+            await GrammarFormAdditionStore.RefreshAddedRowsAsync(connection, transaction, null, token);
+            await InsertAsync(connection, transaction, group, "V-PAI-1P", "λύομεν", GrammarFormAdditionStatus.Proposed, token);
+            await InsertAsync(connection, transaction, group, "V-PAI-2S", "λύεις", GrammarFormAdditionStatus.Confirmed, token);
+            await InsertAsync(connection, transaction, group, "V-PAI-1S", "λύω", GrammarFormAdditionStatus.Rejected, token);
+
+            // export: the proposal (flagged) and the confirmed form, never the rejected one
+            var fileService = new FileService();
+            var settings = new DatabaseSeedSettings { SolutionAssetsPath = root, SolutionTempPath = root };
+            var layout = new SeedLayout(fileService, settings, Path.Combine(root, "seed"));
+            var seed = new GrammarFormAdditionsSeedService(NSubstitute.Substitute.For<IDbConnectionFactory>(), fileService, new SeedManifestStore(fileService),
+                Options.Create(new AppSettings { DatabaseSeeding = settings }), NullLogger<GrammarFormAdditionsSeedService>.Instance);
+            var export = await seed.ExportAsync(connection, transaction, layout, null, token);
+            export.Counts[GrammarFormAdditionsSeed.AdditionsCount].ShouldBe(2);
+            export.Counts[GrammarFormAdditionsSeed.ProposedCount].ShouldBe(1);
+            var csv = await File.ReadAllTextAsync(layout.Resolve(SeedLayout.GrammarFormAdditionsPath), token);
+            csv.ShouldContain("Source,Status,Origin");
+            csv.ShouldContain("V-PAI-1P,,λύομεν,λύομεν,Test,proposed,ai");
+            csv.ShouldContain("V-PAI-2S,,λύεις,λύεις,Test,confirmed,human");
+            csv.ShouldNotContain("V-PAI-1S");
+
+            // import into an empty table: the proposal comes back as proposal (not in LemmaForms), the confirmed form as confirmed
+            await connection.ExecuteAsync(new CommandDefinition("""DELETE FROM "unshackled-word"."LemmaFormAdditions" """, null, transaction, cancellationToken: token));
+            var import = await seed.ImportAsync(connection, transaction, layout, null, token);
+            import.Counts[GrammarFormAdditionsSeed.Inserted].ShouldBe(2);
+            import.Counts[GrammarFormAdditionsSeed.AddedRows].ShouldBe(1);
+            var restored = (await GrammarFormAdditionStore.ListAsync(connection, transaction, LuoKey, token)).ToDictionary(a => a.Form);
+            (restored["λύομεν"].Status, restored["λύομεν"].Origin).ShouldBe((GrammarFormAdditionStatus.Proposed, GrammarFormAdditionOrigin.Ai));
+            (restored["λύεις"].Status, restored["λύεις"].Origin).ShouldBe((GrammarFormAdditionStatus.Confirmed, GrammarFormAdditionOrigin.Human));
+            (await AddedRowsAsync(connection, transaction, "λύομεν")).ShouldBeEmpty();
+            (await AddedRowsAsync(connection, transaction, "λύεις")).ShouldBe([(LemmaFormCorpus.Added, 0)]);
+
+            // local changes: λύεις edited locally, λύομεν rejected locally, λύω confirmed locally; the file proposes λύω and λύομεν again and confirms λύεις
+            await connection.ExecuteAsync(new CommandDefinition("""
+                UPDATE "unshackled-word"."LemmaFormAdditions" SET "Source" = 'lokal' WHERE "Form" = 'λύεις';
+                UPDATE "unshackled-word"."LemmaFormAdditions" SET "Status" = 'rejected' WHERE "Form" = 'λύομεν';
+                """, null, transaction, cancellationToken: token));
+            await InsertAsync(connection, transaction, group, "V-PAI-1S", "λύω", GrammarFormAdditionStatus.Confirmed, token);
+            GrammarFormAdditionSeedLine Line(string code, string form, string status) => new()
+            {
+                LemmaKey = LuoKey, Strongs = "G3089", Code = code, Form = form, FormKey = form, Source = "Datei", Status = status,
+                Origin = status == GrammarFormAdditionStatus.Proposed ? GrammarFormAdditionOrigin.Ai : GrammarFormAdditionOrigin.Human
+            };
+            var again = await GrammarFormAdditionsSeed.ImportAsync(connection, transaction,
+            [
+                Line("V-PAI-1P", "λύομεν", GrammarFormAdditionStatus.Proposed), Line("V-PAI-2S", "λύεις", GrammarFormAdditionStatus.Confirmed),
+                Line("V-PAI-1S", "λύω", GrammarFormAdditionStatus.Proposed), Line("V-PAI-3P", "λύουσιν", "rejected"),
+            ], null, token);
+            again.Counts[GrammarFormAdditionsSeed.Inserted].ShouldBe(0);
+            again.Counts[GrammarFormAdditionsSeed.Updated].ShouldBe(0);
+            again.Counts[GrammarFormAdditionsSeed.Skipped].ShouldBe(1);
+            var after = (await GrammarFormAdditionStore.ListAsync(connection, transaction, LuoKey, token)).ToDictionary(a => a.Form);
+            (after["λύεις"].Status, after["λύεις"].Source).ShouldBe((GrammarFormAdditionStatus.Confirmed, "lokal"));
+            (after["λύομεν"].Status, after["λύομεν"].Source).ShouldBe((GrammarFormAdditionStatus.Rejected, "Test"));
+            after["λύω"].Status.ShouldBe(GrammarFormAdditionStatus.Confirmed);
+
+            // a local proposal is confirmed by a confirmed line
+            await connection.ExecuteAsync(new CommandDefinition("""UPDATE "unshackled-word"."LemmaFormAdditions" SET "Status" = 'proposed', "Origin" = 'ai' WHERE "Form" = 'λύεις'""",
+                null, transaction, cancellationToken: token));
+            (await GrammarFormAdditionsSeed.ImportAsync(connection, transaction, [Line("V-PAI-2S", "λύεις", GrammarFormAdditionStatus.Confirmed)], null, token))
+                .Counts[GrammarFormAdditionsSeed.Updated].ShouldBe(1);
+            var promoted = (await GrammarFormAdditionStore.ListAsync(connection, transaction, LuoKey, token)).Single(a => a.Form == "λύεις");
+            (promoted.Status, promoted.Origin, promoted.Source).ShouldBe((GrammarFormAdditionStatus.Confirmed, GrammarFormAdditionOrigin.Human, "Datei"));
+
+            transaction.Rollback();
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task AttestedProposal_CanOnlyBeRejected()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var (factory, reads, group) = await OpenAsync(token);
+        using var owned = factory;
+
+        // The service reads and writes on its own connections, so this test commits one proposal (λύει V-PAI-3S, attested in the NT) and removes it again
+        int id;
+        using (var connection = await factory.CreateDbConnectionAsync(token))
+        using (var transaction = connection.BeginTransaction())
+        {
+            var existing = await connection.ExecuteScalarAsync<int?>(new CommandDefinition("""
+                SELECT "Id" FROM "unshackled-word"."LemmaFormAdditions" WHERE "LemmaKey" = @LemmaKey AND "Code" = 'V-PAI-3S' AND "FormKey" = 'λύει'
+                """, new { LemmaKey = LuoKey }, transaction, cancellationToken: token));
+            Assert.SkipWhen(existing is not null, "λύει V-PAI-3S already has an addition row.");
+            var candidate = GrammarFormAdditionRules.Check(group, null, "V-PAI-3S", null, "λύει", out _);
+            id = (await GrammarFormAdditionRepository.InsertAsync(connection, transaction, LuoKey, candidate!, "Test", null, token, GrammarFormAdditionStatus.Proposed,
+                GrammarFormAdditionOrigin.Ai)).Id;
+            transaction.Commit();
+        }
+
+        try
+        {
+            var service = new GrammarFormAdditionService(new GrammarFormAdditionRepository(factory, NSubstitute.Substitute.For<IAdminLogRepository>()), reads);
+
+            var confirm = await service.ReviewAsync(id, GrammarFormAdditionReviewAction.Confirm, null, null, null, null, null, 1, token);
+            confirm.Outcome.ShouldBe(GrammarFormAdditionOutcome.Attested);
+            confirm.Message.ShouldStartWith("belegt (");
+
+            var edit = await service.ReviewAsync(id, GrammarFormAdditionReviewAction.Edit, null, null, null, "λύεισ", null, 1, token);
+            edit.Outcome.ShouldBe(GrammarFormAdditionOutcome.Attested);
+
+            var reject = await service.ReviewAsync(id, GrammarFormAdditionReviewAction.Reject, null, null, null, null, null, 1, token);
+            reject.Outcome.ShouldBe(GrammarFormAdditionOutcome.Saved);
+            reject.Addition!.Status.ShouldBe(GrammarFormAdditionStatus.Rejected);
+        }
+        finally
+        {
+            await using var cleanup = new NpgsqlConnection(Environment.GetEnvironmentVariable(EnvVar));
+            await cleanup.ExecuteAsync("""DELETE FROM "unshackled-word"."LemmaFormAdditions" WHERE "Id" = @Id""", new { Id = id });
+        }
+    }
 }

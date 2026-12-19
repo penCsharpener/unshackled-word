@@ -13,10 +13,12 @@ namespace UnshackledWord.Tooling.WebApi.Endpoints.GrammarForms.GetLemma;
 public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaResponse>
 {
     private readonly ILemmaFormsReadRepository _repository;
+    private readonly IGrammarFormAdditionRepository _additions;
 
-    public Endpoint(ILemmaFormsReadRepository repository)
+    public Endpoint(ILemmaFormsReadRepository repository, IGrammarFormAdditionRepository additions)
     {
         _repository = repository;
+        _additions = additions;
     }
 
     public override void Configure()
@@ -24,7 +26,7 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
         Get("lemmas/{lemmaKey}");
         Group<RouteGroupConfig>();
         AllowAnonymous();
-        Summary(s => s.Summary = "One lemma group (lemmaKey like 'G3089 λύω', URL-encoded) with its LemmaForms rows grouped by paradigm family in a fixed order. 404 for an unknown key.");
+        Summary(s => s.Summary = "One lemma group (lemmaKey like 'G3089 λύω', URL-encoded) with its LemmaForms rows grouped by paradigm family in a fixed order. Admin/Maintainer also get proposed glosses and proposed added forms (`corpus = added`, `status = proposed`) with `private, no-store`; everyone else only confirmed ones, cached publicly for 5 minutes. 404 for an unknown key.");
     }
 
     public override async Task HandleAsync(GetGrammarLemmaRequest req, CancellationToken ct)
@@ -37,14 +39,29 @@ public sealed class Endpoint : Endpoint<GetGrammarLemmaRequest, GetGrammarLemmaR
             return;
         }
 
-        // Proposed glosses are for maintainers only, so their answer is never cached by a shared cache
+        // Proposed glosses and proposed added forms are for maintainers only, so their answer is never cached by a shared cache
         var includeProposed = User.HasWriteRole();
         HttpContext.Response.Headers.CacheControl = includeProposed ? "private, no-store" : "public, max-age=300";
         HttpContext.Response.Headers.Vary = "Authorization, Cookie";
         var forms = await _repository.GetFormsAsync(group.Id, ct);
         var glosses = await _repository.GetGlossesAsync(group.LemmaKey, includeProposed, ct);
+        if (includeProposed)
+        {
+            forms = WithProposed(group, forms, await _additions.ListAsync(group.LemmaKey, ct));
+        }
 
         await Send.OkAsync(Build(group, forms, glosses), ct);
+    }
+
+    /// <summary>
+    /// The stored rows plus the group's proposed additions (roadmap 0037.10; proposals are not in <c>LemmaForms</c>). Maintainer answers only: never call it for an
+    /// answer that may be cached publicly.
+    /// </summary>
+    internal static IReadOnlyList<LemmaFormInfo> WithProposed(LemmaGroupInfo group, IReadOnlyList<LemmaFormInfo> forms, IReadOnlyList<GrammarFormAddition> additions)
+    {
+        var proposed = GrammarFormAdditionRules.ProposedFormInfos(additions, group.Language, forms);
+
+        return proposed.Count == 0 ? forms : [.. forms, .. proposed];
     }
 
     /// <summary>The answer for one group and its rows; also the answer of the maintainer additions endpoints (0037.6b), so the page re-renders without a second call.</summary>

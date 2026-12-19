@@ -124,9 +124,9 @@ Writes go through `GrammarFormAdditionService`, which refuses an addition equal 
 
 ```sql
 ALTER TABLE "unshackled-word"."LemmaFormAdditions"
-    ADD COLUMN IF NOT EXISTS "Status"     varchar(10) NOT NULL DEFAULT 'confirmed',  -- proposed | confirmed | rejected
-    ADD COLUMN IF NOT EXISTS "Source"     varchar(5)  NOT NULL DEFAULT 'human',      -- ai | human
-    ADD COLUMN IF NOT EXISTS "AgentRunId" bigint NULL REFERENCES "unshackled-word"."AgentRuns" ("Id") ON DELETE SET NULL;
+    ADD COLUMN IF NOT EXISTS "Status"     varchar(9) NOT NULL DEFAULT 'confirmed',  -- proposed | confirmed | rejected
+    ADD COLUMN IF NOT EXISTS "Origin"     varchar(5) NOT NULL DEFAULT 'human',      -- ai | human ("Source" already holds the free-text reason)
+    ADD COLUMN IF NOT EXISTS "AgentRunId" int4       NULL;                          -- FK AgentRuns ON DELETE SET NULL
 ```
 
 CHECKs on both value lists; `AgentRuns_Mode_CK` allows `form-fill`. Only confirmed rows are copied into `LemmaForms`; the unique key (LemmaKey, Code, Suffix, FormKey) stays, so a rejected proposal blocks the same form from being proposed again.

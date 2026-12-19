@@ -13,11 +13,13 @@ public sealed class Endpoint : Endpoint<DeleteGrammarFormAdditionRequest, SaveGr
 {
     private readonly GrammarFormAdditionService _service;
     private readonly ILemmaFormsReadRepository _groups;
+    private readonly IGrammarFormAdditionRepository _additions;
 
-    public Endpoint(GrammarFormAdditionService service, ILemmaFormsReadRepository groups)
+    public Endpoint(GrammarFormAdditionService service, ILemmaFormsReadRepository groups, IGrammarFormAdditionRepository additions)
     {
         _service = service;
         _groups = groups;
+        _additions = additions;
     }
 
     public override void Configure()
@@ -40,6 +42,6 @@ public sealed class Endpoint : Endpoint<DeleteGrammarFormAdditionRequest, SaveGr
             return;
         }
 
-        await Send.OkAsync(await AdditionAnswers.BuildAsync(result.Addition!, _groups, ct), ct);
+        await Send.OkAsync(await AdditionAnswers.BuildAsync(result.Addition!, _groups, _additions, ct), ct);
     }
 }

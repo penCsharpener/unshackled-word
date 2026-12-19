@@ -5,7 +5,10 @@ using UnshackledWord.Domain.Models.Grammar;
 
 namespace UnshackledWord.Application.Features.GrammarForms;
 
-/// <summary>One row of <c>LemmaFormAdditions</c> (roadmap 0037.6b): a form a maintainer added to a lemma group; <see cref="Suffix"/> is empty when there is none.</summary>
+/// <summary>
+/// One row of <c>LemmaFormAdditions</c> (roadmap 0037.6b): a form added to a lemma group; <see cref="Suffix"/> is empty when there is none. <see cref="Source"/> is the
+/// free-text reason; <see cref="Status"/> and <see cref="Origin"/> (migration 0071, roadmap 0037.10) tell a confirmed maintainer addition from an AI proposal.
+/// </summary>
 public sealed record GrammarFormAddition(
     int Id,
     string LemmaKey,
@@ -17,7 +20,33 @@ public sealed record GrammarFormAddition(
     string Source,
     int? UserId,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string Status = GrammarFormAdditionStatus.Confirmed,
+    string Origin = GrammarFormAdditionOrigin.Human,
+    int? AgentRunId = null);
+
+/// <summary>Review status of an added form (migration 0071): only confirmed ones are copied into <c>LemmaForms</c> and public.</summary>
+public static class GrammarFormAdditionStatus
+{
+    public const string Proposed = "proposed";
+    public const string Confirmed = "confirmed";
+    public const string Rejected = "rejected";
+}
+
+/// <summary>Who wrote an added form (migration 0071): a form-fill run or a maintainer.</summary>
+public static class GrammarFormAdditionOrigin
+{
+    public const string Ai = "ai";
+    public const string Human = "human";
+}
+
+/// <summary>Review actions on an added form (roadmap 0037.10).</summary>
+public enum GrammarFormAdditionReviewAction
+{
+    Confirm,
+    Edit,
+    Reject,
+}
 
 /// <summary>A checked addition, ready to store: the decoded keys and paradigm group of its code, the display form and its key.</summary>
 public sealed record GrammarFormAdditionCandidate(string Strongs, string Code, string Suffix, string Form, string FormKey, MorphologyKeys Keys, string ParadigmGroup);
@@ -130,7 +159,7 @@ public static partial class GrammarFormAdditionRules
         return hasLetter;
     }
 
-    /// <summary>The <c>LemmaForms</c> row of a stored addition (<c>Corpus = added</c>, confirmed, 0 occurrences), or null when its code no longer decodes.</summary>
+    /// <summary>The <c>LemmaForms</c> row of a stored addition (<c>Corpus = added</c>, confirmed, 0 occurrences), or null when its code no longer decodes; callers copy only confirmed additions.</summary>
     public static LemmaFormRow? ToRow(GrammarFormAddition addition, string language)
     {
         var hebrew = language is LemmaLanguage.Hebrew or LemmaLanguage.Aramaic;
@@ -143,6 +172,49 @@ public static partial class GrammarFormAdditionRules
 
         return new LemmaFormRow(addition.LemmaKey, addition.Strongs, LemmaFormCorpus.Added, LemmaFormStatus.Confirmed, addition.Code, paradigmGroup, keys,
             addition.Suffix.Length == 0 ? null : addition.Suffix, addition.Form, addition.FormKey, [], 0);
+    }
+
+    /// <summary>
+    /// The proposed additions of a group as read rows for maintainers (roadmap 0037.10): <c>Corpus = added</c>, <c>Status = proposed</c>, 0 occurrences. Skips
+    /// confirmed and rejected rows, codes that no longer decode and forms an attested confirmed row of <paramref name="forms"/> already shows.
+    /// </summary>
+    public static IReadOnlyList<LemmaFormInfo> ProposedFormInfos(IEnumerable<GrammarFormAddition> additions, string language, IReadOnlyList<LemmaFormInfo> forms)
+    {
+        var attested = forms
+            .Where(f => f.Corpus != LemmaFormCorpus.Added && f.Status == LemmaFormStatus.Confirmed)
+            .Select(f => (f.Code, Suffix: f.Suffix ?? string.Empty, f.FormKey))
+            .ToHashSet();
+
+        return
+        [
+            .. additions
+                .Where(a => a.Status == GrammarFormAdditionStatus.Proposed && !attested.Contains((a.Code, a.Suffix, a.FormKey)))
+                .Select(a => ToRow(a, language))
+                .OfType<LemmaFormRow>()
+                .Select(r => new LemmaFormInfo(r.ParadigmGroup, r.Code, r.Strongs, r.Corpus, LemmaFormStatus.Proposed, r.Keys.Tense, r.Keys.Voice, r.Keys.Mood,
+                    r.Keys.Person, r.Keys.Number, r.Keys.Gender, r.Keys.Case, r.Keys.Degree, r.Keys.Stem, r.Keys.HebrewForm, r.Keys.State, r.Suffix, r.Form, r.FormKey,
+                    [], 0)),
+        ];
+    }
+
+    /// <summary>
+    /// Whether a review action may run on an addition (roadmap 0037.10): reject always may; confirm and edit of a row that is not confirmed yet (proposed or rejected)
+    /// need a form the texts do not attest (<paramref name="attestedOccurrences"/> 0), so a proposal that has become attested can only be rejected. A confirmed
+    /// addition that has become attested keeps the behaviour of 0037.6b (the rebuild lists it). Returns null when allowed, else the German refusal.
+    /// </summary>
+    public static string? ReviewRefusal(GrammarFormAddition addition, GrammarFormAdditionReviewAction action, int attestedOccurrences)
+    {
+        if (action == GrammarFormAdditionReviewAction.Reject || addition.Status == GrammarFormAdditionStatus.Confirmed)
+        {
+            return null;
+        }
+
+        if (attestedOccurrences > 0)
+        {
+            return $"{AttestedMessage(attestedOccurrences)}: der Vorschlag kann nur verworfen werden.";
+        }
+
+        return null;
     }
 
     /// <summary>"belegt (1 Stelle)" / "belegt (3 Stellen)".</summary>

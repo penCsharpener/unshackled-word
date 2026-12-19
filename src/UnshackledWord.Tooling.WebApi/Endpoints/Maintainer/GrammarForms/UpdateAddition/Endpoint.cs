@@ -13,11 +13,13 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
 {
     private readonly GrammarFormAdditionService _service;
     private readonly ILemmaFormsReadRepository _groups;
+    private readonly IGrammarFormAdditionRepository _additions;
 
-    public Endpoint(GrammarFormAdditionService service, ILemmaFormsReadRepository groups)
+    public Endpoint(GrammarFormAdditionService service, ILemmaFormsReadRepository groups, IGrammarFormAdditionRepository additions)
     {
         _service = service;
         _groups = groups;
+        _additions = additions;
     }
 
     public override void Configure()
@@ -25,7 +27,7 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
         Put("grammar-forms/additions/{id}");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Changes an added form (`strongs`, `code`, `suffix`, `form`, `source`; the lemma stays). Same checks as POST; refreshes the group's `added` rows and logs `lemma_form_updated` (before/after) in one transaction. Answers the addition and the updated group. 400 for a bad code or letters, 404 for an unknown id, 409 when attested or already added.");
+        Summary(s => s.Summary = "Changes an added form (`strongs`, `code`, `suffix`, `form`, `source`; the lemma stays). Same checks as POST; saves it confirmed as human (also a proposal, roadmap 0037.10); refreshes the group's `added` rows and logs `lemma_form_updated` (before/after) in one transaction. Answers the addition and the updated group. 400 for a bad code or letters, 404 for an unknown id, 409 when attested or already added.");
     }
 
     public override async Task HandleAsync(SaveGrammarFormAdditionRequest req, CancellationToken ct)
@@ -40,6 +42,6 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
             return;
         }
 
-        await Send.OkAsync(await AdditionAnswers.BuildAsync(result.Addition!, _groups, ct), ct);
+        await Send.OkAsync(await AdditionAnswers.BuildAsync(result.Addition!, _groups, _additions, ct), ct);
     }
 }

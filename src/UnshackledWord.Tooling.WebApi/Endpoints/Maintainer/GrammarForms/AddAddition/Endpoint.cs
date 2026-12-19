@@ -14,11 +14,13 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
 {
     private readonly GrammarFormAdditionService _service;
     private readonly ILemmaFormsReadRepository _groups;
+    private readonly IGrammarFormAdditionRepository _additions;
 
-    public Endpoint(GrammarFormAdditionService service, ILemmaFormsReadRepository groups)
+    public Endpoint(GrammarFormAdditionService service, ILemmaFormsReadRepository groups, IGrammarFormAdditionRepository additions)
     {
         _service = service;
         _groups = groups;
+        _additions = additions;
     }
 
     public override void Configure()
@@ -26,7 +28,7 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
         Post("grammar-forms/additions");
         Group<RouteGroupConfig>();
         Roles(AppRoles.Admin, AppRoles.Maintainer);
-        Summary(s => s.Summary = "Adds a form that the texts do not attest to a lemma group (`lemmaKey`, `strongs` (may be empty for a group with one variant), `code`, `suffix` (Hebrew only), `form`, `source`). The code must decode to the group's part of speech and to a paradigm group, the form must be letters of the language. Written to LemmaFormAdditions, copied into LemmaForms as corpus `added` in the same transaction, logged in the admin log (`lemma_form_added`). Answers the addition and the updated group (as GET grammar/lemmas/{lemmaKey}). 400 for a bad code, suffix, variant or letters; 404 for an unknown lemma; 409 when the form is attested by a confirmed row (NT, OT, confirmed LXX; message `belegt (N Stelle/Stellen)`) or already added (`bereits ergänzt`).");
+        Summary(s => s.Summary = "Adds a form that the texts do not attest to a lemma group (`lemmaKey`, `strongs` (may be empty for a group with one variant), `code`, `suffix` (Hebrew only), `form`, `source`). The code must decode to the group's part of speech and to a paradigm group, the form must be letters of the language. Written to LemmaFormAdditions as confirmed/human (the same form as an open or rejected AI proposal confirms that row), copied into LemmaForms as corpus `added` in the same transaction, logged in the admin log (`lemma_form_added`). Answers the addition and the updated group (as GET grammar/lemmas/{lemmaKey}). 400 for a bad code, suffix, variant or letters; 404 for an unknown lemma; 409 when the form is attested by a confirmed row (NT, OT, confirmed LXX; message `belegt (N Stelle/Stellen)`) or already added (`bereits ergänzt`).");
     }
 
     public override async Task HandleAsync(SaveGrammarFormAdditionRequest req, CancellationToken ct)
@@ -41,6 +43,6 @@ public sealed class Endpoint : Endpoint<SaveGrammarFormAdditionRequest, SaveGram
             return;
         }
 
-        await Send.OkAsync(await AdditionAnswers.BuildAsync(result.Addition!, _groups, ct), ct);
+        await Send.OkAsync(await AdditionAnswers.BuildAsync(result.Addition!, _groups, _additions, ct), ct);
     }
 }
