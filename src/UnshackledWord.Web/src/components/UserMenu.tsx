@@ -27,6 +27,7 @@ export function UserMenu() {
     items.push(
       { key: "notes", to: "/notes", label: t("notes.mine.nav") },
       { key: "passkeys", to: "/account/passkeys", label: t("auth.passkeys.title") },
+      { key: "password", to: "/account/password", label: t("auth.changePassword.title") },
     );
     if (hasWriteRole(account)) {
       items.push({ key: "aiKeys", to: "/account/ai-keys", label: t("account.aiKeys.title") });

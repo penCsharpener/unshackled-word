@@ -52,6 +52,19 @@ public sealed class ResetPasswordRequestValidator : AbstractValidator<ResetPassw
     }
 }
 
+public sealed class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
+{
+    public ChangePasswordRequestValidator()
+    {
+        RuleFor(x => x.CurrentPassword).MaximumLength(200);
+        RuleFor(x => x.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(200);
+        RuleFor(x => x.NewPassword)
+            .NotEqual(x => x.CurrentPassword)
+            .WithMessage("The new password must differ from the current one.")
+            .When(x => !string.IsNullOrEmpty(x.CurrentPassword));
+    }
+}
+
 public sealed class GetPasskeyLoginOptionsRequestValidator : AbstractValidator<GetPasskeyLoginOptionsRequest>
 {
     public GetPasskeyLoginOptionsRequestValidator()

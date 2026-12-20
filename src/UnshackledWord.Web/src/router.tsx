@@ -11,6 +11,7 @@ import { AiKeysPage } from "@/pages/AiKeysPage";
 import { AgentProposalsPage } from "@/pages/agent/AgentProposalsPage";
 import { BiblePage } from "@/pages/BiblePage";
 import { BulkReplacePage } from "@/pages/BulkReplacePage";
+import { ChangePasswordPage } from "@/pages/ChangePasswordPage";
 import { ChapterPage } from "@/pages/ChapterPage";
 import { DataQualityPage } from "@/pages/DataQualityPage";
 import { ForgotPasswordPage, MagicLinkRequestPage } from "@/pages/EmailRequestPage";
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
       { path: "magic-link-login", element: <MagicLinkLoginPage /> },
       { path: "verify-email", element: <VerifyEmailPage /> },
       { path: "account/passkeys", element: <PasskeysPage /> },
+      { path: "account/password", element: <ChangePasswordPage /> },
       { path: "account/ai-keys", element: <AiKeysPage /> },
       { path: "notes", element: <MyNotesPage /> },
       { path: "edit/lemmas", element: <LemmaEditorPage />, handle: { layout: "fill" } },

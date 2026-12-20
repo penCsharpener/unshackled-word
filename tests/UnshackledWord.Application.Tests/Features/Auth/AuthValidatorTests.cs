@@ -97,6 +97,20 @@ public class AuthValidatorTests
     }
 
     [Fact]
+    public void ChangePassword_NewPasswordNeedsLengthAndMustDifferFromCurrent()
+    {
+        var validator = new ChangePasswordRequestValidator();
+
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = "oldpassword", NewPassword = "longenough" }).IsValid.ShouldBeTrue();
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = "", NewPassword = "longenough" }).IsValid.ShouldBeTrue();
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = "oldpassword", NewPassword = "short" }).IsValid.ShouldBeFalse();
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = "oldpassword", NewPassword = "" }).IsValid.ShouldBeFalse();
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = "samepassword", NewPassword = "samepassword" }).IsValid.ShouldBeFalse();
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = new string('a', 201), NewPassword = "longenough" }).IsValid.ShouldBeFalse();
+        validator.Validate(new ChangePasswordRequest { CurrentPassword = "oldpassword", NewPassword = new string('a', 201) }).IsValid.ShouldBeFalse();
+    }
+
+    [Fact]
     public void PasskeyLoginOptions_EmailIsOptionalButValidatedWhenGiven()
     {
         var validator = new GetPasskeyLoginOptionsRequestValidator();

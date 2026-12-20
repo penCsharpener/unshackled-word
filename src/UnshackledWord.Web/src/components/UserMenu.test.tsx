@@ -75,6 +75,10 @@ describe("UserMenu", () => {
       "href",
       "/account/passkeys",
     );
+    expect(screen.getByRole("menuitem", { name: "Change password" })).toHaveAttribute(
+      "href",
+      "/account/password",
+    );
     expect(screen.getByRole("menuitem", { name: /lemmas|Lemmata/i })).toHaveAttribute(
       "href",
       "/edit/lemmas",
@@ -138,7 +142,7 @@ describe("UserMenu maintenance link", () => {
       "href",
       "/account/ai-keys",
     );
-    expect(items.indexOf("AI keys")).toBe(items.indexOf("Passkeys") + 1);
+    expect(items.indexOf("AI keys")).toBe(items.indexOf("Change password") + 1);
   });
 
   it("hides AI keys for plain users", async () => {

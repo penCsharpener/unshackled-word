@@ -51,6 +51,8 @@ export const authApi = {
     api.post<void>("/auth/request-password-reset", { email }),
   resetPassword: (token: string, newPassword: string) =>
     api.post<void>("/auth/reset-password", { token, newPassword }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post<void>("/auth/change-password", { currentPassword, newPassword }),
   requestMagicLink: (email: string) => api.post<void>("/auth/request-magic-link", { email }),
   magicLinkLogin: (token: string) => api.post<AuthUser>("/auth/magic-link-login", { token }),
 };

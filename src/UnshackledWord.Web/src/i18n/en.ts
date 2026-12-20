@@ -92,6 +92,17 @@ export const en: Translation = {
       fallback: "The password could not be reset.",
       done: "Your password has been changed.",
     },
+    changePassword: {
+      title: "Change password",
+      current: "Current password",
+      new: "New password",
+      confirm: "Repeat new password",
+      hint: "At least 8 characters.",
+      submit: "Change password",
+      mismatch: "The new passwords do not match.",
+      fallback: "The password could not be changed.",
+      done: "Your password has been changed.",
+    },
     passkeys: {
       title: "Passkeys",
       intro: "A passkey lets you sign in without a password, using a fingerprint or security key.",

@@ -92,6 +92,17 @@ export const de = {
       fallback: "Das Passwort konnte nicht zurückgesetzt werden.",
       done: "Dein Passwort wurde geändert.",
     },
+    changePassword: {
+      title: "Passwort ändern",
+      current: "Aktuelles Passwort",
+      new: "Neues Passwort",
+      confirm: "Neues Passwort wiederholen",
+      hint: "Mindestens 8 Zeichen.",
+      submit: "Passwort ändern",
+      mismatch: "Die neuen Passwörter stimmen nicht überein.",
+      fallback: "Das Passwort konnte nicht geändert werden.",
+      done: "Dein Passwort wurde geändert.",
+    },
     passkeys: {
       title: "Passkeys",
       intro:

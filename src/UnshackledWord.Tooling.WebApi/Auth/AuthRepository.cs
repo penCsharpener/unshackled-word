@@ -63,6 +63,9 @@ public interface IAuthRepository : IAdmissionRepository
 
     Task<int?> ConsumePasswordResetAsync(string tokenHash, string newPasswordHash, CancellationToken ct);
 
+    /// <summary>Sets the password hash and a new security stamp (all sessions die); returns the new stamp.</summary>
+    Task<string> ChangePasswordAsync(int userId, string newPasswordHash, CancellationToken ct);
+
     /// <summary>Consumes the magic link, marks the email verified and returns the user to sign in; null if invalid.</summary>
     Task<AuthUser?> ConsumeMagicLinkAsync(string tokenHash, CancellationToken ct);
 
@@ -376,6 +379,22 @@ public sealed class AuthRepository : IAuthRepository
             "UpdatedAt"     = now()
         WHERE "Id" = @userId
         """;
+
+    private const string ChangePassword = """
+        UPDATE "unshackled-word"."Users"
+        SET "PasswordHash"  = @passwordHash,
+            "SecurityStamp" = gen_random_uuid()::varchar,
+            "UpdatedAt"     = now()
+        WHERE "Id" = @userId
+        RETURNING "SecurityStamp"
+        """;
+
+    public async Task<string> ChangePasswordAsync(int userId, string newPasswordHash, CancellationToken ct)
+    {
+        using var connection = await _connectionFactory.CreateDbConnectionAsync(ct);
+        return await connection.QuerySingleAsync<string>(new CommandDefinition(
+            ChangePassword, new { userId, passwordHash = newPasswordHash }, cancellationToken: ct));
+    }
 
     public async Task<int?> ConsumePasswordResetAsync(string tokenHash, string newPasswordHash, CancellationToken ct)
     {

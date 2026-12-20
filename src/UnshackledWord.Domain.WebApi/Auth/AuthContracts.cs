@@ -51,6 +51,13 @@ public sealed class ResetPasswordRequest
     public string NewPassword { get; set; } = string.Empty;
 }
 
+/// <summary>CurrentPassword may be empty for an account that has no password yet (passkey or magic-link only).</summary>
+public sealed class ChangePasswordRequest
+{
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
 /// <summary>Mode is "open" or "restricted". Never carries the allowlist or any invite code.</summary>
 public sealed class RegistrationPolicyResponse
 {
