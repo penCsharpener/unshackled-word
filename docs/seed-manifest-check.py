@@ -24,6 +24,11 @@ def records(path):
         return sum(1 for _ in csv.reader(f)) - 1
 
 
+def kinds(manifest):
+    """Every section with a file list (morphology, mappings, lxx, composition, strongsGerman, revision, tsk, ...), so a new kind is checked without a script change."""
+    return [name for name, value in manifest.items() if isinstance(value, dict) and isinstance(value.get("files"), list)]
+
+
 def file_path(kind, entry):
     folder = kind.get("folder")
     return f"assets/{folder}/{entry['path']}" if folder else f"assets/seed/{entry['path']}"
@@ -49,7 +54,7 @@ def main():
     base_path = BASE_TEXT + base["file"]
     expect("baseText.sha256", sha256(base_path), base["sha256"])
 
-    for name in ("morphology", "mappings", "composition", "strongsGerman"):
+    for name in kinds(manifest):
         kind = manifest[name]
         lists = [kind["files"]] + ([kind["anchorFiles"]] if kind.get("anchorFiles") else [])
         for entries in lists:
@@ -78,7 +83,7 @@ def main():
         if old in text and not old.isdigit():
             text = text.replace(old, new)
     manifest = json.loads(text)
-    for name in ("morphology", "mappings", "composition", "strongsGerman"):
+    for name in kinds(manifest):
         kind = manifest[name]
         new_version = seed_version(kind["files"] + (kind.get("anchorFiles") or []))
         if kind["seedVersion"] != new_version:

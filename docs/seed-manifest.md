@@ -1,6 +1,6 @@
 # Seed manifest: checking and recomputing the hashes
 
-`assets/seed/manifest.json` describes the seed export: per kind (`morphology`, `mappings`, `composition`, `strongsGerman`) the files with row count and SHA-256, plus one `seedVersion` per kind. The importer and the "Importe" page use it to tell whether the seed changed, so a wrong hash or `seedVersion` makes the app treat the seed as a different version, or flags it as corrupt. Check it after every merge that touched `assets/` or the manifest, and after a manual edit of a seed file.
+`assets/seed/manifest.json` describes the seed export: per kind (`morphology`, `mappings`, `lxx`, `composition`, `strongsGerman`, and so on) the files with row count and SHA-256, plus one `seedVersion` per kind. The importer and the "Importe" page use it to tell whether the seed changed, so a wrong hash or `seedVersion` makes the app treat the seed as a different version, or flags it as corrupt. Check it after every merge that touched `assets/` or the manifest, and after a manual edit of a seed file.
 
 ## What the values mean
 
@@ -32,7 +32,7 @@ python3 -I docs/seed-manifest-check.py
 The script (`docs/seed-manifest-check.py`) does this:
 
 1. Hash the base text file and compare it with `baseText.sha256`.
-2. For each file of `morphology.files`, `morphology.anchorFiles`, `mappings.files`, `composition.files`, `strongsGerman.files`: find it, hash it, compare with `sha256`, count CSV records (minus the header) and compare with `rows`.
+2. For each file of every kind in the manifest (every section that has a `files` list, plus `anchorFiles` where present; new kinds are picked up automatically): find it, hash it, compare with `sha256`, count CSV records (minus the header) and compare with `rows`.
 3. Recompute every `seedVersion` from the manifest's own `path` and `sha256` values and compare.
 
 If the file hashes all match but a `seedVersion` does not, the `seedVersion` line is stale (typically after a merge conflict resolved to one side). If a file hash does not match, either the file or the manifest line is stale: look at `git log -- <file>` to see which one changed last.
