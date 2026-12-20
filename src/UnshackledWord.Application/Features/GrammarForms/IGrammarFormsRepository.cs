@@ -54,7 +54,7 @@ public interface IGrammarFormsRepository
 }
 
 /// <summary>One row of <c>LemmaFormRebuilds</c>.</summary>
-public sealed record GrammarFormsRunRow(int Id, string Scope, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, int? Groups, int? Rows, int? Skipped, string? Error);
+public sealed record GrammarFormsRunRow(int Id, string Scope, DateTime StartedAt, DateTime? FinishedAt, int? Groups, int? Rows, int? Skipped, string? Error);
 
 /// <summary>Row counts of the forms tables.</summary>
 public sealed record GrammarFormsCounts(int Groups, IReadOnlyList<GrammarFormsCorpusCount> Corpora);

@@ -39,7 +39,7 @@ public class GrammarFormsMaintainerTests
     [Fact]
     public async Task Status_MapsRunsAndCounts()
     {
-        var started = DateTimeOffset.UtcNow;
+        var started = DateTime.UtcNow;
         _repository.GetRecentRunsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(
         [
             new GrammarFormsRunRow(3, "all", started, null, null, null, null, null),
