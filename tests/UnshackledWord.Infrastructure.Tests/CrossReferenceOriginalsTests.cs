@@ -4,6 +4,7 @@ using Npgsql;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.CrossReferences;
 using UnshackledWord.Domain.Models.Study;
+using UnshackledWord.Infrastructure.Lxx;
 using UnshackledWord.Infrastructure.Repositories;
 
 namespace UnshackledWord.Infrastructure.Tests;
@@ -152,6 +153,20 @@ public class CrossReferenceOriginalsTests
         words.Where(w => w.HebRefId == 33004014).ShouldNotBeEmpty();
         words.Where(w => w.HebRefId == 33005001).Select(w => w.Original).ShouldContain(o => o.Contains("לֶ֣חֶם"));
     });
+    [Fact]
+    public async Task LxxChapterSql_PutsTheUnitsOnTheReaderVerse_Isa9_6IsRahlfs9_5()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+        using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        using var grid = await connection.QueryMultipleAsync(LxxReadSql.Chapter, new { FromHebRefId = 23009001, ToHebRefId = 23009999 });
+        await grid.ReadAsync<int>();
+        var units = (await grid.ReadAsync()).Select(u => (IDictionary<string, object>)u).ToList();
+        // Elb (English counting here): Jes 9,6 "Denn ein Kind ist uns geboren" is Rahlfs 9:5 (Swete 9:6), Jes 9,7 is Rahlfs 9:6.
+        units.Where(u => (int)u["HebRefId"] == 23009006).Select(u => (int)u["Verse"]).ShouldBe([5]);
+        units.Where(u => (int)u["HebRefId"] == 23009007).Select(u => (int)u["Verse"]).ShouldBe([6]);
+    }
     [Fact]
     public async Task ChapterEditionMarks_Mt6_DoxologyIsTrByzOnly_AndVerse9HasNoMark()
     {

@@ -73,7 +73,7 @@ Exo.36:23-24;Exo.36:23;;Swete follows Greek2 (NETS) in Exo 36: Greek 36:23 is Sw
   - **Exo 38:19:** missing from the Greek column. It is mapped to Eng/Heb 36:13.
   - **Deu 28:69:** an artefact of the English count table (69 instead of 68), so it is dropped from the check.
   - **1Ki 14:1-20:** TVTMS puts these in the 12:24 long verse. No fix is needed: Swete prints 12:24a-z with markers and leaves 14:1-20 empty.
-- **Elberfelder verses come from `HebRefId`,** resolved through `Elb1871Verses` the same way 0027 resolves hits, never through `BibleVerseCountingMapping`.
+- **Elberfelder verses come from `HebRefId`,** resolved through `Elb1871Verses` the same way 0027 resolves hits. The reader verse of a unit is not the TVTMS `HebRefId` but the lowest `BibleVerseCountingMapping."HebRefId"` of its English `LxxRefId` (the table comes from the Elb1871 export, so it follows Elb's own counting: Jes 9,6 = Rahlfs 9:5, although TVTMS says Hebrew 9:5 = English 9:6); the TVTMS `HebRefId` is only the fallback. `LxxReadSql` does this (0.22.29).
 
 ### The check
 

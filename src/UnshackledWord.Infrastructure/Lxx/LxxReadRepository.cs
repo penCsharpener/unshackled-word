@@ -39,7 +39,10 @@ public sealed class LxxReadRepository : ILxxReadRepository
 /// <summary>The SQL of <see cref="LxxReadRepository"/>, public so the database tests can run it inside a rolled-back transaction.</summary>
 public static class LxxReadSql
 {
-    /// <summary>Three result sets: Elb1871 verse ids, LXX units, words with tag (any status), TBESG gloss and Hebrew link ids (confirmed / proposed arrays, 0028.10). Parameters FromHebRefId, ToHebRefId.</summary>
+    /// <summary>
+    /// The unit's "HebRefId" is the READER verse: the lowest <c>BibleVerseCountingMapping."HebRefId"</c> of the unit's English <c>LxxRefId</c> (the table comes from the
+    /// Elb1871 export, so it follows Elb's counting, e.g. Jes 9,6 = Rahlfs 9:5), falling back to the TVTMS Hebrew ref of the unit.
+    /// Three result sets: Elb1871 verse ids, LXX units, words with tag (any status), TBESG gloss and Hebrew link ids (confirmed / proposed arrays, 0028.10). Parameters FromHebRefId, ToHebRefId.</summary>
     public const string Chapter = """
                                   SELECT v."HebRefId"
                                   FROM "unshackled-word"."Elb1871Verses" v
@@ -54,12 +57,15 @@ public static class LxxReadSql
                                        , l."Verse"
                                        , l."Subverse"
                                        , l."SortOrder"
-                                       , l."HebRefId"
+                                       , COALESCE(rm."HebRefId", l."HebRefId") AS "HebRefId"
                                        , l."AfterHebRefId"
                                        , l."MapKind"
                                   FROM "unshackled-word"."LxxVerses" l
+                                      LEFT JOIN LATERAL (SELECT MIN(m."HebRefId") AS "HebRefId"
+                                                         FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                         WHERE m."LxxRefId" = l."LxxRefId") rm ON TRUE
                                   WHERE 1=1
-                                      AND (l."HebRefId" BETWEEN @FromHebRefId AND @ToHebRefId
+                                      AND (COALESCE(rm."HebRefId", l."HebRefId") BETWEEN @FromHebRefId AND @ToHebRefId
                                            OR l."AfterHebRefId" BETWEEN @FromHebRefId AND @ToHebRefId)
                                   ORDER BY l."SortOrder";
 
@@ -76,6 +82,9 @@ public static class LxxReadSql
                                        , COALESCE(hl."Confirmed", '{}'::int4[]) AS "ConfirmedHebrewWordIds"
                                        , COALESCE(hl."Proposed", '{}'::int4[]) AS "ProposedHebrewWordIds"
                                   FROM "unshackled-word"."LxxVerses" l
+                                  LEFT JOIN LATERAL (SELECT MIN(m."HebRefId") AS "HebRefId"
+                                                     FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                     WHERE m."LxxRefId" = l."LxxRefId") rm ON TRUE
                                   JOIN "unshackled-word"."LxxWords" w ON w."LxxVerseId" = l."Id"
                                   LEFT JOIN "unshackled-word"."LxxWordTags" t ON t."LxxWordId" = w."Id"
                                   LEFT JOIN LATERAL (
@@ -96,7 +105,7 @@ public static class LxxReadSql
                                       WHERE k."LxxWordId" = w."Id"
                                   ) hl ON TRUE
                                   WHERE 1=1
-                                      AND (l."HebRefId" BETWEEN @FromHebRefId AND @ToHebRefId
+                                      AND (COALESCE(rm."HebRefId", l."HebRefId") BETWEEN @FromHebRefId AND @ToHebRefId
                                            OR l."AfterHebRefId" BETWEEN @FromHebRefId AND @ToHebRefId)
                                   ORDER BY l."SortOrder", w."Position"
                                   """;
