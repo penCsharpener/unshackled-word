@@ -2,8 +2,7 @@ import { type DiffPart, wordDiff } from "@/lib/revision/wordDiff";
 
 /** A sentence present in both texts, or a run of changed sentences with its word diff. */
 export type SentenceSegment =
-  | { kind: "same"; text: string }
-  | { kind: "changed"; parts: DiffPart[] };
+  { kind: "same"; text: string } | { kind: "changed"; parts: DiffPart[] };
 
 /** Sentences of a text: split after `.`, `!`, `?` (plus closing quotes/brackets) and at line breaks, whitespace collapsed. */
 export function sentences(text: string): string[] {

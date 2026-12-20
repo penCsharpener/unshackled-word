@@ -6,14 +6,7 @@ export interface Cell {
 export const PAGE_ROWS = 15;
 
 export type NavKey =
-  | "ArrowUp"
-  | "ArrowDown"
-  | "ArrowLeft"
-  | "ArrowRight"
-  | "PageUp"
-  | "PageDown"
-  | "Home"
-  | "End";
+  "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "PageUp" | "PageDown" | "Home" | "End";
 
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 

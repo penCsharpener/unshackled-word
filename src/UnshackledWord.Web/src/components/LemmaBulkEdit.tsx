@@ -120,9 +120,7 @@ interface Change {
 }
 
 type VerseState =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; words: VerseWord[] };
+  { status: "loading" } | { status: "error" } | { status: "ready"; words: VerseWord[] };
 interface VerseWord {
   wordId: number;
   text: string;

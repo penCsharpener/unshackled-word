@@ -1,12 +1,5 @@
 export type BibleSectionKey =
-  | "law"
-  | "history"
-  | "wisdom"
-  | "prophets"
-  | "gospels"
-  | "paul"
-  | "general"
-  | "revelation";
+  "law" | "history" | "wisdom" | "prophets" | "gospels" | "paul" | "general" | "revelation";
 
 export interface BibleSection {
   key: BibleSectionKey;

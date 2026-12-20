@@ -1,6 +1,6 @@
 {
   "name": "unshackled-word-web",
-  "version": "0.22.29",
+  "version": "0.22.30",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,29 +16,29 @@
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
-    "@mdxeditor/editor": "^4.5.0",
-    "@tanstack/react-query": "^5.107.1",
-    "@tanstack/react-virtual": "^3.14.26",
-    "i18next": "^27.0.1",
+    "@mdxeditor/editor": "^4.6.5",
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-virtual": "^3.15.4",
+    "i18next": "^27.2.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.0",
-    "react-router": "^8.5.1",
-    "simple-keyboard": "^3.8.190"
+    "react-i18next": "^18.0.4",
+    "react-router": "^8.5.5",
+    "simple-keyboard": "^3.8.211"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
+    "@biomejs/biome": "2.6.11",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.8",
-    "@types/react": "^19.3.0",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.2.1",
-    "jsdom": "^31.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "31.0.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

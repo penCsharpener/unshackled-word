@@ -3,14 +3,7 @@ import type { VocabLang } from "./api";
 
 /** Kinds of a lexicon change (roadmap 0022.8b). Unknown kinds from newer servers are shown as they come. */
 export type VocabChangeKind =
-  | "meanings"
-  | "form"
-  | "lemma"
-  | "keys"
-  | "merge"
-  | "split"
-  | "retire"
-  | "delete";
+  "meanings" | "form" | "lemma" | "keys" | "merge" | "split" | "retire" | "delete";
 
 /** One change row of a flagged card. `before`/`after` are the stored JSON of the change. */
 export interface VocabChangeRow {

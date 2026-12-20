@@ -3,13 +3,7 @@ import { normalizeOriginalQ, type TrailEntry } from "./url";
 
 export type TileSeverity = "error" | "warning" | "info" | "ok";
 export type CheckGroupKey =
-  | "mapping"
-  | "lemma"
-  | "roles"
-  | "tsk"
-  | "editions"
-  | "vocab"
-  | "composition";
+  "mapping" | "lemma" | "roles" | "tsk" | "editions" | "vocab" | "composition";
 
 /** No findings = ok, any error finding = error, otherwise worth a look. */
 export function tileSeverity(check: Pick<CheckSummary, "count" | "errorCount">): TileSeverity {

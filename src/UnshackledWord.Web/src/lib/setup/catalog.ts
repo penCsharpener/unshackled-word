@@ -7,12 +7,7 @@ import type {
 } from "./types";
 
 export type DisabledReason =
-  | "done"
-  | "missing"
-  | "notResumable"
-  | "notWired"
-  | "readOnly"
-  | "jobRunning";
+  "done" | "missing" | "notResumable" | "notWired" | "readOnly" | "jobRunning";
 
 /**
  * Maintainer pages that continue where a step stops (roadmap 0031.8f): updates of the repo seed after the first start
