@@ -61,4 +61,5 @@ Tests in `tests/` mirror the layers (Application, Domain, Infrastructure, Persis
 - [docs/claude/decisions-features.md](docs/claude/decisions-features.md): read before touching translations/revisions, notes, TSK, LXX, grammar search, grammar forms, vocab roots, personal AI keys, object storage, or when you need the editing model and priorities.
 - [docs/claude/architecture.md](docs/claude/architecture.md): read before touching code of a per-roadmap feature (which folders, tables, migrations, endpoints, frontend files), scripture references, SeedDb or seed setup.
 - [docs/claude/commands.md](docs/claude/commands.md): read for the full command list, running frontend checks in Docker, old frontends, EF migrations of BibleTagger, Bruno.
+- [docs/seed-manifest.md](docs/seed-manifest.md): read before editing `assets/seed/manifest.json`, after a merge touching `assets/`, or to check/recompute the seed hashes (`python3 -I docs/seed-manifest-check.py [--fix]`).
 - [docs/deployment.md](docs/deployment.md): read for deployment, Garage setup/backup and personal AI key configuration.

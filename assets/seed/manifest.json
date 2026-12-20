@@ -3,11 +3,11 @@
   "exportedAt": "2026-12-15T22:24:01Z",
   "baseText": {
     "file": "elberfelder1871-theword-export.txt",
-    "sha256": "162bf2b4adc8f5e35d94f5c290dee1a74202fd77401dd44422e9ff36b7346878",
+    "sha256": "3fbc535f29413fb74f1625fc8a5954f3e5039f1b0bbeb1574465fccbde165068",
     "words": 722257
   },
   "morphology": {
-    "seedVersion": "499a9eddbd41bab909a1f6c34ac3927e4c0d9cd69f356312052e160e3f9670f1",
+    "seedVersion": "8e1b7e7b9c291e23341bd2358cfbd41f3326df95362a04244dba7ea59e686c72",
     "rows": 722753,
     "files": [
       {
