@@ -135,6 +135,24 @@ public class CrossReferenceOriginalsTests
     });
 
     [Fact]
+    public async Task GetChapterOriginalWordsAsync_TranslatesReaderVersesThroughTheCountingTable_Micah4And5() => await WithReaderAsync(async repository =>
+    {
+        // Reader (Hebrew) Micha 4,14 is STEP (English) 5:1; reader 5,1 (Bethlehem) is STEP 5:2.
+        var chapter4 = await repository.GetChapterOriginalWordsAsync(true, 33, 4, TestContext.Current.CancellationToken);
+        var chapter5 = await repository.GetChapterOriginalWordsAsync(true, 33, 5, TestContext.Current.CancellationToken);
+        chapter4.Select(w => w.HebRefId % 1000).Distinct().Max().ShouldBe(14);
+        chapter4.Where(w => w.HebRefId == 33004014).OrderBy(w => w.Position).First().Original.ShouldStartWith("ע"); // עַתָּה, "Jetzt"
+        chapter5.Where(w => w.HebRefId == 33005001).Select(w => w.Original).ShouldContain(o => o.Contains("לֶ֣חֶם"));
+        chapter5.Select(w => w.Id).ShouldBeUnique();
+    });
+    [Fact]
+    public async Task GetOriginalWordsOfVersesAsync_TranslatesReaderVersesThroughTheCountingTable() => await WithReaderAsync(async repository =>
+    {
+        var words = await repository.GetOriginalWordsOfVersesAsync(true, [33004014, 33005001], TestContext.Current.CancellationToken);
+        words.Where(w => w.HebRefId == 33004014).ShouldNotBeEmpty();
+        words.Where(w => w.HebRefId == 33005001).Select(w => w.Original).ShouldContain(o => o.Contains("לֶ֣חֶם"));
+    });
+    [Fact]
     public async Task ChapterEditionMarks_Mt6_DoxologyIsTrByzOnly_AndVerse9HasNoMark()
     {
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);

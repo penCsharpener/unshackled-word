@@ -71,7 +71,7 @@ public class Endpoint : Ep.Req<GetVerseCrossReferenceTextsRequest>.Res<GetVerseC
             });
         }
 
-        // Originals of all target verses: one query per testament (same source and verse numbering as GetChapterOriginals: Elberfelder HebRefId = STEP LxxRefId).
+        // Originals of all target verses: one query per testament (same source and verse numbering as GetChapterOriginals: the queries translate the reader's HebRefId to STEP's LxxRefId through BibleVerseCountingMapping).
         var originals = new Dictionary<int, VerseOriginalTextResponse>();
         var strongs = new Dictionary<int, List<string>>();
         var snapshot = await _stats.GetSnapshotRefreshedAtAsync(ct) is not null;

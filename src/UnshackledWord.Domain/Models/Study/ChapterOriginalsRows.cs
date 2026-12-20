@@ -1,6 +1,6 @@
 namespace UnshackledWord.Domain.Models.Study;
 
-/// <summary>An original word of a chapter query; <see cref="HebRefId"/> (BBCCCVVV) says which Elberfelder verse it belongs to.</summary>
+/// <summary>An original word of a chapter query; <see cref="HebRefId"/> (BBCCCVVV, reader counting) says which Elberfelder verse it belongs to; the query has already translated STEP's English counting through BibleVerseCountingMapping.</summary>
 public sealed class ChapterOriginalWordRow
 {
     public int Id { get; set; }

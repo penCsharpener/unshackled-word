@@ -199,65 +199,97 @@ public static class VerseMappingSql
                                                    , ehm."Id"
                                             """;
 
+    // STEP words carry the English counting ("LxxRefId"), the reader (Elb1871Words."HebRefId") the Hebrew one. Every words query below
+    // first translates the reader verses to STEP verses through BibleVerseCountingMapping (no row = identity) and returns the READER ref
+    // as "HebRefId", so callers keep using HebRefId % 1000 as the German verse. A STEP verse is attached to one reader verse only (the
+    // lowest), otherwise its words would appear twice under the same Id.
     public const string GreekWordsOfVerses = """
+                                             WITH reader_verses AS (SELECT DISTINCT r AS "ReaderRef"
+                                                                    FROM unnest(@HebRefIds) r)
+                                                , step_verses AS (SELECT DISTINCT ON (COALESCE(m."LxxRefId", rv."ReaderRef")) COALESCE(m."LxxRefId", rv."ReaderRef") "StepRef"
+                                                                       , rv."ReaderRef"
+                                                                  FROM reader_verses rv
+                                                                      LEFT JOIN "unshackled-word"."BibleVerseCountingMapping" m ON m."HebRefId" = rv."ReaderRef"
+                                                                  ORDER BY COALESCE(m."LxxRefId", rv."ReaderRef"), rv."ReaderRef")
                                              SELECT sgw."Id"
-                                                  , sgw."LxxRefId" "HebRefId"
+                                                  , sv."ReaderRef" "HebRefId"
                                                   , sgw."PositionInVerse" "Position"
                                                   , sgw."Greek" "Original"
                                                   , sgw."DisambiguatedStrongs" "Strongs"
                                                   , sgw."Morphology" "MorphologyCode"
-                                             FROM "unshackled-word"."StepGreekWords" sgw
-                                             WHERE 1=1
-                                                 AND sgw."LxxRefId" = ANY(@HebRefIds)
-                                             ORDER BY sgw."LxxRefId"
+                                             FROM step_verses sv
+                                                 JOIN "unshackled-word"."StepGreekWords" sgw ON sgw."LxxRefId" = sv."StepRef"
+                                             ORDER BY sv."ReaderRef"
                                                     , sgw."PositionInVerse"
                                                     , sgw."Id"
                                              """;
 
     public const string HebrewWordsOfVerses = """
+                                              WITH reader_verses AS (SELECT DISTINCT r AS "ReaderRef"
+                                                                     FROM unnest(@HebRefIds) r)
+                                                 , step_verses AS (SELECT DISTINCT ON (COALESCE(m."LxxRefId", rv."ReaderRef")) COALESCE(m."LxxRefId", rv."ReaderRef") "StepRef"
+                                                                        , rv."ReaderRef"
+                                                                   FROM reader_verses rv
+                                                                       LEFT JOIN "unshackled-word"."BibleVerseCountingMapping" m ON m."HebRefId" = rv."ReaderRef"
+                                                                   ORDER BY COALESCE(m."LxxRefId", rv."ReaderRef"), rv."ReaderRef")
                                               SELECT shw."Id"
-                                                   , shw."LxxRefId" "HebRefId"
+                                                   , sv."ReaderRef" "HebRefId"
                                                    , shw."PositionInVerse" "Position"
                                                    , shw."Hebrew" "Original"
                                                    , shw."RootDisambiguatedStrongsInstance" "Strongs"
                                                    , shw."Grammar" "MorphologyCode"
-                                              FROM "unshackled-word"."StepHebrewWords" shw
-                                              WHERE 1=1
-                                                  AND shw."LxxRefId" = ANY(@HebRefIds)
-                                              ORDER BY shw."LxxRefId"
+                                              FROM step_verses sv
+                                                  JOIN "unshackled-word"."StepHebrewWords" shw ON shw."LxxRefId" = sv."StepRef"
+                                              ORDER BY sv."ReaderRef"
                                                      , shw."PositionInVerse"
                                                      , shw."Id"
                                               """;
 
     public const string GreekWordsOfChapter = """
+                                              WITH reader_verses AS (SELECT DISTINCT ew."HebRefId" "ReaderRef"
+                                                                     FROM "unshackled-word"."Elb1871Words" ew
+                                                                     WHERE 1=1
+                                                                         AND ew."BibleBookId" = @BibleBookId
+                                                                         AND ew."Chapter" = @Chapter)
+                                                 , step_verses AS (SELECT DISTINCT ON (COALESCE(m."LxxRefId", rv."ReaderRef")) COALESCE(m."LxxRefId", rv."ReaderRef") "StepRef"
+                                                                        , rv."ReaderRef"
+                                                                   FROM reader_verses rv
+                                                                       LEFT JOIN "unshackled-word"."BibleVerseCountingMapping" m ON m."HebRefId" = rv."ReaderRef"
+                                                                   ORDER BY COALESCE(m."LxxRefId", rv."ReaderRef"), rv."ReaderRef")
                                               SELECT sgw."Id"
-                                                   , sgw."LxxRefId" "HebRefId"
+                                                   , sv."ReaderRef" "HebRefId"
                                                    , sgw."PositionInVerse" "Position"
                                                    , sgw."Greek" "Original"
                                                    , sgw."Lemma"
                                                    , sgw."DisambiguatedStrongs" "Strongs"
                                                    , sgw."Morphology" "MorphologyCode"
-                                              FROM "unshackled-word"."StepGreekWords" sgw
-                                              WHERE 1=1
-                                                  AND sgw."LxxRefId" IN (SELECT DISTINCT ew."HebRefId"
-                                                                         FROM "unshackled-word"."Elb1871Words" ew
-                                                                         WHERE 1=1
-                                                                             AND ew."BibleBookId" = @BibleBookId
-                                                                             AND ew."Chapter" = @Chapter)
-                                              ORDER BY sgw."LxxRefId"
+                                              FROM step_verses sv
+                                                  JOIN "unshackled-word"."StepGreekWords" sgw ON sgw."LxxRefId" = sv."StepRef"
+                                              ORDER BY sv."ReaderRef"
                                                      , sgw."PositionInVerse"
                                                      , sgw."Id"
                                               """;
 
     public const string HebrewWordsOfChapter = """
+                                               WITH reader_verses AS (SELECT DISTINCT ew."HebRefId" "ReaderRef"
+                                                                      FROM "unshackled-word"."Elb1871Words" ew
+                                                                      WHERE 1=1
+                                                                          AND ew."BibleBookId" = @BibleBookId
+                                                                          AND ew."Chapter" = @Chapter)
+                                                  , step_verses AS (SELECT DISTINCT ON (COALESCE(m."LxxRefId", rv."ReaderRef")) COALESCE(m."LxxRefId", rv."ReaderRef") "StepRef"
+                                                                         , rv."ReaderRef"
+                                                                    FROM reader_verses rv
+                                                                        LEFT JOIN "unshackled-word"."BibleVerseCountingMapping" m ON m."HebRefId" = rv."ReaderRef"
+                                                                    ORDER BY COALESCE(m."LxxRefId", rv."ReaderRef"), rv."ReaderRef")
                                                SELECT shw."Id"
-                                                    , shw."LxxRefId" "HebRefId"
+                                                    , sv."ReaderRef" "HebRefId"
                                                     , shw."PositionInVerse" "Position"
                                                     , shw."Hebrew" "Original"
                                                     , lex."OriginalWord" "Lemma"
                                                     , shw."RootDisambiguatedStrongsInstance" "Strongs"
                                                     , shw."Grammar" "MorphologyCode"
-                                               FROM "unshackled-word"."StepHebrewWords" shw
+                                               FROM step_verses sv
+                                                   JOIN "unshackled-word"."StepHebrewWords" shw ON shw."LxxRefId" = sv."StepRef"
                                                    LEFT JOIN LATERAL (SELECT ssl."OriginalWord"
                                                                       FROM "unshackled-word"."StepStrongsLexicon" ssl
                                                                       WHERE 1=1
@@ -266,13 +298,7 @@ public static class VerseMappingSql
                                                                       ORDER BY (ssl."Extra" IS NOT DISTINCT FROM (regexp_match(shw."RootDisambiguatedStrongsInstance", '^H\d+([A-Za-z])'))[1]) DESC
                                                                              , ssl."Extra"
                                                                       LIMIT 1) lex ON TRUE
-                                               WHERE 1=1
-                                                   AND shw."LxxRefId" IN (SELECT DISTINCT ew."HebRefId"
-                                                                          FROM "unshackled-word"."Elb1871Words" ew
-                                                                          WHERE 1=1
-                                                                              AND ew."BibleBookId" = @BibleBookId
-                                                                              AND ew."Chapter" = @Chapter)
-                                               ORDER BY shw."LxxRefId"
+                                               ORDER BY sv."ReaderRef"
                                                       , shw."PositionInVerse"
                                                       , shw."Id"
                                                """;
