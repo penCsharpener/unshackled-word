@@ -1,0 +1,19 @@
+meta {
+  name: GetChapterReading
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}reading/chapter/43/3
+  body: none
+  auth: inherit
+}
+
+docs {
+  Read verses of John 3 in the active read-through (roadmap 0038.1). Login required (run Auth/Login first). Query `passId` selects another own read-through; a foreign one is a 404.
+}
+
+settings {
+  encodeUrl: true
+}

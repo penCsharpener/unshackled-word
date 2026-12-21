@@ -151,6 +151,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Notes.NoteReviewService>();
         services.AddScoped<UnshackledWord.Application.Features.Notes.NoteExportService>();
         services.AddScoped<UnshackledWord.Infrastructure.Notes.NoteFileService>();
+
+        // Reading progress (roadmap 0038)
+        services.AddScoped<UnshackledWord.Application.Features.Reading.IReadingRepository, UnshackledWord.Infrastructure.Reading.ReadingRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Reading.ReadingService>();
         services.AddScoped<IAgentRunRepository, AgentRunRepository>();
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentScoreRepository, AgentScoreRepository>();
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentScoreService, UnshackledWord.Application.Features.AgentMapping.Scoring.AgentScoreService>();

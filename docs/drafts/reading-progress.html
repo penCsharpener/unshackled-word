@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesefortschritt Mockup</title>
+<style>
+/* Design tokens copied from src/UnshackledWord.Web/src/styles/index.css. Tokens of this draft are marked "NEW". */
+:root {
+  color-scheme: light;
+  --spacing: 0.25rem;
+  --radius-sm: 0.25rem; --radius-md: 0.375rem; --radius-lg: 0.5rem;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.125rem; --text-xl: 1.25rem; --text-2xl: 1.5rem; --text-3xl: 1.875rem;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --uw-bg: oklch(0.99 0.004 85); --uw-surface: oklch(1 0 0); --uw-surface-muted: oklch(0.96 0.006 85);
+  --uw-fg: oklch(0.22 0.01 60); --uw-fg-muted: oklch(0.48 0.01 60); --uw-border: oklch(0.88 0.008 80);
+  --uw-accent: oklch(0.42 0.1 30); --uw-accent-fg: oklch(0.99 0.004 85); --uw-focus: oklch(0.6 0.15 250);
+  --uw-read: oklch(0.5 0.1 165);          /* NEW: read marker, ring and strip fill */
+  --uw-read-fg: oklch(0.99 0.004 85);     /* NEW: text on --uw-read */
+  --uw-read-soft: oklch(0.93 0.04 165);   /* NEW: preview of what an action will mark, chapter fill */
+  --uw-track: oklch(0.9 0.006 80);        /* = --uw-chart-empty */
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --uw-bg: oklch(0.18 0.008 60); --uw-surface: oklch(0.22 0.01 60); --uw-surface-muted: oklch(0.27 0.012 60);
+  --uw-fg: oklch(0.94 0.005 85); --uw-fg-muted: oklch(0.7 0.01 70); --uw-border: oklch(0.34 0.012 60);
+  --uw-accent: oklch(0.78 0.1 50); --uw-accent-fg: oklch(0.2 0.01 60); --uw-focus: oklch(0.72 0.14 250);
+  --uw-read: oklch(0.74 0.11 165); --uw-read-fg: oklch(0.2 0.01 60); --uw-read-soft: oklch(0.33 0.05 165); --uw-track: oklch(0.36 0.01 60);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--uw-surface-muted); color: var(--uw-fg); font-family: var(--font-sans); font-size: var(--text-sm); line-height: 1.5; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--uw-focus); outline-offset: 2px; }
+
+/* ---- mockup shell (not part of the design) ---- */
+.shell { display: grid; grid-template-columns: 21rem minmax(0, 1fr); height: 100dvh; }
+.side { overflow-y: auto; padding: 1.25rem; background: var(--uw-surface); border-right: 1px solid var(--uw-border); }
+.side h1 { margin: 0 0 1rem; font-size: var(--text-lg); }
+.side h2 { margin: 1.5rem 0 0.5rem; font-size: var(--text-sm); }
+.presets { display: grid; gap: 2px; }
+.presets button { text-align: left; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--radius-md); background: none; }
+.presets button:hover { background: var(--uw-surface-muted); }
+.presets button[aria-pressed="true"] { background: var(--uw-accent); color: var(--uw-accent-fg); }
+.how { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--uw-border); }
+.how ul { margin: 0 0 0.75rem; padding-left: 1.1rem; } .how li { margin-bottom: 0.25rem; }
+.how p { margin: 0 0 0.75rem; }
+.opts label { display: flex; gap: 0.5rem; align-items: center; padding: 0.2rem 0; }
+.opts select { font: inherit; margin-left: auto; padding: 0.15rem 0.3rem; background: var(--uw-surface); color: inherit; border: 1px solid var(--uw-border); border-radius: var(--radius-sm); }
+.stage { display: grid; place-items: center; padding: 1.25rem; min-width: 0; min-height: 0; }
+.frame { position: relative; width: 100%; height: 100%; max-width: 68rem; overflow: hidden; background: var(--uw-bg); border: 1px solid var(--uw-border); border-radius: var(--radius-lg); display: flex; flex-direction: column; }
+.frame[data-w="phone"] { width: min(100%, 24.375rem); max-height: 52.75rem; }
+@media (max-width: 56rem) {
+  .shell { display: block; height: auto; } .side { border-right: 0; border-bottom: 1px solid var(--uw-border); }
+  .stage { height: 100dvh; padding: 0.5rem; }
+}
+
+/* ---- reader ---- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.25rem; padding: 0.25rem 0.75rem; border: 1px solid var(--uw-border); border-radius: var(--radius-md); background: var(--uw-surface); white-space: nowrap; }
+.btn:hover { background: var(--uw-surface-muted); }
+.btn.primary { background: var(--uw-accent); border-color: var(--uw-accent); color: var(--uw-accent-fg); }
+.btn.ghost { border-color: transparent; background: none; color: var(--uw-fg-muted); }
+svg.i { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.app-header { flex: none; height: 3rem; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; background: var(--uw-surface); border-bottom: 1px solid var(--uw-border); }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 1.5rem 1rem 9rem; overscroll-behavior: contain; }
+.col { max-width: 42rem; margin: 0 auto; }
+.chapter-head { display: flex; justify-content: space-between; align-items: center; }
+.chapter-head h2 { margin: 0; font: 400 var(--text-3xl)/1.2 var(--font-scripture); }
+.progress { display: flex; align-items: center; gap: 0.75rem; width: 100%; margin: 0.75rem 0 1.25rem; padding: 0.375rem 0; border: 0; background: none; color: var(--uw-fg-muted); font-variant-numeric: tabular-nums; }
+.progress .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--uw-track); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; background: var(--uw-read); transform-origin: left; transition: transform .2s; }
+.verse { position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); font: var(--text-2xl)/1.625 var(--font-scripture); }
+.frame[data-w="phone"] .verse { font-size: var(--text-xl); }
+.verse p { margin: 0; padding: 0.25rem 0.25rem; border-radius: var(--radius-sm); }
+.verse::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; }
+.verse.read::before { background: var(--uw-read); }      /* neighbouring read verses join into one line */
+.frame.dim .verse.read p { color: var(--uw-fg-muted); }
+.verse.preview p { background: var(--uw-read-soft); }
+.vn { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 2.5rem; min-height: 2.5rem; padding: 0.65rem 0 0; border: 0; background: none; font: var(--text-sm)/1 var(--font-sans); color: var(--uw-fg-muted); font-variant-numeric: tabular-nums; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.vn svg { width: 0.9rem; height: 0.9rem; stroke-width: 3; visibility: hidden; }
+.verse.read .vn { color: var(--uw-read); font-weight: 600; } .verse.read .vn svg { visibility: visible; }
+.frame[data-numbers] .vn { pointer-events: auto; touch-action: none; border-radius: var(--radius-md); }
+.frame[data-numbers] .vn:hover { background: var(--uw-surface-muted); }
+.frame[data-numbers] .verse:not(.read) .vn:hover svg { visibility: visible; opacity: .5; }
+.frame[data-fab] .verse.next .vn, .frame[data-numbers] .verse.next .vn { color: var(--uw-fg); font-weight: 600; }
+.upto { display: none; visibility: hidden; vertical-align: middle; width: 2.25rem; height: 2.25rem; padding: 0; margin-left: 0.25rem; border: 0; border-radius: var(--radius-md); background: none; color: var(--uw-fg-muted); place-items: center; }
+.upto:hover { background: var(--uw-surface-muted); color: var(--uw-read); }
+.frame[data-upto] .upto { display: inline-grid; } .frame[data-upto] .verse:not(.read) .upto { visibility: visible; } /* keeps its space: marking must never move the text */
+.here { display: none; }
+.frame[data-upto] .verse.next.resume .here { display: block; position: absolute; inset: -1px 0 auto 0; height: 2px; background: var(--uw-read); }  /* line above the verse to continue with */
+
+/* ---- bottom area: dock (chapter strip), word info footer, toast, floating buttons ---- */
+.dock { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; padding: 0.5rem 1rem; background: var(--uw-surface); border-top: 1px solid var(--uw-border); }
+.frame[data-w="phone"] .dock { grid-template-columns: 1fr 1fr; } .frame[data-w="phone"] .strip { grid-column: 1 / -1; }
+.strip { display: flex; height: 2.75rem; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.strip span { flex: 1; height: 100%; display: flex; align-items: center; padding-right: 2px; }
+.strip span::before { content: ""; width: 100%; height: 1rem; border-radius: 2px; background: var(--uw-track); }
+.strip span.read::before { background: var(--uw-read); }
+.strip span:hover::before { height: 1.5rem; }
+.wordinfo { flex: none; padding: 0.5rem 1rem; background: var(--uw-surface); border-top: 1px solid var(--uw-border); }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.overlay > * { pointer-events: auto; }
+.fabs { position: absolute; bottom: calc(var(--bottom, 0px) + 1rem); display: flex; flex-direction: column-reverse; gap: 0.75rem; right: 1rem; }
+.frame[data-pos="left"] .fabs { right: auto; left: 1rem; }
+.frame[data-pos="center"] .fabs { right: auto; left: 50%; transform: translateX(-50%); flex-direction: row; }
+.fab { position: relative; width: 4rem; height: 4rem; padding: 0; border: 0; border-radius: 50%; background: var(--uw-surface); box-shadow: 0 2px 10px oklch(0 0 0 / .22); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.fab > svg.donut { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fab .c { position: relative; display: grid; place-items: center; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fab .c small { font-weight: 400; font-size: var(--text-xs); color: var(--uw-fg-muted); }
+.fab .c svg { width: 1rem; height: 1rem; }
+.fab .hold { stroke: var(--uw-accent); stroke-dasharray: 100; stroke-dashoffset: 100; }
+.fab.holding .hold { stroke-dashoffset: 0; transition: stroke-dashoffset .3s linear .12s; }
+.fab:active { background: var(--uw-surface-muted); }
+.scrim { position: absolute; inset: 0; background: oklch(0 0 0 / .14); }
+.ring { position: absolute; user-select: none; -webkit-user-select: none; touch-action: none; filter: drop-shadow(0 4px 14px oklch(0 0 0 / .28)); }
+.ring svg.r { display: block; overflow: visible; }
+.seg { cursor: pointer; outline: none; }
+.seg path { fill: var(--uw-surface); stroke: var(--uw-border); }
+.seg.on path.bg, .seg:focus-visible path.bg { fill: var(--uw-accent); }
+.seg.on, .seg:focus-visible { color: var(--uw-accent-fg); }
+.seg text { fill: currentColor; font-size: 12px; text-anchor: middle; }
+.seg g { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .seg g path { fill: none; stroke: currentColor; }
+.seg[aria-disabled="true"] { color: var(--uw-fg-muted); opacity: .55; }
+.seg[aria-disabled="true"]:focus-visible { color: var(--uw-fg); } .seg[aria-disabled="true"]:focus-visible path.bg { fill: var(--uw-surface-muted); }
+.hub { position: absolute; display: grid; place-items: center; place-content: center; border: 0; border-radius: 50%; background: var(--uw-surface); text-align: center; line-height: 1.25; padding: 0.25rem; }
+.hub b { font-size: var(--text-lg); font-variant-numeric: tabular-nums; } .hub span { color: var(--uw-fg-muted); font-size: var(--text-xs); }
+.vseg { cursor: pointer; fill: var(--uw-track); } .vseg.read { fill: var(--uw-read); } .vseg.hot { stroke: var(--uw-fg); stroke-width: 2; }
+.disc { fill: var(--uw-surface); }
+.vlabel { font-size: 11px; fill: var(--uw-fg-muted); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .ring { animation: pop .14s ease-out; } @keyframes pop { from { opacity: 0; scale: .8; } } }
+@media (prefers-reduced-motion: reduce) { .fab.holding .hold, .progress .bar i { transition: none; } }
+.toast { position: absolute; left: 1rem; bottom: calc(var(--bottom, 0px) + 1rem); display: flex; align-items: center; gap: 0.75rem; max-width: calc(100% - 7rem); padding: 0.375rem 0.375rem 0.375rem 0.875rem; background: var(--uw-fg); color: var(--uw-bg); border-radius: var(--radius-lg); }
+.frame[data-pos="left"] .toast { left: auto; right: 1rem; }
+.frame[data-pos="center"] .toast { bottom: calc(var(--bottom, 0px) + 6rem); max-width: calc(100% - 2rem); }
+.toast button { border: 0; background: none; padding: 0.375rem 0.5rem; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- overview ---- */
+.sheet { position: absolute; inset: 3rem 0 0; overflow-y: auto; padding: 1rem; background: var(--uw-bg); }
+.sheet .inner { max-width: 42rem; margin: 0 auto; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.sheet h2 { margin: 0; font: 400 var(--text-2xl)/1.3 var(--font-scripture); } .sheet h3 { margin: 0; font-size: var(--text-base); }
+.sheet p { margin: 0.25rem 0 1rem; color: var(--uw-fg-muted); }
+.chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 3px; margin: 0 0 1.5rem; }
+.ch { position: relative; height: 2.75rem; border: 1px solid var(--uw-border); border-radius: var(--radius-sm); overflow: hidden; font-variant-numeric: tabular-nums;
+  background: linear-gradient(to top, var(--uw-read-soft) var(--p), var(--uw-surface) var(--p)); }
+.ch.full { background: var(--uw-read); color: var(--uw-read-fg); border-color: var(--uw-read); }
+.ch[aria-pressed="true"] { outline: 2px solid var(--uw-accent); outline-offset: 1px; }
+.vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 3px; margin-top: 0.75rem; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vgrid button { height: 2.75rem; border: 1px solid var(--uw-border); border-radius: var(--radius-sm); background: var(--uw-surface); font-variant-numeric: tabular-nums; }
+.vgrid button.read { background: var(--uw-read); border-color: var(--uw-read); color: var(--uw-read-fg); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <h1>Lesefortschritt</h1>
+    <div class="presets" id="presets"></div>
+    <div class="how" id="how"></div>
+    <h2>Bedienelemente frei kombinieren</h2>
+    <div class="opts">
+      <label><input type="checkbox" data-c="numbers"> Versnummern abhaken</label>
+      <label><input type="checkbox" data-c="upto"> „Bis hier gelesen“ am Versende</label>
+      <label><input type="checkbox" data-c="dock"> Kapitelleiste unten</label>
+      <label><input type="checkbox" data-c="fab"> Schwebeknopf mit Aktionsring</label>
+      <label><input type="checkbox" data-c="vring"> Schwebeknopf mit Versring</label>
+    </div>
+    <h2>Ansicht</h2>
+    <div class="opts">
+      <label>Gerät <select id="w"><option value="phone">Telefon</option><option value="desktop">Desktop</option></select></label>
+      <label>Farben <select id="theme"><option value="light">Hell</option><option value="dark">Dunkel</option></select></label>
+      <label>Schwebeknöpfe <select id="pos"><option value="right">rechts</option><option value="center">Mitte</option><option value="left">links</option></select></label>
+      <label>Ausgangslage <select id="seed"><option value="part">Verse 1–5 gelesen</option><option value="gaps">mit Lücken</option><option value="none">nichts gelesen</option></select></label>
+      <label><input type="checkbox" id="dim"> Gelesene Verse abdunkeln</label>
+      <label><input type="checkbox" id="wi"> Wort-Info-Leiste (Telefon) zeigen</label>
+    </div>
+  </aside>
+  <main class="stage">
+    <div class="frame" id="frame" data-w="phone" data-pos="right">
+      <div class="app-header"><strong>Unshackled Word</strong><span>AT | NT</span></div>
+      <div class="scroll" id="scroll"><div class="col">
+        <div class="chapter-head"><button class="btn ghost" aria-label="Johannes 2">‹</button><h2>Johannes 3</h2><button class="btn ghost" aria-label="Johannes 4">›</button></div>
+        <button class="progress" id="progress"><span id="ptext"></span><span class="bar"><i id="pbar"></i></span></button>
+        <article id="article"></article>
+      </div></div>
+      <div class="dock" id="dock" hidden>
+        <div class="strip" id="strip" aria-hidden="true"></div>
+        <button class="btn" id="dockAll"></button>
+        <button class="btn primary">Johannes 4 ›</button>
+      </div>
+      <div class="wordinfo" id="wordinfo" hidden><strong>Geist</strong> · πνεῦμα · G4151</div>
+      <div class="overlay" id="overlay">
+        <div class="fabs" id="fabs">
+          <button class="fab" id="fab" aria-haspopup="menu"></button>
+          <button class="fab" id="vfab" aria-haspopup="dialog"></button>
+        </div>
+        <div class="toast" id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const TEXT = [
+ "Es war aber ein Mensch aus den Pharisäern, sein Name Nikodemus, ein Oberster der Juden.",
+ "Dieser kam zu ihm bei Nacht und sprach zu ihm: Rabbi, wir wissen, daß du ein Lehrer bist, von Gott gekommen, denn niemand kann diese Zeichen tun, die du tust, es sei denn Gott mit ihm.",
+ "Jesus antwortete und sprach zu ihm: Wahrlich, wahrlich, ich sage dir: Es sei denn, daß jemand von neuem geboren werde, so kann er das Reich Gottes nicht sehen.",
+ "Nikodemus spricht zu ihm: Wie kann ein Mensch geboren werden, wenn er alt ist? kann er etwa zum zweiten Male in den Leib seiner Mutter eingehen und geboren werden?",
+ "Jesus antwortete: Wahrlich, wahrlich, ich sage dir: Es sei denn, daß jemand aus Wasser und Geist geboren werde, so kann er nicht in das Reich Gottes eingehen.",
+ "Was aus dem Fleische geboren ist, ist Fleisch, und was aus dem Geiste geboren ist, ist Geist.",
+ "Verwundere dich nicht, daß ich dir sagte: Ihr müsset von neuem geboren werden.",
+ "Der Wind weht, wo er will, und du hörst sein Sausen, aber du weißt nicht, woher er kommt, und wohin er geht; also ist jeder, der aus dem Geiste geboren ist.",
+ "Nikodemus antwortete und sprach zu ihm: Wie kann dies geschehen?",
+ "Jesus antwortete und sprach zu ihm: Du bist der Lehrer Israels und weißt dieses nicht?",
+ "Wahrlich, wahrlich, ich sage dir: Wir reden, was wir wissen, und bezeugen, was wir gesehen haben, und unser Zeugnis nehmet ihr nicht an.",
+ "Wenn ich euch das Irdische gesagt habe, und ihr glaubet nicht, wie werdet ihr glauben, wenn ich euch das Himmlische sage?",
+ "Und niemand ist hinaufgestiegen in den Himmel, als nur der aus dem Himmel herabgestiegen ist, der Sohn des Menschen, der im Himmel ist.",
+ "Und gleichwie Moses in der Wüste die Schlange erhöhte, also muß der Sohn des Menschen erhöht werden,",
+ "auf daß jeder, der an ihn glaubt, nicht verloren gehe, sondern ewiges Leben habe.",
+ "Denn also hat Gott die Welt geliebt, daß er seinen eingeborenen Sohn gab, auf daß jeder, der an ihn glaubt, nicht verloren gehe, sondern ewiges Leben habe.",
+ "Denn Gott hat seinen Sohn nicht in die Welt gesandt, auf daß er die Welt richte, sondern auf daß die Welt durch ihn errettet werde.",
+ "Wer an ihn glaubt, wird nicht gerichtet; wer aber nicht glaubt, ist schon gerichtet, weil er nicht geglaubt hat an den Namen des eingeborenen Sohnes Gottes.",
+ "Dies aber ist das Gericht, daß das Licht in die Welt gekommen ist, und die Menschen haben die Finsternis mehr geliebt als das Licht, denn ihre Werke waren böse.",
+ "Denn jeder, der Arges tut, haßt das Licht und kommt nicht zu dem Lichte, auf daß seine Werke nicht bloßgestellt werden;",
+ "wer aber die Wahrheit tut, kommt zu dem Lichte, auf daß seine Werke offenbar werden, daß sie in Gott gewirkt sind.",
+ "Nach diesem kam Jesus und seine Jünger in das Land Judäa, und daselbst verweilte er mit ihnen und taufte.",
+ "Aber auch Johannes taufte zu Aenon, nahe bei Salim, weil viel Wasser daselbst war; und sie kamen hin und wurden getauft.",
+ "Denn Johannes war noch nicht ins Gefängnis geworfen.",
+ "Es entstand nun eine Streitfrage unter den Jüngern Johannes’ mit einem Juden über die Reinigung.",
+ "Und sie kamen zu Johannes und sprachen zu ihm: Rabbi, der jenseit des Jordan bei dir war, dem du Zeugnis gegeben hast, siehe, der tauft, und alle kommen zu ihm.",
+ "Johannes antwortete und sprach: Ein Mensch kann nichts empfangen, es sei ihm denn aus dem Himmel gegeben.",
+ "Ihr selbst gebet mir Zeugnis, daß ich sagte: Ich bin nicht der Christus, sondern daß ich vor ihm hergesandt bin.",
+ "Der die Braut hat, ist der Bräutigam; der Freund des Bräutigams aber, der dasteht und ihn hört, ist hoch erfreut über die Stimme des Bräutigams; diese meine Freude nun ist erfüllt.",
+ "Er muß wachsen, ich aber abnehmen.",
+ "Der von ober kommt, ist über allen; der von der Erde ist, ist von der Erde und redet von der Erde. Der vom Himmel kommt, ist über allen,",
+ "und was er gesehen und gehört hat, dieses bezeugt er; und sein Zeugnis nimmt niemand an.",
+ "Wer sein Zeugnis angenommen hat, hat besiegelt, daß Gott wahrhaftig ist.",
+ "Denn der, welchen Gott gesandt hat, redet die Worte Gottes; denn Gott gibt den Geist nicht nach Maß.",
+ "Der Vater liebt den Sohn und hat alles in seine Hand gegeben.",
+ "Wer an den Sohn glaubt, hat ewiges Leben; wer aber dem Sohne nicht glaubt, wird das Leben nicht sehen, sondern der Zorn Gottes bleibt auf ihm."
+];
+const N = TEXT.length, CH = 3;
+const JOHN = [51,25,36,54,47,71,53,59,41,42,57,50,38,31,27,33,26,40,42,31,25];
+const ICON = {
+  check: '<path d="M4 12.5 9.5 18 20 6.5"/>',
+  upto: '<path d="M12 3v11M7.5 10 12 14.5 16.5 10M4 20h16"/>',
+  all: '<path d="M2 12.5 6.5 17 15 7M11 16l1 1 9.5-10"/>',
+  undo: '<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/>',
+  goto: '<path d="M6 3h12v18l-6-5-6 5Z"/>',
+  grid: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  ring: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>',
+};
+const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const $ = (id) => document.getElementById(id);
+const span = (a, b) => (a === b ? `Vers ${a}` : `Verse ${a}–${b}`);
+
+/* ---- state: one Set of read verses per chapter of John ---- */
+const read = JOHN.map(() => new Set());
+const undo = [];
+const fill = (ch, a, b) => { for (let v = a; v <= b; v++) read[ch - 1].add(v); };
+function seed(kind) {
+  read.forEach((s) => s.clear()); undo.length = 0;
+  if (kind !== "none") { fill(1, 1, 51); fill(2, 1, 25); fill(3, 1, 5); fill(11, 1, 30); }
+  if (kind === "gaps") { fill(3, 9, 12); fill(3, 16, 16); }
+}
+const S = () => read[CH - 1];
+const nextUnread = () => { for (let v = 1; v <= N; v++) if (!S().has(v)) return v; return null; };
+/* "bis hier": only the unread run that ends at v, so older gaps stay visible gaps */
+const runTo = (v) => { let a = v; while (a > 1 && !S().has(a - 1)) a--; return [a, v]; };
+function commit(ch, before, label) {
+  const s = read[ch - 1];
+  if (before.size === s.size && [...before].every((v) => s.has(v))) return;
+  undo.push({ ch, before }); toast(label); paint();
+}
+function mark(ch, a, b, on, label) {
+  const s = read[ch - 1], before = new Set(s);
+  for (let v = a; v <= b; v++) on ? s.add(v) : s.delete(v);
+  commit(ch, before, label ?? `${span(a, b)} ${on ? "gelesen" : "ungelesen"}`);
+}
+function undoLast() { const u = undo.pop(); if (!u) return; read[u.ch - 1] = u.before; $("toast").hidden = true; paint(); }
+let toastTimer;
+function toast(text) { const t = $("toast"); t.firstElementChild.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 5000); }
+$("toast").lastElementChild.onclick = undoLast;
+const toggleChapter = (ch) => { const full = read[ch - 1].size === JOHN[ch - 1]; mark(ch, 1, JOHN[ch - 1], !full, `Johannes ${ch} ${full ? "ungelesen" : "gelesen"}`); };
+
+/* ---- reader ---- */
+$("article").innerHTML = TEXT.map((t, i) => `<div class="verse" data-v="${i + 1}"><button class="vn" data-h>${i + 1}<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON.check}</svg></button><p><span class="here"></span>${t}<button class="upto" title="Bis hier gelesen" aria-label="Bis Vers ${i + 1} gelesen">${ico("upto")}</button></p></div>`).join("");
+const rows = [...document.querySelectorAll(".verse")];
+$("strip").innerHTML = TEXT.map((_, i) => `<span data-v="${i + 1}" data-h title="Vers ${i + 1}"></span>`).join("");
+const preview = (a, b) => rows.forEach((r, i) => r.classList.toggle("preview", a != null && i + 1 >= a && i + 1 <= b && !S().has(i + 1)));
+$("article").addEventListener("pointerover", (e) => { const b = e.target.closest(".upto"); if (b) preview(...runTo(+b.closest(".verse").dataset.v)); });
+$("article").addEventListener("pointerout", (e) => { if (e.target.closest(".upto")) preview(); });
+$("article").addEventListener("click", (e) => { const b = e.target.closest(".upto"); if (!b) return; preview(); mark(CH, ...runTo(+b.closest(".verse").dataset.v), true); });
+
+/* Drag painter shared by verse numbers, chapter strip and verse grid: first verse decides on/off, dragging sets the range, Shift extends. */
+function painter(root, ch, scroller) {
+  let last = null, drag = null;
+  const at = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-v]"); return el && root.contains(el) ? +el.dataset.v : null; };
+  const apply = (v) => { drag.end = v; const s = new Set(drag.before), a = Math.min(drag.v, v), b = Math.max(drag.v, v); for (let x = a; x <= b; x++) drag.on ? s.add(x) : s.delete(x); read[ch() - 1] = s; paint(); };
+  root.addEventListener("pointerdown", (e) => {
+    const h = e.target.closest("[data-h]"); if (!h || e.button) return;
+    const v = +h.closest("[data-v]").dataset.v, ext = e.shiftKey && last;
+    drag = { v: ext ? last : v, on: ext ? true : !read[ch() - 1].has(v), before: new Set(read[ch() - 1]) };
+    root.setPointerCapture(e.pointerId); apply(v);
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (scroller) { const r = scroller.getBoundingClientRect(); if (e.clientY > r.bottom - 48) scroller.scrollTop += 10; if (e.clientY < r.top + 48) scroller.scrollTop -= 10; }
+    const v = at(e); if (v && v !== drag.end) apply(v);
+  });
+  const stop = (ok) => () => { if (!drag) return; const d = drag; drag = null; last = d.end;
+    if (!ok) { read[ch() - 1] = d.before; return paint(); }
+    commit(ch(), d.before, `${span(Math.min(d.v, d.end), Math.max(d.v, d.end))} ${d.on ? "gelesen" : "ungelesen"}`); };
+  root.addEventListener("pointerup", stop(true)); root.addEventListener("pointercancel", stop(false));
+  root.addEventListener("click", (e) => { const h = e.target.closest("[data-h]"); if (!h || e.detail) return; const v = +h.closest("[data-v]").dataset.v; last = v; mark(ch(), v, v, !read[ch() - 1].has(v)); });
+}
+painter($("article"), () => CH, $("scroll"));
+painter($("strip"), () => CH);
+$("dockAll").onclick = () => toggleChapter(CH);
+
+function goto(v) { if (!v) return; const r = rows[v - 1], s = $("scroll"); s.scrollTo({ top: r.offsetTop - s.offsetTop - s.clientHeight * 0.25, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+function lastVisible() { const b = $("scroll").getBoundingClientRect().bottom; let v = 1; rows.forEach((r, i) => { if (r.getBoundingClientRect().bottom <= b + 2) v = i + 1; }); return v; }
+
+/* ---- floating buttons ---- */
+const donut = (share) => `<svg class="donut" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke-width="5" transform="rotate(-90 32 32)"><circle cx="32" cy="32" r="28" stroke="var(--uw-track)"/><circle cx="32" cy="32" r="28" stroke="var(--uw-read)" pathLength="100" stroke-dasharray="${share * 100} 100"/><circle class="hold" cx="32" cy="32" r="28" pathLength="100"/></g></svg>`;
+function arc(c, ri, ro, a0, a1) {
+  const p = (r, a) => `${c + r * Math.sin(a)} ${c - r * Math.cos(a)}`, big = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${p(ro, a0)}A${ro} ${ro} 0 ${big} 1 ${p(ro, a1)}L${p(ri, a1)}A${ri} ${ri} 0 ${big} 0 ${p(ri, a0)}Z`;
+}
+/* Tap = main action, hold (420 ms) or right click = ring. `onHold` may return handlers for sliding on without lifting the finger. */
+function holdable(btn, onTap, onHold) {
+  let timer, start, slide;
+  btn.addEventListener("pointerdown", (e) => {
+    if (e.button) return; btn.setPointerCapture(e.pointerId); start = { x: e.clientX, y: e.clientY }; slide = null; btn.classList.add("holding");
+    timer = setTimeout(() => { btn.classList.remove("holding"); navigator.vibrate?.(12); slide = onHold(btn) || {}; }, 420);
+  });
+  btn.addEventListener("pointermove", (e) => { if (!start) return; const far = Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12; if (slide) { if (far) slide.move?.(e); } else if (far) cancel(); });
+  const cancel = () => { clearTimeout(timer); btn.classList.remove("holding"); start = null; };
+  btn.addEventListener("pointerup", (e) => { const s = start, sl = slide; cancel(); slide = null; if (!s) return; sl ? sl.up?.(e) : onTap(); });
+  btn.addEventListener("pointercancel", () => { cancel(); slide = null; });
+  btn.addEventListener("click", (e) => { if (!e.detail) onTap(); });
+  btn.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!start && !document.querySelector(".ring")) onHold(btn, true); });
+  btn.addEventListener("keydown", (e) => { if (e.key === "ArrowUp") { e.preventDefault(); onHold(btn, true); } });
+}
+let closeRing = () => {};
+/* Ring opens around the button and is pushed inwards until it is fully inside the frame. */
+function openRing(btn, ro, html, label, role) {
+  closeRing(); preview();
+  const f = $("frame").getBoundingClientRect(), b = btn.getBoundingClientRect(), m = ro + 10;
+  const cx = Math.min(Math.max(b.left - f.left + b.width / 2, m), f.width - m), cy = Math.min(b.top - f.top + b.height / 2, f.height - m);
+  const scrim = document.createElement("div"), ring = document.createElement("div");
+  scrim.className = "scrim"; ring.className = "ring"; ring.setAttribute("role", role); ring.setAttribute("aria-label", label);
+  ring.style.cssText = `left:${cx - ro}px;top:${cy - ro}px;width:${2 * ro}px;height:${2 * ro}px`; ring.innerHTML = html;
+  $("overlay").append(scrim, ring); $("fabs").style.visibility = "hidden"; $("toast").hidden = true;
+  closeRing = () => { scrim.remove(); ring.remove(); $("fabs").style.visibility = ""; preview(); closeRing = () => {}; };
+  scrim.onclick = () => closeRing();
+  ring.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeRing(); btn.focus(); } });
+  return ring;
+}
+
+/* A: action ring */
+function actions() {
+  const v = lastVisible(), run = S().has(v) ? null : runTo(v), n = nextUnread(), full = S().size === N;
+  return [
+    { icon: "upto", text: `Bis V. ${v}`, long: run ? `${span(...run)} gelesen` : "Schon gelesen", off: !run, range: run, go: () => mark(CH, ...run, true) },
+    { icon: "all", text: "Kapitel", long: full ? "Kapitel ungelesen" : "Ganzes Kapitel gelesen", range: full ? null : [1, N], go: () => toggleChapter(CH) },
+    { icon: "ring", text: "Versring", long: "Verse einzeln wählen", go: () => openVerseRing($("fab")) },
+    { icon: "grid", text: "Übersicht", long: "Alle Kapitel", go: openSheet },
+    { icon: "goto", text: "Lesestelle", long: n ? `Zu Vers ${n}` : "Alles gelesen", off: !n, go: () => goto(n) },
+    { icon: "undo", text: "Zurück", long: "Letztes rückgängig", off: !undo.length, go: undoLast },
+  ];
+}
+function openActionRing(btn, keyboard) {
+  const ro = 132, ri = 62, acts = actions(), step = (2 * Math.PI) / acts.length;
+  const segs = acts.map((a, i) => {
+    const mid = i * step, x = ro + ((ro + ri) / 2) * Math.sin(mid), y = ro - ((ro + ri) / 2) * Math.cos(mid);
+    return `<g class="seg" role="menuitem" tabindex="-1" data-i="${i}" aria-label="${a.long}" ${a.off ? 'aria-disabled="true"' : ""} style="fill:currentColor;stroke:none"><path class="bg" d="${arc(ro, ri, ro, mid - step / 2, mid + step / 2)}"/><g transform="translate(${x - 11} ${y - 20}) scale(.92)">${ICON[a.icon]}</g><text x="${x}" y="${y + 17}" stroke="none">${a.text}</text></g>`;
+  }).join("");
+  const idle = `<b>${S().size} / ${N}</b><span>Verse gelesen</span>`;
+  const ring = openRing(btn, ro, `<svg class="r" width="${2 * ro}" height="${2 * ro}">${segs}</svg><button class="hub" tabindex="-1" aria-label="Schließen" style="inset:${ro - ri + 2}px">${idle}</button>`, "Lesefortschritt", "menu");
+  const els = [...ring.querySelectorAll(".seg")], hub = ring.querySelector(".hub");
+  let cur = null;
+  const hot = (i) => { if (i === cur) return; cur = i; els.forEach((el, k) => el.classList.toggle("on", k === i && !acts[k].off)); const a = acts[i]; hub.innerHTML = a ? `<span style="color:var(--uw-fg)">${a.long}</span>` : idle; a?.range ? preview(...a.range) : preview(); };
+  const run = (i) => { const a = acts[i]; if (!a || a.off) return; closeRing(); a.go(); };
+  const at = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest(".seg"); return el ? +el.dataset.i : null; };
+  ring.addEventListener("pointermove", (e) => hot(at(e))); ring.addEventListener("pointerleave", () => hot(null));
+  ring.addEventListener("click", (e) => { const s = e.target.closest(".seg"); if (s) run(+s.dataset.i); else if (e.target.closest(".hub")) closeRing(); });
+  ring.addEventListener("focusin", (e) => { const s = e.target.closest(".seg"); if (s) hot(+s.dataset.i); });
+  ring.addEventListener("keydown", (e) => { const i = els.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (d) { e.preventDefault(); els[(i + d + els.length) % els.length].focus(); } if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(i); } });
+  if (keyboard) els[0].focus();
+  return { move: (e) => hot(at(e)), up: () => { if (cur != null) run(cur); } };
+}
+holdable($("fab"), () => { const v = nextUnread(); if (!v) return openSheet(); mark(CH, v, v, true); const n = nextUnread(); if (n) { const r = rows[n - 1].getBoundingClientRect(), s = $("scroll").getBoundingClientRect(); if (r.top < s.top || r.bottom > s.top + s.height * 0.7) goto(n); } }, openActionRing);
+
+/* B: verse ring, one segment per verse */
+function openVerseRing(btn, keyboard) {
+  const ro = Math.min(176, $("frame").clientWidth / 2 - 12), ri = ro - 46, step = (2 * Math.PI) / N, gap = 0.012;
+  const segs = TEXT.map((_, i) => `<path class="vseg" data-v="${i + 1}" d="${arc(ro, ri + 2, ro - 4, i * step + gap, (i + 1) * step - gap)}"/>`).join("");
+  const labels = TEXT.map((_, i) => ((i + 1) % 5 && i ? "" : `<text class="vlabel" x="${ro + (ri - 9) * Math.sin((i + 0.5) * step)}" y="${ro - (ri - 9) * Math.cos((i + 0.5) * step)}">${i + 1}</text>`)).join("");
+  const ring = openRing(btn, ro, `<svg class="r" width="${2 * ro}" height="${2 * ro}"><circle class="disc" cx="${ro}" cy="${ro}" r="${ro}"/>${segs}${labels}</svg><div class="hub" style="inset:${ro - ri + 20}px"><b id="vhub"></b><span id="vsub"></span><button class="btn" id="vall" style="margin-top:.5rem"></button><button class="btn ghost" id="vdone">Fertig</button></div>`, "Verse von Johannes 3", "dialog");
+  let drag = null;
+  const vAt = (e) => { const r = ring.getBoundingClientRect(), x = e.clientX - r.left - ro, y = e.clientY - r.top - ro; const a = (Math.atan2(x, -y) + 2 * Math.PI) % (2 * Math.PI); return { v: Math.min(N, Math.floor(a / step) + 1), d: Math.hypot(x, y) }; };
+  const show = (v) => { ring.querySelectorAll(".vseg").forEach((p) => p.classList.toggle("hot", +p.dataset.v === v));
+    ring.querySelector("#vhub").textContent = drag ? (drag.v === drag.end ? `V. ${drag.v}` : `V. ${Math.min(drag.v, drag.end)}–${Math.max(drag.v, drag.end)}`) : v ? `V. ${v}` : `${S().size} / ${N}`;
+    ring.querySelector("#vsub").textContent = drag ? (drag.on ? "gelesen" : "ungelesen") : v ? `${TEXT[v - 1].split(" ").slice(0, 3).join(" ")} …` : "Verse gelesen"; };
+  const apply = (v) => { drag.end = v; const s = new Set(drag.before); for (let x = Math.min(v, drag.v); x <= Math.max(v, drag.v); x++) drag.on ? s.add(x) : s.delete(x); read[CH - 1] = s; paint(); show(v); };
+  ring.addEventListener("pointerdown", (e) => { const h = vAt(e); if (e.target.closest("button") || h.d < ri - 4 || h.d > ro) return; ring.setPointerCapture(e.pointerId); drag = { v: h.v, on: !S().has(h.v), before: new Set(S()) }; apply(h.v); });
+  ring.addEventListener("pointermove", (e) => { const h = vAt(e);
+    if (drag) { /* do not jump across the seam between last and first verse */ if (Math.abs(h.v - drag.end) < N / 2 && h.v !== drag.end) apply(h.v); } else show(h.d >= ri - 4 && h.d <= ro ? h.v : null); });
+  const stop = (ok) => () => { if (!drag) return; const d = drag; drag = null; if (ok) { commit(CH, d.before, `${span(Math.min(d.v, d.end), Math.max(d.v, d.end))} ${d.on ? "gelesen" : "ungelesen"}`); $("toast").hidden = true; } else { read[CH - 1] = d.before; paint(); } show(null); };
+  ring.addEventListener("pointerup", stop(true)); ring.addEventListener("pointercancel", stop(false));
+  ring.querySelector("#vall").onclick = () => { toggleChapter(CH); $("toast").hidden = true; show(null); };
+  ring.querySelector("#vdone").onclick = () => closeRing();
+  paint(); show(null); if (keyboard) ring.querySelector("#vall").focus();
+}
+holdable($("vfab"), () => goto(nextUnread() ?? 1), openVerseRing);
+
+/* ---- overview: chapters of the book, then verses of one chapter ---- */
+let sheet = null, sel = CH;
+function openSheet() {
+  closeRing(); sheet?.remove(); sel = CH;
+  sheet = document.createElement("div"); sheet.className = "sheet"; sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Leseübersicht");
+  sheet.innerHTML = `<div class="inner"><div class="row"><h2>Johannes</h2><button class="btn" id="shClose">Schließen</button></div><p id="shSum"></p>
+    <div class="chapters">${JOHN.map((_, i) => `<button class="ch" data-ch="${i + 1}">${i + 1}</button>`).join("")}</div>
+    <div class="row"><h3 id="shCh"></h3><button class="btn" id="shAll"></button></div><div class="vgrid" id="vgrid"></div></div>`;
+  $("overlay").append(sheet);
+  sheet.querySelector("#shClose").onclick = closeSheet;
+  sheet.querySelector("#shAll").onclick = () => toggleChapter(sel);
+  sheet.querySelector(".chapters").onclick = (e) => { const c = e.target.closest(".ch"); if (c) { sel = +c.dataset.ch; verses(); paint(); } };
+  sheet.addEventListener("keydown", (e) => e.key === "Escape" && closeSheet());
+  const verses = () => { sheet.querySelector("#vgrid").innerHTML = Array.from({ length: JOHN[sel - 1] }, (_, i) => `<button data-v="${i + 1}" data-h>${i + 1}</button>`).join(""); };
+  verses(); painter(sheet.querySelector("#vgrid"), () => sel); $("overlay").append($("toast")); paint(); sheet.querySelector("#shClose").focus();
+}
+function closeSheet() { sheet?.remove(); sheet = null; }
+$("progress").onclick = openSheet;
+
+/* ---- paint: only classes and labels change ---- */
+function paint() {
+  const s = S(), n = nextUnread(), full = s.size === N;
+  rows.forEach((r, i) => { const on = s.has(i + 1); r.classList.toggle("read", on); r.classList.toggle("next", i + 1 === n); r.classList.toggle("resume", i + 1 === n && i > 0);
+    const b = r.firstElementChild; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", `Vers ${i + 1} gelesen`); });
+  [...$("strip").children].forEach((c, i) => c.classList.toggle("read", s.has(i + 1)));
+  $("ptext").textContent = full ? `Kapitel gelesen` : `${s.size} von ${N} Versen gelesen`; $("pbar").style.transform = `scaleX(${s.size / N})`;
+  $("dockAll").textContent = full ? "Kapitel ungelesen" : "Kapitel gelesen";
+  $("fab").innerHTML = donut(s.size / N) + (n ? `<span class="c"><small>Vers</small>${n}${ico("check")}</span>` : `<span class="c">${ico("all")}</span>`);
+  $("fab").setAttribute("aria-label", n ? `Vers ${n} als gelesen markieren. Halten oder Pfeil hoch für weitere Aktionen` : "Kapitel gelesen. Übersicht öffnen");
+  $("vfab").innerHTML = donut(s.size / N) + `<span class="c">${ico("ring")}</span>`;
+  $("vfab").setAttribute("aria-label", "Zur Lesestelle. Halten oder Pfeil hoch für den Versring");
+  document.querySelectorAll(".vseg").forEach((p) => p.classList.toggle("read", s.has(+p.dataset.v)));
+  const va = $("vall"); if (va) va.textContent = full ? "Alle ungelesen" : "Alle gelesen";
+  if (sheet) {
+    const all = JOHN.reduce((a, b) => a + b), done = read.reduce((a, r) => a + r.size, 0);
+    sheet.querySelector("#shSum").textContent = `${done} von ${all} Versen gelesen`;
+    sheet.querySelectorAll(".ch").forEach((c, i) => { const p = read[i].size / JOHN[i]; c.style.setProperty("--p", `${p * 100}%`); c.classList.toggle("full", p === 1); c.setAttribute("aria-pressed", i + 1 === sel); c.setAttribute("aria-label", `Kapitel ${i + 1}, ${read[i].size} von ${JOHN[i]} Versen gelesen`); });
+    sheet.querySelector("#shCh").textContent = `Kapitel ${sel}: ${read[sel - 1].size} von ${JOHN[sel - 1]} Versen`;
+    sheet.querySelector("#shAll").textContent = read[sel - 1].size === JOHN[sel - 1] ? "Kapitel ungelesen" : "Kapitel gelesen";
+    sheet.querySelectorAll("#vgrid button").forEach((b) => { const on = read[sel - 1].has(+b.dataset.v); b.classList.toggle("read", on); b.setAttribute("aria-pressed", on); });
+  }
+}
+
+/* ---- mockup controls ---- */
+const PRESETS = [
+  { id: "1", name: "1 Versnummer abhaken", c: ["numbers"], how: ["Versnummer antippen: Vers an oder aus", "Über mehrere Nummern ziehen: Bereich", "Umschalt + Klick: bis zu dieser Nummer"], pro: "Am genauesten, ohne neue Knöpfe.", con: "Lange Abschnitte brauchen Ziehen oder viele Klicks. Die Nummern rücken dafür in eine eigene Spalte." },
+  { id: "2", name: "2 Bis hier gelesen", c: ["upto"], how: ["Pfeil am Versende antippen: markiert den ungelesenen Abschnitt bis zu diesem Vers", "Mauszeiger auf dem Pfeil zeigt vorher, was markiert wird", "Grüne Linie: hier geht es weiter"], pro: "Passt zum fortlaufenden Lesen: ein Klick pro Sitzung.", con: "Ein weiteres Symbol neben Notiz, Auge und Stift." },
+  { id: "3", name: "3 Kapitelleiste", c: ["dock"], how: ["Über die Leiste wischen: Verse markieren", "Kapitel gelesen: alles auf einmal", "Weiter zum nächsten Kapitel in derselben Zeile"], pro: "Fortschritt und Lücken immer sichtbar.", con: "Kostet dauerhaft Höhe, auf dem Telefon zwei Zeilen. Bei 176 Versen sind die Striche zu schmal zum Treffen." },
+  { id: "4", name: "4 Aktionsring", c: ["fab"], how: ["Knopf antippen: hakt den angezeigten nächsten Vers ab", "Halten: Ring öffnet sich, zum Segment ziehen und loslassen", "Oder nach dem Öffnen loslassen und antippen", "Rechtsklick oder Pfeil hoch öffnet den Ring ohne Halten"], pro: "Einhändig. Tippen ist Vers für Vers, der Ring deckt den Rest ab.", con: "Halten muss man erst entdecken. Der Knopf verdeckt etwas Text." },
+  { id: "5", name: "5 Versring", c: ["vring"], how: ["Antippen: springt zur Lesestelle", "Halten: Ring mit einem Segment je Vers", "Auf dem Ring ziehen: Bereich markieren, die Mitte zeigt die Verse"], pro: "Versgenau und mit dem Daumen erreichbar, ohne zu scrollen.", con: "Ab etwa 60 Versen zu fein. Lange Kapitel brauchen Ringe zu je 40 Versen." },
+  { id: "6", name: "6 Empfehlung: Kombination", c: ["numbers", "upto", "fab"], how: ["Nummer: einzelner Vers", "Pfeil am Versende: Abschnitt bis hier", "Schwebeknopf als Option: Aktionsring, der Versring steckt darin", "Fortschrittszeile unter dem Titel: Übersicht mit allen Kapiteln"], pro: "Funktioniert ohne Schwebeknopf vollständig, der Ring ist reine Abkürzung.", con: "Mehr zu bauen als eine einzelne Variante." },
+];
+const checks = [...document.querySelectorAll("[data-c]")];
+let active = null;
+function controls() {
+  closeRing(); const on = Object.fromEntries(checks.map((c) => [c.dataset.c, c.checked])), f = $("frame");
+  for (const k of ["numbers", "upto", "fab"]) f.toggleAttribute(`data-${k}`, on[k]);
+  rows.forEach((r) => (r.firstElementChild.tabIndex = on.numbers ? 0 : -1));
+  $("fab").hidden = !on.fab; $("vfab").hidden = !on.vring; $("dock").hidden = !on.dock; $("wordinfo").hidden = !$("wi").checked || $("w").value !== "phone";
+  f.style.setProperty("--bottom", `${$("dock").offsetHeight + $("wordinfo").offsetHeight}px`);
+  document.querySelectorAll("#presets button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === active?.id && active.c.length === checks.filter((c) => c.checked).length && active.c.every((k) => on[k])));
+}
+function preset(id) {
+  active = PRESETS.find((p) => p.id === id) ?? PRESETS[5]; checks.forEach((c) => (c.checked = active.c.includes(c.dataset.c)));
+  $("how").innerHTML = `<ul>${active.how.map((h) => `<li>${h}</li>`).join("")}</ul><p><strong>Dafür:</strong> ${active.pro}</p><p><strong>Dagegen:</strong> ${active.con}</p>`;
+  closeSheet(); history.replaceState(null, "", `#${active.id}`); controls();
+}
+$("presets").innerHTML = PRESETS.map((p) => `<button data-id="${p.id}">${p.name}</button>`).join("");
+$("presets").onclick = (e) => e.target.dataset.id && preset(e.target.dataset.id);
+checks.forEach((c) => (c.onchange = controls)); $("wi").onchange = controls;
+$("w").onchange = () => { $("frame").dataset.w = $("w").value; controls(); };
+$("theme").onchange = () => (document.documentElement.dataset.theme = $("theme").value);
+$("pos").onchange = () => { $("frame").dataset.pos = $("pos").value; controls(); };
+$("seed").onchange = () => { seed($("seed").value); $("toast").hidden = true; paint(); };
+$("dim").onchange = () => $("frame").classList.toggle("dim", $("dim").checked);
+addEventListener("resize", controls);
+seed("part"); paint(); preset(location.hash.slice(1) || "6");
+</script>
+</body>
+</html>

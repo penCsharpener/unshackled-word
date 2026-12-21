@@ -1,0 +1,9 @@
+# 0038 · Risks worth naming before starting
+
+- **Reading progress can reveal religious belief.** Data like this can fall under the special categories of Art. 9 GDPR. No admin view, no logging of verse lists and no analytics event with a passage may be added on the side. The privacy text (0038.8) must be live before the feature goes to the public instance; have the legal basis checked, this plan does not settle it.
+- **Progress exists only in the database.** It is not part of any seed or export. Losing the database loses years of ticks, so the regular Postgres backup has to cover it. A personal export like the one for notes is the next step once other people use the feature.
+- **Wrong totals make a chapter impossible to finish.** Using the structure endpoint anywhere in this feature would leave 133 chapters above or below 100 %. The Genesis 31 and Malachi checks in 0038.3 exist for this.
+- **A stale tab can write into the wrong read-through.** If a phone starts a new one while a desktop tab is open, the tab must keep marking in the one it shows. That is why the client always sends `passId` once it knows it.
+- **Accidental marks look like real ones.** A drag on the numbers or a tap on the floating button marks verses nobody read, and the reader may not notice. Preview, undo and the button being off by default limit this. If it still happens on the phone (0038.7), numbers should need a tap before a drag.
+- **`ChapterPage.tsx` is already large and other features hook into the same row.** The number column changes the text width, which affects the mapping editor, side panels and syntax arcs. Check them with tracking on and off in 0038.1f.
+- **The branch must start from `main`.** `release/0.20.2` lacks roadmap 0037 and migrations up to 0073. Starting there would reuse migration numbers.

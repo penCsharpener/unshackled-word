@@ -1,0 +1,26 @@
+meta {
+  name: MarkChapterReading
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{url}}reading/chapter/43/3
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "verses": [1, 2, 3, 4, 5],
+    "read": true
+  }
+}
+
+docs {
+  Marks John 3:1-5 as read (roadmap 0038.1). The first tick creates "Durchgang 1". Sending it again returns an empty `changed`. `read: false` unmarks.
+}
+
+settings {
+  encodeUrl: true
+}
