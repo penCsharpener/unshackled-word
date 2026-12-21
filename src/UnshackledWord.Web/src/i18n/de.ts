@@ -4356,6 +4356,12 @@ export const de = {
       ],
       note: "Umami setzt keine Cookies und speichert keine IP-Adresse. Browser mit aktivierter Do-Not-Track-Einstellung werden nicht gezählt. Sitzungen von Maintainern und Admins werden gar nicht gezählt.",
     },
+    reading: {
+      title: "Lesefortschritt",
+      intro:
+        "Angemeldete Nutzer können Verse als gelesen markieren. Gespeichert werden in der Datenbank des Betreibers die Lesedurchgänge mit Name, Beginn und Ende, die markierten Verse und der Zeitpunkt jeder Markierung. Ohne Markierung und ohne selbst angelegten Lesedurchgang wird nichts davon gespeichert. Diese Angaben können etwas über den Glauben verraten.",
+      note: "In der App sieht nur der Nutzer selbst seinen Lesefortschritt; es gibt keine Ansicht dafür für Maintainer oder Admins. In die Nutzungsstatistik geht er nicht ein. Die Server-Protokolle enthalten wie bei jedem Aufruf die Adresse mit Buch und Kapitel, aber nicht die markierten Verse. Einzelne Markierungen lassen sich jederzeit zurücknehmen, und auf der Seite „Lesefortschritt“ lässt sich ein Lesedurchgang mit allen Markierungen löschen.",
+    },
     logs: {
       title: "Server-Protokolle",
       intro:

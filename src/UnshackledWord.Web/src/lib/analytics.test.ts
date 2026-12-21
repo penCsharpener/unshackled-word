@@ -62,7 +62,19 @@ describe("uwBeforeSend", () => {
   });
   it("passes a normal reader route", () => {
     const payload = { url: "/bible/45/8" };
-    expect(uwBeforeSend("event", payload)).toBe(payload);
+    expect(uwBeforeSend("event", payload)).toEqual(payload);
+  });
+  it("removes the reading position from address and referrer and keeps the rest", () => {
+    const send = (url: string, referrer?: string) => uwBeforeSend("event", { url, referrer });
+    expect(send("/reading?book=43&chapter=3&pass=5", "https://x.org/reading?book=1")).toEqual({
+      url: "/reading",
+      referrer: "https://x.org/reading",
+    });
+    expect(send("/bible/43/3#v6", "/reading#x")).toEqual({
+      url: "/bible/43/3",
+      referrer: "/reading",
+    });
+    expect(send("/bible/43/3?level=200")).toEqual({ url: "/bible/43/3?level=200" });
   });
   it.each(["/wartung", "/wartung/x", "/admin/users", "/edit/lemmas", "/edit/proposals/1/2?x=1"])(
     "drops %s",

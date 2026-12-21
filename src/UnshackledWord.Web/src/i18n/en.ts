@@ -4291,6 +4291,12 @@ export const en: Translation = {
       ],
       note: "Umami sets no cookies and stores no IP address. Browsers with Do Not Track enabled are not counted. Maintainer and admin sessions are not counted at all.",
     },
+    reading: {
+      title: "Reading progress",
+      intro:
+        "Signed-in users can mark verses as read. The operator's database stores the read-throughs with name, start and end, the marked verses and the time of each mark. Without a mark and without a read-through you created, none of this is stored. This data can say something about a person's faith.",
+      note: "In the app only the user can see their own reading progress; there is no view of it for maintainers or admins. It is not part of the usage statistics. As with every request, the server logs contain the address with book and chapter, but not the marked verses. Single marks can be taken back at any time, and the page “Reading progress” deletes a read-through with all its marks.",
+    },
     logs: {
       title: "Server logs",
       intro:

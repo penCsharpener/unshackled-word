@@ -20,6 +20,7 @@ interface UmamiTracker {
 
 interface BeforeSendPayload {
   url?: string;
+  referrer?: string;
 }
 
 declare global {
@@ -95,11 +96,25 @@ export function setStaffSession(staff: boolean): void {
   }
 }
 
+/**
+ * Reading progress can reveal religious belief (roadmap 0038): the overview keeps book, chapter and read-through in its
+ * query, and "Weiterlesen" adds the first unread verse as hash. Neither may reach the statistics.
+ */
+function withoutReadingPosition(url: string): string {
+  const [page = "", query] = url.split("#")[0]?.split("?") ?? [];
+  if (/^([a-z][a-z0-9+.-]*:\/\/[^/]+)?\/reading\/?$/i.test(page)) return page;
+  return query === undefined ? page : `${page}?${query}`;
+}
+
 /** Umami `data-before-send` hook: returning false drops the event. */
 export function uwBeforeSend(_type: string, payload: BeforeSendPayload): BeforeSendPayload | false {
   if (staffSession) return false;
   if (isStaffPath(payload.url) || isStaffPath(window.location.pathname)) return false;
-  return payload;
+  const cleaned = { ...payload };
+  if (payload.url) cleaned.url = withoutReadingPosition(payload.url);
+  // inside the app the referrer is the page before
+  if (payload.referrer) cleaned.referrer = withoutReadingPosition(payload.referrer);
+  return cleaned;
 }
 
 window.uwBeforeSend = uwBeforeSend;

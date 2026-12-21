@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-const SECTIONS = ["analytics", "logs", "monitoring"] as const;
+const SECTIONS = ["analytics", "reading", "logs", "monitoring"] as const;
 
 export function PrivacyPage() {
   const { t } = useTranslation();
