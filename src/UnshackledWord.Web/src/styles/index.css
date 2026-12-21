@@ -90,12 +90,22 @@
 }
 
 /*
-  Reader margins (roadmap 0012). The text column keeps a right margin from lg (1024px) for the word detail and
-  is centred again from fhd (1920px); the detail always stays in the right margin, the left one holds the verse side panel.
-*/
+ * Reader (roadmap 0039). `readerLayout.ts` decides which columns there are and where the word detail opens; the rules here
+ * only follow `data-columns` and `data-flyout`. All parts (head, verse rows, fly-out) repeat the same tracks: left | main |
+ * right, so nothing that opens or closes changes the place of the text.
+ */
+@property --reader-text-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 :root {
   --margin-card-w: 18rem;
   --reader-flyout-w: 30rem;
+  /* Width of the side columns: what the text leaves free. */
+  --reader-left-w: minmax(0, 1fr);
+  --reader-right-w: minmax(0, 1fr);
 }
 
 /* A verse scrolled to stops below everything sticky; ChapterPage publishes the height of its head. */
@@ -108,24 +118,139 @@
   );
 }
 
-.reader-col {
+.reader-columns {
   position: relative;
-  margin-inline: auto;
-  max-width: 65ch;
+  margin-top: calc(var(--spacing) * 6);
+  /* registered as a length: the same width inside the larger font of the text */
+  --reader-text-w: 65ch;
+  --reader-gap: calc(var(--spacing) * 8);
+  --reader-tracks: [left-start] var(--reader-left-w) [left-end main-start]
+    minmax(0, var(--reader-text-w)) [main-end right-start] var(--reader-right-w) [right-end];
+}
+
+/* No side columns: the text is centred, from 64rem it stands left of a free margin for the word detail. */
+.reader-columns[data-columns="single"] {
+  --reader-gap: 0px;
 }
 
 @media (min-width: 64rem) {
-  .reader-col {
-    margin-inline: 0;
-    max-width: min(65ch, calc(100% - var(--margin-card-w) - var(--spacing) * 8));
+  .reader-columns[data-columns="single"] {
+    --reader-gap: calc(var(--spacing) * 8);
+    --reader-tracks: [left-start left-end main-start]
+      minmax(0, min(var(--reader-text-w), calc(100% - var(--margin-card-w) - var(--reader-gap))))
+      [main-end right-start] minmax(0, 1fr) [right-end];
   }
 }
 
-@media (min-width: 120rem) {
-  .reader-col {
-    margin-inline: auto;
-    max-width: 65ch;
+/* Two columns: the side column gets all the room beside the text. From the third column on the text stays centred. */
+@media (width < 120rem) {
+  .reader-columns[data-columns="left"] {
+    --reader-tracks: [left-start] var(--reader-left-w) [left-end main-start]
+      minmax(0, var(--reader-text-w)) [main-end right-start right-end];
   }
+
+  .reader-columns[data-columns="right"] {
+    --reader-tracks: [left-start left-end main-start] minmax(0, var(--reader-text-w))
+      [main-end right-start] var(--reader-right-w) [right-end];
+  }
+
+  .reader-columns:is([data-columns="left"], [data-columns="right"], [data-columns="both"])
+    .reader-text {
+    font-size: var(--text-xl);
+  }
+}
+
+.reader-head,
+.reader-body,
+.reader-text,
+.verse-row,
+.word-flyout {
+  display: grid;
+  grid-template-columns: var(--reader-tracks);
+  column-gap: var(--reader-gap);
+}
+
+.reader-head-main,
+.reader-body > *,
+.reader-text > *,
+.verse-main,
+.verse-row::before,
+.verse-row > [data-note-bracket] {
+  grid-column: main;
+  min-width: 0;
+}
+
+.reader-body > .reader-text,
+.reader-text > .verse-row {
+  grid-column: 1 / -1;
+}
+
+.reader-head {
+  position: sticky;
+  top: var(--reader-sticky-top);
+  z-index: 10;
+  background: var(--color-bg);
+}
+
+.reader-head-main {
+  padding-block: calc(var(--spacing) * 2);
+}
+
+.reader-head-left {
+  grid-column: left;
+  grid-row: 1;
+  min-width: 0;
+  margin-inline-start: calc(var(--spacing) * -8);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4) calc(var(--spacing) * 2)
+    calc(var(--spacing) * 8);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/*
+ * Area of a side column up to the edges of the page: its background, and the word detail that covers it. `--reader-beside`
+ * is the room that the text, the gap and the other side take.
+ */
+.reader-columns {
+  --reader-beside: calc(50% + var(--reader-text-w) / 2 + var(--reader-gap));
+}
+
+@media (width < 120rem) {
+  .reader-columns:is([data-columns="left"], [data-columns="right"]) {
+    --reader-beside: calc(var(--reader-text-w) + var(--reader-gap));
+  }
+}
+
+.reader-columns::before,
+.word-flyout[data-flyout="over-left"]::before {
+  left: calc(var(--spacing) * -8);
+  right: var(--reader-beside);
+  border-right-width: 1px;
+}
+
+.reader-columns::after,
+.word-flyout[data-flyout="over-right"]::before {
+  right: calc(var(--spacing) * -8);
+  left: var(--reader-beside);
+  border-left-width: 1px;
+}
+
+.reader-columns::before,
+.reader-columns::after {
+  z-index: -1;
+}
+
+.reader-columns:is([data-columns="left"], [data-columns="both"])::before,
+.reader-columns:is([data-columns="right"], [data-columns="both"])::after,
+.reader-columns:is([data-columns="left"], [data-columns="both"])
+  > .word-flyout[data-flyout="over-left"]::before,
+.reader-columns:is([data-columns="right"], [data-columns="both"])
+  > .word-flyout[data-flyout="over-right"]::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(var(--spacing) * -14) calc(var(--spacing) * -8);
+  border: 0 solid var(--color-border);
+  background: var(--color-surface);
 }
 
 /* ReaderWide: a block (mapping editor) that leaves the column and uses the whole reader width; values are measured. */
@@ -139,32 +264,72 @@
 }
 
 /*
- * Word detail next to the text (WordFlyout, roadmap 0039): `data-flyout` is the placement from `readerLayout.ts`, one rule
- * per value. The track spans the height of the column and is laid over the page, so the text never moves; the card sticks
- * below the header. Its height leaves the 14 + 4 units above and below it free at the top of the page, so that a short
- * chapter does not get a scroll bar.
+ * Word detail next to the text (WordFlyout): the tracks of the reader once more, laid over the page, so the text never
+ * moves. One rule per `data-flyout`. The card sticks below the header; its height leaves the 14 + 4 units above and below
+ * it free at the top of the page, so that a short chapter does not get a scroll bar.
  */
 .word-flyout {
   position: absolute;
-  inset-block: 0;
+  inset: 0;
   z-index: 10;
   pointer-events: none;
 }
 
+/* In a free margin the card stands next to the text; where there is none it keeps a usable width and lies over the text. */
 .word-flyout-card {
   position: sticky;
   top: calc(var(--reader-sticky-top) + var(--spacing) * 2);
+  align-self: start;
+  width: 100%;
+  min-width: var(--margin-card-w);
+  max-width: var(--reader-flyout-w);
   max-height: calc(100dvh - var(--reader-sticky-top) - var(--spacing) * 18);
   pointer-events: auto;
 }
 
-/* The free margin right of the column: page paddings, gap and a scroll bar are subtracted from the viewport. */
-.word-flyout[data-flyout="margin-right"] {
-  left: calc(100% + var(--spacing) * 8);
-  width: min(
-    var(--reader-flyout-w),
-    calc(min(100vw, var(--container-page-wide)) - 100% - var(--spacing) * 28)
-  );
+.word-flyout[data-flyout="over-left"] > .word-flyout-card {
+  grid-column: left;
+  justify-self: end;
+}
+
+.word-flyout:is([data-flyout="over-right"], [data-flyout="margin-right"]) > .word-flyout-card {
+  grid-column: right;
+  justify-self: start;
+}
+
+/* No right margin beside two columns: the card ends at the edge of the page. */
+@media (width < 120rem) {
+  .reader-columns[data-columns="left"]
+    > .word-flyout:is([data-flyout="over-right"], [data-flyout="margin-right"])
+    > .word-flyout-card {
+    justify-self: end;
+  }
+
+  .reader-columns[data-columns="right"]
+    > .word-flyout[data-flyout="over-left"]
+    > .word-flyout-card {
+    justify-self: start;
+  }
+}
+
+.reader-columns[data-columns="single"] > .word-flyout[data-flyout="over-left"] > .word-flyout-card {
+  justify-self: start;
+}
+
+/* Over a column it takes the place of the whole column. */
+.reader-columns:is([data-columns="left"], [data-columns="both"])
+  > .word-flyout[data-flyout="over-left"],
+.reader-columns:is([data-columns="right"], [data-columns="both"])
+  > .word-flyout[data-flyout="over-right"] {
+  &::before {
+    pointer-events: auto;
+  }
+
+  > .word-flyout-card {
+    max-width: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
 }
 
 /* Study sheet of small screens: everything that keeps clear of it reads `--sheet-h`. */
@@ -199,24 +364,12 @@
 }
 
 /*
- * Verse side panel (TSK / Grundtext) in the left margin, from 120rem where the column has margins on both sides.
- * The verse row becomes a one-cell grid: `.verse-main` (text, eye and pen panels) and `.verse-side` share the cell, so
- * the panel lines up with its verse. TSK and Grundtext both stay in flow, so the row is as tall as the taller of the
- * German text and the panel and nothing is cut off or hidden.
+ * Study data of a verse (VerseSidePanel). Without side columns it stands under its verse. In a column it shares the row
+ * with the verse and stays in flow, so the row is as tall as the taller of the two and nothing is cut off or hidden.
  */
-:root {
-  --side-panel-w: 32rem;
-  --side-panel-pad: 0.5rem;
-}
-
-@media (min-width: 160rem) {
-  :root {
-    --side-panel-w: 40rem;
-  }
-}
-
-/* Below 120rem the chosen side panel content (toolbar under the chapter title) sits under its verse, in flow. */
 .verse-side {
+  grid-column: main;
+  min-width: 0;
   margin-block: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
   padding-inline-start: calc(var(--spacing) * 3);
   border-inline-start: 2px solid var(--color-border);
@@ -225,32 +378,14 @@
   color: var(--color-fg);
 }
 
-@media (min-width: 120rem) {
-  .verse-row {
-    display: grid;
-    grid-template-areas: "verse";
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .verse-main {
-    grid-area: verse;
-    min-width: 0;
-  }
-
-  .verse-side {
-    grid-area: verse;
-    width: var(--side-panel-w);
-    align-self: start;
-    padding-top: var(--side-panel-pad);
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
-    color: var(--color-fg);
-    margin-inline-start: calc(-1 * (var(--side-panel-w) + var(--spacing) * 8));
-    margin-block: 0;
-    padding-inline-start: 0;
-    border-inline-start: 0;
-    padding-bottom: calc(var(--spacing) * 3);
-  }
+.reader-columns:not([data-columns="single"]) .verse-side {
+  grid-column: left;
+  grid-row: 1;
+  align-self: start;
+  margin-block: 0;
+  padding-block: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  padding-inline: 0 calc(var(--spacing) * 4);
+  border-inline-start: 0;
 }
 
 /*
@@ -356,23 +491,6 @@
 ::highlight(syntax-flash) {
   background-color: var(--color-accent);
   color: var(--color-accent-fg);
-}
-
-/* Header of the left margin: the mode control, sticky below the app header while the chapter scrolls. */
-.side-rail {
-  position: absolute;
-  inset-block: 0;
-  right: calc(100% + var(--spacing) * 8);
-  width: var(--side-panel-w);
-  pointer-events: none;
-}
-
-.side-rail-head {
-  position: sticky;
-  top: var(--reader-sticky-top);
-  padding-top: calc(var(--spacing) * 4);
-  z-index: 15;
-  pointer-events: auto;
 }
 
 /* From 1200px the header carries the testament picker; it overlays the page full width when a testament is open. */
@@ -488,6 +606,9 @@
   --container-page-wide: 120rem;
   --breakpoint-laptop: 75rem;
   --breakpoint-fhd: 120rem;
+  /* Widths of `readerLayout.ts`, where the reader gets its second and third column. */
+  --breakpoint-reader-two: 80rem;
+  --breakpoint-reader-three: 120rem;
 }
 
 @layer base {

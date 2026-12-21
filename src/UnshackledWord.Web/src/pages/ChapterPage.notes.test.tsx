@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { SIDE_PANEL_KEY } from "@/lib/bible/sidePanel";
+import { READER_COLUMNS_KEY, READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import type { Note } from "@/lib/notes/api";
 import { SHOW_OTHERS_KEY } from "@/lib/notes/showOthers";
@@ -108,10 +108,10 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.removeItem(SHOW_OTHERS_KEY);
-  localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.clear();
 });
 
-/** Every media query matches: the 120rem layout with the left margin. */
+/** Every media query matches: the layout from 120rem. */
 function stubWideScreen() {
   vi.stubGlobal(
     "matchMedia",
@@ -201,9 +201,9 @@ describe("ChapterPage notes", () => {
     expect(await within(overlay).findByTestId("note-body")).toHaveTextContent("Kapitel");
   });
 
-  it("cycles G through TSK, Grundtext, Satzbau, similar verses and off without a notes step", async () => {
+  it("cycles G through the tabs of the left column, without LXX in the New Testament and without a notes step", async () => {
     stubWideScreen();
-    localStorage.setItem(SIDE_PANEL_KEY, "tsk");
+    localStorage.setItem(READER_LEFT_KEY, "tsk");
     stubFetch(true, []);
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
@@ -217,16 +217,20 @@ describe("ChapterPage notes", () => {
     ).toHaveLength(4);
     expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
     await userEvent.keyboard("g");
+    expect(pressed()).toEqual(["Ähnliche Verse zeigen (G)"]);
+    expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
+    expect(localStorage.getItem(READER_LEFT_KEY)).toBe("similar");
+    await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Grundtext zeigen (G)"]);
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Satzbau zeigen (G)"]);
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Ähnliche Verse zeigen (G)"]);
-    expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
-    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("similar");
-    await userEvent.keyboard("g");
+    expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
+    // a hidden column appears again with the tool it had
+    await userEvent.click(
+      screen.getByRole("button", { name: "Linke Spalte ein- oder ausblenden" }),
+    );
     expect(pressed()).toEqual([]);
-    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("off");
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -234,7 +238,7 @@ describe("ChapterPage notes", () => {
 
   it("turns the active mode off with a second press of its toolbar button", async () => {
     stubWideScreen();
-    localStorage.setItem(SIDE_PANEL_KEY, "tsk");
+    localStorage.setItem(READER_LEFT_KEY, "tsk");
     stubFetch(true, []);
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
@@ -242,12 +246,13 @@ describe("ChapterPage notes", () => {
     expect(tsk).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(tsk);
     expect(tsk).toHaveAttribute("aria-pressed", "false");
-    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("off");
+    expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");
+    expect(localStorage.getItem(READER_COLUMNS_KEY)).toBe("left");
   });
 
-  it("below 120rem starts with no mode and shows the chosen one under each verse", async () => {
+  it("without side columns starts with no mode and shows the chosen one under each verse", async () => {
     // a stored desktop choice does not apply on a narrow screen
-    localStorage.setItem(SIDE_PANEL_KEY, "tsk");
+    localStorage.setItem(READER_LEFT_KEY, "tsk");
     stubFetch(true, []);
     const { container } = renderAt("/bible/43/3");
     await screen.findByText("Dieser");
@@ -266,7 +271,7 @@ describe("ChapterPage notes", () => {
     expect(
       await within(verse1).findByRole("group", { name: "Ähnliche Verse zu V. 1" }),
     ).toBeInTheDocument();
-    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("tsk");
+    expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");
     await userEvent.click(similar);
     expect(similar).toHaveAttribute("aria-pressed", "false");
     expect(within(verse1).queryByRole("group", { name: "Ähnliche Verse zu V. 1" })).toBeNull();

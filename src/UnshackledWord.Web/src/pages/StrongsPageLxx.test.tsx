@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { SIDE_PANEL_KEY } from "@/lib/bible/sidePanel";
+import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import type { GetStrongsOccurrencesResponse } from "@/lib/bible/types";
 import { fixtureStructure } from "@/test/fixtures/bibleStructure";
 import { fixtureSummary, fixtureWordStats } from "@/test/fixtures/strongsStats";
@@ -104,11 +104,11 @@ function renderAt(path: string) {
 
 beforeEach(async () => {
   await i18n.changeLanguage("de");
-  localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.clear();
 });
 
 describe("StrongsPage LXX corpus", () => {
@@ -172,7 +172,7 @@ describe("StrongsPage LXX corpus", () => {
       .click(await screen.findByRole("link", { name: "Gen.1:1 im Leser mit der LXX öffnen" }));
 
     expect(await screen.findByTestId("where")).toHaveTextContent("/bible/1/1#v1");
-    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("lxx");
+    expect(localStorage.getItem(READER_LEFT_KEY)).toBe("lxx");
   });
 
   it("shows the unreviewed line to maintainers only", async () => {

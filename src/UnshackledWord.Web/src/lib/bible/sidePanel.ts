@@ -5,7 +5,6 @@ import type { ChapterRef, VerseSimilarVerses } from "./types";
 
 export type SidePanelMode = "tsk" | "original" | "syntax" | "lxx" | "similar" | "off";
 
-export const SIDE_PANEL_KEY = "uw.sidePanel";
 export const SIDE_PANEL_MODES: readonly SidePanelMode[] = [
   "tsk",
   "original",
@@ -30,7 +29,7 @@ export function sidePanelModes(
 }
 
 /**
- * Next state of the `G` shortcut: TSK → Grundtext → Satzbau → Septuaginta → Ähnliche Verse → off → TSK (notes have
+ * Next state of the `G` shortcut while the content is shown under each verse: TSK → Grundtext → Satzbau → Septuaginta → Ähnliche Verse → off → TSK (notes have
  * their own overlay, `N`); the LXX and Satzbau steps are skipped where they are not available.
  */
 export function nextSidePanelMode(
@@ -40,49 +39,6 @@ export function nextSidePanelMode(
 ): SidePanelMode {
   const modes = sidePanelModes(lxxAvailable, syntaxAvailable);
   return modes[(modes.indexOf(mode) + 1) % modes.length] ?? "tsk";
-}
-
-/**
- * The mode a chapter shows: a stored LXX choice shows the Grundtext in New Testament chapters, a stored Satzbau choice
- * shows it where there is no syntax data (the choice itself stays, so the next chapter shows it again).
- */
-export function effectiveSidePanelMode(
-  mode: SidePanelMode,
-  lxxAvailable: boolean,
-  syntaxAvailable = true,
-): SidePanelMode {
-  if (mode === "lxx" && !lxxAvailable) return "original";
-  if (mode === "syntax" && !syntaxAvailable) return "original";
-  return mode;
-}
-
-/** Stored mode; anything unknown (or no storage, or the former `notes` mode) falls back to TSK. */
-export function readSidePanelMode(): SidePanelMode {
-  try {
-    const raw = localStorage.getItem(SIDE_PANEL_KEY);
-    return MODES.find((mode) => mode === raw) ?? "tsk";
-  } catch {
-    return "tsk";
-  }
-}
-
-/** Stores the side panel choice for the reader (also used by links that open the reader with a given mode). */
-export function writeSidePanelMode(mode: SidePanelMode): void {
-  try {
-    localStorage.setItem(SIDE_PANEL_KEY, mode);
-  } catch {
-    // storage unavailable: the choice only lasts for this page view
-  }
-}
-
-/** The reader's side panel choice, global for all chapters and remembered in this browser. */
-export function useSidePanelMode() {
-  const [mode, setMode] = useState<SidePanelMode>(readSidePanelMode);
-  const update = useCallback((next: SidePanelMode) => {
-    writeSidePanelMode(next);
-    setMode(next);
-  }, []);
-  return [mode, update] as const;
 }
 
 /** "Nur hervorgehobene" in the TSK panel header (roadmap 0024.3f), remembered per browser. */

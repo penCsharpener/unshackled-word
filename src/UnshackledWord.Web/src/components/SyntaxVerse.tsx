@@ -1,6 +1,7 @@
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { lxxReference } from "@/lib/bible/lxx";
+import { type OriginalSelectHandler, useOriginalWord } from "@/lib/bible/originalMark";
 import {
   type ArcEdge,
   type ArcPath,
@@ -15,6 +16,7 @@ import type {
   SyntaxWord,
   VerseMappingOriginalWord,
 } from "@/lib/bible/types";
+import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { Button } from "./Button";
 import { VARIANT_MARK } from "./OriginalVerse";
 import {
@@ -38,6 +40,10 @@ export interface SyntaxVerseProps {
   books?: BibleStructureBook[];
   /** A chip was clicked: scroll to the target verse, or open its chapter and flash the word. */
   onNavigate: (target: SyntaxTarget) => void;
+  /** Open word of the reader, marked here too. */
+  selection?: WordSelectionStore;
+  /** A click on a word; stable. */
+  onSelectWord?: OriginalSelectHandler;
 }
 
 /** Trailing punctuation of a form ("Χριστοῦ," → "Χριστοῦ"). */
@@ -66,6 +72,8 @@ interface CellProps {
   note?: string;
   role: SyntaxRole | undefined;
   onHover: (id: number | undefined, muted: boolean) => void;
+  selection?: WordSelectionStore;
+  onSelect?: OriginalSelectHandler;
 }
 
 /** One word with its relation label. Memoised: only the cells whose role changes re-render on a hover. */
@@ -81,7 +89,10 @@ const SyntaxWordCell = memo(function SyntaxWordCell({
   note,
   role,
   onHover,
+  selection,
+  onSelect,
 }: CellProps) {
+  const open = useOriginalWord(selection, id).mark === "open";
   const enter = () => onHover(id, muted);
   const leave = () => onHover(undefined, muted);
   return (
@@ -97,7 +108,8 @@ const SyntaxWordCell = memo(function SyntaxWordCell({
         onMouseLeave={leave}
         onFocus={enter}
         onBlur={leave}
-        className={`px-1 ${muted ? `${VARIANT_MARK} text-fg-muted opacity-70` : ""} ${role ? ROLE_CLASSES[role] : ""}`}
+        onClick={onSelect && ((event) => onSelect(id, event))}
+        className={`px-1 ${muted ? `${VARIANT_MARK} text-fg-muted opacity-70` : ""} ${role ? ROLE_CLASSES[role] : open ? "bg-mark-same" : ""}`}
       >
         {text}
       </Button>
@@ -211,6 +223,8 @@ export const SyntaxVerse = memo(function SyntaxVerse({
   store,
   books,
   onNavigate,
+  selection,
+  onSelectWord,
 }: SyntaxVerseProps) {
   const { t, i18n } = useTranslation();
   const rtl = language === "hebrew";
@@ -362,6 +376,8 @@ export const SyntaxVerse = memo(function SyntaxVerse({
                 note={muted ? notInMacula : undefined}
                 role={marks.get(step.id)}
                 onHover={onHover}
+                selection={selection}
+                onSelect={onSelectWord}
               />
               {word?.head && outside(word.head) ? chip("head", word.head, "head") : null}
               {word?.referents

@@ -1450,6 +1450,16 @@ export const de = {
       headingSimilar: "Ähnliche Verse",
       headingLxx: "Septuaginta (Swete)",
       headingSyntax: "Satzbau",
+      tab: {
+        tsk: "Verweise",
+        original: "Grundtext",
+        syntax: "Satzbau",
+        lxx: "LXX",
+        similar: "Ähnlich",
+      },
+      toggleLeft: "Linke Spalte ein- oder ausblenden",
+      selectOriginal: "{{original}}: deutsches Wort öffnen",
+      unmappedOriginal: "{{original}}: keinem deutschen Wort zugeordnet",
       mode: {
         tsk: "Querverweise (TSK) zeigen (G)",
         original: "Grundtext zeigen (G)",

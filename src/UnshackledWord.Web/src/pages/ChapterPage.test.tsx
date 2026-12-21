@@ -43,6 +43,11 @@ function stubFetch(chapterStatus = 200, roles?: string[]) {
         ]),
       );
     }
+    if (url.includes("chapterOriginals")) {
+      return new Response(
+        JSON.stringify({ bibleBookId: 43, chapter: 3, language: "greek", verses: [] }),
+      );
+    }
     if (url.includes("/revision/verse/")) {
       return new Response(JSON.stringify({ baseText: "Basis", variants: [] }));
     }
@@ -81,7 +86,7 @@ function renderAt(path: string) {
   return { ...view, client };
 }
 
-/** 64rem to 120rem: the word detail opens in the fly-out in the right margin. */
+/** 80rem to 120rem: the word detail opens in the fly-out over the left column. */
 const stubLaptop = () =>
   vi.stubGlobal(
     "matchMedia",
@@ -404,6 +409,11 @@ describe("mapping editor", () => {
               JSON.stringify({ userId: 1, email: "a@b.c", displayName: "Ada", roles: [] }),
             )
           : new Response("", { status: 401 });
+      }
+      if (url.includes("chapterOriginals")) {
+        return new Response(
+          JSON.stringify({ bibleBookId: 43, chapter: 3, language: "greek", verses: [] }),
+        );
       }
       if (url.includes("/chapterCrossReferences/")) {
         const verses = [{ verse: 1, references: [{ bibleBookId: 43, chapter: 1, verse: 3 }] }];

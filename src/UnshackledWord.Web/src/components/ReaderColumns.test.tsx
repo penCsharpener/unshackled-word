@@ -1,0 +1,115 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "@/i18n";
+import { READER_LAYOUTS, type ReaderColumnsState } from "@/lib/bible/readerLayout";
+import css from "@/styles/index.css?raw";
+import { ReaderColumns } from "./ReaderColumns";
+import { WordFlyout, type WordFlyoutProps } from "./WordFlyout";
+
+const COLUMNS: ReaderColumnsState[] = ["single", "none", "left", "right", "both"];
+const PLACEMENTS: WordFlyoutProps["placement"][] = ["over-left", "over-right", "margin-right"];
+const combinations = COLUMNS.flatMap((columns) => PLACEMENTS.map((p) => [columns, p] as const));
+
+function columnsWith(columns: ReaderColumnsState, placement?: WordFlyoutProps["placement"]) {
+  return (
+    <ReaderColumns
+      columns={columns}
+      head={<h1>Kapitel</h1>}
+      left={
+        columns === "left" || columns === "both"
+          ? {
+              tools: ["original", "tsk"],
+              active: "original",
+              onChange: () => {},
+              children: <p>Ausgabe</p>,
+            }
+          : undefined
+      }
+      overlay={
+        placement && (
+          <WordFlyout
+            id="detail"
+            label="Wort"
+            title="Vers 1"
+            placement={placement}
+            recent={[]}
+            onRecent={() => {}}
+            onClose={() => {}}
+            contentKey="a"
+          >
+            Inhalt
+          </WordFlyout>
+        )
+      }
+    >
+      <article className="reader-text">Text</article>
+    </ReaderColumns>
+  );
+}
+
+beforeEach(() => i18n.changeLanguage("de"));
+afterEach(cleanup);
+
+describe("ReaderColumns", () => {
+  it.each(combinations)(
+    "columns %s, fly-out %s: laid over the grid, not part of it",
+    (columns, placement) => {
+      const { container, rerender } = render(columnsWith(columns));
+      const grid = container.querySelector("[data-columns]") as HTMLElement;
+      const text = container.querySelector(".reader-body") as HTMLElement;
+      const before = text.outerHTML;
+      rerender(columnsWith(columns, placement));
+      expect(grid).toHaveAttribute("data-columns", columns);
+      const flyout = container.querySelector("[data-flyout]") as HTMLElement;
+      expect(flyout).toHaveAttribute("data-flyout", placement);
+      // the rules in index.css expect it directly in the grid, beside head and body
+      expect(flyout.parentElement).toBe(grid);
+      expect(text.outerHTML).toBe(before);
+    },
+  );
+
+  it("has a rule for every placement and every set of columns", () => {
+    for (const p of PLACEMENTS) expect(css).toContain(`data-flyout="${p}"`);
+    for (const c of COLUMNS.filter((c) => c !== "none"))
+      expect(css).toContain(`data-columns="${c}"`);
+  });
+
+  it("uses the widths of the layout table in the tokens", () => {
+    const widths = READER_LAYOUTS.filter((l) => l.left.length > 0).map((l) => l.minWidth);
+    expect(widths).toEqual([
+      /--breakpoint-reader-two: (.+);/.exec(css)?.[1],
+      /--breakpoint-reader-three: (.+);/.exec(css)?.[1],
+    ]);
+  });
+
+  it("switches the tool with the tabs, also with the arrow keys", async () => {
+    const onChange = vi.fn();
+    render(
+      <ReaderColumns
+        columns="left"
+        head={null}
+        left={{
+          tools: ["original", "lxx", "tsk"],
+          active: "original",
+          onChange,
+          children: "Ausgabe",
+        }}
+      >
+        Text
+      </ReaderColumns>,
+    );
+    const tabs = within(screen.getByRole("tablist", { name: "Inhalt der Randspalte" }));
+    expect(tabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Grundtext",
+      "LXX",
+      "Verweise",
+    ]);
+    expect(tabs.getByRole("tab", { name: "Grundtext" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(tabs.getByRole("tab", { name: "Verweise" }));
+    expect(onChange).toHaveBeenLastCalledWith("tsk");
+    tabs.getByRole("tab", { name: "Grundtext" }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(onChange).toHaveBeenLastCalledWith("lxx");
+  });
+});

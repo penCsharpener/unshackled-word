@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { LXX_FORM_KEY, useLxxForm } from "@/lib/bible/lxx";
 import type { BibleStructureBook, LxxElbVerse, LxxUnit } from "@/lib/bible/types";
+import { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { SidePanelRail } from "./SidePanelRail";
 import { VerseSide } from "./VerseSide";
 
@@ -14,7 +15,7 @@ const books = [
   { id: 24, nameDe: "Jeremia", nameEn: "Jeremiah", abbreviationDe: "Jer", abbreviationEn: "Jer" },
 ] as BibleStructureBook[];
 
-const NO_IDS: ReadonlySet<number> = new Set();
+const words = new WordSelectionStore();
 
 const unit = (lxxVerseId: number, words: string[], extra: Partial<LxxUnit> = {}): LxxUnit => ({
   lxxVerseId,
@@ -45,8 +46,7 @@ function renderVerse(lxx: LxxElbVerse | undefined, lxxForm?: "og" | "th") {
           reference="Jeremia 25,15"
           books={books}
           language="hebrew"
-          linkedIds={NO_IDS}
-          onHoverOriginal={() => {}}
+          words={words}
           lxx={lxx}
           lxxForm={lxxForm}
         />
@@ -171,10 +171,9 @@ describe("SidePanelRail, mode lxx", () => {
     expect(screen.queryByRole("button", { name: "Theodotion" })).not.toBeInTheDocument();
   });
 
-  it("renders in flow below 120rem (inline variant)", () => {
+  it("is a labelled region of its own under the chapter heading (inline variant)", () => {
     render(<SidePanelRail mode="lxx" variant="inline" status="loading" onRetry={() => {}} />);
     const rail = screen.getByRole("complementary", { name: "Randspalte" });
-    expect(rail).not.toHaveClass("side-rail");
     expect(within(rail).getByRole("heading", { name: "Septuaginta (Swete)" })).toBeInTheDocument();
   });
 

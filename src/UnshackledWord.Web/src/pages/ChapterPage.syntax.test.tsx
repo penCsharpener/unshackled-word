@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { SIDE_PANEL_KEY } from "@/lib/bible/sidePanel";
+import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import { resetSyntaxArcMode, SYNTAX_ARCS_KEY } from "@/lib/bible/syntaxArcs";
 import type { GetChapterOriginalsResponse, GetSyntaxChapterResponse } from "@/lib/bible/types";
 import { fixtureBooks } from "@/test/fixtures/bibleStructure";
@@ -13,20 +13,20 @@ import { ChapterPage } from "./ChapterPage";
 
 vi.mock("@mdxeditor/editor", () => import("@/test/mdxEditorMock"));
 
-// Render counters. ChapterPage calls `useSidePanelMode` once per render, a verse row calls `useSyntaxMarks` once per
+// Render counters. ChapterPage calls `useReaderSettings` once per render, a verse row calls `useSyntaxMarks` once per
 // render, and a word cell renders one `Button` carrying `data-syntax-word-id`.
 const counts = vi.hoisted(() => ({
   page: 0,
   rows: new Map<number, number>(),
   cells: new Map<number, number>(),
 }));
-vi.mock("@/lib/bible/sidePanel", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/bible/sidePanel")>();
+vi.mock("@/lib/bible/readerSettings", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/bible/readerSettings")>();
   return {
     ...actual,
-    useSidePanelMode: () => {
+    useReaderSettings: () => {
       counts.page += 1;
-      return actual.useSidePanelMode();
+      return actual.useReaderSettings();
     },
   };
 });
@@ -194,7 +194,7 @@ beforeEach(async () => {
   counts.cells.clear();
   highlights.clear();
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
-  localStorage.setItem(SIDE_PANEL_KEY, "syntax");
+  localStorage.setItem(READER_LEFT_KEY, "syntax");
   localStorage.removeItem(SYNTAX_ARCS_KEY);
   resetSyntaxArcMode();
   vi.stubGlobal("Highlight", FakeHighlight);
@@ -213,7 +213,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.clear();
   localStorage.removeItem(SYNTAX_ARCS_KEY);
   resetSyntaxArcMode();
 });
@@ -334,7 +334,7 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
   });
 
   it("cycles to Satzbau with G after Grundtext", async () => {
-    localStorage.setItem(SIDE_PANEL_KEY, "original");
+    localStorage.setItem(READER_LEFT_KEY, "original");
     stubFetch();
     renderAt("/bible/66/1");
     await screen.findByRole("group", { name: /Grundtext von Vers 1/ });
@@ -365,6 +365,6 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
     expect(await screen.findByRole("group", { name: /Grundtext von Vers 1/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Satzbau zeigen/ })).not.toBeInTheDocument();
     // the choice stays stored for the next chapter
-    expect(localStorage.getItem(SIDE_PANEL_KEY)).toBe("syntax");
+    expect(localStorage.getItem(READER_LEFT_KEY)).toBe("syntax");
   });
 });

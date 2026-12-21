@@ -9,9 +9,9 @@ export interface VerseSidePanelProps {
 }
 
 /**
- * Panel next to one verse in the left margin (from 120rem, placed by the `.verse-side` CSS). The verse row is a grid
- * with the panel in the same cell, so the panel lines up with its verse; the row is as tall as the taller of the two,
- * so every cross reference and the whole original text stay visible.
+ * Study data of one verse. With side columns it stands in the row of its verse (`.verse-side` in `index.css`), which is as
+ * tall as the taller of the two, so every cross reference and the whole original text stay visible; without them it
+ * stands under the verse.
  */
 export function VerseSidePanel({ mode, label, children }: VerseSidePanelProps) {
   return (

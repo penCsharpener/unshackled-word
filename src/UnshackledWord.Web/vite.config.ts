@@ -67,6 +67,8 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       env: { VITE_WORD_DETAIL_SOURCE: "mock" },
       setupFiles: ["./src/test/setup.ts"],
+      // stylesheets are empty in tests, except where a test reads the rules as text
+      css: { include: [/\.css\?raw$/] },
     },
   };
 });

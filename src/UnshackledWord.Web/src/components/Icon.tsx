@@ -10,6 +10,7 @@ const ICON_PATHS = {
   next: ["m9 6 6 6-6 6"],
   up: ["m6 15 6-6 6 6"],
   down: ["m6 9 6 6 6-6"],
+  columnLeft: ["M4 5h16v14H4zM10 5v14"],
   noteAdd: NOTE_ADD_ICON_PATHS,
 } as const;
 

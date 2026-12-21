@@ -22,11 +22,13 @@ import { Button } from "@/components/Button";
 import { crossReferenceKey } from "@/components/CrossReferenceList";
 import { EmptyState } from "@/components/EmptyState";
 import { HeaderPickerBar } from "@/components/HeaderPickerBar";
+import { Icon } from "@/components/Icon";
 import { LevelSlider } from "@/components/LevelSlider";
 import { MappingEditor, type MappingSaveError } from "@/components/MappingEditor";
 import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
 import { OriginalVerse } from "@/components/OriginalVerse";
+import { ReaderColumns } from "@/components/ReaderColumns";
 import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
@@ -44,7 +46,6 @@ import {
   useNoBibleText,
 } from "@/lib/bible/queries";
 import { wordElement } from "@/lib/bible/revealWord";
-import { nextSidePanelMode } from "@/lib/bible/sidePanel";
 import { isProposal, useLinkTskWord, wordLinkRequest } from "@/lib/bible/tskCuration";
 import type {
   BibleStructureBook,
@@ -75,7 +76,6 @@ import {
   type WordSelection,
 } from "@/lib/notes/selection";
 import { useShowOthersNotes } from "@/lib/notes/showOthers";
-import { publishHeight } from "@/lib/publishHeight";
 import { useReadingTracking } from "@/lib/reading/settings";
 import { useChapterReading } from "@/lib/reading/useChapterReading";
 import { useRangePaint } from "@/lib/reading/useRangePaint";
@@ -110,8 +110,6 @@ import { VerseActions } from "./chapter/VerseActions";
 import { type VerseLinkMode, VerseSide } from "./chapter/VerseSide";
 import { WordDetailPanel } from "./chapter/WordDetailPanel";
 import { WordHoverTip } from "./chapter/WordHoverTip";
-
-const publishHeadHeight = publishHeight("--reader-head-h");
 
 const NO_IDS: ReadonlySet<number> = new Set();
 
@@ -281,11 +279,10 @@ export function ChapterPage() {
           ? "hits"
           : "none";
 
-  // Side panel (TSK / Grundtext / Satzbau / LXX / similar verses): in the left margin from 120rem, under each verse below.
-  const wide = useMediaQuery("(min-width: 120rem)");
+  // Study data (TSK / Grundtext / Satzbau / LXX / similar verses): in the left column, or under each verse without one.
   const side = useChapterSidePanel({
     ref,
-    wide,
+    layout,
     level: reader.level,
     canRevise,
     colRef,
@@ -302,8 +299,9 @@ export function ChapterPage() {
     referencesByVerse,
     tskLinkedWords,
     pillWords,
-    sideLinks,
+    nextMode,
   } = side;
+  const hasLeftColumn = layout.left.length > 0;
   // Notes (roadmap 0023): markers at verse numbers, words and the heading open the notes overlay (`NotesOverlay`,
   // also `N`). MDXEditor is only fetched once a note is shown or written (lazy chunks inside the overlay).
   const { showOthers, setShowOthers } = useShowOthersNotes();
@@ -594,7 +592,7 @@ export function ChapterPage() {
         }
         return;
       }
-      toggle(word, event);
+      toggleWord(wordKey(word), event);
       return;
     }
     if (selection?.pending) {
@@ -613,7 +611,7 @@ export function ChapterPage() {
       return;
     }
     setSelection(undefined);
-    toggle(word, event);
+    toggleWord(wordKey(word), event);
   }
 
   const selected = useMemo(() => {
@@ -728,8 +726,7 @@ export function ChapterPage() {
 
   /** The detail was opened with Enter or by a screen reader: it takes the focus. */
   const detailTakesFocus = useRef(false);
-  function toggle(word: WordToken, event: ReactMouseEvent) {
-    const key = wordKey(word);
+  function toggleWord(key: string, event: ReactMouseEvent) {
     words.toggle(key);
     detailTakesFocus.current = event.detail === 0 && words.selected()?.key === key;
   }
@@ -750,6 +747,16 @@ export function ChapterPage() {
     step: stepWord,
     note: (verse: number) => startVerseNote(verse, false),
     editMapping: (word: ReaderWordRef) => openEditor(word.verse, wordElement(word.key)),
+  });
+  const { selectOriginal, nextTool } = useStableCallbacks({
+    nextTool: nextMode,
+    /** A click on an original word opens the German word it is mapped to; without a mapping nothing happens. */
+    selectOriginal: (id: number, event: ReactMouseEvent) => {
+      const key = words.germanKeyOf(id);
+      if (key === undefined) return;
+      setSelection(undefined);
+      toggleWord(key, event);
+    },
   });
   const wordEvents = useStableCallbacks({
     click: wordClick,
@@ -814,7 +821,7 @@ export function ChapterPage() {
         return;
       }
       if (event.key === "g") {
-        changeSideMode(nextSidePanelMode(sideMode, lxxAvailable, syntaxAvailable));
+        nextTool();
         return;
       }
       // N: notes of the selected words, else of the chapter
@@ -843,10 +850,7 @@ export function ChapterPage() {
     navigate,
     words,
     detailActions,
-    sideMode,
-    lxxAvailable,
-    syntaxAvailable,
-    changeSideMode,
+    nextTool,
     selection,
     selected,
     reanchor,
@@ -858,6 +862,7 @@ export function ChapterPage() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: closing on every chapter change is the point
   useEffect(() => {
     words.close();
+    words.hoverOriginals([]);
     setEditingVerse(undefined);
     setReviseVerse(undefined);
     setNotesRequest(undefined);
@@ -984,13 +989,10 @@ export function ChapterPage() {
       ? { bookId: target.bibleBookId, chapter: target.chapter }
       : undefined;
   };
-  /** The word belongs to what is hovered in the eye panel, the side panel or a reference with word links. */
+  /** The word belongs to what is hovered in the eye panel or to a hovered reference with word links. */
   const isLinked = (verse: number, word: WordToken) =>
     (pillWords?.verse === verse && hasPosition(pillWords, word)) ||
-    (hasWordDetail(word) && linked.german.has(word.revisionWordId ?? word.id)) ||
-    (sideLinks.verse === verse &&
-      word.revisionWordId === undefined &&
-      sideLinks.german.has(word.id));
+    (hasWordDetail(word) && linked.german.has(word.revisionWordId ?? word.id));
   const isSearchHit = (verse: number, word: WordToken) =>
     (word.basePosition !== undefined &&
       searchMarks.german.get(verse)?.has(word.basePosition) === true) ||
@@ -1003,6 +1005,40 @@ export function ChapterPage() {
     t("bible.revision.revisedMark", {
       level: reader.levels.find((l) => l.level === level)?.name ?? level,
     });
+
+  const rail = sideMode !== "off" && (
+    <SidePanelRail
+      mode={sideMode}
+      variant={hasLeftColumn ? "column" : "inline"}
+      status={side.status}
+      edition={side.edition}
+      onRetry={side.retry}
+      lxxForm={
+        ref.bookId === DANIEL_BOOK_ID
+          ? { value: side.lxxForm, onChange: side.setLxxForm }
+          : undefined
+      }
+      tsk={{
+        onlyHighlighted: side.onlyHighlighted,
+        onOnlyHighlightedChange: side.setOnlyHighlighted,
+        edit: signedIn ? { checked: side.tskEditMode, onChange: side.setTskEditMode } : undefined,
+        curate: canRevise ? { checked: side.curateTsk, onChange: side.setCurateTsk } : undefined,
+        link: signedIn
+          ? {
+              // shows the effective state: on while Ctrl is held or a selection is pending
+              checked: linkMode,
+              onChange: (on: boolean) => {
+                setLinkModeOn(on);
+                if (!on) {
+                  setLinkSelection(undefined);
+                  setLinkProposed(false);
+                }
+              },
+            }
+          : undefined,
+      }}
+    />
+  );
 
   return (
     <>
@@ -1022,70 +1058,58 @@ export function ChapterPage() {
             label={t("bible.revision.levelSlider")}
           />
         </div>
+        {hasLeftColumn && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={sideMode !== "off"}
+            aria-label={t("bible.sidePanel.toggleLeft")}
+            title={t("bible.sidePanel.toggleLeft")}
+            onClick={side.toggleLeftColumn}
+          >
+            <Icon name="columnLeft" size="md" />
+          </Button>
+        )}
       </HeaderPickerBar>
-      <div ref={colRef} className="reader-col mt-6">
-        <div
-          ref={publishHeadHeight}
-          className="sticky top-(--reader-sticky-top) z-10 bg-bg pt-2 pb-2"
-          data-testid="reader-sticky-head"
-        >
-          <header className="flex items-center justify-between gap-4">
-            <ChapterNavLink
-              target={prev}
-              direction="previous"
-              label={prev ? reference(prev) : undefined}
-            />
-            <div className="flex items-start gap-1">
-              <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
-                {reference(ref)}
-              </h1>
-              {markerFor("chapter", (count) =>
-                t("notes.markerChapter", { count, reference: reference(ref) }),
-              )}
-            </div>
-            <ChapterNavLink
-              target={next}
-              direction="next"
-              label={next ? reference(next) : undefined}
-            />
-          </header>
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-            <SidePanelModeToolbar
-              mode={sideMode}
-              onModeChange={changeSideMode}
-              lxxAvailable={lxxAvailable}
-              syntaxAvailable={syntaxAvailable}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={t("notes.addChapter")}
-              title={t("notes.addChapter")}
-              onClick={() => startNote({ kind: "chapter" })}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                {NOTE_ADD_ICON_PATHS.map((d) => (
-                  <path key={d} d={d} />
-                ))}
-              </svg>
-            </Button>
-            {signedIn && (
+      <ReaderColumns
+        ref={colRef}
+        columns={side.columns}
+        head={
+          <>
+            {" "}
+            <header className="flex items-center justify-between gap-4">
+              <ChapterNavLink
+                target={prev}
+                direction="previous"
+                label={prev ? reference(prev) : undefined}
+              />
+              <div className="flex items-start gap-1">
+                <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
+                  {reference(ref)}
+                </h1>
+                {markerFor("chapter", (count) =>
+                  t("notes.markerChapter", { count, reference: reference(ref) }),
+                )}
+              </div>
+              <ChapterNavLink
+                target={next}
+                direction="next"
+                label={next ? reference(next) : undefined}
+              />
+            </header>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+              <SidePanelModeToolbar
+                mode={sideMode}
+                onModeChange={changeSideMode}
+                lxxAvailable={lxxAvailable}
+                syntaxAvailable={syntaxAvailable}
+              />
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
-                aria-pressed={tracking}
-                aria-label={t("reading.tracking")}
-                title={t("reading.tracking")}
-                onClick={() => setTracking(!tracking)}
+                aria-label={t("notes.addChapter")}
+                title={t("notes.addChapter")}
+                onClick={() => startNote({ kind: "chapter" })}
               >
                 <svg
                   aria-hidden="true"
@@ -1097,54 +1121,96 @@ export function ChapterPage() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <path d="M6 3h12v18l-6-4-6 4Z" />
-                  <path d="m9 9.5 2.2 2.2L15 8" />
+                  {NOTE_ADD_ICON_PATHS.map((d) => (
+                    <path key={d} d={d} />
+                  ))}
                 </svg>
               </Button>
-            )}
-            {canRevise && (
-              <Button variant="ghost" size="sm" onClick={() => setAiRange({ fromVerse: 1 })}>
-                {t("agent.chapter.aiRedo")}
-              </Button>
-            )}
-          </div>
-          {markQuery !== "" && (
-            <div className="mt-2 flex justify-center">
-              <SearchMarkBar
-                query={markQuery}
-                status={markStatus}
-                count={chapterMatches.data?.total}
-                previous={previousHit && reference(previousHit)}
-                next={nextHit && reference(nextHit)}
-                onNavigate={(direction) => {
-                  const target = direction === "previous" ? previousHit : nextHit;
-                  if (target) navigate(chapterPath(target));
-                }}
-                onOpen={() => setSearchOpen(true)}
-                onOff={() => setSearchMark(false)}
-              />
+              {signedIn && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-pressed={tracking}
+                  aria-label={t("reading.tracking")}
+                  title={t("reading.tracking")}
+                  onClick={() => setTracking(!tracking)}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 3h12v18l-6-4-6 4Z" />
+                    <path d="m9 9.5 2.2 2.2L15 8" />
+                  </svg>
+                </Button>
+              )}
+              {canRevise && (
+                <Button variant="ghost" size="sm" onClick={() => setAiRange({ fromVerse: 1 })}>
+                  {t("agent.chapter.aiRedo")}
+                </Button>
+              )}
             </div>
-          )}
-          {linkMode &&
-            (linkSelection || linkWord.isPending || linkWord.isError || linkProposed) && (
-              <TskLinkHint
-                selection={
-                  linkSelection && {
-                    verse: linkSelection.verse,
-                    count: linkSelection.keys.length,
-                  }
-                }
-                proposed={linkProposed}
-                pending={linkWord.isPending}
-                error={linkWord.isError ? linkWord.error : null}
-                onCancel={() => {
-                  setLinkSelection(undefined);
-                  setLinkProposed(false);
-                  linkWord.reset();
-                }}
-              />
+            {markQuery !== "" && (
+              <div className="mt-2 flex justify-center">
+                <SearchMarkBar
+                  query={markQuery}
+                  status={markStatus}
+                  count={chapterMatches.data?.total}
+                  previous={previousHit && reference(previousHit)}
+                  next={nextHit && reference(nextHit)}
+                  onNavigate={(direction) => {
+                    const target = direction === "previous" ? previousHit : nextHit;
+                    if (target) navigate(chapterPath(target));
+                  }}
+                  onOpen={() => setSearchOpen(true)}
+                  onOff={() => setSearchMark(false)}
+                />
+              </div>
             )}
-        </div>
+            {linkMode &&
+              (linkSelection || linkWord.isPending || linkWord.isError || linkProposed) && (
+                <TskLinkHint
+                  selection={
+                    linkSelection && {
+                      verse: linkSelection.verse,
+                      count: linkSelection.keys.length,
+                    }
+                  }
+                  proposed={linkProposed}
+                  pending={linkWord.isPending}
+                  error={linkWord.isError ? linkWord.error : null}
+                  onCancel={() => {
+                    setLinkSelection(undefined);
+                    setLinkProposed(false);
+                    linkWord.reset();
+                  }}
+                />
+              )}
+          </>
+        }
+        left={
+          hasLeftColumn && sideMode !== "off"
+            ? { tools: side.leftTools, active: sideMode, onChange: changeSideMode, children: rail }
+            : undefined
+        }
+        overlay={
+          <WordDetailPanel
+            id={detailId}
+            store={words}
+            placement={layout.flyout}
+            chapterLabel={reference(ref)}
+            actions={detailActions}
+            canEditMapping={signedIn}
+            takesFocus={detailTakesFocus}
+          />
+        }
+      >
         {aiRange && (
           <AgentRunDialog
             open
@@ -1159,43 +1225,7 @@ export function ChapterPage() {
             }}
           />
         )}
-        {sideMode !== "off" && (
-          <SidePanelRail
-            mode={sideMode}
-            variant={wide ? "margin" : "inline"}
-            status={side.status}
-            edition={side.edition}
-            onRetry={side.retry}
-            lxxForm={
-              ref.bookId === DANIEL_BOOK_ID
-                ? { value: side.lxxForm, onChange: side.setLxxForm }
-                : undefined
-            }
-            tsk={{
-              onlyHighlighted: side.onlyHighlighted,
-              onOnlyHighlightedChange: side.setOnlyHighlighted,
-              edit: signedIn
-                ? { checked: side.tskEditMode, onChange: side.setTskEditMode }
-                : undefined,
-              curate: canRevise
-                ? { checked: side.curateTsk, onChange: side.setCurateTsk }
-                : undefined,
-              link: signedIn
-                ? {
-                    // shows the effective state: on while Ctrl is held or a selection is pending
-                    checked: linkMode,
-                    onChange: (on: boolean) => {
-                      setLinkModeOn(on);
-                      if (!on) {
-                        setLinkSelection(undefined);
-                        setLinkProposed(false);
-                      }
-                    },
-                  }
-                : undefined,
-            }}
-          />
-        )}
+        {!hasLeftColumn && rail}
         {reanchor && (
           <div
             role="status"
@@ -1228,7 +1258,7 @@ export function ChapterPage() {
           {...paint}
           lang="de"
           aria-busy={verses.isLoading}
-          className={`mt-6 font-scripture text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
+          className={`reader-text mt-6 font-scripture text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
         >
           {verses.isLoading && <p className="text-fg-muted">{t("bible.chapter.loading")}</p>}
           {verses.isError && (
@@ -1467,9 +1497,9 @@ export function ChapterPage() {
                       original={side.originalsByVerse.get(v.verse)}
                       language={side.originals.data?.language ?? "greek"}
                       lexicon={side.originals.data?.lexicon}
-                      linkedIds={sideLinks.verse === v.verse ? sideLinks.original : NO_IDS}
+                      words={words}
+                      onSelectOriginal={hasLeftColumn ? selectOriginal : undefined}
                       searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
-                      onHoverOriginal={side.onHoverOriginal}
                       edition={side.greekEdition}
                       similar={side.similarByVerse.get(v.verse)}
                       onHoverSimilar={side.onHoverSimilar}
@@ -1491,16 +1521,21 @@ export function ChapterPage() {
             </div>
           )}
         </article>
-        <WordDetailPanel
-          id={detailId}
-          store={words}
-          placement={layout.flyout}
-          chapterLabel={reference(ref)}
-          actions={detailActions}
-          canEditMapping={signedIn}
-          takesFocus={detailTakesFocus}
-        />
-      </div>
+        <footer className="mt-8 flex justify-between">
+          <ChapterNavLink
+            target={prev}
+            direction="previous"
+            label={prev ? reference(prev) : undefined}
+            withLabel
+          />
+          <ChapterNavLink
+            target={next}
+            direction="next"
+            label={next ? reference(next) : undefined}
+            withLabel
+          />
+        </footer>
+      </ReaderColumns>
       <WordHoverTip store={words} />
       <NotesOverlay
         request={notesRequest}
@@ -1517,20 +1552,6 @@ export function ChapterPage() {
         onShowOthersChange={setShowOthers}
         onReanchor={signedIn ? startReanchor : undefined}
       />
-      <footer className="reader-col mt-8 flex justify-between">
-        <ChapterNavLink
-          target={prev}
-          direction="previous"
-          label={prev ? reference(prev) : undefined}
-          withLabel
-        />
-        <ChapterNavLink
-          target={next}
-          direction="next"
-          label={next ? reference(next) : undefined}
-          withLabel
-        />
-      </footer>
     </>
   );
 }

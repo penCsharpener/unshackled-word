@@ -60,7 +60,7 @@ function background(page: PageMark | undefined, mark: WordMark | undefined): str
   if (page === "drop") return "bg-mark-link";
   if (page === "note") return "bg-mark-note";
   if (mark === "open" || mark === "phrase") return "bg-mark-same";
-  if (page === "linked") return "bg-mark-linked";
+  if (page === "linked" || mark === "linked") return "bg-mark-linked";
   if (mark === "same") return "bg-mark-same";
   if (mark === "related") return "bg-mark-related";
   return page === "search" ? "bg-mark-search" : "";

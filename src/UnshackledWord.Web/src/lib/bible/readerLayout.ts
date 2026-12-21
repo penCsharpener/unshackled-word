@@ -15,11 +15,34 @@ export interface ReaderLayout {
   flyout: FlyoutPlacement;
 }
 
+const ALL_TOOLS: readonly StudyTool[] = ["original", "lxx", "syntax", "tsk", "similar"];
+
 /** Narrowest first. No component checks a width itself: a change of the layout is a change of this table. */
 export const READER_LAYOUTS: readonly [ReaderLayout, ...ReaderLayout[]] = [
   { minWidth: "0rem", left: [], right: [], flyout: "sheet" },
   { minWidth: "64rem", left: [], right: [], flyout: "margin-right" },
+  { minWidth: "80rem", left: ALL_TOOLS, right: [], flyout: "over-left" },
+  { minWidth: "120rem", left: ALL_TOOLS, right: [], flyout: "margin-right" },
 ];
+
+/**
+ * Side columns on screen, written to `data-columns` of `ReaderColumns`. `single`: the layout has none (study data is shown
+ * under each verse); `none`: it has some, but all are hidden, so their place stays free beside the centred text.
+ */
+export type ReaderColumnsState = "single" | "none" | "left" | "right" | "both";
+
+export type ReaderSide = "left" | "right";
+
+export function readerColumns(
+  layout: Pick<ReaderLayout, "left" | "right">,
+  hidden: readonly ReaderSide[],
+): ReaderColumnsState {
+  if (layout.left.length === 0 && layout.right.length === 0) return "single";
+  const left = layout.left.length > 0 && !hidden.includes("left");
+  const right = layout.right.length > 0 && !hidden.includes("right");
+  if (left && right) return "both";
+  return left ? "left" : right ? "right" : "none";
+}
 
 export const layoutQuery = (layout: ReaderLayout) => `(min-width: ${layout.minWidth})`;
 

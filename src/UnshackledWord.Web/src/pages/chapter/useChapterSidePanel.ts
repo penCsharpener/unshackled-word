@@ -15,16 +15,18 @@ import { chapterPath } from "@/lib/bible/books";
 import { mainEditionCodes, useGreekEditionFilter } from "@/lib/bible/greekEditions";
 import { hasLxx, lxxHebrewWordIds, useLxxForm } from "@/lib/bible/lxx";
 import { useGreekEditions, verseCrossReferenceTextsQuery } from "@/lib/bible/queries";
+import { type ReaderLayout, readerColumns } from "@/lib/bible/readerLayout";
+import { effectiveTool, nextTool, useReaderSettings } from "@/lib/bible/readerSettings";
 import {
-  effectiveSidePanelMode,
   hasSyntaxBook,
+  nextSidePanelMode,
   type SidePanelMode,
+  sidePanelModes,
   useChapterCrossReferences,
   useChapterOriginals,
   useChapterSimilarVerses,
   useChapterSyntax,
   useLxxChapter,
-  useSidePanelMode,
   useTskOnlyHighlighted,
 } from "@/lib/bible/sidePanel";
 import {
@@ -54,14 +56,14 @@ export function scrollToVerse(verse: number) {
 
 export interface ChapterSidePanelOptions {
   ref: ChapterRef | null;
-  /** From 120rem the content sits in the left margin; below it is shown under each verse (inline mode). */
-  wide: boolean;
+  /** With a left column the tool is shown there, otherwise under each verse (inline mode). */
+  layout: ReaderLayout;
   level: number;
   canRevise: boolean;
   colRef: RefObject<HTMLDivElement | null>;
   /** The eye panel of a verse shows its original text: it lists the verse's TSK too, so the TSK is fetched. */
   eyeOriginalOpen: boolean;
-  /** Open and hovered German word; the hovered one is only followed while a mode shows it in the panel. */
+  /** Open and hovered word; the hooks follow the hovered one only while the TSK is shown. */
   words: WordSelectionStore;
 }
 
@@ -69,13 +71,13 @@ export interface ChapterSidePanelOptions {
  * Side panel of the chapter reader: the chosen mode (TSK / Grundtext / Satzbau / Septuaginta / Ähnliche Verse / aus), its
  * chapter data, the hover links between panel and German text and the status line of the rail.
  *
- * From 120rem (`wide`) the mode is remembered in this browser (`useSidePanelMode`, default TSK) and shown in the left
- * margin. Below that the same content appears under each verse; that mode starts "aus" on every page load (just the
- * German text) and is not stored, so a phone never inherits the desktop choice.
+ * In a layout with a left column the tool and whether the column is shown are remembered in this browser
+ * (`useReaderSettings`). Otherwise the same content appears under each verse; that mode starts "aus" on every page load
+ * (just the German text) and is not stored, so a phone never inherits the desktop choice.
  */
 export function useChapterSidePanel({
   ref,
-  wide,
+  layout,
   level,
   canRevise,
   colRef,
@@ -84,23 +86,37 @@ export function useChapterSidePanel({
 }: ChapterSidePanelOptions) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [storedSideMode, setStoredSideMode] = useSidePanelMode();
+  const { leftTool, setLeftTool, hiddenColumns, setColumnHidden } = useReaderSettings();
   const [inlineMode, setInlineMode] = useState<SidePanelMode>("off");
-  const chosenMode = wide ? storedSideMode : inlineMode;
+  const hasColumn = layout.left.length > 0;
+  const leftHidden = hiddenColumns.includes("left");
+  const chosenMode = hasColumn ? (leftHidden ? "off" : leftTool) : inlineMode;
   // Septuagint (roadmap 0028.4f): OT only; a stored LXX choice shows the Grundtext in NT chapters
   const lxxAvailable = ref !== null && hasLxx(ref.bookId);
   // Satzbau (roadmap 0033.5f): books with MACULA data; a loaded chapter without any syntax hides the mode again
   const syntaxBook = ref !== null && hasSyntaxBook(ref.bookId);
   const syntax = useChapterSyntax(ref, chosenMode === "syntax" && syntaxBook);
   const syntaxAvailable = syntaxBook && !(syntax.isSuccess && syntax.data.verses.length === 0);
-  const sideMode = effectiveSidePanelMode(chosenMode, lxxAvailable, syntaxAvailable);
+  const available = sidePanelModes(lxxAvailable, syntaxAvailable);
+  const leftTools = layout.left.filter((tool) => available.includes(tool));
+  const shownTool = effectiveTool(leftTool, leftTools);
+  const sideMode: SidePanelMode = hasColumn
+    ? leftHidden
+      ? "off"
+      : shownTool
+    : inlineMode === "off"
+      ? "off"
+      : effectiveTool(
+          inlineMode,
+          available.filter((mode) => mode !== "off"),
+        );
   const showSyntax = sideMode === "syntax";
   const showLxx = sideMode === "lxx";
   const showTsk = sideMode === "tsk";
   const showOriginal = sideMode === "original";
   const showSimilar = sideMode === "similar";
   const hovered = useSyncExternalStore(words.subscribe, () =>
-    showTsk || showOriginal ? words.hovered() : undefined,
+    showTsk ? words.hovered() : undefined,
   );
   const hoveredVerse = hovered?.verse;
   const hoveredWord = hovered?.word;
@@ -295,83 +311,61 @@ export function useChapterSidePanel({
     return keys.size > 0 ? { verse: hoveredVerse, keys } : undefined;
   }, [showTsk, hoveredVerse, hoveredWord, hoveredSenseKeys, flashTexts.data, referencesByVerse]);
 
-  const [hoveredSide, setHoveredSide] = useState<{ verse: number; id: number }>();
-  const onHoverOriginal = useCallback((verse: number, id: number | undefined) => {
-    setHoveredSide(id === undefined ? undefined : { verse, id });
-  }, []);
-  const sideActive = showOriginal ? hoveredSide : undefined;
-  /**
-   * Hovered or focused LXX word (roadmap 0028.10f): its linked Hebrew word ids within the Elb verse the unit is shown at (so Psalms and
-   * Jeremiah renumbering lands on the right verse). Tied to the chapter it was hovered in, like the similar hit above.
-   */
-  const lxxKey = showLxx && ref ? `${ref.bookId}:${ref.chapter}` : null;
-  const [hoveredLxxRaw, setHoveredLxx] = useState<{
-    key: string | null;
-    verse: number;
-    hebrewIds: number[];
-  }>();
-  const onHoverLxxWord = useCallback(
-    (verse: number, lxxWordId: number | undefined) => {
-      const hebrewIds =
-        lxxWordId === undefined ? [] : lxxHebrewWordIds(lxxByVerse.get(verse), lxxWordId);
-      setHoveredLxx(hebrewIds.length > 0 ? { key: lxxKey, verse, hebrewIds } : undefined);
-    },
-    [lxxByVerse, lxxKey],
+  // Links between German and original words, for the marks of both and for a click on an original word
+  useLayoutEffect(
+    () =>
+      words.setLinks(
+        showOriginal || showLxx || showSyntax ? originals.data?.verses : undefined,
+        showOriginal,
+      ),
+    [words, originals.data, showOriginal, showLxx, showSyntax],
   );
-  const hoveredLxxWord =
-    lxxKey !== null && hoveredLxxRaw?.key === lxxKey ? hoveredLxxRaw : undefined;
-  /** German and original words linked to the hovered original word or (non-revised) German word, within one verse. */
-  const sideLinks = useMemo(() => {
-    const german = new Set<number>();
-    const original = new Set<number>();
-    if (hoveredLxxWord) {
-      const ids = new Set(hoveredLxxWord.hebrewIds);
-      for (const l of originalsByVerse.get(hoveredLxxWord.verse)?.links ?? []) {
-        if (!ids.has(l.originalId)) continue;
-        german.add(l.germanId);
-        original.add(l.originalId);
-      }
-      return { verse: hoveredLxxWord.verse, german, original };
-    }
-    const verse = sideActive?.verse ?? (showOriginal ? hoveredVerse : undefined);
-    const links = verse !== undefined ? (originalsByVerse.get(verse)?.links ?? []) : [];
-    const hoveredGerman =
-      sideActive === undefined && hoveredWord?.revisionWordId === undefined
-        ? hoveredWord?.id
-        : undefined;
-    for (const l of links) {
-      if (l.originalId === sideActive?.id || (hoveredGerman && l.germanId === hoveredGerman)) {
-        german.add(l.germanId);
-        original.add(l.originalId);
-      }
-    }
-    return { verse, german, original };
-  }, [sideActive, showOriginal, hoveredVerse, hoveredWord, originalsByVerse, hoveredLxxWord]);
+  /** Hovered or focused LXX word (roadmap 0028.10f): marks the German words of its linked Hebrew words. */
+  const onHoverLxxWord = useCallback(
+    (verse: number, lxxWordId: number | undefined) =>
+      words.hoverOriginals(
+        lxxWordId === undefined ? [] : lxxHebrewWordIds(lxxByVerse.get(verse), lxxWordId),
+      ),
+    [words, lxxByVerse],
+  );
 
-  // A mode switch changes row heights: keep the verse at the top of the viewport where it was.
+  // Another tool or a hidden column changes the row heights: keep the first verse below the sticky head where it is.
   const scrollAnchor = useRef<{ row: Element; top: number }>(undefined);
+  const keepPlace = useCallback(() => {
+    const rows = Array.from(colRef.current?.querySelectorAll(".verse-row") ?? []);
+    const row = rows.find(
+      (r) =>
+        r.getBoundingClientRect().bottom >
+        (Number.parseFloat(getComputedStyle(r).scrollMarginTop) || 0),
+    );
+    scrollAnchor.current = row ? { row, top: row.getBoundingClientRect().top } : undefined;
+    words.hoverOriginals([]);
+    syntaxStore.hover(undefined);
+  }, [colRef, words, syntaxStore]);
   const changeSideMode = useCallback(
     (next: SidePanelMode) => {
       if (next === sideMode) return;
-      const rows = Array.from(colRef.current?.querySelectorAll(".verse-row") ?? []);
-      const row = rows.find((r) => r.getBoundingClientRect().bottom > 0);
-      scrollAnchor.current = row ? { row, top: row.getBoundingClientRect().top } : undefined;
-      setHoveredSide(undefined);
-      setHoveredLxx(undefined);
-      syntaxStore.hover(undefined);
-      if (wide) setStoredSideMode(next);
-      else setInlineMode(next);
+      keepPlace();
+      if (!hasColumn) setInlineMode(next);
+      else if (next === "off") setColumnHidden("left", true);
+      else {
+        setLeftTool(next);
+        setColumnHidden("left", false);
+      }
     },
-    [sideMode, wide, setStoredSideMode, syntaxStore, colRef],
+    [sideMode, hasColumn, keepPlace, setLeftTool, setColumnHidden],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per mode switch
-  useLayoutEffect(() => {
-    const anchor = scrollAnchor.current;
-    scrollAnchor.current = undefined;
-    if (!anchor) return;
-    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
-    if (delta !== 0) window.scrollBy(0, delta);
-  }, [sideMode]);
+  /** Hides the left column or shows it again with the tool it had. */
+  const toggleLeftColumn = () => {
+    keepPlace();
+    setColumnHidden("left", !leftHidden);
+  };
+  /** `G`: the next tool of the left column (a hidden one appears again first), else the next one under the verses. */
+  const nextMode = () => {
+    if (!hasColumn) changeSideMode(nextSidePanelMode(sideMode, lxxAvailable, syntaxAvailable));
+    else if (leftHidden) toggleLeftColumn();
+    else changeSideMode(nextTool(shownTool, leftTools));
+  };
 
   const status: SidePanelRailProps["status"] =
     sideMode === "tsk"
@@ -414,6 +408,26 @@ export function useChapterSidePanel({
                     ? "empty"
                     : "idle"
               : "idle";
+  // The rows change twice while the data of a tool is still loading: with the switch and when the data arrives
+  const loading = status === "loading";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per switch and once for its data
+  useLayoutEffect(() => {
+    const anchor = scrollAnchor.current;
+    if (!anchor) return;
+    if (!loading) scrollAnchor.current = undefined;
+    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
+    if (delta !== 0) window.scrollBy(0, delta);
+  }, [sideMode, loading]);
+  useEffect(() => {
+    if (!loading) return;
+    // scrolled meanwhile: that place counts
+    const onScroll = () => {
+      const anchor = scrollAnchor.current;
+      if (anchor) anchor.top = anchor.row.getBoundingClientRect().top;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [loading]);
   const retry = () =>
     void (sideMode === "tsk"
       ? crossReferences.refetch()
@@ -434,6 +448,10 @@ export function useChapterSidePanel({
   return {
     sideMode,
     changeSideMode,
+    nextMode,
+    toggleLeftColumn,
+    leftTools,
+    columns: readerColumns(layout, hiddenColumns),
     lxxAvailable,
     syntaxAvailable,
     showTsk,
@@ -467,8 +485,6 @@ export function useChapterSidePanel({
     pillWords,
     originals,
     originalsByVerse,
-    onHoverOriginal,
-    sideLinks,
     similarByVerse,
     onHoverSimilar,
     syntax,

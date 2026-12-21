@@ -5,7 +5,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { SIDE_PANEL_KEY, TSK_ONLY_HIGHLIGHTED_KEY } from "@/lib/bible/sidePanel";
+import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
+import { TSK_ONLY_HIGHLIGHTED_KEY } from "@/lib/bible/sidePanel";
 import type {
   BibleStructureBook,
   CrossReference,
@@ -228,13 +229,14 @@ async function openLinkMode() {
 }
 
 beforeEach(async () => {
+  localStorage.setItem(READER_LEFT_KEY, "tsk");
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   await i18n.changeLanguage("de");
   stubWideScreen();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.clear();
   localStorage.removeItem(TSK_ONLY_HIGHLIGHTED_KEY);
 });
 

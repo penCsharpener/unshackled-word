@@ -12,6 +12,7 @@ import {
   lxxReference,
   unitsOfForm,
 } from "@/lib/bible/lxx";
+import type { OriginalSelectHandler } from "@/lib/bible/originalMark";
 import type { SyntaxHoverStore } from "@/lib/bible/syntaxHover";
 import type {
   BibleStructureBook,
@@ -25,6 +26,7 @@ import type {
   SyntaxWord,
   VerseSimilarVerses,
 } from "@/lib/bible/types";
+import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 const NO_SYNTAX_WORDS: SyntaxWord[] = [];
@@ -74,11 +76,12 @@ export interface VerseSideProps {
   original?: ChapterOriginalVerse;
   language: "greek" | "hebrew";
   lexicon?: GetChapterOriginalsResponse["lexicon"];
-  /** original word ids to highlight (linked to the hovered German word or original word) */
-  linkedIds: ReadonlySet<number>;
+  /** Open and hovered word: each original word subscribes to its own mark. */
+  words: WordSelectionStore;
+  /** A click on an original word (`original`, `syntax`); absent = the words link to their Strong's page. Stable. */
+  onSelectOriginal?: OriginalSelectHandler;
   /** original word ids matched by the marked search (roadmap 0029.2f) */
   searchIds?: ReadonlySet<number>;
-  onHoverOriginal: (verse: number, id: number | undefined) => void;
   /** `original`: edition filter of the Grundtext panel (null = all words) */
   edition?: string | null;
   /** `similar`: the verse with its similar verses (absent = not in the response, shown as empty) */
@@ -123,9 +126,9 @@ export const VerseSide = memo(function VerseSide({
   original,
   language,
   lexicon,
-  linkedIds,
+  words,
+  onSelectOriginal,
   searchIds,
-  onHoverOriginal,
   edition = null,
   similar,
   onHoverSimilar,
@@ -224,6 +227,8 @@ export const VerseSide = memo(function VerseSide({
             store={syntaxStore}
             books={books}
             onNavigate={onSyntaxNavigate}
+            selection={words}
+            onSelectWord={onSelectOriginal}
           />
         ) : (
           <p className="text-fg-muted">{t("bible.sidePanel.noOriginal")}</p>
@@ -295,9 +300,10 @@ export const VerseSide = memo(function VerseSide({
           data={{ language, originalWords: original.words }}
           lexicon={lexicon}
           reference={reference}
-          linkedIds={linkedIds}
+          selection={words}
+          onSelectWord={onSelectOriginal}
           searchIds={searchIds}
-          onHoverWord={(id) => onHoverOriginal(verse, id)}
+          onHoverWord={(id) => words.hoverOriginals(id === undefined ? [] : [id])}
           edition={edition}
         />
       ) : (

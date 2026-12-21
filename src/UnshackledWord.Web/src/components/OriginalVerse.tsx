@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { editionVariant, filterWordsByEdition, mainEditionCodes } from "@/lib/bible/greekEditions";
 import { useLxxWord } from "@/lib/bible/lxx";
 import { formatMorphology } from "@/lib/bible/morphology";
+import { type OriginalSelectHandler, useOriginalWord } from "@/lib/bible/originalMark";
 import { useGreekEditions } from "@/lib/bible/queries";
 import type {
   ChapterLexiconEntry,
@@ -11,7 +12,9 @@ import type {
   VerseMappingOriginalWord,
 } from "@/lib/bible/types";
 import { normalizeStrongs } from "@/lib/bible/wordDetail";
+import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { separatorAfter } from "@/lib/bible/words";
+import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { Button } from "./Button";
 import { WordInfoCard } from "./WordInfoCard";
 import { WordTipCard, type WordTipPosition, wordTipPosition } from "./WordTipCard";
@@ -19,7 +22,7 @@ import { WordTipCard, type WordTipPosition, wordTipPosition } from "./WordTipCar
 export interface OriginalVerseProps {
   /**
    * `panel` (default): the eye panel under a verse with lemma / Strong's / morphology toggles.
-   * `margin`: the same words in the side panel next to the verse, no frame and toggles, every word links to its Strong's page.
+   * `margin`: the same words in the side panel next to the verse, no frame and toggles, every word links to its Strong's page or, with `onSelectWord`, selects its German word.
    */
   variant?: "panel" | "margin";
   /**
@@ -36,7 +39,11 @@ export interface OriginalVerseProps {
   lexicon?: Record<string, ChapterLexiconEntry>;
   /** e.g. "Johannes 3,1" */
   reference: string;
-  /** Original words to highlight (linked to the hovered German word). */
+  /** `margin`: open and hovered word of the reader; each original word subscribes to its own mark. */
+  selection?: WordSelectionStore;
+  /** `margin`: a click on a word; the words are buttons then and no links to their Strong's page. */
+  onSelectWord?: OriginalSelectHandler;
+  /** `panel`: original words to highlight (linked to the hovered German word). */
   linkedIds?: ReadonlySet<number>;
   /** Original words matched by the marked search (roadmap 0029.2f); the linked highlight wins over it. */
   searchIds?: ReadonlySet<number>;
@@ -66,12 +73,134 @@ const TIP_HIDE_DELAY = 500; // ms, long enough to move from the word onto the ca
 export const VARIANT_MARK =
   "underline decoration-mark-variant decoration-dotted decoration-2 underline-offset-4";
 
+interface MarginWordEvents {
+  /** pointer or focus is on the word: its card opens; `pinned`: the Septuagint detail, until closed */
+  enter: (id: number, element: HTMLElement, pinned?: boolean) => void;
+  leave: () => void;
+  /** hovered without a card */
+  hover: (id: number | undefined) => void;
+  select: OriginalSelectHandler;
+}
+
+interface MarginWordProps {
+  word: VerseMappingOriginalWord;
+  isLxx: boolean;
+  note?: string;
+  noteId?: string;
+  searchHit: boolean;
+  /** its Septuagint detail is open */
+  pinned: boolean;
+  selection?: WordSelectionStore;
+  selectable: boolean;
+  events: MarginWordEvents;
+}
+
+/** One word of the `margin` variant. It subscribes to its own mark, so a selection re-renders only the words it touches. */
+const MarginWord = memo(function MarginWord({
+  word,
+  isLxx,
+  note,
+  noteId,
+  searchHit,
+  pinned,
+  selection,
+  selectable,
+  events,
+}: MarginWordProps) {
+  const { t } = useTranslation();
+  const { id, original } = word;
+  // Septuagint words have ids of their own
+  const { mark, mapped } = useOriginalWord(isLxx ? undefined : selection, id);
+  const strongs = word.strongs ? normalizeStrongs(word.strongs) : undefined;
+  const highlight =
+    mark === "open"
+      ? "bg-mark-same"
+      : mark === "linked"
+        ? "bg-mark-linked"
+        : searchHit
+          ? "bg-mark-search"
+          : "";
+  const variantMark = note || (isLxx && word.lxx?.status === "proposed") ? VARIANT_MARK : "";
+  const hover = {
+    onMouseEnter: (event: { currentTarget: HTMLElement }) => events.enter(id, event.currentTarget),
+    onMouseLeave: events.leave,
+    onFocus: (event: { currentTarget: HTMLElement }) => events.enter(id, event.currentTarget),
+    onBlur: events.leave,
+  };
+  const content = selectable ? (
+    <Button
+      variant="inline"
+      data-original-word-id={id}
+      aria-label={t(
+        mapped ? "bible.sidePanel.selectOriginal" : "bible.sidePanel.unmappedOriginal",
+        {
+          original,
+        },
+      )}
+      aria-describedby={noteId}
+      className={`${variantMark} ${highlight}`}
+      onClick={(event) => events.select(id, event)}
+      {...hover}
+    >
+      {original}
+    </Button>
+  ) : isLxx && !strongs ? (
+    <Button
+      variant="inline"
+      aria-label={t("bible.sidePanel.lxx.untaggedLink", { original })}
+      aria-expanded={pinned}
+      className={`hover:underline ${highlight}`}
+      onClick={(event) => events.enter(id, event.currentTarget, true)}
+      onMouseEnter={() => events.hover(id)}
+      onMouseLeave={() => events.hover(undefined)}
+      onFocus={() => events.hover(id)}
+      onBlur={() => events.hover(undefined)}
+    >
+      {original}
+    </Button>
+  ) : strongs ? (
+    <Link
+      to={`/bible/strongs/${strongs}`}
+      aria-label={t("bible.sidePanel.strongsLink", { original, strongs })}
+      aria-describedby={noteId}
+      className={`rounded-sm hover:underline ${variantMark} ${highlight}`}
+      onClick={(event) => {
+        // Septuagint: a plain click opens the detail card; modified clicks still follow the link
+        if (!isLxx || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        events.enter(id, event.currentTarget, true);
+      }}
+      {...hover}
+    >
+      {original}
+    </Link>
+  ) : (
+    <span aria-describedby={noteId} className={`rounded-sm ${variantMark} ${highlight}`} {...hover}>
+      {original}
+    </span>
+  );
+  return (
+    <span>
+      {content}
+      {note && (
+        <span id={noteId} hidden>
+          {note}
+        </span>
+      )}
+      {separatorAfter(original)}
+    </span>
+  );
+});
+
 /** Plain original-language text of one verse for casual readers; Strong's and morphology can be added per word. */
 export function OriginalVerse({
   variant = "panel",
   data,
   lexicon,
   reference,
+  selection,
+  onSelectWord,
   linkedIds,
   searchIds,
   onHoverWord,
@@ -164,6 +293,40 @@ export function OriginalVerse({
   // the pinned Septuagint card adds the TBESG definition from the word detail
   const { data: lxxDetail } = useLxxWord(isLxx && tip?.pinned ? tip.id : undefined);
 
+  const wordEvents = useStableCallbacks<MarginWordEvents>({
+    enter: (id, element, pinned = false) => {
+      // a pinned card is not replaced by hovering other words
+      if (pinnedRef.current && !pinned) return;
+      cancelHide();
+      pinnedRef.current = pinned;
+      if (closeShownTip && closeShownTip !== closeNow) closeShownTip();
+      closeShownTip = closeNow;
+      onHoverWord?.(id);
+      const rect = element.getBoundingClientRect();
+      setTip({
+        id,
+        x: Math.max(TIP_GAP, Math.min(rect.left, window.innerWidth - TIP_WIDTH - TIP_GAP)),
+        top: rect.top,
+        bottom: rect.bottom,
+        pinned: pinned || undefined,
+      });
+    },
+    leave: () => {
+      onHoverWord?.(undefined);
+      // delayed, not immediate: the pointer needs time to cross onto the card (or Ctrl pins it)
+      scheduleHide();
+    },
+    hover: (id) => onHoverWord?.(id),
+    select: (id, event) => {
+      // the detail may open above the word, its small card would stay on top of it
+      if (selection?.germanKeyOf(id) !== undefined) {
+        closeNow();
+        onHoverWord?.(undefined);
+      }
+      onSelectWord?.(id, event);
+    },
+  });
+
   if (variant === "margin") {
     return (
       <>
@@ -173,104 +336,20 @@ export function OriginalVerse({
           className={`font-original leading-snug ${isRtl ? "text-3xl" : "text-2xl"}`}
         >
           {words.map((word) => {
-            const strongs = word.strongs ? normalizeStrongs(word.strongs) : undefined;
-            const highlight = linkedIds?.has(word.id)
-              ? "bg-mark-linked"
-              : searchIds?.has(word.id)
-                ? "bg-mark-search"
-                : "";
             const note = editionNote(word);
-            const mark = note ? VARIANT_MARK : "";
-            const noteId = note ? `${idBase}-edition-${word.id}` : undefined;
-            const enter = (element: HTMLElement, pinned = false) => {
-              // a pinned card is not replaced by hovering other words
-              if (pinnedRef.current && !pinned) return;
-              cancelHide();
-              pinnedRef.current = pinned;
-              if (closeShownTip && closeShownTip !== closeNow) closeShownTip();
-              closeShownTip = closeNow;
-              onHoverWord?.(word.id);
-              const rect = element.getBoundingClientRect();
-              setTip({
-                id: word.id,
-                x: Math.max(TIP_GAP, Math.min(rect.left, window.innerWidth - TIP_WIDTH - TIP_GAP)),
-                top: rect.top,
-                bottom: rect.bottom,
-                pinned: pinned || undefined,
-              });
-            };
-            const leave = () => {
-              onHoverWord?.(undefined);
-              // delayed, not immediate: the pointer needs time to cross onto the card (or Ctrl pins it)
-              scheduleHide();
-            };
-            const hover = {
-              onMouseEnter: (event: { currentTarget: HTMLElement }) => enter(event.currentTarget),
-              onMouseLeave: leave,
-              onFocus: (event: { currentTarget: HTMLElement }) => enter(event.currentTarget),
-              onBlur: leave,
-            };
-            // Septuagint: a plain click opens the detail card; modified clicks still follow the link
-            const openDetail = (element: HTMLElement) => enter(element, true);
-            const proposed = isLxx && word.lxx?.status === "proposed";
-            const lxxMark = proposed ? VARIANT_MARK : "";
-            if (isLxx && !strongs) {
-              return (
-                <span key={word.id}>
-                  <Button
-                    variant="inline"
-                    aria-label={t("bible.sidePanel.lxx.untaggedLink", { original: word.original })}
-                    aria-expanded={tip?.pinned && tip.id === word.id}
-                    className={`hover:underline ${highlight}`}
-                    onClick={(event) => openDetail(event.currentTarget)}
-                    onMouseEnter={() => onHoverWord?.(word.id)}
-                    onMouseLeave={() => onHoverWord?.(undefined)}
-                    onFocus={() => onHoverWord?.(word.id)}
-                    onBlur={() => onHoverWord?.(undefined)}
-                  >
-                    {word.original}
-                  </Button>
-                  {separatorAfter(word.original)}
-                </span>
-              );
-            }
             return (
-              <span key={word.id}>
-                {strongs ? (
-                  <Link
-                    to={`/bible/strongs/${strongs}`}
-                    aria-label={t("bible.sidePanel.strongsLink", {
-                      original: word.original,
-                      strongs,
-                    })}
-                    aria-describedby={noteId}
-                    className={`rounded-sm hover:underline ${mark} ${lxxMark} ${highlight}`}
-                    onClick={(event) => {
-                      if (!isLxx || event.button !== 0) return;
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      openDetail(event.currentTarget);
-                    }}
-                    {...hover}
-                  >
-                    {word.original}
-                  </Link>
-                ) : (
-                  <span
-                    aria-describedby={noteId}
-                    className={`rounded-sm ${mark} ${highlight}`}
-                    {...hover}
-                  >
-                    {word.original}
-                  </span>
-                )}
-                {note && (
-                  <span id={noteId} hidden>
-                    {note}
-                  </span>
-                )}
-                {separatorAfter(word.original)}
-              </span>
+              <MarginWord
+                key={word.id}
+                word={word}
+                isLxx={isLxx}
+                note={note}
+                noteId={note ? `${idBase}-edition-${word.id}` : undefined}
+                searchHit={searchIds?.has(word.id) === true}
+                pinned={tip?.pinned === true && tip.id === word.id}
+                selection={selection}
+                selectable={onSelectWord !== undefined}
+                events={wordEvents}
+              />
             );
           })}
         </p>

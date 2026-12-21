@@ -6,18 +6,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ButtonModule from "@/components/Button";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import type { BibleStructureBook } from "@/lib/bible/types";
+import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
+import type { BibleStructureBook, GetChapterOriginalsResponse } from "@/lib/bible/types";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
 
-/** Renders per word (`data-word-key`): `ReaderWord` renders exactly one Button. */
+/** Renders per word: German ones by `data-word-key`, original ones as `o<id>`; each renders exactly one Button. */
 const wordRenders = vi.hoisted(() => new Map<string, number>());
 vi.mock("@/components/Button", async (original) => {
   const actual = await original<typeof ButtonModule>();
   return {
     ...actual,
-    Button: (props: ButtonModule.ButtonProps & { "data-word-key"?: string }) => {
-      const key = props["data-word-key"];
+    Button: (
+      props: ButtonModule.ButtonProps & {
+        "data-word-key"?: string;
+        "data-original-word-id"?: number;
+      },
+    ) => {
+      const original = props["data-original-word-id"];
+      const key = props["data-word-key"] ?? (original === undefined ? undefined : `o${original}`);
       if (key) wordRenders.set(key, (wordRenders.get(key) ?? 0) + 1);
       return actual.Button(props);
     },
@@ -32,6 +39,27 @@ const john: BibleStructureBook = {
   abbreviationDe: "Joh",
   abbreviationEn: "John",
   versesPerChapter: Array<number>(21).fill(20),
+};
+
+/** Invented words: 901 is mapped to "kam", 902 to "Jesu", 903 to no word. */
+const originals: GetChapterOriginalsResponse = {
+  bibleBookId: 43,
+  chapter: 3,
+  language: "greek",
+  verses: [
+    {
+      verse: 2,
+      words: [
+        { id: 901, position: 1, original: "ΑΛΦΑ" },
+        { id: 902, position: 2, original: "ΒΗΤΑ" },
+        { id: 903, position: 3, original: "ΓΑΜΜΑ" },
+      ],
+      links: [
+        { germanId: 6, originalId: 901 },
+        { germanId: 8, originalId: 902 },
+      ],
+    },
+  ],
 };
 
 function stubWidth(rem: number) {
@@ -57,6 +85,7 @@ async function openChapter(rem: number) {
         return new Response(JSON.stringify({ books: [...fixtureBooks, john] }));
       }
       if (url.includes("/auth/me")) return new Response("", { status: 401 });
+      if (url.includes("chapterOriginals")) return new Response(JSON.stringify(originals));
       if (url.includes("chapterWords")) return new Response(JSON.stringify(fixtureChapterWords));
       return new Response("{}", { status: 404 });
     }),
@@ -101,19 +130,27 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
 describe("ChapterPage word detail in the fly-out", () => {
-  it("opens beside the text, outside the verses, with the reference as title", async () => {
-    await openChapter(90);
-    await userEvent.click(word(MENSCH));
-    const detail = await detailOf("Mensch");
-    expect(within(detail).getByRole("heading", { name: "Johannes 3,1" })).toBeInTheDocument();
-    expect(detail.closest("[data-flyout]")).toHaveAttribute("data-flyout", "margin-right");
-    expect(detail.closest("article")).toBeNull();
-    expect(detail).not.toHaveAttribute("aria-modal");
-  });
+  it.each([
+    [70, "margin-right"],
+    [90, "over-left"],
+    [130, "margin-right"],
+  ])(
+    "at %srem opens outside the verses (%s), with the reference as title",
+    async (rem, placement) => {
+      await openChapter(rem);
+      await userEvent.click(word(MENSCH));
+      const detail = await detailOf("Mensch");
+      expect(within(detail).getByRole("heading", { name: "Johannes 3,1" })).toBeInTheDocument();
+      expect(detail.closest("[data-flyout]")).toHaveAttribute("data-flyout", placement);
+      expect(detail.closest("article")).toBeNull();
+      expect(detail).not.toHaveAttribute("aria-modal");
+    },
+  );
 
   it("steps with the arrow keys, also into the next verse, and moves the focus along", async () => {
     const router = await openChapter(90);
@@ -264,14 +301,91 @@ describe("ChapterPage word detail in the fly-out", () => {
 
   it("re-renders only the words whose marking changes (render count)", async () => {
     await openChapter(90);
+    await original(901);
     await userEvent.click(word(KAM));
     await within(await detailOf("kam")).findByText(/STEPBible/);
     const before = new Map(wordRenders);
     await userEvent.click(word(JESU));
     await within(await detailOf("Jesu")).findByText(/STEPBible/);
     const changed = [...wordRenders.keys()].filter((k) => wordRenders.get(k) !== before.get(k));
-    // "kam" loses the selection, "Jesu" gets it, "Jesus" (same Strong's number) the underline
-    expect(changed.sort()).toEqual(["b6", "b8", "b9"]);
+    // "kam" loses the selection, "Jesu" gets it, "Jesus" (same Strong's number) the underline; the same for their original words
+    expect(changed.sort()).toEqual(["b6", "b8", "b9", "o901", "o902"]);
+  });
+});
+
+/** Original word in the left column. */
+const original = (id: number) =>
+  waitFor(() => {
+    const element = document.querySelector<HTMLElement>(`[data-original-word-id="${id}"]`);
+    if (!element) throw new Error(`original word ${id} is not shown`);
+    return element;
+  });
+
+describe("ChapterPage original words in the left column", () => {
+  it("selects the mapped German word with a click and marks both", async () => {
+    await openChapter(90);
+    await userEvent.click(await original(901));
+    expect(await detailOf("kam")).toBeInTheDocument();
+    expect(word(KAM)).toHaveAttribute("aria-expanded", "true");
+    expect((await original(901)).className).toContain("bg-mark-same");
+    expect((await original(902)).className).not.toContain("bg-mark-same");
+    // the small card of the original word does not stay on top of the detail
+    expect(screen.queryByTestId("original-word-info")).toBeNull();
+  });
+
+  it("does nothing for a word without mapping but keeps its card", async () => {
+    await openChapter(90);
+    const unmapped = await original(903);
+    expect(unmapped).toHaveAccessibleName("ΓΑΜΜΑ: keinem deutschen Wort zugeordnet");
+    await userEvent.click(unmapped);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector('[data-word-trigger][aria-expanded="true"]')).toBeNull();
+    expect(screen.getByTestId("original-word-info")).toBeInTheDocument();
+  });
+
+  it("marks the German and the original word when one of them is hovered", async () => {
+    await openChapter(90);
+    await userEvent.hover(await original(902));
+    expect(word(JESU).className).toContain("bg-mark-linked");
+    await userEvent.unhover(await original(902));
+    expect(word(JESU).className).not.toContain("bg-mark-linked");
+    await userEvent.hover(word(KAM));
+    expect((await original(901)).className).toContain("bg-mark-linked");
+    expect((await original(902)).className).not.toContain("bg-mark-linked");
+  });
+
+  it("hides and shows the column with the button in the header, the fly-out stays on that side", async () => {
+    await openChapter(90);
+    await original(901);
+    const columns = document.querySelector("[data-columns]");
+    const toggle = screen.getByRole("button", { name: "Linke Spalte ein- oder ausblenden" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(columns).toHaveAttribute("data-columns", "left");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(columns).toHaveAttribute("data-columns", "none");
+    expect(document.querySelector("[data-original-word-id]")).toBeNull();
+    await userEvent.click(word(KAM));
+    expect((await detailOf("kam")).closest("[data-flyout]")).toHaveAttribute(
+      "data-flyout",
+      "over-left",
+    );
+  });
+
+  it("shows the Grundtext for a stored LXX choice in the New Testament and keeps the choice", async () => {
+    localStorage.setItem(READER_LEFT_KEY, "lxx");
+    await openChapter(90);
+    expect(await original(901)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Grundtext" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tab", { name: "LXX" })).toBeNull();
+    expect(localStorage.getItem(READER_LEFT_KEY)).toBe("lxx");
+  });
+
+  it("has neither column nor button below 80rem", async () => {
+    await openChapter(70);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Linke Spalte ein- oder ausblenden" })).toBeNull();
+    expect(document.querySelector("[data-columns]")).toHaveAttribute("data-columns", "single");
   });
 });
 

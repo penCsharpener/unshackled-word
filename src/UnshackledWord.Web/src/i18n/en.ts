@@ -1435,6 +1435,16 @@ export const en: Translation = {
       headingSimilar: "Similar verses",
       headingLxx: "Septuagint (Swete)",
       headingSyntax: "Syntax",
+      tab: {
+        tsk: "References",
+        original: "Source text",
+        syntax: "Syntax",
+        lxx: "LXX",
+        similar: "Similar",
+      },
+      toggleLeft: "Show or hide the left column",
+      selectOriginal: "{{original}}: open the German word",
+      unmappedOriginal: "{{original}}: not mapped to a German word",
       mode: {
         tsk: "Show cross references (TSK) (G)",
         original: "Show source text (G)",

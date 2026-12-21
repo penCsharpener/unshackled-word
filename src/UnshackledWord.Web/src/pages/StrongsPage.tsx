@@ -5,7 +5,7 @@ import { Button, buttonClasses } from "@/components/Button";
 import { StrongsStatsHeader } from "@/components/StrongsStatsHeader";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
-import { writeSidePanelMode } from "@/lib/bible/sidePanel";
+import { openReaderWithLeftTool } from "@/lib/bible/readerSettings";
 import {
   activeGrammarValue,
   type GrammarTerm,
@@ -193,7 +193,7 @@ function LxxRow({
       {elb ? (
         <Link
           to={`/bible/${elb.bibleBookId}/${elb.chapter}#v${elb.verse}`}
-          onClick={() => writeSidePanelMode("lxx")}
+          onClick={() => openReaderWithLeftTool("lxx")}
           aria-label={t("bible.strongs.lxx.open", { reference: item.ref })}
           className="text-accent underline"
         >

@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { SIDE_PANEL_KEY } from "@/lib/bible/sidePanel";
+import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import type {
   GetChapterOriginalsResponse,
   GetLxxChapterResponse,
@@ -131,7 +131,7 @@ function renderAt(path: string) {
 
 beforeEach(async () => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
-  localStorage.setItem(SIDE_PANEL_KEY, "lxx");
+  localStorage.setItem(READER_LEFT_KEY, "lxx");
   vi.stubGlobal(
     "matchMedia",
     (query: string) =>
@@ -146,7 +146,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  localStorage.removeItem(SIDE_PANEL_KEY);
+  localStorage.clear();
 });
 
 const marked = (name: string) => screen.getByRole("button", { name: new RegExp(name) });
