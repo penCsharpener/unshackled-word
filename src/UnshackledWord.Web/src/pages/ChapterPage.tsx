@@ -27,6 +27,7 @@ import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
 import { OriginalVerse } from "@/components/OriginalVerse";
 import { ReaderWide } from "@/components/ReaderWide";
+import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
 import { type WordDetailCloseReason, WordDetailPopover } from "@/components/WordDetailPopover";
@@ -73,6 +74,9 @@ import {
   type WordSelection,
 } from "@/lib/notes/selection";
 import { useShowOthersNotes } from "@/lib/notes/showOthers";
+import { useReadingTracking } from "@/lib/reading/settings";
+import { useChapterReading } from "@/lib/reading/useChapterReading";
+import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { reviewMarkers, toMappingData } from "@/lib/revision/mapping";
 import { useRevisionMapping, useSaveRevisionMapping } from "@/lib/revision/queries";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
@@ -90,6 +94,7 @@ import {
 import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { ChapterNavLink } from "./chapter/ChapterNavLink";
+import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
 import { SidePanelModeToolbar } from "./chapter/SidePanelModeToolbar";
@@ -150,6 +155,10 @@ export function ChapterPage() {
   const ref = parseChapterParams(params.bookId, params.chapter, books);
   const reader = useReaderLevel();
   const verses = useChapterWords(books && reader.ready ? ref : null, reader.level);
+  const { tracking, setTracking } = useReadingTracking();
+  const reading = useChapterReading(ref, signedIn && tracking);
+  const verseNumbers = useMemo(() => verses.data?.map((v) => v.verse) ?? [], [verses.data]);
+  const paint = useRangePaint(reading?.store, verseNumbers);
   const [hoveredKey, setHoveredKey] = useState<string>();
   const [selectedKey, setSelectedKey] = useState<string>();
   const [editingVerse, setEditingVerse] = useState<number>();
@@ -1063,6 +1072,30 @@ export function ChapterPage() {
                 ))}
               </svg>
             </Button>
+            {signedIn && (
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-pressed={tracking}
+                aria-label={t("reading.tracking")}
+                title={t("reading.tracking")}
+                onClick={() => setTracking(!tracking)}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M6 3h12v18l-6-4-6 4Z" />
+                  <path d="m9 9.5 2.2 2.2L15 8" />
+                </svg>
+              </Button>
+            )}
             {canRevise && (
               <Button variant="ghost" size="sm" onClick={() => setAiRange({ fromVerse: 1 })}>
                 {t("agent.chapter.aiRedo")}
@@ -1177,7 +1210,11 @@ export function ChapterPage() {
             </Button>
           </div>
         )}
+        {reading && verseNumbers.length > 0 && (
+          <ChapterReadingStatus reading={reading} verses={verseNumbers} />
+        )}
         <article
+          {...paint}
           lang="de"
           aria-busy={verses.isLoading}
           className={`mt-6 font-scripture text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
@@ -1215,6 +1252,7 @@ export function ChapterPage() {
                 <div
                   key={v.verse}
                   id={`v${v.verse}`}
+                  data-verse={v.verse}
                   className={`verse-row relative mt-2 scroll-mt-32 ${passageVerses.has(v.verse) ? "bg-mark-passage" : ""} ${v.revised ? "before:absolute before:inset-y-0 before:-left-3 before:w-1 before:bg-accent" : ""}`}
                   {...(v.revised && {
                     role: "group",
@@ -1236,8 +1274,12 @@ export function ChapterPage() {
                     />
                   )}
                   <div className="verse-main">
-                    <p>
-                      <sup className="mr-1 text-xs text-fg-muted">{v.verse}</sup>
+                    <p className={reading ? "relative ps-11" : undefined}>
+                      {reading ? (
+                        <ReadingVerseNumber store={reading.store} verse={v.verse} />
+                      ) : (
+                        <sup className="mr-1 text-xs text-fg-muted">{v.verse}</sup>
+                      )}
                       {markerFor(v.verse, (count) =>
                         t("notes.markerVerse", { count, verse: v.verse }),
                       )}

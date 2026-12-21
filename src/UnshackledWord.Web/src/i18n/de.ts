@@ -1683,6 +1683,22 @@ export const de = {
       trigger: "Grundtext zu „{{word}}“ anzeigen",
     },
   },
+  reading: {
+    tracking: "Lesefortschritt",
+    verse: "Vers {{verse}} gelesen",
+    chapterProgress: "{{read}} von {{total}} Versen gelesen",
+    chapterDone: "Kapitel gelesen",
+    undo: "Rückgängig",
+    saveError: "Der Lesefortschritt konnte nicht gespeichert werden.",
+    toast: {
+      readOne: "Vers {{verse}} gelesen",
+      readRange: "Verse {{first}}–{{last}} gelesen",
+      readMany: "{{number}} Verse gelesen",
+      unreadOne: "Vers {{verse}} nicht mehr gelesen",
+      unreadRange: "Verse {{first}}–{{last}} nicht mehr gelesen",
+      unreadMany: "{{number}} Verse nicht mehr gelesen",
+    },
+  },
   chart: {
     donut: {
       showAll: "Alle anzeigen",

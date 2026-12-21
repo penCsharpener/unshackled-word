@@ -13,7 +13,14 @@ import { Button } from "./Button";
 
 export type ToastVariant = "success" | "error" | "info";
 
-interface ToastItem {
+export interface ToastOptions {
+  /** A button next to the message (e.g. undo); using it closes the toast. */
+  action?: { label: string; onAction: () => void };
+  /** A new toast replaces the one with the same key instead of stacking. */
+  key?: string;
+}
+
+interface ToastItem extends ToastOptions {
   id: number;
   message: string;
   variant: ToastVariant;
@@ -21,7 +28,7 @@ interface ToastItem {
 
 interface ToastApi {
   /** Shows a short confirmation; success/info stay 5 s, errors 10 s, or until closed. */
-  show: (message: string, variant?: ToastVariant) => void;
+  show: (message: string, variant?: ToastVariant, options?: ToastOptions) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -43,11 +50,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
-  const show = useCallback((message: string, variant: ToastVariant = "success") => {
-    nextId.current += 1;
-    const id = nextId.current;
-    setToasts((current) => [...current, { id, message, variant }]);
-  }, []);
+  const show = useCallback(
+    (message: string, variant: ToastVariant = "success", { action, key }: ToastOptions = {}) => {
+      nextId.current += 1;
+      const id = nextId.current;
+      setToasts((current) => [
+        ...current.filter((toast) => key === undefined || toast.key !== key),
+        { id, message, variant, action, key },
+      ]);
+    },
+    [],
+  );
   const api = useMemo(() => ({ show }), [show]);
 
   // Both live regions always exist so that screen readers announce what is added later;
@@ -87,7 +100,7 @@ function ToastView({
   closeLabel: string;
   onDismiss: (id: number) => void;
 }) {
-  const { id, variant } = toast;
+  const { id, variant, action } = toast;
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(id), DURATION_MS[variant]);
     return () => clearTimeout(timer);
@@ -100,6 +113,18 @@ function ToastView({
     >
       <span aria-hidden="true">{ICONS[variant]}</span>
       <p className="min-w-0 flex-1 wrap-break-word">{toast.message}</p>
+      {action && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            action.onAction();
+            onDismiss(id);
+          }}
+        >
+          {action.label}
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="sm"

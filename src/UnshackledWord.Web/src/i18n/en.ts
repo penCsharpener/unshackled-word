@@ -1667,6 +1667,22 @@ export const en: Translation = {
       trigger: "Show original text for “{{word}}”",
     },
   },
+  reading: {
+    tracking: "Reading progress",
+    verse: "Verse {{verse}} read",
+    chapterProgress: "{{read}} of {{total}} verses read",
+    chapterDone: "Chapter read",
+    undo: "Undo",
+    saveError: "Your reading progress could not be saved.",
+    toast: {
+      readOne: "Verse {{verse}} marked as read",
+      readRange: "Verses {{first}}–{{last}} marked as read",
+      readMany: "{{number}} verses marked as read",
+      unreadOne: "Verse {{verse}} marked as unread",
+      unreadRange: "Verses {{first}}–{{last}} marked as unread",
+      unreadMany: "{{number}} verses marked as unread",
+    },
+  },
   chart: {
     donut: {
       showAll: "Show all",

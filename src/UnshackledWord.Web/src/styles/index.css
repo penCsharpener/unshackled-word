@@ -47,6 +47,8 @@
   --uw-mark-search: oklch(0.87 0.11 60);
   /* Note markers of other people's notes (own notes use the accent). */
   --uw-note-other: oklch(0.5 0.09 200);
+  /* Reading progress (roadmap 0038): line, number and bar of read verses; always paired with a check icon or text. */
+  --uw-read: oklch(0.5 0.1 165);
   /* Categorical chart slots (BookBarChart sections, DonutChart slices) and the empty track. */
   --uw-chart-1: #2a78d6;
   --uw-chart-2: #eb6834;
@@ -358,6 +360,7 @@
   --uw-mark-variant: oklch(0.68 0.02 250);
   --uw-mark-search: oklch(0.46 0.1 60);
   --uw-note-other: oklch(0.76 0.08 200);
+  --uw-read: oklch(0.74 0.11 165);
   --uw-chart-1: #3987e5;
   --uw-chart-2: #d95926;
   --uw-chart-3: #199e70;
@@ -401,6 +404,7 @@
   --color-mark-variant: var(--uw-mark-variant);
   --color-mark-search: var(--uw-mark-search);
   --color-note-other: var(--uw-note-other);
+  --color-read: var(--uw-read);
   --color-chart-1: var(--uw-chart-1);
   --color-chart-2: var(--uw-chart-2);
   --color-chart-3: var(--uw-chart-3);
