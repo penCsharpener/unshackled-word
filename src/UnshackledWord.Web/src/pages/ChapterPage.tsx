@@ -1,15 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  type DragEvent,
   Fragment,
+  type DragEvent as ReactDragEvent,
+  type FocusEvent as ReactFocusEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -19,10 +22,8 @@ import { Button } from "@/components/Button";
 import { crossReferenceKey } from "@/components/CrossReferenceList";
 import { EmptyState } from "@/components/EmptyState";
 import { HeaderPickerBar } from "@/components/HeaderPickerBar";
-import { WordInfoCard } from "@/components/HeaderWordInfo";
 import { LevelSlider } from "@/components/LevelSlider";
 import { MappingEditor, type MappingSaveError } from "@/components/MappingEditor";
-import { MarginStack } from "@/components/MarginStack";
 import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
 import { OriginalVerse } from "@/components/OriginalVerse";
@@ -30,7 +31,6 @@ import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
-import { type WordDetailCloseReason, WordDetailPopover } from "@/components/WordDetailPopover";
 import { track, trackRevisionLevel } from "@/lib/analytics";
 import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -43,15 +43,17 @@ import {
   useChapterWords,
   useNoBibleText,
 } from "@/lib/bible/queries";
+import { wordElement } from "@/lib/bible/revealWord";
 import { nextSidePanelMode } from "@/lib/bible/sidePanel";
 import { isProposal, useLinkTskWord, wordLinkRequest } from "@/lib/bible/tskCuration";
 import type {
   BibleStructureBook,
   ChapterRef,
   CrossReference,
-  HighlightKind,
+  VerseWords,
   WordToken,
 } from "@/lib/bible/types";
+import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
 import {
   isVerseSearchQuery,
@@ -59,9 +61,8 @@ import {
   useVerseNeighbours,
 } from "@/lib/bible/verseSearch";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
-import { useWordDetail, wordDetailQuery, wordDetailSource } from "@/lib/bible/wordDetail";
-import { buildHighlights, phraseWordIds, wordKey } from "@/lib/bible/words";
-import { useSetHeaderInfo } from "@/lib/headerInfo";
+import { hasWordDetail, type ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
+import { wordKey } from "@/lib/bible/words";
 import { anchorFor, type Note, type NoteTarget, noteEndVerse, noteVerse } from "@/lib/notes/api";
 import { NOTE_ADD_ICON_PATHS } from "@/lib/notes/icon";
 import { useChapterNotes, useUpdateNote } from "@/lib/notes/queries";
@@ -94,10 +95,12 @@ import {
 } from "@/lib/search/searchState";
 import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { ChapterNavLink } from "./chapter/ChapterNavLink";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
+import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
 import { SidePanelModeToolbar } from "./chapter/SidePanelModeToolbar";
 import { SidePanelRail } from "./chapter/SidePanelRail";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
@@ -105,23 +108,15 @@ import { TskLinkHint } from "./chapter/TskLinkHint";
 import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
 import { VerseActions } from "./chapter/VerseActions";
 import { type VerseLinkMode, VerseSide } from "./chapter/VerseSide";
+import { WordDetailPanel } from "./chapter/WordDetailPanel";
+import { WordHoverTip } from "./chapter/WordHoverTip";
 
 const publishHeadHeight = publishHeight("--reader-head-h");
 
-const HIGHLIGHT_CLASSES: Record<HighlightKind, string> = {
-  same: "bg-mark-same",
-  related: "bg-mark-related",
-};
-/** Words translated together with the open word; an underline so it combines with the hover highlight. */
-/** Hover/focus must rest this long on a word before its detail is prefetched. */
-const PREFETCH_DELAY_MS = 200;
 const NO_IDS: ReadonlySet<number> = new Set();
 
 const NO_KEYS: ReadonlySet<string> = new Set();
-const PHRASE_CLASSES = "underline decoration-accent decoration-2 underline-offset-4";
-/** Words with TSK word links (roadmap 0024.5f, everyone): a subtle dotted underline in the link token. */
-const TSK_LINK_CLASSES =
-  "underline decoration-mark-link decoration-dotted decoration-2 underline-offset-4";
+const NO_VERSES: VerseWords[] = [];
 /** Touch: holding a word this long marks it as the first word of a note selection. */
 const LONG_PRESS_MS = 500;
 /** A touch that moves further than this (px) is a scroll, not a long press. */
@@ -129,8 +124,17 @@ const LONG_PRESS_SLOP = 10;
 /** After a drag or a long press the click that follows must not open the word detail. */
 const CLICK_SUPPRESS_MS = 400;
 
-/** Words of the base text have a detail through their Elb1871 id, words of a revised verse through their revision word id. */
-const hasDetailId = (word: WordToken) => word.id > 0 || word.revisionWordId !== undefined;
+const samePoint = (a: WordPoint | undefined, b: WordPoint) =>
+  a?.verse === b.verse && a.index === b.index;
+
+/** `shown`: positions in the shown verse, `base`: Elb1871 positions. */
+const hasPosition = (
+  positions: { shown: ReadonlySet<number>; base: ReadonlySet<number> } | undefined,
+  word: WordToken,
+) =>
+  positions !== undefined &&
+  ((word.position !== undefined && positions.shown.has(word.position)) ||
+    (word.basePosition !== undefined && positions.base.has(word.basePosition)));
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -162,8 +166,10 @@ export function ChapterPage() {
   const verseNumbers = useMemo(() => verses.data?.map((v) => v.verse) ?? [], [verses.data]);
   const { reading } = useChapterReading(ref, signedIn && tracking, verseNumbers);
   const paint = useRangePaint(reading?.store, verseNumbers);
-  const [hoveredKey, setHoveredKey] = useState<string>();
-  const [selectedKey, setSelectedKey] = useState<string>();
+  /** Open and hovered word (roadmap 0039.1f), outside React: the page does not re-render when they change. */
+  const [words] = useState(() => new WordSelectionStore());
+  useLayoutEffect(() => words.setVerses(verses.data ?? NO_VERSES), [words, verses.data]);
+  const layout = useReaderLayout();
   const [editingVerse, setEditingVerse] = useState<number>();
   const [verseView, setVerseView] = useState<"original" | "align">("original");
   /** Verse whose revision panel is open; independent of the original-text / mapping view (eye icon). */
@@ -173,58 +179,10 @@ export function ChapterPage() {
   const [showLemma, setShowLemma] = useState(false);
   const [showStrongs, setShowStrongs] = useState(false);
   const [showMorphology, setShowMorphology] = useState(false);
-  const setHeaderInfo = useSetHeaderInfo();
-  // From 1024px the hover info and the word detail live in the page margin next to the text.
-  const margin = useMediaQuery("(min-width: 64rem)");
   const colRef = useRef<HTMLDivElement>(null);
   const editTriggerRef = useRef<HTMLElement | null>(null);
   const revisionTriggerRef = useRef<HTMLElement | null>(null);
-  const triggerRef = useRef<HTMLElement | null>(null);
-  const popoverId = useId();
-  const selectedVerse = verses.data?.find((v) => v.words.some((w) => wordKey(w) === selectedKey));
-  const selectedWord = selectedVerse?.words.find((w) => wordKey(w) === selectedKey);
-  const detail = useWordDetail(selectedWord, selectedVerse?.words);
-  const phrase = useMemo(
-    () => phraseWordIds(selectedKey !== undefined ? detail.data : undefined),
-    [selectedKey, detail.data],
-  );
-  const hoveredVerse = verses.data?.find((v) => v.words.some((w) => wordKey(w) === hoveredKey));
-  const hoveredWordRaw = hoveredVerse?.words.find((w) => wordKey(w) === hoveredKey);
-  const hoveredWord = hoveredWordRaw && hasDetailId(hoveredWordRaw) ? hoveredWordRaw : undefined;
-  const hoveredDetail = useWordDetail(hoveredWord, hoveredVerse?.words);
-  const hoveredReading = hoveredWord ? hoveredDetail.data?.readings[0] : undefined;
-  useEffect(() => {
-    if (!hoveredReading) {
-      setHeaderInfo(null);
-      return;
-    }
-    setHeaderInfo({
-      original: hoveredReading.original,
-      lemma: hoveredReading.lemma,
-      strongs: hoveredReading.strongs,
-      morphology: hoveredReading.morphology,
-      language: hoveredReading.language,
-      inMargin: true,
-    });
-  }, [hoveredReading, setHeaderInfo]);
-  const hoveredInfo = useMemo(
-    () =>
-      hoveredReading && {
-        original: hoveredReading.original,
-        lemma: hoveredReading.lemma,
-        strongs: hoveredReading.strongs,
-        morphology: hoveredReading.morphology,
-        language: hoveredReading.language,
-      },
-    [hoveredReading],
-  );
-  useEffect(() => () => setHeaderInfo(null), [setHeaderInfo]);
-  const activeKey = hoveredKey ?? selectedKey;
-  const highlights = useMemo(() => {
-    const data = verses.data ?? [];
-    const active = data.flatMap((v) => v.words).find((w) => wordKey(w) === activeKey);
-    return buildHighlights(active, data);
-  }, [verses.data, activeKey]);
+  const detailId = useId();
 
   const verseRef = ref && editingVerse !== undefined ? { ...ref, verse: editingVerse } : null;
   // A verse revised at the reader's level has its own mapping (RevisionWords ids); the legacy editor is only for base verses.
@@ -250,6 +208,11 @@ export function ChapterPage() {
   const saveRevisionMapping = useSaveRevisionMapping();
   const saveMapping = revisedId !== undefined ? saveRevisionMapping : saveBaseMapping;
   const [hoveredOriginalId, setHoveredOriginalId] = useState<number>();
+  const eyeOriginalOpen = editingVerse !== undefined && verseView === "original";
+  /** Only the open original-text view needs the hovered German word; otherwise a hover leaves the page alone. */
+  const hoveredWord = useSyncExternalStore(words.subscribe, () =>
+    eyeOriginalOpen ? words.hovered()?.word : undefined,
+  );
   /** German and original word ids linked to the hovered word in the open original-text view. */
   const linked = useMemo(() => {
     const german = new Set<number>();
@@ -271,11 +234,12 @@ export function ChapterPage() {
   // matches in the open chapter. The engine is the grammar search (original words by their StepGreekWords id, German
   // words by their Elb1871 position) or the verse search (German words only: by Elb1871 position, or by the position
   // in the shown variant for a revised verse). Variant words are matched through `basePosition`; a variant-only word
-  // is never marked by an Elb1871 position. `margin` (from lg) = both overlay columns are shown.
+  // is never marked by an Elb1871 position. From lg both overlay columns are shown.
+  const wideSearch = useMediaQuery("(min-width: 64rem)");
   const search = useSearchState();
   const { query: submittedSearch } = useSubmittedQuery(search.query);
   const marked = ref
-    ? markedSearch({ ...search, query: submittedSearch }, isGrammarQuery, margin)
+    ? markedSearch({ ...search, query: submittedSearch }, isGrammarQuery, wideSearch)
     : null;
   const markQuery = marked?.query ?? "";
   const grammarMark = marked?.engine === "grammar" ? markQuery : "";
@@ -319,8 +283,6 @@ export function ChapterPage() {
 
   // Side panel (TSK / Grundtext / Satzbau / LXX / similar verses): in the left margin from 120rem, under each verse below.
   const wide = useMediaQuery("(min-width: 120rem)");
-  // The eye panel gets its own TSK list wherever the side panel does not show it.
-  const eyeOriginalOpen = editingVerse !== undefined && verseView === "original";
   const side = useChapterSidePanel({
     ref,
     wide,
@@ -328,8 +290,7 @@ export function ChapterPage() {
     canRevise,
     colRef,
     eyeOriginalOpen,
-    hoveredVerse: hoveredVerse?.verse,
-    hoveredWord: hoveredWordRaw,
+    words,
   });
   const {
     sideMode,
@@ -343,10 +304,6 @@ export function ChapterPage() {
     pillWords,
     sideLinks,
   } = side;
-  // What the right margin shows on hover: the German word's reading (the source-language words show their own tooltip).
-  const infoData = hoveredInfo;
-  const infoVerse = hoveredVerse;
-
   // Notes (roadmap 0023): markers at verse numbers, words and the heading open the notes overlay (`NotesOverlay`,
   // also `N`). MDXEditor is only fetched once a note is shown or written (lazy chunks inside the overlay).
   const { showOthers, setShowOthers } = useShowOthersNotes();
@@ -579,6 +536,8 @@ export function ChapterPage() {
   }
 
   function wordPointerDown(event: ReactPointerEvent, point: WordPoint) {
+    // the press opens the detail or starts a drag: the hover card is in the way
+    words.hover(undefined);
     // link mode: no note selection (drag, long press), the words are drop targets
     if (linkMode) return;
     longPress.current.touch = event.pointerType === "touch";
@@ -590,7 +549,7 @@ export function ChapterPage() {
       press.fired = undefined;
       press.timer = setTimeout(() => {
         press.fired = point;
-        setSelectedKey(undefined);
+        words.close();
         setSelection({ anchor: point, focus: point, pending: true });
       }, LONG_PRESS_MS);
       return;
@@ -613,7 +572,7 @@ export function ChapterPage() {
     if (!dragged.current) {
       dragged.current = true;
       setDragging(true);
-      setSelectedKey(undefined);
+      words.close();
     }
     window.getSelection()?.removeAllRanges();
     setSelection({ anchor: from, focus: point });
@@ -635,7 +594,7 @@ export function ChapterPage() {
         }
         return;
       }
-      toggle(word, event.currentTarget);
+      toggle(word, event);
       return;
     }
     if (selection?.pending) {
@@ -644,7 +603,7 @@ export function ChapterPage() {
     }
     const from = lastClicked.current;
     if (event.shiftKey && from) {
-      setSelectedKey(undefined);
+      words.close();
       setSelection({ anchor: from, focus: point });
       return;
     }
@@ -654,7 +613,7 @@ export function ChapterPage() {
       return;
     }
     setSelection(undefined);
-    toggle(word, event.currentTarget);
+    toggle(word, event);
   }
 
   const selected = useMemo(() => {
@@ -695,7 +654,7 @@ export function ChapterPage() {
   function openEditor(verse: number, trigger: HTMLElement | null) {
     saveMapping.reset();
     editTriggerRef.current = trigger;
-    setSelectedKey(undefined);
+    words.close();
     setVerseView("align");
     setEditingVerse(verse);
   }
@@ -709,7 +668,7 @@ export function ChapterPage() {
       }
       saveMapping.reset();
       editTriggerRef.current = trigger;
-      setSelectedKey(undefined);
+      words.close();
       setVerseView("original");
       setEditingVerse(verse);
       return;
@@ -728,7 +687,7 @@ export function ChapterPage() {
       return;
     }
     revisionTriggerRef.current = trigger;
-    setSelectedKey(undefined);
+    words.close();
     setReviseVerse(verse);
   }
 
@@ -750,35 +709,81 @@ export function ChapterPage() {
     return status === 403 ? "forbidden" : "failed";
   }
 
-  const prefetchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  function startIntent(word: WordToken, verseWords: WordToken[]) {
-    setHoveredKey(wordKey(word));
-    clearTimeout(prefetchTimer.current);
-    if (!hasDetailId(word)) return;
-    prefetchTimer.current = setTimeout(() => {
-      void queryClient.prefetchQuery(wordDetailQuery(word, verseWords));
-    }, PREFETCH_DELAY_MS);
+  /** The word takes the focus back without counting as hovered. */
+  const restoringFocus = useRef(false);
+  function focusWord(key: string) {
+    restoringFocus.current = true;
+    wordElement(key)?.focus({ preventScroll: true });
+    restoringFocus.current = false;
   }
-  function endIntent() {
-    setHoveredKey(undefined);
-    clearTimeout(prefetchTimer.current);
-  }
-  useEffect(() => () => clearTimeout(prefetchTimer.current), []);
-
-  function toggle(word: WordToken, element: HTMLElement) {
-    if (!hasDetailId(word)) return;
-    if (selectedKey === wordKey(word)) {
-      setSelectedKey(undefined);
+  function hoverWord(event: ReactMouseEvent | ReactFocusEvent, key: string) {
+    if (event.type === "focus") {
+      // after a click the focus says nothing: only the keyboard focus counts as hovering
+      if (restoringFocus.current || !event.currentTarget.matches(":focus-visible")) return;
+    } else if (longPress.current.touch || ("buttons" in event && event.buttons !== 0)) {
       return;
     }
-    triggerRef.current = element;
-    setSelectedKey(wordKey(word));
+    words.hover(key);
   }
 
-  function close(reason: WordDetailCloseReason) {
-    setSelectedKey(undefined);
-    if (reason !== "outside") triggerRef.current?.focus();
+  /** The detail was opened with Enter or by a screen reader: it takes the focus. */
+  const detailTakesFocus = useRef(false);
+  function toggle(word: WordToken, event: ReactMouseEvent) {
+    const key = wordKey(word);
+    words.toggle(key);
+    detailTakesFocus.current = event.detail === 0 && words.selected()?.key === key;
   }
+  function stepWord(step: -1 | 1) {
+    const next = words.neighbour(step);
+    if (!next) return;
+    const onWord = document.activeElement?.closest("[data-word-trigger]");
+    words.select(next.key);
+    if (onWord) focusWord(next.key);
+  }
+  function closeWord() {
+    const key = words.selected()?.key;
+    words.close();
+    if (key !== undefined) focusWord(key);
+  }
+  const detailActions = useStableCallbacks({
+    close: closeWord,
+    step: stepWord,
+    note: (verse: number) => startVerseNote(verse, false),
+    editMapping: (word: ReaderWordRef) => openEditor(word.verse, wordElement(word.key)),
+  });
+  const wordEvents = useStableCallbacks({
+    click: wordClick,
+    pointerDown: wordPointerDown,
+    pointerMove: wordPointerMove,
+    pointerEnter: wordPointerEnter,
+    hover: hoverWord,
+    unhover: () => words.hover(undefined),
+    contextMenu: (event: ReactMouseEvent) => {
+      // a long press marks the word instead of opening the system menu
+      if (longPress.current.touch) event.preventDefault();
+    },
+    dragOver: (event: ReactDragEvent, point: WordPoint) => {
+      if (!linkDrag) return;
+      event.preventDefault();
+      try {
+        event.dataTransfer.dropEffect = "link";
+      } catch {
+        // no data transfer (tests)
+      }
+      if (!samePoint(dropHover, point)) setDropHover(point);
+    },
+    dragLeave: (point: WordPoint) =>
+      setDropHover((current) => (samePoint(current, point) ? undefined : current)),
+    drop: (event: ReactDragEvent, point: WordPoint, word: WordToken) => {
+      event.preventDefault();
+      const references = linkDrag?.references ?? [];
+      setLinkDrag(undefined);
+      setDropHover(undefined);
+      if (word.basePosition !== undefined) {
+        linkTo(point.verse, references, word.basePosition, event.shiftKey);
+      }
+    },
+  });
 
   const prev = books && ref ? adjacentChapter(books, ref, -1) : null;
   const next = books && ref ? adjacentChapter(books, ref, 1) : null;
@@ -794,6 +799,11 @@ export function ChapterPage() {
       if (event.target instanceof Element && event.target.closest("[data-mapping-editor]")) return;
       // a modal (notes overlay, search, dialogs) owns the keyboard
       if (document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape" && words.selected()) {
+        event.preventDefault();
+        detailActions.close();
+        return;
+      }
       if (event.key === "Escape" && linkSelection) {
         setLinkSelection(undefined);
         return;
@@ -816,7 +826,12 @@ export function ChapterPage() {
         );
         return;
       }
-      if (selectedKey !== undefined) return;
+      if (words.selected()) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        detailActions.step(event.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
       if (event.key === "ArrowLeft" && prevPath) navigate(prevPath);
       if (event.key === "ArrowRight" && nextPath) navigate(nextPath);
     }
@@ -826,7 +841,8 @@ export function ChapterPage() {
     prevPath,
     nextPath,
     navigate,
-    selectedKey,
+    words,
+    detailActions,
     sideMode,
     lxxAvailable,
     syntaxAvailable,
@@ -841,7 +857,7 @@ export function ChapterPage() {
   const chapterNumber = ref?.chapter;
   // biome-ignore lint/correctness/useExhaustiveDependencies: closing on every chapter change is the point
   useEffect(() => {
-    setSelectedKey(undefined);
+    words.close();
     setEditingVerse(undefined);
     setReviseVerse(undefined);
     setNotesRequest(undefined);
@@ -968,39 +984,25 @@ export function ChapterPage() {
       ? { bookId: target.bibleBookId, chapter: target.chapter }
       : undefined;
   };
+  /** The word belongs to what is hovered in the eye panel, the side panel or a reference with word links. */
+  const isLinked = (verse: number, word: WordToken) =>
+    (pillWords?.verse === verse && hasPosition(pillWords, word)) ||
+    (hasWordDetail(word) && linked.german.has(word.revisionWordId ?? word.id)) ||
+    (sideLinks.verse === verse &&
+      word.revisionWordId === undefined &&
+      sideLinks.german.has(word.id));
+  const isSearchHit = (verse: number, word: WordToken) =>
+    (word.basePosition !== undefined &&
+      searchMarks.german.get(verse)?.has(word.basePosition) === true) ||
+    (word.revisionWordId !== undefined &&
+      word.position !== undefined &&
+      searchMarks.revisedGerman.get(verse)?.has(word.position) === true);
   const previousHit = hitChapter("previous");
   const nextHit = hitChapter("next");
   const revisedLabel = (level: number) =>
     t("bible.revision.revisedMark", {
       level: reader.levels.find((l) => l.level === level)?.name ?? level,
     });
-
-  const pinnedPopover = selectedWord && (
-    <WordDetailPopover
-      id={popoverId}
-      word={selectedWord}
-      status={detail.status}
-      detail={detail.data}
-      books={books}
-      isSample={wordDetailSource === "mock"}
-      onRetry={() => detail.refetch()}
-      onClose={close}
-      variant={margin ? "margin" : "popover"}
-      verse={
-        ref && selectedVerse
-          ? {
-              bookId: ref.bookId,
-              chapter: ref.chapter,
-              verse: selectedVerse.verse,
-              level: reader.level,
-            }
-          : undefined
-      }
-      onEditMapping={() => {
-        if (selectedVerse) openEditor(selectedVerse.verse, triggerRef.current);
-      }}
-    />
-  );
 
   return (
     <>
@@ -1294,111 +1296,35 @@ export function ChapterPage() {
                       )}
                       {v.words.map((word, index) => {
                         const key = wordKey(word);
-                        const hasDetail = hasDetailId(word);
-                        const linkId = word.revisionWordId ?? word.id;
-                        const interactive = word.senses.length > 0 && hasDetail;
-                        const kind = highlights.get(key);
                         const point = { verse: v.verse, index };
-                        const marked = isWordSelected(selection, point);
                         const dropTarget = linkVerse === v.verse && word.basePosition !== undefined;
-                        const dropHere =
-                          dropTarget && dropHover?.verse === v.verse && dropHover.index === index;
-                        const tskLinked = tskLinkedWords.get(v.verse);
-                        const carriesLink =
-                          tskLinked !== undefined &&
-                          ((word.position !== undefined && tskLinked.shown.has(word.position)) ||
-                            (word.basePosition !== undefined &&
-                              tskLinked.base.has(word.basePosition)));
-                        const pillHover =
-                          pillWords?.verse === v.verse &&
-                          ((word.position !== undefined && pillWords.shown.has(word.position)) ||
-                            (word.basePosition !== undefined &&
-                              pillWords.base.has(word.basePosition)));
-                        const searchHit =
-                          (word.basePosition !== undefined &&
-                            searchMarks.german.get(v.verse)?.has(word.basePosition) === true) ||
-                          (word.revisionWordId !== undefined &&
-                            word.position !== undefined &&
-                            searchMarks.revisedGerman.get(v.verse)?.has(word.position) === true);
-                        const background = dropHere
-                          ? "bg-mark-link"
-                          : marked
-                            ? "bg-mark-note"
-                            : pillHover ||
-                                (hasDetail && linked.german.has(linkId)) ||
-                                (v.verse === sideLinks.verse &&
-                                  word.revisionWordId === undefined &&
-                                  sideLinks.german.has(word.id))
-                              ? "bg-mark-linked"
-                              : kind
-                                ? HIGHLIGHT_CLASSES[kind]
-                                : searchHit
-                                  ? "bg-mark-search"
-                                  : "";
+                        const pageMark: PageMark | undefined =
+                          dropTarget && samePoint(dropHover, point)
+                            ? "drop"
+                            : isWordSelected(selection, point)
+                              ? "note"
+                              : isLinked(v.verse, word)
+                                ? "linked"
+                                : isSearchHit(v.verse, word)
+                                  ? "search"
+                                  : undefined;
                         const actionHere =
                           selected &&
                           selected.end.verse === v.verse &&
                           selected.end.index === index;
                         return (
                           <Fragment key={key}>
-                            <Button
-                              variant="inline"
-                              data-word-trigger=""
-                              data-elb-word-id={
-                                word.revisionWordId === undefined ? word.id : undefined
-                              }
-                              data-selected={marked ? "" : undefined}
-                              aria-haspopup={hasDetail ? "dialog" : undefined}
-                              aria-expanded={hasDetail ? selectedKey === key : undefined}
-                              aria-controls={selectedKey === key ? popoverId : undefined}
-                              aria-label={t("bible.wordDetail.trigger", { word: word.text })}
-                              onClick={(e) => wordClick(e, point, word)}
-                              onPointerDown={(e) => wordPointerDown(e, point)}
-                              onPointerMove={wordPointerMove}
-                              onPointerEnter={(e) => wordPointerEnter(e, point)}
-                              {...(dropTarget && {
-                                "data-link-drop": "",
-                                onDragOver: (e: DragEvent<HTMLButtonElement>) => {
-                                  if (!linkDrag) return;
-                                  e.preventDefault();
-                                  try {
-                                    e.dataTransfer.dropEffect = "link";
-                                  } catch {
-                                    // no data transfer (tests)
-                                  }
-                                  if (!dropHere) setDropHover(point);
-                                },
-                                onDragLeave: () =>
-                                  setDropHover((current) =>
-                                    current?.verse === v.verse && current.index === index
-                                      ? undefined
-                                      : current,
-                                  ),
-                                onDrop: (e: DragEvent<HTMLButtonElement>) => {
-                                  e.preventDefault();
-                                  const dragged = linkDrag?.references ?? [];
-                                  setLinkDrag(undefined);
-                                  setDropHover(undefined);
-                                  if (word.basePosition !== undefined) {
-                                    linkTo(v.verse, dragged, word.basePosition, e.shiftKey);
-                                  }
-                                },
-                              })}
-                              data-tsk-link={carriesLink ? "" : undefined}
-                              onContextMenu={(e) => {
-                                // a long press marks the word instead of opening the system menu
-                                if (longPress.current.touch) e.preventDefault();
-                              }}
-                              onMouseEnter={
-                                interactive ? () => startIntent(word, v.words) : undefined
-                              }
-                              onMouseLeave={interactive ? endIntent : undefined}
-                              onFocus={interactive ? () => startIntent(word, v.words) : undefined}
-                              onBlur={interactive ? endIntent : undefined}
-                              className={`${background} ${hasDetail && phrase.has(linkId) ? PHRASE_CLASSES : carriesLink ? TSK_LINK_CLASSES : ""} ${selectedKey === key ? "word-anchor" : ""}`}
-                            >
-                              {word.text}
-                            </Button>
+                            <ReaderWord
+                              store={words}
+                              events={wordEvents}
+                              word={word}
+                              verse={v.verse}
+                              index={index}
+                              pageMark={pageMark}
+                              carriesLink={hasPosition(tskLinkedWords.get(v.verse), word)}
+                              dropTarget={dropTarget}
+                              detailId={detailId}
+                            />
                             {renderMarker(noteMarkers.byWord.get(key), undefined, (count, first) =>
                               t("notes.markerWords", {
                                 count,
@@ -1565,33 +1491,17 @@ export function ChapterPage() {
             </div>
           )}
         </article>
-        {margin && selectedWord && selectedVerse && (
-          <MarginStack verse={selectedVerse.verse} colRef={colRef}>
-            {/* reserved height, so the pinned card does not jump when the hover info comes and goes */}
-            <div className="min-h-24">{infoData && <WordInfoCard info={infoData} />}</div>
-            {pinnedPopover}
-          </MarginStack>
-        )}
-        {margin && infoData && infoVerse && !selectedWord && (
-          <MarginStack verse={infoVerse.verse} colRef={colRef}>
-            <WordInfoCard info={infoData} />
-            {!selectedWord && hoveredWord && hoveredDetail.status === "success" && (
-              <WordDetailPopover
-                id={popoverId}
-                word={hoveredWord}
-                status={hoveredDetail.status}
-                detail={hoveredDetail.data}
-                books={books}
-                onRetry={() => {}}
-                onClose={() => {}}
-                variant="margin"
-                pinned={false}
-              />
-            )}
-          </MarginStack>
-        )}
+        <WordDetailPanel
+          id={detailId}
+          store={words}
+          placement={layout.flyout}
+          chapterLabel={reference(ref)}
+          actions={detailActions}
+          canEditMapping={signedIn}
+          takesFocus={detailTakesFocus}
+        />
       </div>
-      {!margin && pinnedPopover}
+      <WordHoverTip store={words} />
       <NotesOverlay
         request={notesRequest}
         onClose={() => setNotesRequest(undefined)}

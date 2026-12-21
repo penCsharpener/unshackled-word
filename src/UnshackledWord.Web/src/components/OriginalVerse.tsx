@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { editionVariant, filterWordsByEdition, mainEditionCodes } from "@/lib/bible/greekEditions";
 import { useLxxWord } from "@/lib/bible/lxx";
+import { formatMorphology } from "@/lib/bible/morphology";
 import { useGreekEditions } from "@/lib/bible/queries";
 import type {
   ChapterLexiconEntry,
@@ -11,9 +12,9 @@ import type {
 } from "@/lib/bible/types";
 import { normalizeStrongs } from "@/lib/bible/wordDetail";
 import { separatorAfter } from "@/lib/bible/words";
-import { useSetHeaderInfo } from "@/lib/headerInfo";
 import { Button } from "./Button";
-import { WordInfoCard } from "./HeaderWordInfo";
+import { WordInfoCard } from "./WordInfoCard";
+import { WordTipCard, type WordTipPosition, wordTipPosition } from "./WordTipCard";
 
 export interface OriginalVerseProps {
   /**
@@ -83,7 +84,8 @@ export function OriginalVerse({
   onToggleMorphology,
 }: OriginalVerseProps) {
   const { t } = useTranslation();
-  const setInfo = useSetHeaderInfo();
+  /** eye panel: small card at the hovered word */
+  const [panelTip, setPanelTip] = useState<{ id: number; position: WordTipPosition }>();
   const isRtl = data.language === "hebrew";
   const lang = isRtl ? "he" : "grc";
   const sorted = [...data.originalWords].sort((a, b) => a.position - b.position);
@@ -340,6 +342,7 @@ export function OriginalVerse({
     );
   }
 
+  const panelWord = panelTip && words.find((w) => w.id === panelTip.id);
   return (
     <section
       aria-label={t("bible.mapping.originalPanelLabel", { reference })}
@@ -359,20 +362,19 @@ export function OriginalVerse({
               <span
                 key={word.id}
                 className={`inline-flex flex-col items-center rounded-sm ${linkedIds?.has(word.id) ? "bg-mark-linked" : searchIds?.has(word.id) ? "bg-mark-search" : ""}`}
-                onMouseEnter={() => {
+                onMouseEnter={(event) => {
                   onHoverWord?.(word.id);
-                  setInfo({
-                    original: word.original,
-                    strongs: word.strongs,
-                    morphology: word.morphology,
-                    morphologyCode: word.morphologyCode,
-                    language: data.language === "lxx" ? "greek" : data.language,
-                    editionNote: note,
+                  setPanelTip({
+                    id: word.id,
+                    position: wordTipPosition(event.currentTarget.getBoundingClientRect(), {
+                      width: window.innerWidth,
+                      height: window.innerHeight,
+                    }),
                   });
                 }}
                 onMouseLeave={() => {
                   onHoverWord?.(undefined);
-                  setInfo(null);
+                  setPanelTip(undefined);
                 }}
               >
                 <span aria-describedby={noteId} className={note ? VARIANT_MARK : undefined}>
@@ -422,6 +424,23 @@ export function OriginalVerse({
           </Button>
         </div>
       </div>
+      {panelTip && panelWord && (
+        <WordTipCard
+          id={`${idBase}-tip`}
+          position={panelTip.position}
+          original={panelWord.original}
+          lang={lang}
+          head={[
+            panelWord.strongs,
+            panelWord.morphology
+              ? formatMorphology(panelWord.morphology, t)
+              : panelWord.morphologyCode,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          note={editionNote(panelWord)}
+        />
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
 import { RadialMenu, type RadialMenuHandle } from "@/components/RadialMenu";
 import { VerseRing } from "@/components/VerseRing";
+import { visibleBottom } from "@/lib/bible/revealWord";
 import { scrollToId } from "@/lib/quality/scroll";
 import type { ChapterReadingStore } from "@/lib/reading/chapterStore";
 import { readingOverviewPath } from "@/lib/reading/paths";
@@ -36,12 +37,6 @@ interface RingRequest {
 }
 
 const rowOf = (verse: number) => document.getElementById(`v${verse}`);
-
-/** Lower edge of what the reader can see: the word info footer covers the bottom on small screens. */
-function visibleBottom(): number {
-  const footer = document.documentElement.style.getPropertyValue("--word-info-h");
-  return window.innerHeight - (Number.parseFloat(footer) || 0);
-}
 
 /** Last verse whose text ends inside the visible part (a panel below the text does not count). */
 function lastVisibleVerse(verses: readonly number[]): number {

@@ -1,19 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render as renderPlain, screen } from "@testing-library/react";
+import { render as renderPlain, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
-import type {
-  BibleStructureBook,
-  CrossReference,
-  GetWordDetailResponse,
-  OriginalReading,
-  WordToken,
-} from "@/lib/bible/types";
+import type { GetWordDetailResponse, OriginalReading, WordToken } from "@/lib/bible/types";
 import { mockWordDetail } from "@/lib/bible/wordDetail.mock";
-import { WordDetailPopover, type WordDetailPopoverProps } from "./WordDetailPopover";
+import { WordDetail, type WordDetailProps } from "./WordDetail";
 
 const render = (ui: ReactElement) =>
   renderPlain(
@@ -26,20 +20,10 @@ const render = (ui: ReactElement) =>
 
 const word: WordToken = { id: 1, text: "Wort", senses: [] };
 
-function setup(props: Partial<WordDetailPopoverProps> = {}) {
-  const onClose = vi.fn();
+function setup(props: Partial<WordDetailProps> = {}) {
   const onRetry = vi.fn();
-  render(
-    <WordDetailPopover
-      id="pop"
-      word={word}
-      status="success"
-      onRetry={onRetry}
-      onClose={onClose}
-      {...props}
-    />,
-  );
-  return { onClose, onRetry };
+  render(<WordDetail word={word} status="success" onRetry={onRetry} {...props} />);
+  return { onRetry };
 }
 
 const reading = (over: Partial<OriginalReading>): OriginalReading => ({
@@ -52,15 +36,14 @@ const reading = (over: Partial<OriginalReading>): OriginalReading => ({
 });
 
 beforeEach(async () => {
-  window.HTMLElement.prototype.showPopover ??= vi.fn();
   await i18n.changeLanguage("de");
 });
 
-describe("WordDetailPopover", () => {
-  it("shows loading state, named by the word", () => {
+describe("WordDetail", () => {
+  it("shows the word while its detail loads", () => {
     setup({ status: "pending" });
     expect(screen.getByText("Grundtext wird geladen …")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("dialog", { name: /Grundtext zu „Wort“/ })).toBeInTheDocument();
+    expect(screen.getByText("„Wort“")).toBeInTheDocument();
   });
 
   it("shows an error and retries", async () => {
@@ -99,7 +82,8 @@ describe("WordDetailPopover", () => {
     setup({ detail });
     expect(screen.getByText("λόγος", { selector: "p" })).toHaveAttribute("lang", "grc");
     expect(screen.getByText("G3056")).toBeInTheDocument();
-    expect(screen.getByText("Substantiv · Nominativ · Singular · maskulin")).toBeInTheDocument();
+    expect(screen.getByText("Substantiv", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("Nominativ · Singular · maskulin")).toBeInTheDocument();
     expect(screen.getByText("N-NSM")).toBeInTheDocument();
     expect(screen.getByText(/STEPBible\.org/)).toBeInTheDocument();
   });
@@ -110,10 +94,15 @@ describe("WordDetailPopover", () => {
       0,
     );
     setup({ detail });
-    expect(screen.getByText("137× im NT")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Alle 137 Stellen" })).toBeInTheDocument();
     expect(
-      screen.getByText("übersetzt mit: Wort (112×), Rede (14×), Lehre (6×)"),
+      screen.getByRole("heading", { name: "So übersetzt die Elberfelder λόγος im NT" }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Wort112×",
+      "Rede14×",
+      "Lehre6×",
+    ]);
   });
 
   it("shows several readings with word parts in order", () => {
@@ -157,32 +146,11 @@ describe("WordDetailPopover", () => {
     expect(screen.getByText("Wortstamm")).toBeInTheDocument();
   });
 
-  it("closes via Escape, button and outside press, but not on a word trigger", async () => {
-    const { onClose } = setup({
-      detail: { wordId: 1, wordInContext: "Wort", positionInVerse: 1, readings: [] },
-    });
-    await userEvent.keyboard("{Escape}");
-    expect(onClose).toHaveBeenLastCalledWith("escape");
-    await userEvent.click(screen.getByRole("button", { name: "Schließen" }));
-    expect(onClose).toHaveBeenLastCalledWith("button");
-    fireEvent.pointerDown(document.body);
-    expect(onClose).toHaveBeenLastCalledWith("outside");
-    onClose.mockClear();
-    const trigger = document.createElement("span");
-    trigger.setAttribute("data-word-trigger", "");
-    document.body.appendChild(trigger);
-    fireEvent.pointerDown(trigger);
-    expect(onClose).not.toHaveBeenCalled();
-    trigger.remove();
-  });
-
-  it("focuses the dialog on mount", () => {
-    setup();
-    expect(screen.getByRole("dialog")).toHaveFocus();
-  });
-
   it("shows the sample badge", () => {
-    setup({ isSample: true });
+    setup({
+      isSample: true,
+      detail: { wordId: 1, wordInContext: "Wort", positionInVerse: 1, readings: [reading({})] },
+    });
     expect(screen.getByText("Beispieldaten")).toBeInTheDocument();
   });
 
@@ -193,8 +161,8 @@ describe("WordDetailPopover", () => {
       0,
     );
     setup({ detail });
-    expect(screen.getByText("Grammar")).toBeInTheDocument();
-    expect(screen.getByText("noun · nominative · singular · masculine")).toBeInTheDocument();
+    expect(screen.getByText("noun", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("nominative · singular · masculine")).toBeInTheDocument();
   });
 
   describe("mapping provenance and phrase", () => {
@@ -205,7 +173,7 @@ describe("WordDetailPopover", () => {
       readings: [reading({ language: "hebrew", original: "וְהָאָרֶץ", strongs: "H776G" })],
     };
 
-    it("shows the AI badge, date and model, and a disabled edit action", () => {
+    it("shows the AI badge, date and model, and no edit action without a handler", () => {
       setup({
         detail: {
           ...base,
@@ -219,8 +187,7 @@ describe("WordDetailPopover", () => {
       expect(screen.getByText("KI-Vorschlag")).toBeInTheDocument();
       expect(screen.getByText(/Zuordnung von der KI am 14\.03\.2026/)).toBeInTheDocument();
       expect(screen.getByText(/gemini-test/)).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Zuordnung bearbeiten" })).toBeDisabled();
-      expect(screen.getByText("Kommt mit dem Tagging-Werkzeug.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Zuordnung bearbeiten" })).toBeNull();
     });
 
     it("shows confirmed and manual badges", () => {
@@ -230,13 +197,11 @@ describe("WordDetailPopover", () => {
         confirmedAt: "2026-10-02T08:30:00Z",
       };
       const { unmount } = render(
-        <WordDetailPopover
-          id="a"
+        <WordDetail
           word={word}
           status="success"
           detail={{ ...base, mapping: confirmed }}
           onRetry={vi.fn()}
-          onClose={vi.fn()}
         />,
       );
       expect(screen.getByText("Bestätigt")).toBeInTheDocument();
@@ -249,12 +214,11 @@ describe("WordDetailPopover", () => {
       expect(screen.getByText(/Zuordnung von Hand/)).toBeInTheDocument();
     });
 
-    it("enables the edit action when a handler is given", async () => {
+    it("offers the edit action when a handler is given", async () => {
       const onEditMapping = vi.fn();
       setup({ detail: base, onEditMapping });
       await userEvent.click(screen.getByRole("button", { name: "Zuordnung bearbeiten" }));
       expect(onEditMapping).toHaveBeenCalledOnce();
-      expect(screen.queryByText("Kommt mit dem Tagging-Werkzeug.")).toBeNull();
     });
 
     it("shows the words translated together in verse order", () => {
@@ -316,9 +280,12 @@ describe("WordDetailPopover", () => {
 
     it("is translated to English", async () => {
       await i18n.changeLanguage("en");
-      setup({ detail: { ...base, mapping: { source: "ai", createdAt: "2026-03-14T10:00:00Z" } } });
+      setup({
+        detail: { ...base, mapping: { source: "ai", createdAt: "2026-03-14T10:00:00Z" } },
+        onEditMapping: vi.fn(),
+      });
       expect(screen.getByText("AI suggestion")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Edit mapping" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Edit mapping" })).toBeInTheDocument();
     });
   });
 
@@ -364,84 +331,120 @@ describe("WordDetailPopover", () => {
       "/bible/strongs/G444",
     );
   });
-  describe("cross references", () => {
-    const books: BibleStructureBook[] = [
-      {
-        id: 1,
-        testament: "ot",
-        nameDe: "1. Mose",
-        nameEn: "Genesis",
-        abbreviationDe: "1Mo",
-        abbreviationEn: "Gen",
-        versesPerChapter: [31],
-      },
-      {
-        id: 20,
-        testament: "ot",
-        nameDe: "Sprüche",
-        nameEn: "Proverbs",
-        abbreviationDe: "Spr",
-        abbreviationEn: "Prov",
-        versesPerChapter: [33],
-      },
-    ];
-    const withRefs = (
-      crossReferences?: CrossReference[],
-      crossReferencesTruncated?: boolean,
-    ): GetWordDetailResponse => ({
+
+  describe("content order (roadmap 0039.1f)", () => {
+    const full: GetWordDetailResponse = {
       wordId: 1,
-      wordInContext: "Wort",
+      wordInContext: "Milde",
       positionInVerse: 1,
-      readings: [reading({})],
-      crossReferences,
-      crossReferencesTruncated,
+      mapping: { source: "ai", createdAt: "2026-03-14T10:00:00Z" },
+      readings: [
+        reading({
+          original: "ξένον",
+          transliteration: "xenon",
+          gloss: "sample meaning",
+          contextGloss: "sample here",
+          morphology: { code: "A-NSN", partOfSpeech: "adjective", case: "nominative" },
+          renderings: ["a", "b", "c", "d", "e"].map((word, i) => ({ word, count: 9 - i })),
+          occurrenceCount: 35,
+          lexicon: { strongs: "G1", lemma: "x", definition: "Sample definition" },
+        }),
+      ],
+    };
+    /** Whether the texts follow each other in the document. */
+    const inOrder = (texts: string[]) => {
+      const all = document.body.textContent ?? "";
+      const at = texts.map((text) => all.indexOf(text));
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    };
+
+    it("goes from the word over meaning, form and renderings to lexicon and mapping", () => {
+      setup({ detail: full });
+      inOrder([
+        "ξένον",
+        "xenon",
+        "„Wort“",
+        "sample here",
+        "sample meaning",
+        "Adjektiv",
+        "Nominativ",
+        "So übersetzt die Elberfelder",
+        "Alle 35 Stellen",
+        "Lexikon",
+        "Sample definition",
+        "KI-Vorschlag",
+        "STEPBible",
+      ]);
+      expect(screen.getByText("Lexikon", { exact: false }).closest("details")).not.toHaveAttribute(
+        "open",
+      );
     });
 
-    it("lists single verses and ranges as links to the chapter verse", () => {
+    it("shows at most four renderings", () => {
+      setup({ detail: full });
+      expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    });
+
+    it("leaves the general meaning out when it is the same, and a dash is no meaning", () => {
+      const { unmount } = render(
+        <WordDetail
+          word={word}
+          status="success"
+          onRetry={vi.fn()}
+          detail={{ ...full, readings: [reading({ gloss: "word", contextGloss: "Word" })] }}
+        />,
+      );
+      expect(screen.getByText("Word")).toBeInTheDocument();
+      expect(screen.queryByText("word")).toBeNull();
+      unmount();
+      setup({ detail: { ...full, readings: [reading({ gloss: "or, than", contextGloss: "–" })] } });
+      expect(screen.getByText("or, than")).toBeInTheDocument();
+      expect(screen.queryByText("–")).toBeNull();
+    });
+
+    it("shows the stem of a Hebrew verb first in the form", () => {
       setup({
-        books,
-        detail: withRefs([
-          { bibleBookId: 1, chapter: 1, verse: 1 },
-          { bibleBookId: 20, chapter: 8, verse: 22, endVerse: 24 },
-        ]),
+        detail: {
+          ...full,
+          readings: [
+            reading({
+              language: "hebrew",
+              morphology: {
+                code: "HVqp3ms",
+                partOfSpeech: "verb",
+                stem: "qal",
+                hebrewForm: "perfect",
+                person: "third",
+              },
+            }),
+          ],
+        },
       });
-      expect(screen.getByText("Querverweise zu diesem Vers (2)")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "1Mo 1,1" })).toHaveAttribute(
-        "href",
-        "/bible/1/1#v1",
-      );
-      expect(screen.getByRole("link", { name: "Spr 8,22\u201324" })).toHaveAttribute(
-        "href",
-        "/bible/20/8#v22",
-      );
-      expect(screen.getByTestId("cross-references")).toHaveAttribute("open");
+      expect(screen.getByText("Verb", { selector: "strong" })).toBeInTheDocument();
+      expect(screen.getByText(/^Qal · Perfekt/)).toBeInTheDocument();
     });
 
-    it("uses English book abbreviations and falls back to the book id without structure", async () => {
-      await i18n.changeLanguage("en");
-      setup({ books, detail: withRefs([{ bibleBookId: 1, chapter: 1, verse: 1 }]) });
-      expect(screen.getByRole("link", { name: "Gen 1,1" })).toBeInTheDocument();
+    it("shows word, meaning and form only in the summary", () => {
+      setup({ detail: full, view: "summary" });
+      inOrder(["ξένον", "sample here", "Adjektiv"]);
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.queryByText(/STEPBible/)).toBeNull();
     });
 
-    it("shows the book id while the structure is not loaded", () => {
-      setup({ detail: withRefs([{ bibleBookId: 20, chapter: 8, verse: 22 }]) });
-      expect(screen.getByRole("link", { name: "20 8,22" })).toBeInTheDocument();
+    it("lists no cross references: they have their own tool", () => {
+      setup({
+        detail: { ...full, crossReferences: [{ bibleBookId: 1, chapter: 1, verse: 1 }] },
+      });
+      expect(screen.queryByText(/Querverweise/)).toBeNull();
     });
 
-    it("starts collapsed for long lists and notes truncation", () => {
-      const many = Array.from({ length: 20 }, (_, i) => ({
-        bibleBookId: 1,
-        chapter: 1,
-        verse: i + 1,
-      }));
-      setup({ books, detail: withRefs(many, true) });
-      expect(screen.getByTestId("cross-references")).not.toHaveAttribute("open");
-      expect(screen.getByText(/Weitere Querverweise gibt es/)).toBeInTheDocument();
-    });
-
-    it("renders no section without cross references", () => {
-      setup({ books, detail: withRefs(undefined) });
-      expect(screen.queryByTestId("cross-references")).not.toBeInTheDocument();
+    it("steps with the buttons and disables the end of the chapter", async () => {
+      const onStep = vi.fn();
+      setup({ detail: full, onStep, hasPrevious: true, hasNext: false });
+      await userEvent.click(screen.getByRole("button", { name: "Voriges Wort" }));
+      expect(onStep).toHaveBeenCalledExactlyOnceWith(-1);
+      expect(screen.getByRole("button", { name: "Nächstes Wort" })).toBeDisabled();
     });
   });
 });

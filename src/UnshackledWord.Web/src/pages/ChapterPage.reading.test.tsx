@@ -282,7 +282,6 @@ describe("ChapterPage floating button", () => {
   }
   afterEach(() => {
     vi.restoreAllMocks();
-    document.documentElement.style.removeProperty("--word-info-h");
   });
 
   async function open(read: number[] = []) {
@@ -340,10 +339,16 @@ describe("ChapterPage floating button", () => {
     await waitFor(() => expect(server.puts.map((p) => p.verses)).toEqual([[2, 3]]));
   });
 
-  it("does not count a verse behind the word info footer as visible", async () => {
+  it("does not count a verse behind the sheet of the open word as visible", async () => {
     await open();
     layOutVerses();
-    document.documentElement.style.setProperty("--word-info-h", "200px");
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.hasAttribute("data-study-sheet") ? 200 : 0;
+    });
+    vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    fireEvent.click(document.querySelector("#v1 [data-word-trigger]") as HTMLElement);
     fireEvent.contextMenu(fab(), { button: 2 });
     expect(item("Verse 1–2 gelesen")).toBeInTheDocument();
   });

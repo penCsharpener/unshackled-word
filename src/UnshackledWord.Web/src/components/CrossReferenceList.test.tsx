@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
@@ -621,5 +622,81 @@ describe("CrossReferenceList add (roadmap 0024.4f)", () => {
     renderHarness(false);
     await screen.findByRole("link", { name: "1. Mose 45,5" });
     expect(screen.queryByRole("button", { name: "Querverweis hinzufügen" })).toBeNull();
+  });
+});
+
+describe("CrossReferenceList details", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("de");
+  });
+
+  const books: BibleStructureBook[] = [
+    {
+      id: 1,
+      testament: "ot",
+      nameDe: "1. Mose",
+      nameEn: "Genesis",
+      abbreviationDe: "1Mo",
+      abbreviationEn: "Gen",
+      versesPerChapter: [31],
+    },
+    {
+      id: 20,
+      testament: "ot",
+      nameDe: "Sprüche",
+      nameEn: "Proverbs",
+      abbreviationDe: "Spr",
+      abbreviationEn: "Prov",
+      versesPerChapter: [33],
+    },
+  ];
+  const setup = (
+    props: Partial<ComponentProps<typeof CrossReferenceList>> & { references: CrossReference[] },
+  ) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <CrossReferenceList variant="details" {...props} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it("lists single verses and ranges as links to the chapter verse", () => {
+    setup({
+      books,
+      references: [
+        { bibleBookId: 1, chapter: 1, verse: 1 },
+        { bibleBookId: 20, chapter: 8, verse: 22, endVerse: 24 },
+      ],
+    });
+    expect(screen.getByText("Querverweise zu diesem Vers (2)")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "1Mo 1,1" })).toHaveAttribute("href", "/bible/1/1#v1");
+    expect(screen.getByRole("link", { name: "Spr 8,22\u201324" })).toHaveAttribute(
+      "href",
+      "/bible/20/8#v22",
+    );
+    expect(screen.getByTestId("cross-references")).toHaveAttribute("open");
+  });
+
+  it("uses English book abbreviations and falls back to the book id without structure", async () => {
+    await i18n.changeLanguage("en");
+    setup({ books, references: [{ bibleBookId: 1, chapter: 1, verse: 1 }] });
+    expect(screen.getByRole("link", { name: "Gen 1,1" })).toBeInTheDocument();
+  });
+
+  it("shows the book id while the structure is not loaded", () => {
+    setup({ references: [{ bibleBookId: 20, chapter: 8, verse: 22 }] });
+    expect(screen.getByRole("link", { name: "20 8,22" })).toBeInTheDocument();
+  });
+
+  it("starts collapsed for long lists and notes truncation", () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({
+      bibleBookId: 1,
+      chapter: 1,
+      verse: i + 1,
+    }));
+    setup({ books, references: many, truncated: true });
+    expect(screen.getByTestId("cross-references")).not.toHaveAttribute("open");
+    expect(screen.getByText(/Weitere Querverweise gibt es/)).toBeInTheDocument();
   });
 });

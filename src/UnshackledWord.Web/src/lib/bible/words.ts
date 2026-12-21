@@ -11,6 +11,10 @@ import type {
 export const separatorAfter = (original: string): "" | " " =>
   original.trimEnd().endsWith("\u05BE") ? "" : " ";
 
+/** The word without the punctuation around it ("Welt," → "Welt"), for places outside the running text. */
+export const withoutPunctuation = (text: string): string =>
+  text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, "") || text;
+
 /** Letters and combining marks only, so "λόγος," and "λόγος" count as the same form. */
 const NON_LETTERS = /[^\p{L}\p{M}]/gu;
 
@@ -82,7 +86,7 @@ export function groupWordsByVerse(
  */
 export function buildHighlights(
   hovered: WordToken | undefined,
-  verses: VerseWords[],
+  verses: readonly VerseWords[],
 ): Map<string, HighlightKind> {
   const result = new Map<string, HighlightKind>();
   if (!hovered || hovered.senses.length === 0) return result;

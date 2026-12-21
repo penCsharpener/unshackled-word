@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from "vitest";
+import type { VerseWords, WordToken } from "./types";
+import { WordSelectionStore } from "./wordSelection";
+
+const word = (id: number, text: string, key?: string, form = "x"): WordToken => ({
+  id,
+  text,
+  senses: key ? [{ key, form }] : [],
+});
+const verses: VerseWords[] = [
+  { verse: 1, words: [word(1, "a", "G1"), word(2, "b", "G2"), word(0, "ohne")] },
+  { verse: 2, words: [word(3, "c", "G1", "y"), word(4, "d")] },
+];
+const create = () => {
+  const store = new WordSelectionStore();
+  store.setVerses(verses);
+  return store;
+};
+const recent = (store: WordSelectionStore) => store.recent().map((w) => w.key);
+
+describe("WordSelectionStore", () => {
+  it("steps over words without a detail into the next verse and stops at the ends", () => {
+    const store = create();
+    expect(store.neighbour(1)).toBeUndefined();
+    store.select("b2");
+    expect(store.neighbour(1)).toMatchObject({ key: "b3", verse: 2 });
+    store.select("b4");
+    expect(store.neighbour(1)).toBeUndefined();
+    store.select("b1");
+    expect(store.neighbour(-1)).toBeUndefined();
+  });
+
+  it("keeps the last three words, also after closing, and never the open one", () => {
+    const store = create();
+    for (const key of ["b1", "b2", "b3", "b4"]) store.select(key);
+    expect(recent(store)).toEqual(["b3", "b2", "b1"]);
+    store.select("b2");
+    expect(recent(store)).toEqual(["b4", "b3", "b1"]);
+    store.close();
+    expect(recent(store)).toEqual(["b2", "b4", "b3"]);
+    store.select("b4");
+    expect(recent(store)).toEqual(["b2", "b3"]);
+  });
+
+  it("marks the open word, its phrase and the same Strong's number; hovering marks only while nothing is open", () => {
+    const store = create();
+    store.hover("b1");
+    expect([store.markOf("b1"), store.markOf("b3")]).toEqual(["same", "related"]);
+    store.select("b1");
+    store.setPhrase("b1", new Set([1, 2]));
+    expect(["b1", "b2", "b3", "b4"].map(store.markOf)).toEqual([
+      "open",
+      "phrase",
+      "strongs",
+      undefined,
+    ]);
+    // the detail of a word that is no longer open arrives late
+    store.setPhrase("b4", new Set([4]));
+    expect(store.markOf("b4")).toBeUndefined();
+    store.close();
+    expect(store.markOf("b1")).toBe("same");
+  });
+
+  it("keeps the open word when the same words load again and drops it with another chapter", () => {
+    const store = create();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.select("b1");
+    store.select("b2");
+    store.setVerses(verses.map((v) => ({ ...v })));
+    expect(store.selected()?.key).toBe("b2");
+    store.setVerses([{ verse: 1, words: [word(9, "z", "G1")] }]);
+    expect(store.selected()).toBeUndefined();
+    expect(recent(store)).toEqual([]);
+    expect(store.markOf("b1")).toBeUndefined();
+    expect(listener).toHaveBeenCalledTimes(4);
+  });
+});

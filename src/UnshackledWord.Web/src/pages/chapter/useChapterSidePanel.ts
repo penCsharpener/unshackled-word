@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { crossReferenceKey } from "@/components/CrossReferenceList";
@@ -39,8 +40,8 @@ import type {
   CrossReferenceWordLink,
   SimilarVerseHit,
   SyntaxTarget,
-  WordToken,
 } from "@/lib/bible/types";
+import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import type { SidePanelRailProps } from "./SidePanelRail";
 
 /** Scrolls a verse of the open chapter into view (smooth unless the reader prefers reduced motion). */
@@ -60,9 +61,8 @@ export interface ChapterSidePanelOptions {
   colRef: RefObject<HTMLDivElement | null>;
   /** The eye panel of a verse shows its original text: it lists the verse's TSK too, so the TSK is fetched. */
   eyeOriginalOpen: boolean;
-  /** The German word under the pointer (or focus) and its verse number. */
-  hoveredVerse?: number;
-  hoveredWord?: WordToken;
+  /** Open and hovered German word; the hovered one is only followed while a mode shows it in the panel. */
+  words: WordSelectionStore;
 }
 
 /**
@@ -80,8 +80,7 @@ export function useChapterSidePanel({
   canRevise,
   colRef,
   eyeOriginalOpen,
-  hoveredVerse,
-  hoveredWord,
+  words,
 }: ChapterSidePanelOptions) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -100,6 +99,11 @@ export function useChapterSidePanel({
   const showTsk = sideMode === "tsk";
   const showOriginal = sideMode === "original";
   const showSimilar = sideMode === "similar";
+  const hovered = useSyncExternalStore(words.subscribe, () =>
+    showTsk || showOriginal ? words.hovered() : undefined,
+  );
+  const hoveredVerse = hovered?.verse;
+  const hoveredWord = hovered?.word;
   const [lxxForm, setLxxForm] = useLxxForm();
   const [storedEdition, setGreekEdition] = useGreekEditionFilter();
   const { data: editionCatalog } = useGreekEditions(showOriginal);

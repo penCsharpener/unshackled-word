@@ -17,4 +17,12 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-21)
 
-Planned, nothing implemented.
+| Row | State |
+|---|---|
+| 0039.1f | done (0.24.0) |
+
+Everything else is planned. Deviations so far:
+
+- The peek sheet is 12rem high instead of about 11rem, otherwise the form line is cut off. Its header also shows the reference.
+- `WordInfoCard` stays: the original words of the side columns use it on hover.
+- The mapping line does not say who confirmed a mapping, because the API does not return it.

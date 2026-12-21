@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,14 +71,28 @@ function renderAt(path: string) {
     ],
     { initialEntries: [path] },
   );
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>
     </QueryClientProvider>,
   );
+  return { ...view, client };
 }
+
+/** 64rem to 120rem: the word detail opens in the fly-out in the right margin. */
+const stubLaptop = () =>
+  vi.stubGlobal(
+    "matchMedia",
+    (query: string) =>
+      ({
+        matches: !query.includes("120rem"),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
 
 beforeEach(async () => {
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -189,40 +203,42 @@ describe("ChapterPage", () => {
 
     async function setup() {
       stubFetch();
-      renderAt("/bible/43/3");
+      const { client } = renderAt("/bible/43/3");
       await screen.findByText("Dieser");
-      const spy = vi.spyOn(QueryClient.prototype, "prefetchQuery");
       vi.useFakeTimers();
-      return spy;
+      return client;
     }
-    const detailCalls = (spy: ReturnType<typeof setup> extends Promise<infer S> ? S : never) =>
-      spy.mock.calls.filter(([options]) => options.queryKey[1] === "wordDetail");
+    const detailCalls = (client: QueryClient) =>
+      client
+        .getQueryCache()
+        .findAll({ queryKey: ["bible", "wordDetail"] })
+        .filter((query) => query.state.fetchStatus === "fetching" || query.state.data);
 
-    it("prefetches once after 200 ms of hovering", async () => {
-      const spy = await setup();
+    it("loads the detail once after 200 ms of hovering", async () => {
+      const client = await setup();
       const mensch = screen.getByText("Mensch");
       fireEvent.mouseEnter(mensch);
-      vi.advanceTimersByTime(199);
-      expect(detailCalls(spy)).toHaveLength(0);
-      vi.advanceTimersByTime(1);
-      expect(detailCalls(spy)).toHaveLength(1);
-      spy.mockRestore();
+      act(() => vi.advanceTimersByTime(199));
+      expect(detailCalls(client)).toHaveLength(0);
+      act(() => vi.advanceTimersByTime(1));
+      expect(detailCalls(client)).toHaveLength(1);
     });
 
-    it("does not prefetch on a quick pass-over or for unmapped words", async () => {
-      const spy = await setup();
+    it("loads nothing on a quick pass-over or for unmapped words", async () => {
+      const client = await setup();
       const mensch = screen.getByText("Mensch");
       fireEvent.mouseEnter(mensch);
-      vi.advanceTimersByTime(100);
+      act(() => vi.advanceTimersByTime(100));
       fireEvent.mouseLeave(mensch);
       fireEvent.mouseEnter(screen.getByText("Es"));
-      vi.advanceTimersByTime(500);
-      expect(detailCalls(spy)).toHaveLength(0);
-      spy.mockRestore();
+      act(() => vi.advanceTimersByTime(500));
+      expect(detailCalls(client)).toHaveLength(0);
     });
   });
 
-  describe("word detail pop-up", () => {
+  describe("word detail", () => {
+    beforeEach(stubLaptop);
+
     const trigger = (name: string) =>
       screen.getByRole("button", { name: `Grundtext zu „${name}“ anzeigen` });
 
@@ -272,19 +288,17 @@ describe("ChapterPage", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 
-    it("closes on an outside press without moving focus", async () => {
+    it("stays open when empty space is clicked", async () => {
       stubFetch();
       renderAt("/bible/43/3");
       await screen.findByText("Dieser");
-      const [war] = screen.getAllByText("war");
-      await userEvent.click(war as HTMLElement);
+      await userEvent.click(screen.getByText("Mensch"));
       await screen.findByRole("dialog");
-      fireEvent.pointerDown(document.body);
-      expect(screen.queryByRole("dialog")).toBeNull();
-      expect(war).not.toHaveFocus();
+      await userEvent.click(screen.getByRole("heading", { level: 1 }));
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
-    it("ignores ArrowRight while open and navigates after closing", async () => {
+    it("keeps the chapter on ArrowRight while open and navigates after closing", async () => {
       stubFetch();
       renderAt("/bible/43/3");
       await screen.findByText("Dieser");
@@ -297,7 +311,7 @@ describe("ChapterPage", () => {
       await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/bible/43/4"));
     });
 
-    it("keeps the selected group highlighted while open", async () => {
+    it("underlines the other words with the same Strong's number while open", async () => {
       stubFetch();
       renderAt("/bible/43/3");
       await screen.findByText("Dieser");
@@ -307,7 +321,9 @@ describe("ChapterPage", () => {
       fireEvent.mouseLeave(war as HTMLElement);
       fireEvent.blur(war as HTMLElement);
       const second = screen.getAllByText("war")[1] as HTMLElement;
-      expect(second.className).toContain("bg-mark-same");
+      expect(second.className).toContain("decoration-accent");
+      expect(second.className).not.toContain("bg-mark");
+      expect(screen.getByText("ist").className).toContain("decoration-accent");
     });
 
     it("shows the empty state for an unmapped word", async () => {
@@ -321,7 +337,7 @@ describe("ChapterPage", () => {
       expect(trigger("Es")).toHaveAttribute("aria-expanded", "true");
     });
 
-    it("shows the mapping badge and underlines the words translated together", async () => {
+    it("shows the mapping badge and gives the words translated together the selection colour", async () => {
       stubFetch();
       renderAt("/bible/43/3");
       await screen.findByText("Dieser");
@@ -331,21 +347,21 @@ describe("ChapterPage", () => {
         await within(dialog).findByText(/der Übersetzer hat es zu „Mensch“ ergänzt/),
       ).toBeInTheDocument();
       expect(within(dialog).getByText("Manuell")).toBeInTheDocument();
-      expect(trigger("Mensch").className).toContain("underline");
-      expect(trigger("ein").className).toContain("underline");
-      expect(trigger("Es").className).not.toContain("underline");
+      expect(trigger("Mensch").className).toContain("bg-mark-same");
+      expect(trigger("ein").className).toContain("bg-mark-same");
+      expect(trigger("Es").className).not.toContain("bg-mark");
       await userEvent.keyboard("{Escape}");
-      expect(trigger("Mensch").className).not.toContain("underline");
+      expect(trigger("Mensch").className).not.toContain("bg-mark");
     });
 
-    it("keeps the hover highlight next to the phrase underline", async () => {
+    it("lists the words translated together and marks them like the open word", async () => {
       stubFetch();
       renderAt("/bible/43/3");
       await screen.findByText("Dieser");
       await userEvent.click(screen.getByText("Mensch"));
       const dialog = await screen.findByRole("dialog", { name: "Grundtext zu „Mensch“" });
       expect(await within(dialog).findByText("Gemeinsam übersetzt:")).toBeInTheDocument();
-      expect(trigger("ein").className).toContain("underline");
+      expect(trigger("ein").className).toContain("bg-mark-same");
       expect(trigger("Mensch").className).toContain("bg-mark-same");
     });
   });
@@ -374,11 +390,20 @@ describe("mapping editor", () => {
     ],
   };
 
-  function stubMapping(options: { editingEnabled?: boolean; putStatus?: number } = {}) {
+  function stubMapping(
+    options: { editingEnabled?: boolean; putStatus?: number; signedIn?: boolean } = {},
+  ) {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.includes("/meta-bible/structure")) {
         return new Response(JSON.stringify({ books }), { status: 200 });
+      }
+      if (url.includes("/auth/me") && options.signedIn !== undefined) {
+        return options.signedIn
+          ? new Response(
+              JSON.stringify({ userId: 1, email: "a@b.c", displayName: "Ada", roles: [] }),
+            )
+          : new Response("", { status: 401 });
       }
       if (url.includes("/chapterCrossReferences/")) {
         const verses = [{ verse: 1, references: [{ bibleBookId: 43, chapter: 1, verse: 3 }] }];
@@ -561,8 +586,17 @@ describe("mapping editor", () => {
     expect(screen.queryByRole("button", { name: /Speichern/ })).toBeNull();
   });
 
-  it("opens from the word pop-up", async () => {
-    stubMapping();
+  it("opens from the word detail for a logged-in user only", async () => {
+    stubLaptop();
+    stubMapping({ signedIn: false });
+    const { unmount } = renderAt("/bible/43/3");
+    await screen.findByText("Dieser");
+    await userEvent.click(screen.getByText("Mensch"));
+    await within(await screen.findByRole("dialog")).findByText(/STEPBible/);
+    expect(screen.queryByRole("button", { name: "Zuordnung bearbeiten" })).toBeNull();
+    unmount();
+
+    stubMapping({ signedIn: true });
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
     await userEvent.click(screen.getByText("Mensch"));
@@ -571,6 +605,7 @@ describe("mapping editor", () => {
       await within(dialog).findByRole("button", { name: "Zuordnung bearbeiten" }),
     );
     await screen.findByRole("region", { name: "Zuordnung Johannes 3,1" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

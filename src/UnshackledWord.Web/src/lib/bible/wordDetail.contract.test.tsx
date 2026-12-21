@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { WordDetailPopover } from "@/components/WordDetailPopover";
+import { WordDetail } from "@/components/WordDetail";
 import i18n from "@/i18n";
 import sample from "@/test/fixtures/wordDetail.sample.json";
 import { bibleKeys } from "./queries";
@@ -23,13 +23,11 @@ function renderDetail(detail: GetWordDetailResponse) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <WordDetailPopover
-          id="pop"
+        <WordDetail
           word={{ id: detail.wordId, text: detail.wordInContext, senses: [] }}
           status="success"
           detail={detail}
           onRetry={vi.fn()}
-          onClose={vi.fn()}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -37,7 +35,6 @@ function renderDetail(detail: GetWordDetailResponse) {
 }
 
 beforeEach(async () => {
-  window.HTMLElement.prototype.showPopover ??= vi.fn();
   await i18n.changeLanguage("de");
 });
 
@@ -52,7 +49,7 @@ describe("wordDetail.sample.json", () => {
     if (first) {
       expect(screen.getAllByText(first.original).length).toBeGreaterThan(0);
     } else {
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByText(`„${detail.wordInContext}“`)).toBeInTheDocument();
     }
   });
 

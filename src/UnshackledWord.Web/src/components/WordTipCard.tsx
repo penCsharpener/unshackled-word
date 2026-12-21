@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Card width in px (`w-80`). */
 export const WORD_TIP_WIDTH = 320;
 const GAP = 8;
@@ -87,7 +89,7 @@ export interface WordTipCardProps {
   /** `he`, `arc` or `grc`; Hebrew/Aramaic run right to left inside the left-aligned card. */
   lang: string;
   /** Muted line under the word, e.g. "H1961 · to be · Verb · Qal". */
-  head?: string;
+  head?: ReactNode;
   /** Mapped German words, shown after `germanLabel` ("Deutsch"). */
   german?: string;
   germanLabel?: string;

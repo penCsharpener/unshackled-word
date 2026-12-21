@@ -17,7 +17,7 @@
 
 /* Design tokens. Components use only these semantic names (bg-surface, text-fg, ...), never raw colors. */
 :root {
-  /* Mobile: one menu row; the word info is a sticky footer below md and sits in the menu row from md. */
+  /* Mobile: one menu row. */
   --app-header-h: calc(var(--spacing) * 14);
   /*
     Top of sticky rows in the page (chapter header, side rail head): below the app header and, under 1200px,
@@ -90,11 +90,12 @@
 }
 
 /*
-  Reader margins (roadmap 0012). The text column keeps a right margin from lg (1024px) for the word info cards and
-  is centred again from fhd (1920px); the cards always stay in the right margin, the left one holds the verse side panel.
+  Reader margins (roadmap 0012). The text column keeps a right margin from lg (1024px) for the word detail and
+  is centred again from fhd (1920px); the detail always stays in the right margin, the left one holds the verse side panel.
 */
 :root {
   --margin-card-w: 18rem;
+  --reader-flyout-w: 30rem;
 }
 
 /* A verse scrolled to stops below everything sticky; ChapterPage publishes the height of its head. */
@@ -137,27 +138,64 @@
   }
 }
 
-/* A stack of cards in the margin; `top` is set from the verse the word is in (MarginStack). */
-.margin-stack {
+/*
+ * Word detail next to the text (WordFlyout, roadmap 0039): `data-flyout` is the placement from `readerLayout.ts`, one rule
+ * per value. The track spans the height of the column and is laid over the page, so the text never moves; the card sticks
+ * below the header. Its height leaves the 14 + 4 units above and below it free at the top of the page, so that a short
+ * chapter does not get a scroll bar.
+ */
+.word-flyout {
   position: absolute;
-  top: 0;
+  inset-block: 0;
   z-index: 10;
-  display: flex;
-  width: var(--margin-card-w);
-  flex-direction: column;
-  gap: calc(var(--spacing) * 2);
+  pointer-events: none;
+}
+
+.word-flyout-card {
+  position: sticky;
+  top: calc(var(--reader-sticky-top) + var(--spacing) * 2);
+  max-height: calc(100dvh - var(--reader-sticky-top) - var(--spacing) * 18);
+  pointer-events: auto;
+}
+
+/* The free margin right of the column: page paddings, gap and a scroll bar are subtracted from the viewport. */
+.word-flyout[data-flyout="margin-right"] {
   left: calc(100% + var(--spacing) * 8);
+  width: min(
+    var(--reader-flyout-w),
+    calc(min(100vw, var(--container-page-wide)) - 100% - var(--spacing) * 28)
+  );
 }
 
-/* The word detail card is at least the stack width and grows with its content away from the text. */
-.margin-card {
-  width: max-content;
-  min-width: 100%;
-  max-width: max(100%, min(calc(var(--margin-card-w) * 1.75), var(--margin-room, 100%)));
+/* Study sheet of small screens: everything that keeps clear of it reads `--sheet-h`. */
+:root:has(.study-sheet) {
+  --sheet-h: calc(12rem + env(safe-area-inset-bottom, 0px));
 }
 
-.margin-stack > .margin-card {
-  align-self: flex-start;
+:root:has(.study-sheet[data-view="expanded"]) {
+  --sheet-h: 62dvh;
+}
+
+.study-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  height: var(--sheet-h);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  animation: study-sheet-in 0.2s ease-out;
+}
+
+@keyframes study-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-sheet {
+    animation: none;
+  }
 }
 
 /*
@@ -466,42 +504,6 @@
 }
 
 @layer components {
-  /* The one open word is the anchor; only one word carries this class at a time. */
-  .word-anchor {
-    anchor-name: --uw-word;
-  }
-
-  /* Mobile first and fallback: bottom sheet. Overrides the UA [popover] centering. */
-  .word-popover {
-    position: fixed;
-    inset: auto 0 0 0;
-    margin: 0;
-    width: 100%;
-    max-width: none;
-    max-height: 70dvh;
-    overflow-y: auto;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-
-  @media (width >= 48rem) {
-    @supports (anchor-name: --uw-word) {
-      .word-popover {
-        position-anchor: --uw-word;
-        position-area: block-end span-inline-end;
-        position-try-fallbacks:
-          flip-block,
-          flip-inline,
-          flip-block flip-inline;
-        inset: auto;
-        margin: calc(var(--spacing) * 1) 0;
-        width: max-content;
-        max-width: min(var(--container-popover), calc(100vw - var(--spacing) * 8));
-        max-height: 60dvh;
-        border-radius: var(--radius-lg);
-      }
-    }
-  }
-
   /*
     Concordance keyword-in-context row (StrongsPage). One occurrence is one grid
     [left 1fr] [keyword auto] [right 1fr], so the keyword is always centred on the page.
@@ -1625,10 +1627,10 @@
   }
 }
 
-/* Floating button of the reader (ReadingFab, roadmap 0038.5f): above the word info footer, below the toasts. */
+/* Floating button of the reader (ReadingFab, roadmap 0038.5f): above the study sheet, below the toasts. */
 .reading-fab {
   position: fixed;
-  bottom: calc(var(--word-info-h, 0px) + var(--spacing) * 4);
+  bottom: calc(var(--sheet-h, 0px) + var(--spacing) * 4);
   z-index: 31;
   display: grid;
   place-items: center;
@@ -1689,9 +1691,19 @@
   pointer-events: none;
 }
 
+/* Toasts stay above the study sheet. */
+:root:has(.study-sheet) .toast-stack {
+  bottom: var(--sheet-h);
+}
+
 /* The page end stays reachable, and toasts never cover the button. */
 :root:has(.reading-fab) main {
   padding-bottom: calc(var(--spacing) * 24);
+}
+
+/* The last verse can be scrolled above the sheet. */
+:root:has(.study-sheet) main {
+  padding-bottom: calc(var(--sheet-h) + var(--spacing) * 24);
 }
 
 :root:has(.reading-fab[data-position="left"]) .toast-stack {
@@ -1703,7 +1715,7 @@
 }
 
 :root:has(.reading-fab[data-position="centre"]) .toast-stack {
-  padding-bottom: calc(var(--word-info-h, 0px) + var(--spacing) * 24);
+  padding-bottom: calc(var(--spacing) * 24);
 }
 
 /* Donut menu (RadialMenu); its place comes from the script. */

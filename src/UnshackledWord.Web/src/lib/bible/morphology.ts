@@ -17,13 +17,33 @@ export const MORPHOLOGY_PART_ORDER = [
   "degree",
 ] as const;
 
+function morphologyParts(
+  morphology: Morphology,
+  t: TFunction,
+  order: readonly (typeof MORPHOLOGY_PART_ORDER)[number][],
+): string {
+  return order
+    .filter((part) => morphology[part])
+    .map((part) => t(`bible.grammar.${part}.${morphology[part]}`))
+    .join(" · ");
+}
+
 /** "Substantiv · Nominativ · Singular · maskulin"; falls back to `description`, then to the code. */
 export function formatMorphology(morphology: Morphology, t: TFunction): string {
-  const parts: string[] = [];
-  for (const part of MORPHOLOGY_PART_ORDER) {
-    const value = morphology[part];
-    if (value) parts.push(t(`bible.grammar.${part}.${value}`));
-  }
-  if (parts.length > 0) return parts.join(" · ");
-  return morphology.description ?? morphology.code;
+  return (
+    morphologyParts(morphology, t, MORPHOLOGY_PART_ORDER) ||
+    (morphology.description ?? morphology.code)
+  );
+}
+
+/** The same in two pieces, "Verb" and "Qal · Perfekt · 3. Person"; without a known part of speech all of it is the form. */
+export function splitMorphology(
+  morphology: Morphology,
+  t: TFunction,
+): { partOfSpeech?: string; form: string } {
+  if (!morphology.partOfSpeech) return { form: formatMorphology(morphology, t) };
+  return {
+    partOfSpeech: morphologyParts(morphology, t, ["partOfSpeech"]),
+    form: morphologyParts(morphology, t, MORPHOLOGY_PART_ORDER.slice(1)),
+  };
 }
