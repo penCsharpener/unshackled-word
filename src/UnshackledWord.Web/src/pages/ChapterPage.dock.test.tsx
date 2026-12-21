@@ -105,18 +105,18 @@ describe("ChapterPage dock on small screens", () => {
     expect(within(bar).getAllByRole("link")[0]).toHaveClass("min-h-11", "min-w-11");
   });
 
-  it("is not there from 64rem on, where the fly-out and the menu choice stay", async () => {
+  it("is not there from 64rem on, where the fly-out and the menu switches stay", async () => {
     await openChapter(64);
     expect(screen.queryByRole("navigation", { name: "Studienwerkzeuge" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
-    expect(await screen.findByRole("menuitemradio", { name: "Grundtext" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Grundtext" })).toBeInTheDocument();
   });
 
-  it("replaces the tool choice of the chapter menu", async () => {
+  it("replaces the tool switches of the chapter menu", async () => {
     await openChapter(24);
     await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
     await screen.findByRole("menu");
-    expect(screen.queryByRole("menuitemradio")).toBeNull();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Grundtext" })).toBeNull();
   });
 
   it("disables the chapter arrow at the ends of the Bible", async () => {

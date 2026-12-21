@@ -42,7 +42,6 @@ function renderVerse(lxx: LxxElbVerse | undefined, lxxForm?: "og" | "th") {
           verse={lxx?.verse ?? 14}
           bookId={24}
           chapter={25}
-          level={200}
           reference="Jeremia 25,15"
           books={books}
           language="hebrew"

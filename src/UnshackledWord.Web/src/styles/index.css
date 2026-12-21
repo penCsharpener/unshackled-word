@@ -510,6 +510,21 @@
   color: var(--color-fg);
 }
 
+/* Under the verses the study data is a step smaller and muted, so the German text stays the main thing. */
+.reader-columns[data-columns="single"] .verse-side {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  color: var(--color-fg-muted);
+}
+
+.reader-columns[data-columns="single"] .verse-side .font-original {
+  font-size: var(--text-xl);
+}
+
+.reader-columns[data-columns="single"] .verse-side .font-original.text-3xl {
+  font-size: var(--text-2xl);
+}
+
 .reader-columns:not([data-columns="single"]) .verse-side {
   grid-column: left;
   grid-row: 1;
@@ -2067,7 +2082,6 @@
   background-color: var(--color-surface);
   color: var(--color-fg);
   font-size: var(--text-xl);
-  line-height: var(--text-xl--line-height);
   box-shadow: none;
 }
 

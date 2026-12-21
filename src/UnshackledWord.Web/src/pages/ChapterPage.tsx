@@ -31,6 +31,7 @@ import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
+import { Switch } from "@/components/Switch";
 import { VersionMenu } from "@/components/VersionMenu";
 import { track, trackRevisionLevel } from "@/lib/analytics";
 import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
@@ -103,6 +104,7 @@ import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
 import { useTskLinkMode } from "./chapter/useTskLinkMode";
 import { VerseActions } from "./chapter/VerseActions";
 import type { TskTools } from "./chapter/VerseReferences";
+import { VerseRefsCompact } from "./chapter/VerseRefsCompact";
 import { VerseRow } from "./chapter/VerseRow";
 import { VerseNumber } from "./chapter/VerseSelect";
 import { VerseSide } from "./chapter/VerseSide";
@@ -112,7 +114,6 @@ import { WordHoverTip } from "./chapter/WordHoverTip";
 
 const NO_IDS: ReadonlySet<number> = new Set();
 
-const NO_KEYS: ReadonlySet<string> = new Set();
 const NO_VERSES: VerseWords[] = [];
 /** Touch: holding a word this long marks it as the first word of a note selection. */
 const LONG_PRESS_MS = 500;
@@ -342,13 +343,14 @@ export function ChapterPage() {
     () => (signedIn ? { value: tracking, onChange: setTracking } : undefined),
     [signedIn, tracking, setTracking],
   );
-  // below 80rem there are no tabs: the choice of the study tool lives in the menu
+  // from 64rem to 80rem there are neither tabs nor a dock: the tools under the verses are chosen in the menu
+  const { inlineTools, setInline } = side;
   const chapterTools = useMemo(
     () =>
       hasLeftColumn || layout.dock
         ? undefined
-        : { mode: sideMode, onChange: changeSideMode, lxxAvailable, syntaxAvailable },
-    [hasLeftColumn, layout.dock, sideMode, changeSideMode, lxxAvailable, syntaxAvailable],
+        : { inline: inlineTools, onChange: setInline, lxxAvailable, syntaxAvailable },
+    [hasLeftColumn, layout.dock, inlineTools, setInline, lxxAvailable, syntaxAvailable],
   );
   /** last verse note action, so a shift-click on a second verse's action makes it a range */
   const lastVerseDraft = useRef<number>(undefined);
@@ -476,7 +478,6 @@ export function ChapterPage() {
     }),
     [onlyHighlighted, tskCurate, signedIn, tskEditMode, canRevise, verseLink, onHoverReference],
   );
-  const linkSelected = useMemo(() => new Set(linkSelection?.keys), [linkSelection]);
 
   function wordPointerDown(event: ReactPointerEvent, point: WordPoint) {
     // the press opens the detail or starts a drag: the hover card is in the way
@@ -703,22 +704,34 @@ export function ChapterPage() {
     note: (verse: number) => startVerseNote(verse, false),
     editMapping: (word: ReaderWordRef) => openEditor(word.verse, wordElement(word.key)),
   });
-  const { selectOriginal, selectVerse, nextTool, clearLinkSelection } = useStableCallbacks({
-    clearLinkSelection: link.clearSelection,
-    nextTool: nextMode,
-    /** Choosing a verse closes the word, which would cover its study data. */
-    selectVerse: (verse: number) => {
-      words.close();
-      activeVerse.select(verse);
-    },
-    /** A click on an original word opens the German word it is mapped to; without a mapping nothing happens. */
-    selectOriginal: (id: number, event: ReactMouseEvent) => {
-      const key = words.germanKeyOf(id);
-      if (key === undefined) return;
-      setSelection(undefined);
-      toggleWord(key, event);
-    },
-  });
+  const { selectOriginal, selectVerse, openRefs, nextTool, clearLinkSelection } =
+    useStableCallbacks({
+      clearLinkSelection: link.clearSelection,
+      nextTool: nextMode,
+      /** A tap on the compact references under a verse: that verse becomes the active one, below 64rem the sheet opens on the tool. */
+      openRefs: (tool: PaneTool, verse: number) => {
+        words.close();
+        activeVerse.select(verse);
+        if (!layout.dock) return;
+        sheet.open(tool);
+        requestAnimationFrame(() => {
+          const row = document.getElementById(`v${verse}`);
+          if (row) revealWord(row);
+        });
+      },
+      /** Choosing a verse closes the word, which would cover its study data. */
+      selectVerse: (verse: number) => {
+        words.close();
+        activeVerse.select(verse);
+      },
+      /** A click on an original word opens the German word it is mapped to; without a mapping nothing happens. */
+      selectOriginal: (id: number, event: ReactMouseEvent) => {
+        const key = words.germanKeyOf(id);
+        if (key === undefined) return;
+        setSelection(undefined);
+        toggleWord(key, event);
+      },
+    });
   const wordEvents = useStableCallbacks({
     click: wordClick,
     pointerDown: wordPointerDown,
@@ -984,9 +997,20 @@ export function ChapterPage() {
     />
   );
   /** What the study sheet shows for a tool: its head with the options and status, then the content for the verse. */
-  const renderSheetTool = (tool: StudyTool, verse: number) => (
+  const renderSheetTool = (tool: StudyTool, verse: number, inPlace = false) => (
     <>
-      {toolHead(tool)}
+      {!inPlace && (
+        <>
+          <Switch
+            checked={side.inlineTools.includes(tool)}
+            onCheckedChange={(on) => side.setInline(tool, on)}
+            className="self-start"
+          >
+            {t("bible.inline.show")}
+          </Switch>
+          {toolHead(tool)}
+        </>
+      )}
       {isPaneTool(tool)
         ? pane(tool, true)
         : side.isReady(tool) && (
@@ -995,7 +1019,6 @@ export function ChapterPage() {
               verse={verse}
               bookId={ref.bookId}
               chapter={ref.chapter}
-              level={reader.level}
               reference={`${reference(ref)},${verse}`}
               books={books}
               words={words}
@@ -1015,7 +1038,8 @@ export function ChapterPage() {
           )}
     </>
   );
-  const { rowTool, rightMode } = side;
+  const { rowTools, rightMode } = side;
+  const heads = side.inlineTools.filter((tool) => !layout.dock || side.statusOf(tool) === "error");
   const showLinkHint = linkMode && (linkSelection || link.pending || link.error || link.proposed);
 
   return (
@@ -1171,7 +1195,14 @@ export function ChapterPage() {
             }}
           />
         )}
-        {!hasLeftColumn && sideMode !== "off" && toolHead(sideMode)}
+        {/* options and status of the tools under the verses: from 64rem here, below it only a failed one (the sheet has the rest) */}
+        {!hasLeftColumn && heads.length > 0 && (
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+            {heads.map((tool) => (
+              <Fragment key={tool}>{toolHead(tool)}</Fragment>
+            ))}
+          </div>
+        )}
         {reanchor && (
           <div
             role="status"
@@ -1421,35 +1452,44 @@ export function ChapterPage() {
                       </div>
                     )}
                   </div>
-                  {rowTool && (
-                    <VerseSide
-                      mode={rowTool}
-                      verse={v.verse}
-                      bookId={ref.bookId}
-                      chapter={ref.chapter}
-                      level={reader.level}
-                      reference={`${reference(ref)},${v.verse}`}
-                      books={books}
-                      references={referencesByVerse.get(v.verse)}
-                      tsk={tskTools}
-                      linkSelected={linkSelection?.verse === v.verse ? linkSelected : undefined}
-                      flashKeys={side.wordFlash?.verse === v.verse ? side.wordFlash.keys : NO_KEYS}
-                      original={side.originalsByVerse.get(v.verse)}
-                      language={side.originals.data?.language ?? "greek"}
-                      lexicon={side.originals.data?.lexicon}
-                      words={words}
-                      onSelectOriginal={hasLeftColumn ? selectOriginal : undefined}
-                      searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
-                      edition={side.greekEdition}
-                      similar={side.similarByVerse.get(v.verse)}
-                      onHoverSimilar={side.onHoverSimilar}
-                      syntax={side.syntaxByVerse.get(v.verse)}
-                      syntaxStore={side.syntaxStore}
-                      onSyntaxNavigate={side.onSyntaxNavigate}
-                      lxx={side.lxxByVerse.get(v.verse)}
-                      lxxForm={side.lxxForm}
-                      onHoverLxxWord={side.onHoverLxxWord}
-                    />
+                  {rowTools.map((tool) =>
+                    isPaneTool(tool) ? (
+                      <VerseRefsCompact
+                        key={tool}
+                        tool={tool}
+                        verse={v.verse}
+                        books={books}
+                        activeVerse={activeVerse}
+                        references={tool === "tsk" ? referencesByVerse.get(v.verse) : undefined}
+                        tsk={tskTools}
+                        similar={tool === "similar" ? side.similarByVerse.get(v.verse) : undefined}
+                        onOpen={openRefs}
+                        inPlace={!layout.dock}
+                      />
+                    ) : (
+                      <VerseSide
+                        key={tool}
+                        mode={tool}
+                        verse={v.verse}
+                        bookId={ref.bookId}
+                        chapter={ref.chapter}
+                        reference={`${reference(ref)},${v.verse}`}
+                        books={books}
+                        original={side.originalsByVerse.get(v.verse)}
+                        language={side.originals.data?.language ?? "greek"}
+                        lexicon={side.originals.data?.lexicon}
+                        words={words}
+                        onSelectOriginal={hasLeftColumn ? selectOriginal : undefined}
+                        searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
+                        edition={side.greekEdition}
+                        syntax={side.syntaxByVerse.get(v.verse)}
+                        syntaxStore={side.syntaxStore}
+                        onSyntaxNavigate={side.onSyntaxNavigate}
+                        lxx={side.lxxByVerse.get(v.verse)}
+                        lxxForm={side.lxxForm}
+                        onHoverLxxWord={side.onHoverLxxWord}
+                      />
+                    ),
                   )}
                 </VerseRow>
               );
@@ -1489,6 +1529,7 @@ export function ChapterPage() {
           nextPath={nextPath ?? undefined}
           nextLabel={next ? reference(next) : undefined}
           store={sheet}
+          inlineTools={side.inlineTools}
           syntaxAvailable={syntaxAvailable}
         />
       )}

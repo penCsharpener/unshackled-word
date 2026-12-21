@@ -141,6 +141,7 @@ export function StudySheet({
             active={activeTab}
             onChange={onTabChange}
             idPrefix={id}
+            fit
           >
             {children}
           </Tabs>

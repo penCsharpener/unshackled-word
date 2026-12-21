@@ -14,6 +14,7 @@ import { mainEditionCodes, useGreekEditionFilter } from "@/lib/bible/greekEditio
 import { hasLxx, lxxHebrewWordIds, useLxxForm } from "@/lib/bible/lxx";
 import { useGreekEditions } from "@/lib/bible/queries";
 import {
+  INLINE_TOOL_ORDER,
   isPaneTool,
   type ReaderLayout,
   type ReaderSide,
@@ -48,7 +49,6 @@ import type {
 } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import type { SidePanelRailProps } from "./SidePanelRail";
-import { useTskFlash } from "./useTskFlash";
 
 const NO_SHEET_TOOLS: readonly StudyTool[] = [];
 
@@ -62,7 +62,7 @@ export function scrollToVerse(verse: number) {
 
 export interface ChapterSidePanelOptions {
   ref: ChapterRef | null;
-  /** With a left column the tool is shown there, otherwise under each verse (inline mode). */
+  /** With a left column the tool is shown there, otherwise the tools of the inline setting stand under each verse. */
   layout: ReaderLayout;
   level: number;
   canRevise: boolean;
@@ -77,12 +77,12 @@ export interface ChapterSidePanelOptions {
 }
 
 /**
- * Side panel of the chapter reader: the chosen mode (TSK / Grundtext / Satzbau / Septuaginta / Ähnliche Verse / aus), its
+ * Side panel of the chapter reader: the chosen tools (TSK / Grundtext / Satzbau / Septuaginta / Ähnliche Verse), their
  * chapter data, the hover links between panel and German text and the status line of the rail.
  *
  * In a layout with side columns the tool of each and whether it is shown are remembered in this browser
- * (`useReaderSettings`). `sideMode` is the tool of the left column. Otherwise the same content appears under each verse; that mode starts "aus" on every page load
- * (just the German text) and is not stored, so a phone never inherits the desktop choice.
+ * (`useReaderSettings`). `sideMode` is the tool of the left column. Without columns the tools of the setting
+ * `uw.reader.inline` (`inlineTools`, several at once) appear under each verse in a fixed order.
  */
 export function useChapterSidePanel({
   ref,
@@ -97,46 +97,63 @@ export function useChapterSidePanel({
 }: ChapterSidePanelOptions) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { leftTool, setLeftTool, rightTool, setRightTool, hiddenColumns, setColumnHidden } =
-    useReaderSettings();
-  const [inlineMode, setInlineMode] = useState<SidePanelMode>("off");
+  const {
+    leftTool,
+    setLeftTool,
+    rightTool,
+    setRightTool,
+    hiddenColumns,
+    setColumnHidden,
+    inlineTools: storedInline,
+    setInlineTools,
+  } = useReaderSettings();
   const hasColumn = layout.left.length > 0;
   const leftHidden = hiddenColumns.includes("left");
-  const chosenMode = hasColumn ? (leftHidden ? "off" : leftTool) : inlineMode;
+  const chosenMode = hasColumn ? (leftHidden ? "off" : leftTool) : "off";
   // Septuagint (roadmap 0028.4f): OT only; a stored LXX choice shows the Grundtext in NT chapters
   const lxxAvailable = ref !== null && hasLxx(ref.bookId);
   // Satzbau (roadmap 0033.5f): books with MACULA data; a loaded chapter without any syntax hides the mode again
   const syntaxBook = ref !== null && hasSyntaxBook(ref.bookId);
   const syntax = useChapterSyntax(
     ref,
-    (chosenMode === "syntax" || sheetTools.includes("syntax")) && syntaxBook,
+    (chosenMode === "syntax" ||
+      (!hasColumn && storedInline.includes("syntax")) ||
+      sheetTools.includes("syntax")) &&
+      syntaxBook,
   );
   const syntaxAvailable = syntaxBook && !(syntax.isSuccess && syntax.data.verses.length === 0);
   const available = sidePanelModes(lxxAvailable, syntaxAvailable);
   const leftTools = layout.left.filter((tool) => available.includes(tool));
   const shownTool = effectiveTool(leftTool, leftTools);
-  const sideMode: SidePanelMode = hasColumn
-    ? leftHidden
-      ? "off"
-      : shownTool
-    : inlineMode === "off"
-      ? "off"
-      : effectiveTool(
-          inlineMode,
-          available.filter((mode) => mode !== "off"),
-        );
+  const sideMode: SidePanelMode = hasColumn ? (leftHidden ? "off" : shownTool) : "off";
+  /** The tools under each verse in the order of the rows; a stored one the chapter does not have is left out, not removed. */
+  const inlineTools = useMemo<readonly StudyTool[]>(
+    () =>
+      hasColumn
+        ? NO_SHEET_TOOLS
+        : INLINE_TOOL_ORDER.filter(
+            (tool) =>
+              storedInline.includes(tool) &&
+              (tool !== "lxx" || lxxAvailable) &&
+              (tool !== "syntax" || syntaxAvailable),
+          ),
+    [hasColumn, storedInline, lxxAvailable, syntaxAvailable],
+  );
+  const inlineKey = inlineTools.join(" ");
   /** Tool of the right column while it is shown. */
   const rightMode =
     layout.right.length > 0 && !hiddenColumns.includes("right") ? rightTool : undefined;
-  const isShown = (tool: StudyTool) => sideMode === tool || rightMode === tool;
+  /** In a side column (the verse pane and the link mode only exist there). */
+  const inColumn = (tool: StudyTool) => sideMode === tool || rightMode === tool;
+  const isShown = (tool: StudyTool) => inColumn(tool) || inlineTools.includes(tool);
   const showSyntax = isShown("syntax");
-  const showTsk = isShown("tsk");
+  const showTsk = inColumn("tsk");
   const showOriginal = isShown("original");
-  const showSimilar = isShown("similar");
+  const showSimilar = inColumn("similar");
   /** The chapter data of the tool is needed: shown in a column or rows, or opened in the study sheet. */
   const wants = (tool: StudyTool) => isShown(tool) || sheetTools.includes(tool);
   /** The references stand under each verse, not only for the active one. */
-  const tskInline = !hasColumn && showTsk;
+  const tskInline = inlineTools.includes("tsk");
   const [lxxForm, setLxxForm] = useLxxForm();
   const [storedEdition, setGreekEdition] = useGreekEditionFilter();
   const { data: editionCatalog } = useGreekEditions(wants("original"));
@@ -296,16 +313,6 @@ export function useChapterSidePanel({
         base.add(p);
     return { verse: hoveredPill.verse, shown, base };
   }, [hoveredPill, hoveredSimilar]);
-  // In a pane the links follow the hovered word themselves (`VerseStudyPane`), without the page
-  const wordFlash = useTskFlash({
-    words,
-    bookId: ref?.bookId ?? 0,
-    chapter: ref?.chapter ?? 0,
-    level,
-    enabled: tskInline && ref !== null,
-    referencesByVerse,
-  });
-
   const needsLinks = wants("original") || wants("lxx") || wants("syntax");
   // Links between German and original words, for the marks of both and for a click on an original word
   useLayoutEffect(
@@ -340,24 +347,39 @@ export function useChapterSidePanel({
     (next: SidePanelMode) => {
       if (next === sideMode) return;
       keepPlace();
-      if (!hasColumn) setInlineMode(next);
-      else if (next === "off") setColumnHidden("left", true);
+      if (next === "off") setColumnHidden("left", true);
       else {
         setLeftTool(next);
         setColumnHidden("left", false);
       }
     },
-    [sideMode, hasColumn, keepPlace, setLeftTool, setColumnHidden],
+    [sideMode, keepPlace, setLeftTool, setColumnHidden],
+  );
+  /** Switches a tool under the verses on or off; the active verse stays where it is. */
+  const setInline = useCallback(
+    (tool: StudyTool, on: boolean) => {
+      if (inlineTools.includes(tool) === on) return;
+      keepPlace();
+      setInlineTools(on ? [...storedInline, tool] : storedInline.filter((t) => t !== tool));
+    },
+    [inlineTools, storedInline, keepPlace, setInlineTools],
   );
   /** Hides a side column or shows it again with the tool it had. */
   const toggleColumn = (column: ReaderSide) => {
     keepPlace();
     setColumnHidden(column, !hiddenColumns.includes(column));
   };
-  /** `G`: the next tool of the left column (a hidden one appears again first), else the next one under the verses. */
+  /**
+   * `G`: the next tool of the left column (a hidden one appears again first). Under the verses: from none to the first
+   * tool, tool by tool, after the last one none; several at once count as none.
+   */
   const nextMode = () => {
-    if (!hasColumn) changeSideMode(nextSidePanelMode(sideMode, lxxAvailable, syntaxAvailable));
-    else if (leftHidden) toggleColumn("left");
+    if (!hasColumn) {
+      keepPlace();
+      const current = inlineTools.length === 1 ? (inlineTools[0] as StudyTool) : "off";
+      const next = nextSidePanelMode(current, lxxAvailable, syntaxAvailable);
+      setInlineTools(next === "off" ? [] : [next]);
+    } else if (leftHidden) toggleColumn("left");
     else changeSideMode(nextTool(shownTool, leftTools));
   };
 
@@ -388,26 +410,6 @@ export function useChapterSidePanel({
       }
     }
   };
-  // The rows change twice while the data of a tool is still loading: with the switch and when the data arrives
-  const loading = sideMode !== "off" && statusOf(sideMode) === "loading";
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per switch and once for its data
-  useLayoutEffect(() => {
-    const anchor = scrollAnchor.current;
-    if (!anchor) return;
-    if (!loading) scrollAnchor.current = undefined;
-    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
-    if (delta !== 0) window.scrollBy(0, delta);
-  }, [sideMode, loading]);
-  useEffect(() => {
-    if (!loading) return;
-    // scrolled meanwhile: that place counts
-    const onScroll = () => {
-      const anchor = scrollAnchor.current;
-      if (anchor) anchor.top = anchor.row.getBoundingClientRect().top;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [loading]);
   const retry = (tool: StudyTool) =>
     void {
       tsk: () => crossReferences.refetch(),
@@ -425,21 +427,49 @@ export function useChapterSidePanel({
         : tool === "lxx"
           ? lxx.data !== undefined
           : originals.data !== undefined && (tool !== "syntax" || syntax.data !== undefined);
-  /** Tool shown in the rows of the verses, once its data is there; the others stand in a pane for the active verse. */
-  const rowTool =
-    sideMode !== "off" && isReady(sideMode) && !(hasColumn && isPaneTool(sideMode))
-      ? sideMode
-      : undefined;
+  /**
+   * Tools shown in the rows of the verses, once their data is there, in the order of the rows. In a column only the row
+   * tools of the left one; Verweise and Ähnlich stand in a pane for the active verse there.
+   */
+  const rowTools = hasColumn
+    ? sideMode !== "off" && isReady(sideMode) && !isPaneTool(sideMode)
+      ? [sideMode]
+      : NO_SHEET_TOOLS
+    : inlineTools.filter(isReady);
 
+  const readyKey = rowTools.join(" ");
+  // The rows change twice while the data of a tool is still loading: with the switch and when the data arrives
+  const shownTools = hasColumn ? (sideMode === "off" ? NO_SHEET_TOOLS : [sideMode]) : inlineTools;
+  const loading = shownTools.some((tool) => statusOf(tool) === "loading");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per switch and once for its data
+  useLayoutEffect(() => {
+    const anchor = scrollAnchor.current;
+    if (!anchor) return;
+    if (!loading) scrollAnchor.current = undefined;
+    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
+    if (delta !== 0) window.scrollBy(0, delta);
+  }, [sideMode, inlineKey, loading, readyKey]);
+  useEffect(() => {
+    if (!loading) return;
+    // scrolled meanwhile: that place counts
+    const onScroll = () => {
+      const anchor = scrollAnchor.current;
+      if (anchor) anchor.top = anchor.row.getBoundingClientRect().top;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [loading]);
   return {
     sideMode,
     changeSideMode,
+    inlineTools,
+    setInline,
     nextMode,
     toggleColumn,
     leftTools,
     rightMode,
     setRightTool,
-    rowTool,
+    rowTools,
     columns: readerColumns(layout, hiddenColumns),
     lxxAvailable,
     syntaxAvailable,
@@ -469,7 +499,6 @@ export function useChapterSidePanel({
     referencesByVerse,
     tskLinkedWords,
     onHoverReference,
-    wordFlash,
     pillWords,
     originals,
     originalsByVerse,

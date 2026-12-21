@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { HeaderMenu, type HeaderMenuItem } from "@/components/HeaderMenu";
-import { type SidePanelMode, sidePanelModes } from "@/lib/bible/sidePanel";
+import { INLINE_TOOL_ORDER, type StudyTool } from "@/lib/bible/readerLayout";
 
 export interface ChapterMenuProps {
   onNote: () => void;
@@ -10,12 +10,12 @@ export interface ChapterMenuProps {
   /** "KI neu" for the whole chapter; absent unless the user may revise. */
   onAiRedo?: () => void;
   /**
-   * Choice of the study tool (off plus the tools of the chapter, one at a time). Only passed where the reader has no
+   * The tools under each verse, one switch each (`inline`: the ones that are on). Only passed where the reader has no
    * left column with tabs and no dock, i.e. from 64rem to 80rem.
    */
   tools?: {
-    mode: SidePanelMode;
-    onChange: (mode: SidePanelMode) => void;
+    inline: readonly StudyTool[];
+    onChange: (tool: StudyTool, on: boolean) => void;
     lxxAvailable: boolean;
     syntaxAvailable: boolean;
   };
@@ -33,7 +33,7 @@ function DotsIcon() {
 
 /**
  * The "⋯" menu beside the chapter heading: note on the chapter, reading progress (signed in), "KI neu" (maintainer)
- * and, where the left column is missing, the choice of the study tool. Memoised: the page re-renders on every word
+ * and, where the left column is missing, the tools under each verse. Memoised: the page re-renders on every word
  * hover, the props stay the same.
  */
 export const ChapterMenu = memo(function ChapterMenu({
@@ -55,17 +55,24 @@ export const ChapterMenu = memo(function ChapterMenu({
   }
   if (onAiRedo) items.push({ key: "ai", label: t("agent.chapter.aiRedo"), onSelect: onAiRedo });
   if (tools) {
-    const section = t("bible.sidePanel.toolGroup");
-    // "Aus" first, then the tools in the order of the tabs
-    const modes = sidePanelModes(tools.lxxAvailable, tools.syntaxAvailable);
-    for (const mode of [...modes.filter((m) => m === "off"), ...modes.filter((m) => m !== "off")]) {
+    const section = t("bible.inline.show");
+    // the order of the rows under a verse
+    for (const tool of INLINE_TOOL_ORDER) {
+      if (
+        (tool === "lxx" && !tools.lxxAvailable) ||
+        (tool === "syntax" && !tools.syntaxAvailable)
+      ) {
+        continue;
+      }
+      const on = tools.inline.includes(tool);
       items.push({
-        key: `tool-${mode}`,
+        key: `tool-${tool}`,
         section,
-        label: mode === "off" ? t("bible.sidePanel.toolOff") : t(`bible.sidePanel.tab.${mode}`),
-        role: "menuitemradio",
-        checked: tools.mode === mode,
-        onSelect: () => tools.onChange(mode),
+        label: t(`bible.sidePanel.tab.${tool}`),
+        role: "menuitemcheckbox",
+        checked: on,
+        keepOpen: true,
+        onSelect: () => tools.onChange(tool, !on),
       });
     }
   }

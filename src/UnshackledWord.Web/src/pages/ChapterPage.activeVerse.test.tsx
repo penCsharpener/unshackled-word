@@ -257,14 +257,20 @@ describe("ChapterPage study data of the active verse", () => {
     await pane(2);
   });
 
-  it("without side columns lists the references under every verse", async () => {
+  it("without side columns shows the references compactly under every verse, the texts only on a tap", async () => {
     await openChapter(70);
     await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Verweise" }));
-    expect((await pane(1)).closest(".verse-row")).toHaveAttribute("id", "v1");
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Verweise" }));
+    const first = await pane(1);
+    expect(first.closest(".verse-row")).toHaveAttribute("id", "v1");
     expect((await pane(2)).closest(".verse-row")).toHaveAttribute("id", "v2");
+    expect(within(first).getAllByRole("button")).toHaveLength(1);
     expect(document.querySelector(".reader-pane")).toBeNull();
     expect(texts()).toHaveLength(0);
+    // between 64 and 80rem there is no sheet: the tap opens the texts under the verse
+    await userEvent.click(within(first).getAllByRole("button")[0] as HTMLElement);
+    expect(await screen.findByText("Erfundener Psalmvers")).toBeInTheDocument();
+    expect(texts()).toHaveLength(1);
   });
 
   it("says that a verse has no original text only once the text has loaded", async () => {

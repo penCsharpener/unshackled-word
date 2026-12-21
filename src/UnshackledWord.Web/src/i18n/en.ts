@@ -1465,8 +1465,6 @@ export const en: Translation = {
       },
       toggleLeft: "Show or hide the left column",
       toggleRight: "Show or hide the right column",
-      toolGroup: "Study tool (G)",
-      toolOff: "Off",
       selectOriginal: "{{original}}: open the German word",
       unmappedOriginal: "{{original}}: not mapped to a German word",
       announce: {
@@ -1586,8 +1584,15 @@ export const en: Translation = {
       wordHint: "Tap a word in the text to see its details.",
       subTabs: "Source text",
     },
+    inline: {
+      show: "Show under every verse",
+      more: "Show {{count}} more references for verse {{verse}}",
+      openReferences: "Open references for verse {{verse}}",
+      openSimilar: "Open similar verses for verse {{verse}}",
+    },
     dock: {
       label: "Study tools",
+      toolOn: "{{tool}}, shown under every verse",
       previous: "Previous chapter: {{reference}}",
       next: "Next chapter: {{reference}}",
       noPrevious: "No previous chapter",

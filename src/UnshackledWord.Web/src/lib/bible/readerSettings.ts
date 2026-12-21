@@ -1,11 +1,19 @@
 import { useCallback, useState } from "react";
-import { isPaneTool, type PaneTool, type ReaderSide, type StudyTool } from "./readerLayout";
+import {
+  INLINE_TOOL_ORDER,
+  isPaneTool,
+  type PaneTool,
+  type ReaderSide,
+  type StudyTool,
+} from "./readerLayout";
 import { SIDE_PANEL_MODES } from "./sidePanel";
 
 export const READER_LEFT_KEY = "uw.reader.left";
 export const READER_RIGHT_KEY = "uw.reader.right";
 /** Hidden side columns, separated by spaces; empty = all are shown. */
 export const READER_COLUMNS_KEY = "uw.reader.columns";
+/** Tools shown under each verse, separated by spaces; empty = none. */
+export const READER_INLINE_KEY = "uw.reader.inline";
 /** The one mode of all widths before roadmap 0039: only read, as long as there is no new setting. */
 export const OLD_SIDE_PANEL_KEY = "uw.sidePanel";
 
@@ -39,6 +47,17 @@ export function readRightTool(): PaneTool {
   return stored && isPaneTool(stored) ? stored : "tsk";
 }
 
+/** The stored tools in the order of the rows; without a stored choice the old single mode of `uw.sidePanel` (read once). */
+export function readInlineTools(): readonly StudyTool[] {
+  const raw = read(READER_INLINE_KEY);
+  if (raw === null) {
+    const old = asTool(read(OLD_SIDE_PANEL_KEY));
+    return old ? [old] : [];
+  }
+  const stored = raw.split(" ");
+  return INLINE_TOOL_ORDER.filter((tool) => stored.includes(tool));
+}
+
 export function readHiddenColumns(): readonly ReaderSide[] {
   const raw = read(READER_COLUMNS_KEY);
   if (raw === null) return read(OLD_SIDE_PANEL_KEY) === "off" ? ["left"] : [];
@@ -58,11 +77,12 @@ export function openReaderWithLeftTool(tool: StudyTool): void {
   writeHiddenColumns(withSide(readHiddenColumns(), "left", false));
 }
 
-/** Tool of each side column and the hidden columns, for all chapters and remembered in this browser. */
+/** Tool of each side column, the hidden columns and the tools under the verses, for all chapters and remembered in this browser. */
 export function useReaderSettings() {
   const [leftTool, setTool] = useState(readLeftTool);
   const [rightTool, setRight] = useState(readRightTool);
   const [hiddenColumns, setHidden] = useState(readHiddenColumns);
+  const [inlineTools, setInline] = useState(readInlineTools);
   const setLeftTool = useCallback((tool: StudyTool) => {
     write(READER_LEFT_KEY, tool);
     setTool(tool);
@@ -76,7 +96,22 @@ export function useReaderSettings() {
     writeHiddenColumns(next);
     setHidden(next);
   }, []);
-  return { leftTool, setLeftTool, rightTool, setRightTool, hiddenColumns, setColumnHidden };
+  /** Replaces the set of tools under the verses; stored in the order of the rows. */
+  const setInlineTools = useCallback((tools: readonly StudyTool[]) => {
+    const next = INLINE_TOOL_ORDER.filter((tool) => tools.includes(tool));
+    write(READER_INLINE_KEY, next.join(" "));
+    setInline(next);
+  }, []);
+  return {
+    leftTool,
+    setLeftTool,
+    rightTool,
+    setRightTool,
+    hiddenColumns,
+    setColumnHidden,
+    inlineTools,
+    setInlineTools,
+  };
 }
 
 /** The tool a column shows: a stored one that the chapter does not have falls back to the Grundtext, the setting stays. */

@@ -9,6 +9,15 @@ export type PaneTool = "tsk" | "similar";
 export const isPaneTool = (tool: SidePanelMode): tool is PaneTool =>
   tool === "tsk" || tool === "similar";
 
+/** The order of the tools under a verse, whatever the order they were switched on in. */
+export const INLINE_TOOL_ORDER: readonly StudyTool[] = [
+  "original",
+  "lxx",
+  "syntax",
+  "tsk",
+  "similar",
+];
+
 /** Where the word detail opens; `index.css` places the fly-out by this value (`data-flyout`). */
 export type FlyoutPlacement = "over-left" | "over-right" | "margin-right" | "sheet";
 

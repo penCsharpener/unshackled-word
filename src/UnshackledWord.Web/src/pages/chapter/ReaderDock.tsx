@@ -11,6 +11,8 @@ export interface ReaderDockProps {
   nextPath?: string;
   nextLabel?: string;
   store: StudySheetStore;
+  /** Tools shown under each verse (a new array only when the set changes, so the memo holds); they get a dot. */
+  inlineTools: readonly StudyTool[];
   /** Satzbau is offered where the book has MACULA data. */
   syntaxAvailable: boolean;
 }
@@ -25,16 +27,40 @@ export const ReaderDock = memo(function ReaderDock({
   nextPath,
   nextLabel,
   store,
+  inlineTools,
   syntaxAvailable,
 }: ReaderDockProps) {
   const { t } = useTranslation();
   const tools: DockTool[] = [
-    { key: "tsk", label: t("bible.sidePanel.tab.tsk"), icon: "link" },
-    { key: "original", label: t("bible.sidePanel.tab.original"), icon: "text" },
+    {
+      key: "tsk",
+      label: t("bible.sidePanel.tab.tsk"),
+      icon: "link",
+      on: inlineTools.includes("tsk"),
+    },
+    {
+      key: "original",
+      label: t("bible.sidePanel.tab.original"),
+      icon: "text",
+      // the LXX is a sub-tab of the Grundtext
+      on: inlineTools.includes("original") || inlineTools.includes("lxx"),
+    },
     ...(syntaxAvailable
-      ? [{ key: "syntax", label: t("bible.sidePanel.tab.syntax"), icon: "tree" } as const]
+      ? [
+          {
+            key: "syntax",
+            label: t("bible.sidePanel.tab.syntax"),
+            icon: "tree",
+            on: inlineTools.includes("syntax"),
+          } as const,
+        ]
       : []),
-    { key: "similar", label: t("bible.sidePanel.tab.similar"), icon: "similar" },
+    {
+      key: "similar",
+      label: t("bible.sidePanel.tab.similar"),
+      icon: "similar",
+      on: inlineTools.includes("similar"),
+    },
   ];
   return (
     <StudyDock

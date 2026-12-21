@@ -206,15 +206,6 @@ function stubWideScreen() {
   );
 }
 
-/** From 64rem to 80rem: no dock, no side column, the chosen tool stands under each verse. */
-const stubNarrowScreen = () =>
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("64rem"),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-
 const wordButton = (verse: number, word: string) =>
   within(document.querySelector(`#v${verse} .verse-main`) as HTMLElement).getByRole("button", {
     name: `Grundtext zu „${word}“ anzeigen`,
@@ -401,25 +392,6 @@ describe("ChapterPage TSK link mode (roadmap 0024.5f)", () => {
     await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
     expect(item.getByText("בִּדְבַר יְהוָה")).toBeInTheDocument();
     await user.hover(link);
-    expect(screen.queryByTestId("cross-reference-preview")).toBeNull();
-  });
-
-  it("under the verses still shows the hover card in link mode, but not while dragging", async () => {
-    stubNarrowScreen();
-    stubFetch();
-    renderAt("/bible/1/1");
-    await screen.findByText("Anfang");
-    fireEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Verweise" }));
-    const user = await openLinkMode();
-    const link = screen.getByRole("link", { name: "Psalmen 33,6" });
-    await user.hover(link);
-    expect(await screen.findByText("Durch des HERRN Wort sind die Himmel gemacht")).toBeVisible();
-    expect(screen.getByText("בִּדְבַר יְהוָה")).toBeInTheDocument();
-    await user.unhover(link);
-
-    fireEvent.dragStart(link.closest("li") as HTMLElement);
-    fireEvent.mouseEnter(link);
     expect(screen.queryByTestId("cross-reference-preview")).toBeNull();
   });
 

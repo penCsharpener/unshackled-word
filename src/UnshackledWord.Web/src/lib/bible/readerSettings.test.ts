@@ -6,9 +6,11 @@ import {
   OLD_SIDE_PANEL_KEY,
   openReaderWithLeftTool,
   READER_COLUMNS_KEY,
+  READER_INLINE_KEY,
   READER_LEFT_KEY,
   READER_RIGHT_KEY,
   readHiddenColumns,
+  readInlineTools,
   readLeftTool,
   readRightTool,
   useReaderSettings,
@@ -101,5 +103,29 @@ describe("reader settings", () => {
     expect(effectiveTool("syntax", tools)).toBe("syntax");
     expect(nextTool("original", tools)).toBe("syntax");
     expect(nextTool("tsk", tools)).toBe("original");
+  });
+
+  it("starts with no tool under the verses and takes a single old mode over until a choice is stored", () => {
+    expect(readInlineTools()).toEqual([]);
+    localStorage.setItem(OLD_SIDE_PANEL_KEY, "similar");
+    expect(readInlineTools()).toEqual(["similar"]);
+    localStorage.setItem(OLD_SIDE_PANEL_KEY, "off");
+    expect(readInlineTools()).toEqual([]);
+    localStorage.setItem(OLD_SIDE_PANEL_KEY, "tsk");
+    const { result } = renderHook(useReaderSettings);
+    expect(result.current.inlineTools).toEqual(["tsk"]);
+    act(() => result.current.setInlineTools([]));
+    expect(localStorage.getItem(READER_INLINE_KEY)).toBe("");
+    expect(readInlineTools()).toEqual([]);
+    expect(localStorage.getItem(OLD_SIDE_PANEL_KEY)).toBe("tsk");
+  });
+
+  it("stores several tools in the order of the rows and ignores unknown values", () => {
+    const { result } = renderHook(useReaderSettings);
+    act(() => result.current.setInlineTools(["similar", "tsk", "original"]));
+    expect(localStorage.getItem(READER_INLINE_KEY)).toBe("original tsk similar");
+    expect(result.current.inlineTools).toEqual(["original", "tsk", "similar"]);
+    localStorage.setItem(READER_INLINE_KEY, "similar off bogus lxx");
+    expect(readInlineTools()).toEqual(["lxx", "similar"]);
   });
 });

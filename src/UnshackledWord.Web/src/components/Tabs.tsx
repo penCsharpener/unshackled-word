@@ -14,6 +14,8 @@ export interface TabsProps {
   onChange: (key: string) => void;
   /** Prefix of the tab and panel ids (unique per page). */
   idPrefix?: string;
+  /** Less padding, and the tabs grow to fill the row, so a short list is in view on a narrow phone instead of scrolling (it still scrolls where even that is too wide). */
+  fit?: boolean;
   /** Content of the active tab only: the caller renders just that one, so inactive tabs fetch nothing. */
   children: ReactNode;
 }
@@ -22,7 +24,15 @@ export interface TabsProps {
  * Tab list (`role="tablist"`, roving tab stop, arrow keys / Home / End switch tabs) with one panel
  * for the active tab. The list scrolls horizontally when it does not fit.
  */
-export function Tabs({ label, tabs, active, onChange, idPrefix = "tabs", children }: TabsProps) {
+export function Tabs({
+  label,
+  tabs,
+  active,
+  onChange,
+  idPrefix = "tabs",
+  fit = false,
+  children,
+}: TabsProps) {
   const refs = useRef(new Map<string, HTMLButtonElement>());
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -74,7 +84,7 @@ export function Tabs({ label, tabs, active, onChange, idPrefix = "tabs", childre
               aria-controls={`${idPrefix}-panel-${tab.key}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.key)}
-              className="shrink-0 whitespace-nowrap aria-selected:bg-surface-muted aria-selected:font-semibold aria-selected:text-accent"
+              className={`whitespace-nowrap shrink-0 ${fit ? "grow px-1!" : ""} aria-selected:bg-surface-muted aria-selected:font-semibold aria-selected:text-accent`}
             >
               {tab.label}
             </Button>

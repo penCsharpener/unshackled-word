@@ -1,7 +1,6 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { OriginalVerse } from "@/components/OriginalVerse";
-import { SimilarVerseList } from "@/components/SimilarVerseList";
 import { SyntaxVerse } from "@/components/SyntaxVerse";
 import { VerseSidePanel } from "@/components/VerseSidePanel";
 import {
@@ -16,38 +15,24 @@ import type { SyntaxHoverStore } from "@/lib/bible/syntaxHover";
 import type {
   BibleStructureBook,
   ChapterOriginalVerse,
-  CrossReference,
   GetChapterOriginalsResponse,
   LxxElbVerse,
-  SimilarVerseHit,
   SyntaxTarget,
   SyntaxVerseData,
   SyntaxWord,
-  VerseSimilarVerses,
 } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
-import { shownReferences, type TskTools, VerseReferences } from "./VerseReferences";
 
 const NO_SYNTAX_WORDS: SyntaxWord[] = [];
 
 export interface VerseSideProps {
-  mode: "tsk" | "original" | "syntax" | "lxx" | "similar";
+  mode: "original" | "syntax" | "lxx";
   verse: number;
-  /** chapter and reader level, for the hover text of the TSK links */
   bookId: number;
   chapter: number;
-  level: number;
   /** e.g. "Johannes 3,1" */
   reference: string;
   books?: BibleStructureBook[];
-  /** `tsk`: references of the verse (absent = none) */
-  references?: CrossReference[];
-  /** `tsk`: switches and link mode; a verse without a link to show stays empty, except in curate mode with editing. */
-  tsk?: TskTools;
-  /** Link mode: selected keys of this verse (a shared empty set for the other verses, so the memo holds). */
-  linkSelected?: ReadonlySet<string>;
-  /** `tsk`: keys of links that flash because their word is hovered in the verse text. */
-  flashKeys?: ReadonlySet<string>;
   /** `original`: words and language of the verse (absent = none) */
   original?: ChapterOriginalVerse;
   language: "greek" | "hebrew";
@@ -60,10 +45,6 @@ export interface VerseSideProps {
   searchIds?: ReadonlySet<number>;
   /** `original`: edition filter of the Grundtext panel (null = all words) */
   edition?: string | null;
-  /** `similar`: the verse with its similar verses (absent = not in the response, shown as empty) */
-  similar?: VerseSimilarVerses;
-  /** `similar`: a hit is hovered or focused (`undefined` = none); the reader marks its source words in the verse. */
-  onHoverSimilar?: (verse: number, hit: SimilarVerseHit | undefined) => void;
   /** `syntax` (roadmap 0033.5f): MACULA syntax of the verse (absent = no word of the verse in MACULA); the words come from `original` */
   syntax?: SyntaxVerseData;
   /** `syntax`: hover store of the chapter, never changes (hover must not re-render the page) */
@@ -79,21 +60,16 @@ export interface VerseSideProps {
 }
 
 /**
- * The side panel content of one verse: its TSK references, its source text or its similar verses. Memoised, the page
- * re-renders on every hover.
+ * The study content of one verse that stands in its row: the Grundtext, the Septuagint or the syntax. Verweise and Ähnlich
+ * have no such form: under the verses they are `VerseRefsCompact`, in a column or the sheet `VerseStudyPane`. Memoised.
  */
 export const VerseSide = memo(function VerseSide({
   mode,
   verse,
   bookId,
   chapter,
-  level,
   reference,
   books,
-  references,
-  tsk,
-  linkSelected,
-  flashKeys,
   original,
   language,
   lexicon,
@@ -101,8 +77,6 @@ export const VerseSide = memo(function VerseSide({
   onSelectOriginal,
   searchIds,
   edition = null,
-  similar,
-  onHoverSimilar,
   syntax,
   syntaxStore,
   onSyntaxNavigate,
@@ -111,53 +85,10 @@ export const VerseSide = memo(function VerseSide({
   onHoverLxxWord,
 }: VerseSideProps) {
   const { t, i18n } = useTranslation();
-  const preview = useMemo(
-    () => ({ bookId, chapter, verse, level }),
-    [bookId, chapter, verse, level],
-  );
-
-  const shown = useMemo(() => (tsk ? shownReferences(references, tsk) : []), [references, tsk]);
-
-  const hoverSimilar = useMemo(
-    () => onHoverSimilar && ((hit: SimilarVerseHit | undefined) => onHoverSimilar(verse, hit)),
-    [onHoverSimilar, verse],
-  );
-
   const hoverLxxWord = useMemo(
     () => onHoverLxxWord && ((id: number | undefined) => onHoverLxxWord(verse, id)),
     [onHoverLxxWord, verse],
   );
-
-  if (mode === "tsk") {
-    // curators in curate mode get the panel on every verse, so a link can be added where TSK has none
-    if (!tsk || (shown.length === 0 && !(tsk.editable && tsk.showHidden))) return null;
-    return (
-      <VerseSidePanel mode="tsk" label={t("bible.sidePanel.verseTsk", { verse })}>
-        <VerseReferences
-          variant="inline"
-          verse={verse}
-          references={shown}
-          books={books}
-          preview={preview}
-          tools={tsk}
-          linkSelected={linkSelected}
-          flashKeys={flashKeys}
-        />
-      </VerseSidePanel>
-    );
-  }
-
-  if (mode === "similar") {
-    return (
-      <VerseSidePanel mode="similar" label={t("bible.sidePanel.verseSimilar", { verse })}>
-        <SimilarVerseList
-          source={similar ?? { hebRefId: 0, bibleBookId: bookId, chapter, verse, hits: [] }}
-          books={books}
-          onHoverHit={hoverSimilar}
-        />
-      </VerseSidePanel>
-    );
-  }
 
   if (mode === "syntax") {
     return (

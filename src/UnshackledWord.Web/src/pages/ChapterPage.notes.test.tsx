@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { READER_COLUMNS_KEY, READER_LEFT_KEY } from "@/lib/bible/readerSettings";
+import { READER_COLUMNS_KEY, READER_INLINE_KEY, READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import type { Note } from "@/lib/notes/api";
 import { SHOW_OTHERS_KEY } from "@/lib/notes/showOthers";
@@ -250,10 +250,10 @@ describe("ChapterPage notes", () => {
     expect(localStorage.getItem(READER_COLUMNS_KEY)).toBe("left");
   });
 
-  it("without side columns starts with no mode and shows the chosen one under each verse", async () => {
+  it("without side columns starts with no tool and shows the switched-on ones under each verse", async () => {
     // a stored desktop choice does not apply on a narrow screen
     localStorage.setItem(READER_LEFT_KEY, "tsk");
-    // 64rem to 80rem: no dock, so the menu holds the tool choice
+    // 64rem to 80rem: no dock, so the menu holds the tool switches
     vi.stubGlobal(
       "matchMedia",
       (query: string) =>
@@ -265,37 +265,36 @@ describe("ChapterPage notes", () => {
         }) as unknown as MediaQueryList,
     );
     stubFetch(true, []);
-    const { container } = renderAt("/bible/43/3");
+    renderAt("/bible/43/3");
     await screen.findByText("Dieser");
     const checked = async () => {
-      await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+      const menu = screen.queryByRole("menu");
+      if (!menu) await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
       return screen
-        .getAllByRole("menuitemradio")
+        .getAllByRole("menuitemcheckbox")
+        .filter((r) => r.textContent !== "Lesefortschritt")
         .filter((r) => r.getAttribute("aria-checked") === "true")
         .map((r) => r.textContent);
     };
-    // off plus the tools of a New Testament chapter, one at a time
-    expect(await checked()).toEqual(["Aus"]);
-    expect(screen.getAllByRole("menuitemradio").map((r) => r.textContent)).toEqual([
-      "Aus",
-      "Verweise",
-      "Grundtext",
-      "Satzbau",
-      "Ähnlich",
-    ]);
-    expect(screen.queryByRole("complementary", { name: "Randspalte" })).toBeNull();
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Ähnlich" }));
-    // the menu closes; the rail's heading and status are shown in flow, the per-verse panel under the verse
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
-    const verse1 = container.querySelector("#v1") as HTMLElement;
+    // no tool under the verses at first; the switches are the tools of a New Testament chapter in the order of the rows
+    expect(await checked()).toEqual([]);
     expect(
-      await within(verse1).findByRole("group", { name: "Ähnliche Verse zu V. 1" }),
-    ).toBeInTheDocument();
+      screen
+        .getAllByRole("menuitemcheckbox")
+        .map((r) => r.textContent)
+        .filter((name) => name !== "Lesefortschritt"),
+    ).toEqual(["Grundtext", "Satzbau", "Verweise", "Ähnlich"]);
+    expect(screen.queryByRole("complementary", { name: "Randspalte" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ähnlich" }));
+    // the menu stays open for the next switch; the rail's heading and status are shown in flow
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");
+    expect(localStorage.getItem(READER_INLINE_KEY)).toBe("similar");
     expect(await checked()).toEqual(["Ähnlich"]);
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Aus" }));
-    expect(within(verse1).queryByRole("group", { name: "Ähnliche Verse zu V. 1" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ähnlich" }));
+    expect(localStorage.getItem(READER_INLINE_KEY)).toBe("");
+    expect(screen.queryByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeNull();
   });
 
   it("opens the editor for a verse note when signed in", async () => {

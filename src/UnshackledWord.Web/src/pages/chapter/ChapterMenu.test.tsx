@@ -76,28 +76,31 @@ describe("ChapterMenu", () => {
     expect(onAiRedo).toHaveBeenCalledTimes(1);
   });
 
-  it("offers off and the tools of the chapter as one choice where there are no tabs", async () => {
+  it("offers one switch per tool of the chapter in the order of the rows where there are no tabs", async () => {
     const onChange = vi.fn();
     render(
-      ui({ tools: { mode: "original", onChange, lxxAvailable: true, syntaxAvailable: false } }),
+      ui({
+        tools: {
+          inline: ["original", "tsk"],
+          onChange,
+          lxxAvailable: true,
+          syntaxAvailable: false,
+        },
+      }),
     );
     await open();
-    expect(screen.getByText("Studienwerkzeug (G)")).toBeInTheDocument();
-    const radios = screen.getAllByRole("menuitemradio");
-    expect(radios.map((r) => r.textContent)).toEqual([
-      "Aus",
-      "Verweise",
-      "Grundtext",
-      "LXX",
-      "Ähnlich",
-    ]);
-    expect(radios.filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
-    expect(screen.getByRole("menuitemradio", { name: "Grundtext" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Aus" }));
-    expect(onChange).toHaveBeenCalledWith("off");
+    expect(screen.getByText("Unter jedem Vers zeigen")).toBeInTheDocument();
+    const boxes = screen.getAllByRole("menuitemcheckbox");
+    expect(boxes.map((r) => r.textContent)).toEqual(["Grundtext", "LXX", "Verweise", "Ähnlich"]);
+    expect(
+      boxes.filter((r) => r.getAttribute("aria-checked") === "true").map((r) => r.textContent),
+    ).toEqual(["Grundtext", "Verweise"]);
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "LXX" }));
+    expect(onChange).toHaveBeenCalledWith("lxx", true);
+    // several can be on: the menu stays open
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Grundtext" }));
+    expect(onChange).toHaveBeenLastCalledWith("original", false);
   });
 
   it("has no tool choice without the prop (the tabs of the left column do it)", async () => {
