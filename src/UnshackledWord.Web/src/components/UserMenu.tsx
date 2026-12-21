@@ -25,6 +25,7 @@ export function UserMenu() {
   const items: HeaderMenuItem[] = [];
   if (account) {
     items.push(
+      { key: "reading", to: "/reading", label: t("reading.overview.nav") },
       { key: "notes", to: "/notes", label: t("notes.mine.nav") },
       { key: "passkeys", to: "/account/passkeys", label: t("auth.passkeys.title") },
       { key: "password", to: "/account/password", label: t("auth.changePassword.title") },

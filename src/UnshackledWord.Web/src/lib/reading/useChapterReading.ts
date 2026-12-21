@@ -1,16 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import i18n from "@/i18n";
 import type { ChapterRef } from "@/lib/bible/types";
 import { readingApi } from "./api";
 import { ChapterReadingStore } from "./chapterStore";
+import { invalidateReadingTotals, readingKeys } from "./queries";
 
-/** Reading progress of the open chapter; undefined while off, signed out or not loaded yet. */
+/**
+ * Reading progress of the open chapter; undefined while off, signed out or not loaded yet. Without `passId` it is the
+ * active read-through (the reader); with it exactly that one (the overview page).
+ */
 export function useChapterReading(
   ref: ChapterRef | null,
   enabled: boolean,
   verses: readonly number[],
+  passId?: number,
 ) {
+  const client = useQueryClient();
   const bookId = ref?.bookId;
   const chapter = ref?.chapter;
   const reload = useRef<() => void>(() => {});
@@ -18,23 +24,30 @@ export function useChapterReading(
   const store = useMemo(() => {
     if (bookId === undefined || chapter === undefined) return undefined;
     return new ChapterReadingStore({
-      save: (change, passId) =>
-        readingApi.mark(
+      save: async (change, loadedPassId) => {
+        const answer = await readingApi.mark(
           { bookId, chapter },
-          { ...change, passId, language: i18n.language.startsWith("en") ? "en" : "de" },
-        ),
+          {
+            ...change,
+            passId: passId ?? loadedPassId,
+            language: i18n.language.startsWith("en") ? "en" : "de",
+          },
+        );
+        void invalidateReadingTotals(client);
+        return answer;
+      },
       onError: (error) => {
         onSaveError.current?.(error);
         reload.current();
       },
     });
-  }, [bookId, chapter]);
+  }, [bookId, chapter, passId, client]);
 
   const query = useQuery({
-    queryKey: ["reading", "chapter", bookId, chapter],
+    queryKey: readingKeys.chapter(bookId, chapter, passId),
     queryFn: async ({ signal }) => {
       const stamp = store?.editStamp() ?? 0;
-      const data = await readingApi.chapter(ref as ChapterRef, signal);
+      const data = await readingApi.chapter(ref as ChapterRef, signal, passId);
       return { data, stamp };
     },
     enabled: enabled && store !== undefined,
@@ -51,7 +64,11 @@ export function useChapterReading(
   }, [store, answer]);
 
   const loaded = enabled && answer?.data.verses !== undefined;
-  return useMemo(() => (loaded && store ? { store, onSaveError } : undefined), [loaded, store]);
+  const reading = useMemo(
+    () => (loaded && store ? { store, onSaveError } : undefined),
+    [loaded, store],
+  );
+  return { reading, failed: !loaded && query.isError, retry: reload.current };
 }
 
-export type ChapterReadingHandle = NonNullable<ReturnType<typeof useChapterReading>>;
+export type ChapterReadingHandle = NonNullable<ReturnType<typeof useChapterReading>["reading"]>;

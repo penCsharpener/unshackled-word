@@ -26,6 +26,7 @@ import { NoteReviewPage } from "@/pages/NoteReviewPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PasskeysPage } from "@/pages/PasskeysPage";
 import { PrivacyPage } from "@/pages/PrivacyPage";
+import { ReadingPage } from "@/pages/ReadingPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { SeedImportsPage } from "@/pages/SeedImportsPage";
@@ -67,6 +68,7 @@ export const router = createBrowserRouter([
       { path: "account/password", element: <ChangePasswordPage /> },
       { path: "account/ai-keys", element: <AiKeysPage /> },
       { path: "notes", element: <MyNotesPage /> },
+      { path: "reading", element: <ReadingPage /> },
       { path: "edit/lemmas", element: <LemmaEditorPage />, handle: { layout: "fill" } },
       {
         path: "edit/lemmas/:bookId/:chapter",

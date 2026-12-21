@@ -75,6 +75,10 @@ describe("UserMenu", () => {
       "href",
       "/account/passkeys",
     );
+    expect(screen.getByRole("menuitem", { name: "Reading progress" })).toHaveAttribute(
+      "href",
+      "/reading",
+    );
     expect(screen.getByRole("menuitem", { name: "Change password" })).toHaveAttribute(
       "href",
       "/account/password",

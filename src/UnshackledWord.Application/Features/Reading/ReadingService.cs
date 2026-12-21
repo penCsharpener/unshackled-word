@@ -58,7 +58,7 @@ public sealed class ReadingService
                     BookId = book.Key,
                     Read = book.Sum(c => c.Read),
                     Total = book.Sum(c => c.Total),
-                    Chapters = [.. book.OrderBy(c => c.Chapter).Select(c => new ReadingChapterProgress { Chapter = c.Chapter, Read = c.Read, Total = c.Total })],
+                    Chapters = [.. book.OrderBy(c => c.Chapter).Select(c => new ReadingChapterProgress { Chapter = c.Chapter, FirstVerse = c.FirstVerse == 1 ? null : c.FirstVerse, Read = c.Read, Total = c.Total })],
                 }).OrderBy(b => b.BookId),
             ],
         };

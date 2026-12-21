@@ -74,6 +74,10 @@ public sealed class GetReadingOverviewRequest
 public sealed class ReadingChapterProgress
 {
     public int Chapter { get; set; }
+
+    /// <summary>First verse number, only when it is not 1 (Psalm 143 is numbered 2 to 13). The numbers have no gaps after it.</summary>
+    public int? FirstVerse { get; set; }
+
     public int Read { get; set; }
     public int Total { get; set; }
 }

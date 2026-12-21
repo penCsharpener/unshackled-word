@@ -160,7 +160,7 @@ export function ChapterPage() {
   const verses = useChapterWords(books && reader.ready ? ref : null, reader.level);
   const { tracking, setTracking } = useReadingTracking();
   const verseNumbers = useMemo(() => verses.data?.map((v) => v.verse) ?? [], [verses.data]);
-  const reading = useChapterReading(ref, signedIn && tracking, verseNumbers);
+  const { reading } = useChapterReading(ref, signedIn && tracking, verseNumbers);
   const paint = useRangePaint(reading?.store, verseNumbers);
   const [hoveredKey, setHoveredKey] = useState<string>();
   const [selectedKey, setSelectedKey] = useState<string>();

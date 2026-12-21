@@ -123,6 +123,16 @@ afterEach(() => {
 });
 
 describe("ChapterPage reading progress", () => {
+  it("links the progress line to the overview at this chapter", async () => {
+    stubServer(true, [1]);
+    renderPage();
+    await ready();
+    expect(screen.getByRole("link", { name: "Übersicht" })).toHaveAttribute(
+      "href",
+      "/reading?book=43&chapter=3",
+    );
+  });
+
   it("shows saved progress and ticks a verse by click and by keyboard", async () => {
     const server = stubServer(true, [1, 2]);
     renderPage();

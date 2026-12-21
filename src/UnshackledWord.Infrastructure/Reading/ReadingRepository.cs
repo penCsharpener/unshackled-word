@@ -99,7 +99,8 @@ public sealed class ReadingRepository : IReadingRepository
             SELECT v."HebRefId" / 1000000 AS "BookId",
                    v."HebRefId" / 1000 % 1000 AS "Chapter",
                    count(r."HebRefId")::int4 AS "Read",
-                   count(*)::int4 AS "Total"
+                   count(*)::int4 AS "Total",
+                   min(v."HebRefId" % 1000) AS "FirstVerse"
             FROM "unshackled-word"."Elb1871Verses" v
                 LEFT JOIN "unshackled-word"."ReadingPassVerses" r ON r."PassId" = @PassId AND r."HebRefId" = v."HebRefId"
             GROUP BY 1, 2
@@ -115,7 +116,7 @@ public sealed class ReadingRepository : IReadingRepository
             LIMIT 1
             """, new { PassId = passId }, t, cancellationToken: token));
 
-        return new ReadingOverview(pass, [.. chapters.Select(r => new ReadingChapterCount(r.BookId, r.Chapter, r.Read, r.Total))], last);
+        return new ReadingOverview(pass, [.. chapters.Select(r => new ReadingChapterCount(r.BookId, r.Chapter, r.Read, r.Total, r.FirstVerse))], last);
     }
 
     /// <summary>New read-through, active. Pass changes of one user are serialized by an advisory lock, so the unique index never has to refuse.</summary>
@@ -333,6 +334,7 @@ public sealed class ReadingRepository : IReadingRepository
         public int Chapter { get; init; }
         public int Read { get; init; }
         public int Total { get; init; }
+        public int FirstVerse { get; init; }
     }
 
     private sealed class PassRow

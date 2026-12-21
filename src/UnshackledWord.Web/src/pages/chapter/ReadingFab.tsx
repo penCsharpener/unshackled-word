@@ -1,10 +1,11 @@
 import { memo, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
 import { RadialMenu, type RadialMenuHandle } from "@/components/RadialMenu";
 import { scrollToId } from "@/lib/quality/scroll";
 import type { ChapterReadingStore } from "@/lib/reading/chapterStore";
+import { readingOverviewPath } from "@/lib/reading/paths";
 import type { ReadingFabPosition } from "@/lib/reading/settings";
 import { PAINT_HANDLE } from "@/lib/reading/useRangePaint";
 import { useHold } from "@/lib/useHold";
@@ -79,6 +80,7 @@ export const ReadingFab = memo(function ReadingFab({
 }: ReadingFabProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { bookId, chapter } = useParams();
   const button = useRef<HTMLButtonElement>(null);
   const ring = useRef<RadialMenuHandle>(null);
   const [request, setRequest] = useState<RingRequest>();
@@ -100,7 +102,15 @@ export const ReadingFab = memo(function ReadingFab({
     onHold: (keyboard) =>
       setRequest({
         store,
-        actions: readingActions({ store, verses, visible: lastVisibleVerse(verses), goTo, t }),
+        actions: readingActions({
+          store,
+          verses,
+          visible: lastVisibleVerse(verses),
+          goTo,
+          openOverview: () =>
+            navigate(readingOverviewPath({ bookId: Number(bookId), chapter: Number(chapter) })),
+          t,
+        }),
         keyboard,
       }),
     onSlide: (point) => ring.current?.slide(point),

@@ -184,6 +184,7 @@ public class ReadingDatabaseTests
         overview.Chapters.Sum(x => x.Read).ShouldBe(5);
         overview.Pass.ReadVerses.ShouldBe(5);
         overview.LastHebRefId.ShouldBe(43_003_005);
+        overview.Chapters.Where(x => x.FirstVerse != 1).ShouldBe([new ReadingChapterCount(19, 143, 0, 12, 2)]);
     });
 
     [Fact]

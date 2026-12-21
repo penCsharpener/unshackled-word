@@ -10,7 +10,7 @@ Layout as for notes: `Application/Features/Reading` (`ReadingService`, `IReading
 | `DELETE reading/passes/{id}` | Deletes it with all its ticks |
 | `GET reading/chapter/{bookId}/{chapter}` | Active read-through and its read verses: `{ passId?, verses: [1,2,3] }`; optional `passId` query for another own one |
 | `PUT reading/chapter/{bookId}/{chapter}` | `{ passId?, verses: [6,7], read: true }`, answer `{ passId, changed: [6,7] }` |
-| `GET reading/passes/{id}/overview` | Per book and chapter: read and total, plus the chapter marked last |
+| `GET reading/passes/{id}/overview` | Per book and chapter: read and total, plus the chapter marked last and `firstVerse` where a chapter does not start at 1 (Psalm 143 is numbered 2 to 13) |
 
 ## Rules of the PUT
 

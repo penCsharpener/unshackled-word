@@ -14,9 +14,12 @@ export interface ReadingActionContext {
   /** last fully visible verse */
   visible: number;
   goTo: (verse: number) => void;
+  /** opens the overview page `/reading` at this chapter */
+  openOverview: () => void;
   t: TFunction;
 }
 
+const OVERVIEW_ICON = "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z";
 export const DOUBLE_CHECK_ICON = "M2 12.5 6.5 17 15 7M11 16l1 1 9.5-10";
 
 /** Entries of the action ring, clockwise from the top (3 to 8). A new action is one more entry here. */
@@ -25,6 +28,7 @@ export function readingActions({
   verses,
   visible,
   goTo,
+  openOverview,
   t,
 }: ReadingActionContext): ReadingAction[] {
   const run = store.runTo(visible);
@@ -55,6 +59,13 @@ export function readingActions({
       icon: DOUBLE_CHECK_ICON,
       preview: unread,
       onSelect: () => store.mark(verses, !complete),
+    },
+    {
+      key: "overview",
+      label: t("reading.ring.overview"),
+      description: t("reading.ring.overviewHint"),
+      icon: OVERVIEW_ICON,
+      onSelect: openOverview,
     },
     {
       key: "resume",
