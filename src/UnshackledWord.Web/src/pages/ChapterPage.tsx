@@ -1511,7 +1511,7 @@ export function ChapterPage() {
                         language={side.originals.data?.language ?? "greek"}
                         lexicon={side.originals.data?.lexicon}
                         words={words}
-                        onSelectOriginal={hasLeftColumn ? selectOriginal : undefined}
+                        onSelectOriginal={selectOriginal}
                         searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
                         edition={side.greekEdition}
                         syntax={side.syntaxByVerse.get(v.verse)}

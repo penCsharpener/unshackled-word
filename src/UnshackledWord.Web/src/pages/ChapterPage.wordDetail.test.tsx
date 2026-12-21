@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ButtonModule from "@/components/Button";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
+import { READER_INLINE_KEY, READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import type { BibleStructureBook, GetChapterOriginalsResponse } from "@/lib/bible/types";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
@@ -431,5 +431,29 @@ describe("ChapterPage word detail on small screens", () => {
     await userEvent.click(word(KAM));
     await detailOf("kam");
     expect(scrollBy).toHaveBeenCalledExactlyOnceWith(0, 58);
+  });
+});
+
+describe("ChapterPage original words under the verses", () => {
+  it("selects the mapped German word between 64 and 80rem", async () => {
+    localStorage.setItem(READER_INLINE_KEY, "original");
+    await openChapter(70);
+    await userEvent.click(await original(901));
+    expect(await detailOf("kam")).toBeInTheDocument();
+    expect(word(KAM)).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("selects the mapped German word on a phone", async () => {
+    localStorage.setItem(READER_INLINE_KEY, "original");
+    await openChapter(20);
+    await userEvent.click(await original(901));
+    await waitFor(() => expect(word(KAM)).toHaveAttribute("aria-expanded", "true"));
+  });
+
+  it("does nothing for a word without mapping", async () => {
+    localStorage.setItem(READER_INLINE_KEY, "original");
+    await openChapter(70);
+    await userEvent.click(await original(903));
+    expect(document.querySelector('[data-word-trigger][aria-expanded="true"]')).toBeNull();
   });
 });
