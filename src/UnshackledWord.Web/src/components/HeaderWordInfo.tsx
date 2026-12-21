@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ScriptureText, StrongsLink } from "@/components/ScriptureText";
 import { formatMorphology } from "@/lib/bible/morphology";
@@ -15,15 +16,38 @@ export function HeaderWordInfo({ variant = "header" }: { variant?: "header" | "f
   const info = useHeaderInfo();
   if (variant === "footer") {
     if (!info) return null;
-    return (
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-2 shadow-lg md:hidden">
-        <WordInfoBody info={info} className="items-center text-center" />
-      </div>
-    );
+    return <WordInfoFooter info={info} />;
   }
   if (!info) return <div className="min-w-0 flex-1" aria-hidden="true" />;
   return (
     <div className={`min-w-0 flex-1 ${info.inMargin ? "lg:hidden" : ""}`}>
+      <WordInfoBody info={info} className="items-center text-center" />
+    </div>
+  );
+}
+
+/** Publishes its height as `--word-info-h` (0 from md, where it is hidden), so that the floating button sits above it. */
+function WordInfoFooter({ info }: { info: HeaderWordInfoData }) {
+  const footer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = footer.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--word-info-h", `${element.offsetHeight}px`);
+    publish();
+    const observer =
+      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(publish);
+    observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty("--word-info-h");
+    };
+  }, []);
+  return (
+    <div
+      ref={footer}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-2 shadow-lg md:hidden"
+    >
       <WordInfoBody info={info} className="items-center text-center" />
     </div>
   );

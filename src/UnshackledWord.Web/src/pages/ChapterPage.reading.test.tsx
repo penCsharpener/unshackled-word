@@ -7,7 +7,7 @@ import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import type { BibleStructureBook } from "@/lib/bible/types";
-import { READING_TRACKING_KEY } from "@/lib/reading/settings";
+import { READING_FAB_KEY, READING_TRACKING_KEY } from "@/lib/reading/settings";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
 
@@ -88,7 +88,7 @@ function renderPage() {
     [{ path: "/bible/:bookId/:chapter", element: <ChapterPage /> }],
     { initialEntries: ["/bible/43/3"] },
   );
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <ToastProvider>
         <AuthProvider>
@@ -97,6 +97,7 @@ function renderPage() {
       </ToastProvider>
     </QueryClientProvider>,
   );
+  return { ...view, path: () => router.state.location.pathname };
 }
 
 const number = (verse: number) => screen.getByRole("button", { name: `Vers ${verse} gelesen` });
@@ -117,6 +118,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.removeItem(READING_TRACKING_KEY);
+  localStorage.removeItem(READING_FAB_KEY);
   Reflect.deleteProperty(document, "elementFromPoint");
 });
 
@@ -246,5 +248,123 @@ describe("ChapterPage reading progress", () => {
     await userEvent.click(screen.getByRole("button", { name: "Lesefortschritt" }));
     expect(screen.queryByRole("button", { name: "Vers 1 gelesen" })).toBeNull();
     expect(localStorage.getItem(READING_TRACKING_KEY)).toBe("false");
+  });
+});
+
+describe("ChapterPage floating button", () => {
+  const fab = () => document.querySelector<HTMLElement>(".reading-fab") as HTMLElement;
+  const ring = () => screen.queryByRole("menu", { name: /^Lesefortschritt: / });
+  const item = (name: string) => screen.getByRole("menuitem", { name });
+  const preview = () =>
+    [...document.querySelectorAll("[data-reading-preview]")].map(
+      (e) => e.closest("[data-verse]")?.id,
+    );
+  const rect = (bottom: number) => ({ top: bottom - 40, bottom, left: 0, width: 0 }) as DOMRect;
+
+  /** Verses end at 200, 400, … px; the viewport is 768 px high, so verse 3 is the last fully visible one. */
+  function layOutVerses() {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const verse = Number(this.closest("[data-verse]")?.getAttribute("data-verse"));
+      return rect(verse ? verse * 200 : 0);
+    });
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.style.removeProperty("--word-info-h");
+  });
+
+  async function open(read: number[] = []) {
+    localStorage.setItem(READING_FAB_KEY, "right");
+    const server = stubServer(true, read);
+    const page = renderPage();
+    await ready();
+    return { server, ...page };
+  }
+
+  it("is off by default and is set in the reader, per device", async () => {
+    stubServer(true);
+    renderPage();
+    await ready();
+    expect(fab()).toBeNull();
+    const setting = screen.getByRole("combobox", { name: "Schwebeknopf:" });
+    expect(setting).toHaveValue("off");
+    await userEvent.selectOptions(setting, "Links");
+    expect(fab()).toHaveAttribute("data-position", "left");
+    expect(localStorage.getItem(READING_FAB_KEY)).toBe("left");
+    await userEvent.selectOptions(setting, "Aus");
+    expect(fab()).toBeNull();
+  });
+
+  it("marks the resume point by tap and by keyboard, then opens the next chapter", async () => {
+    const { server, path } = await open([1, 2, 3, 6]);
+    expect(fab()).toHaveAccessibleName("Vers 4 als gelesen markieren");
+    expect(fab()).toHaveTextContent("4");
+    await userEvent.click(fab());
+    fab().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(pressed()).toEqual([1, 2, 3, 4, 5, 6]);
+    await waitFor(() => expect(server.puts.map((p) => p.verses)).toEqual([[4], [5]]));
+    expect(fab()).toHaveAccessibleName("Kapitel gelesen, weiter zu Johannes 4");
+    expect(path()).toBe("/bible/43/3");
+    await userEvent.click(fab());
+    expect(path()).toBe("/bible/43/4");
+  });
+
+  it("previews and marks up to the last fully visible verse with the keyboard", async () => {
+    const { server, path } = await open([1]);
+    layOutVerses();
+    fab().focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(item("Verse 2–3 gelesen")).toHaveFocus();
+    expect(preview()).toEqual(["v2", "v3"]);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(preview()).toEqual(["v2", "v3", "v4", "v5", "v6"]);
+    await userEvent.keyboard("{ArrowLeft}{Enter}");
+    expect(ring()).toBeNull();
+    expect(preview()).toEqual([]);
+    expect(pressed()).toEqual([1, 2, 3]);
+    expect(fab()).toHaveFocus();
+    expect(path()).toBe("/bible/43/3");
+    await waitFor(() => expect(server.puts.map((p) => p.verses)).toEqual([[2, 3]]));
+  });
+
+  it("does not count a verse behind the word info footer as visible", async () => {
+    await open();
+    layOutVerses();
+    document.documentElement.style.setProperty("--word-info-h", "200px");
+    fireEvent.contextMenu(fab(), { button: 2 });
+    expect(item("Verse 1–2 gelesen")).toBeInTheDocument();
+  });
+
+  it("marks the whole chapter, takes it back and goes to the resume point", async () => {
+    await open([1, 2]);
+    fireEvent.contextMenu(fab(), { button: 2 });
+    expect(item("Nichts rückgängig zu machen")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(item("Ganzes Kapitel gelesen"));
+    expect(pressed()).toEqual([1, 2, 3, 4, 5, 6]);
+    fireEvent.contextMenu(fab(), { button: 2 });
+    expect(item("Kapitel gelesen")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(item("Letzte Änderung rückgängig machen"));
+    expect(pressed()).toEqual([1, 2]);
+    fireEvent.contextMenu(fab(), { button: 2 });
+    fireEvent.click(item("Zu Vers 3"));
+    expect(ring()).toBeNull();
+    expect(number(3)).toHaveFocus();
+    expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("does not re-render the page on a tick or while the ring is open", async () => {
+    await open();
+    await screen.findByText("0 von 6 Versen gelesen");
+    renders.labels.length = 0;
+    await userEvent.click(fab());
+    fab().focus();
+    await userEvent.keyboard("{ArrowUp}{ArrowRight}{ArrowRight}{Escape}");
+    // the tracking button is rendered by ChapterPage itself
+    expect(renders.labels).not.toContain("Lesefortschritt");
+    expect(renders.labels).toContain("Schließen");
+    expect(renders.labels).toContain("Vers 2 als gelesen markieren");
   });
 });

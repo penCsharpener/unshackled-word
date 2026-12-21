@@ -23,3 +23,31 @@ export function useReadingTracking() {
   }, []);
   return { tracking, setTracking };
 }
+
+export const READING_FAB_POSITIONS = ["off", "left", "centre", "right"] as const;
+export type ReadingFabPosition = (typeof READING_FAB_POSITIONS)[number];
+
+/** Reader setting "Schwebeknopf", kept in this browser (default off). */
+export const READING_FAB_KEY = "uw.reading.fab";
+
+function readFabPosition(): ReadingFabPosition {
+  try {
+    const stored = localStorage.getItem(READING_FAB_KEY);
+    return READING_FAB_POSITIONS.find((position) => position === stored) ?? "off";
+  } catch {
+    return "off";
+  }
+}
+
+export function useReadingFabPosition() {
+  const [position, setState] = useState(readFabPosition);
+  const setPosition = useCallback((value: ReadingFabPosition) => {
+    try {
+      localStorage.setItem(READING_FAB_KEY, value);
+    } catch {
+      // storage unavailable: the choice only lasts for this page view
+    }
+    setState(value);
+  }, []);
+  return { position, setPosition };
+}

@@ -11,7 +11,7 @@ export function ReadingProgressBar({ read, total, label }: ReadingProgressBarPro
   return (
     <div className="flex items-center gap-3 font-sans text-sm text-fg-muted tabular-nums">
       <span>{label}</span>
-      <svg aria-hidden="true" className="h-1 min-w-0 flex-1 overflow-hidden rounded-full">
+      <svg aria-hidden="true" className="h-1 w-0 min-w-0 flex-1 overflow-hidden rounded-full">
         <rect width="100%" height="100%" className="fill-chart-empty" />
         <rect width={`${percent}%`} height="100%" className="fill-read" />
       </svg>

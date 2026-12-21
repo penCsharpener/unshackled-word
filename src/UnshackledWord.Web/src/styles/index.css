@@ -1615,6 +1615,131 @@
   }
 }
 
+/* Floating button of the reader (ReadingFab, roadmap 0038.5f): above the word info footer, below the toasts. */
+.reading-fab {
+  position: fixed;
+  bottom: calc(var(--word-info-h, 0px) + var(--spacing) * 4);
+  z-index: 31;
+  display: grid;
+  place-items: center;
+  width: calc(var(--spacing) * 16);
+  height: calc(var(--spacing) * 16);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-sans);
+  /* a hold must neither scroll, select text nor open the menu of the browser */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.reading-fab:hover,
+.reading-fab:active {
+  background: var(--color-surface-muted);
+}
+
+.reading-fab[data-position="left"] {
+  left: calc(var(--spacing) * 4);
+}
+
+.reading-fab[data-position="centre"] {
+  left: calc(50% - var(--spacing) * 8);
+}
+
+.reading-fab[data-position="right"] {
+  right: calc(var(--spacing) * 4);
+}
+
+/* The ring takes its place; it stays rendered because it holds the pointer of a sliding finger. */
+.reading-fab[data-open] {
+  opacity: 0;
+}
+
+.reading-fab-hold {
+  stroke: var(--color-accent);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+/* The line fills until the ring opens (HOLD_MS = 420 ms); a short tap does not show it. */
+.reading-fab[data-holding] .reading-fab-hold {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.3s linear 0.12s;
+}
+
+/* Toasts step back while a ring is open; the live region stays, so they are still announced. */
+:root:has(.radial-menu) .toast-stack {
+  opacity: 0;
+}
+
+:root:has(.radial-menu) .toast {
+  pointer-events: none;
+}
+
+/* The page end stays reachable, and toasts never cover the button. */
+:root:has(.reading-fab) main {
+  padding-bottom: calc(var(--spacing) * 24);
+}
+
+:root:has(.reading-fab[data-position="left"]) .toast-stack {
+  padding-inline-start: calc(var(--spacing) * 24);
+}
+
+:root:has(.reading-fab[data-position="right"]) .toast-stack {
+  padding-inline-end: calc(var(--spacing) * 24);
+}
+
+:root:has(.reading-fab[data-position="centre"]) .toast-stack {
+  padding-bottom: calc(var(--word-info-h, 0px) + var(--spacing) * 24);
+}
+
+/* Donut menu (RadialMenu); its place comes from the script. */
+.radial-menu {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.radial-menu-ring {
+  animation: radial-menu-in 0.14s ease-out;
+}
+
+.radial-menu-hub {
+  position: absolute;
+  /* hole of the ring: RING_INNER / RING_OUTER = 62 / 132, less a small gap */
+  inset: 27.3%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: var(--spacing);
+  border-radius: 50%;
+  background: var(--color-surface);
+  font-family: var(--font-sans);
+  line-height: 1.25;
+  text-align: center;
+}
+
+@keyframes radial-menu-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radial-menu-ring {
+    animation: none;
+  }
+
+  .reading-fab[data-holding] .reading-fab-hold {
+    transition: none;
+  }
+}
+
 /*
  * Script keyboard (ScriptKeyboard): simple-keyboard draws its own buttons, so its stylesheet is overridden
  * here with the design tokens. Specificity is raised by the `.script-keyboard` wrapper.

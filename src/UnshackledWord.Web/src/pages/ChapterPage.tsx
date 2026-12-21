@@ -1211,7 +1211,12 @@ export function ChapterPage() {
           </div>
         )}
         {reading && verseNumbers.length > 0 && (
-          <ChapterReadingStatus reading={reading} verses={verseNumbers} />
+          <ChapterReadingStatus
+            reading={reading}
+            verses={verseNumbers}
+            nextPath={nextPath ?? undefined}
+            nextLabel={next ? reference(next) : undefined}
+          />
         )}
         <article
           {...paint}
