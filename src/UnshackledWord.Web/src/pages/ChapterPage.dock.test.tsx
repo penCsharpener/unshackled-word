@@ -181,12 +181,14 @@ describe("ChapterPage dock on small screens", () => {
 
     await userEvent.click(tool("Grundtext"));
     const dialog = await sheet();
-    const [, button] = within(dialog).getAllByRole("button", { name: "Schließen" });
-    await userEvent.click(button as HTMLElement);
+    // the grip is a touch target only, so the sheet has one close button for keyboard and screen readers
+    await userEvent.click(within(dialog).getByRole("button", { name: "Schließen" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
     await userEvent.click(tool("Grundtext"));
-    const [grip] = within(await sheet()).getAllByRole("button", { name: "Schließen" });
+    const grip = (await sheet()).querySelector<HTMLElement>("[data-sheet-grip]");
+    expect(grip).toHaveAttribute("aria-hidden", "true");
+    expect(grip).toHaveAttribute("tabindex", "-1");
     await userEvent.click(grip as HTMLElement);
     expect(screen.queryByRole("dialog")).toBeNull();
   });

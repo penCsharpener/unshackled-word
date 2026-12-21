@@ -1576,6 +1576,7 @@ export const en: Translation = {
       nextVerse: "Next verse",
       wordHint: "Tap a word in the text to see its details.",
       subTabs: "Source text",
+      grip: "Close sheet",
     },
     inline: {
       show: "Show under every verse",

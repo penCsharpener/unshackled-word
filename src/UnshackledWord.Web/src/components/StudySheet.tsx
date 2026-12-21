@@ -71,8 +71,11 @@ export function StudySheet({
         variant="ghost"
         size="sm"
         className="mx-auto flex! h-5 w-24 shrink-0 items-center justify-center p-0!"
-        aria-label={t("bible.wordDetail.close")}
-        title={t("bible.wordDetail.close")}
+        // A touch target only: the close button below has the same action for keyboard and screen readers
+        aria-hidden="true"
+        tabIndex={-1}
+        data-sheet-grip=""
+        title={t("bible.studySheet.grip")}
         onClick={onClose}
       >
         <span aria-hidden="true" className="h-1 w-10 rounded-full bg-border" />

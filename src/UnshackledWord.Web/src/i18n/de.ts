@@ -1591,6 +1591,7 @@ export const de = {
       nextVerse: "Nächster Vers",
       wordHint: "Tippe ein Wort im Text an, um seine Einzelheiten zu sehen.",
       subTabs: "Text im Grundtext",
+      grip: "Blatt schließen",
     },
     inline: {
       show: "Unter jedem Vers zeigen",

@@ -363,6 +363,14 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
     expect(link.closest("p")).toHaveTextContent(
       "Satzbau: MACULA Greek Linguistic Datasets (CC BY 4.0)",
     );
+    // it names the panel it opens, and a click outside closes it
+    const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(panel).toContainElement(
+      screen.getByRole("list", { name: "Legende der Hervorhebungen" }),
+    );
+    await userEvent.click(document.body);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("list", { name: "Legende der Hervorhebungen" })).toBeNull();
   });
 
   it("falls back to Grundtext and hides the mode when the chapter has no syntax data", async () => {

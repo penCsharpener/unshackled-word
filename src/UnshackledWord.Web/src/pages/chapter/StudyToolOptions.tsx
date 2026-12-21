@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { Select } from "@/components/Select";
@@ -36,9 +36,21 @@ function SyntaxArcsToggle() {
 function SyntaxLegend() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const id = useId();
+  const root = useRef<HTMLDivElement>(null);
+  // A click or tap outside closes the legend, like the other popovers of the reader
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape closes the legend from inside it, the button is the control
     <div
+      ref={root}
       className="relative"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
@@ -51,12 +63,16 @@ function SyntaxLegend() {
         variant="secondary"
         size="sm"
         aria-expanded={open}
+        aria-controls={open ? id : undefined}
         onClick={() => setOpen((value) => !value)}
       >
         {t("bible.sidePanel.syntax.legend.toggle")}
       </Button>
       {open && (
-        <div className="absolute top-full left-0 z-20 mt-1 flex w-max max-w-72 flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs text-fg-muted shadow-lg">
+        <div
+          id={id}
+          className="absolute top-full left-0 z-20 mt-1 flex w-max max-w-72 flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs text-fg-muted shadow-lg"
+        >
           <p>{t("bible.sidePanel.syntax.source")}</p>
           <ul
             aria-label={t("bible.sidePanel.syntax.legend.label")}

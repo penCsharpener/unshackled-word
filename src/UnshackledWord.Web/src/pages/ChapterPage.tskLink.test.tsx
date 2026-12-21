@@ -521,7 +521,7 @@ describe("ChapterPage TSK link mode in the study sheet (below 64rem)", () => {
     await user.click(await within(sheet).findByRole("switch", { name: "Verknüpfen" }));
     await user.click(await within(sheet).findByRole("link", { name: "Hebräer 1,10" }));
     expect(screen.getByTestId("tsk-link-hint")).toBeInTheDocument();
-    await user.click(within(sheet).getAllByRole("button", { name: "Schließen" })[0] as HTMLElement);
+    await user.click(within(sheet).getByRole("button", { name: "Schließen" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.queryByTestId("tsk-link-hint")).toBeNull();
     // the dock button of the closed tab takes the focus back
