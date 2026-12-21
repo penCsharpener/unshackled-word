@@ -1,0 +1,19 @@
+meta {
+  name: ListReadingPasses
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}reading/passes
+  body: none
+  auth: inherit
+}
+
+docs {
+  Own read-throughs, oldest first, with readVerses and totalVerses (roadmap 0038.3). Login required.
+}
+
+settings {
+  encodeUrl: true
+}

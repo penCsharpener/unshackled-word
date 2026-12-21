@@ -1,0 +1,19 @@
+meta {
+  name: GetReadingOverview
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{url}}reading/passes/1/overview
+  body: none
+  auth: inherit
+}
+
+docs {
+  Read and total verses per book and chapter of read-through 1 (roadmap 0038.3). Genesis 31 has 54 verses, Malachi 3 chapters, the totals add up to 31169. A foreign or unknown id is a 404. Replace the id with one from ListReadingPasses.
+}
+
+settings {
+  encodeUrl: true
+}

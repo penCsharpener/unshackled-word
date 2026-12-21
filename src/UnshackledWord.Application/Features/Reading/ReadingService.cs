@@ -33,6 +33,60 @@ public sealed class ReadingService
         return (result.Status, new MarkChapterReadingResponse { PassId = result.PassId, Changed = ToVerses(result.ChangedHebRefIds) });
     }
 
+    public async Task<ListReadingPassesResponse> ListPassesAsync(int userId, CancellationToken token = default) =>
+        new() { Passes = [.. (await _repository.ListPassesAsync(userId, token)).Select(ToResponse)] };
+
+    public async Task<ReadingOverviewResponse?> GetOverviewAsync(int userId, int passId, CancellationToken token = default)
+    {
+        var overview = await _repository.GetOverviewAsync(userId, passId, token);
+        if (overview is null)
+        {
+            return null;
+        }
+
+        return new ReadingOverviewResponse
+        {
+            PassId = overview.Pass.Id,
+            Name = overview.Pass.Name,
+            Read = overview.Pass.ReadVerses,
+            Total = overview.Pass.TotalVerses,
+            LastChapter = overview.LastHebRefId is { } last ? new ReadingChapterRef { BookId = last / 1_000_000, Chapter = last / 1000 % 1000 } : null,
+            Books =
+            [
+                .. overview.Chapters.GroupBy(c => c.BookId).Select(book => new ReadingBookProgress
+                {
+                    BookId = book.Key,
+                    Read = book.Sum(c => c.Read),
+                    Total = book.Sum(c => c.Total),
+                    Chapters = [.. book.OrderBy(c => c.Chapter).Select(c => new ReadingChapterProgress { Chapter = c.Chapter, Read = c.Read, Total = c.Total })],
+                }).OrderBy(b => b.BookId),
+            ],
+        };
+    }
+
+    public async Task<ReadingPassResponse> CreatePassAsync(int userId, CreateReadingPassRequest request, CancellationToken token = default) =>
+        ToResponse(await _repository.CreatePassAsync(userId, request.Name.Trim(), token));
+
+    public async Task<ReadingPassResponse?> UpdatePassAsync(int userId, UpdateReadingPassRequest request, CancellationToken token = default)
+    {
+        var pass = await _repository.UpdatePassAsync(userId, request.Id, new ReadingPassChange(request.Name?.Trim(), request.Active, request.Finished), token);
+
+        return pass is null ? null : ToResponse(pass);
+    }
+
+    public Task<bool> DeletePassAsync(int userId, int passId, CancellationToken token = default) => _repository.DeletePassAsync(userId, passId, token);
+
+    private static ReadingPassResponse ToResponse(ReadingPass p) => new()
+    {
+        Id = p.Id,
+        Name = p.Name,
+        IsActive = p.IsActive,
+        StartedAt = p.StartedAt,
+        FinishedAt = p.FinishedAt,
+        ReadVerses = p.ReadVerses,
+        TotalVerses = p.TotalVerses,
+    };
+
     private static int ChapterBase(int bookId, int chapter) => bookId * 1_000_000 + chapter * 1_000;
 
     private static int[] ToVerses(IEnumerable<int> hebRefIds) => [.. hebRefIds.Select(id => id % 1_000).Order()];

@@ -14,9 +14,11 @@ public abstract class ReadingEndpoint<TRequest, TResponse> : Endpoint<TRequest, 
         ? id
         : throw new InvalidOperationException("The endpoint requires a signed-in user.");
 
+    protected void NoStore() => HttpContext.Response.Headers.CacheControl = "private, no-store";
+
     protected async Task SendStatusAsync(ReadingStatus status, TResponse? response, CancellationToken ct)
     {
-        HttpContext.Response.Headers.CacheControl = "private, no-store";
+        NoStore();
         if (status == ReadingStatus.Ok)
         {
             await Send.OkAsync(response!, ct);

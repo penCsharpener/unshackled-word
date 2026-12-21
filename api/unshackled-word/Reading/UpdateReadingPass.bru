@@ -1,0 +1,25 @@
+meta {
+  name: UpdateReadingPass
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{url}}reading/passes/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "finished": true
+  }
+}
+
+docs {
+  Send name, active and/or finished (roadmap 0038.4). active true makes it the only active one and reopens a finished one; finished true finishes and deactivates it; finished false reopens without activating. active and finished both true is a 400, a foreign id a 404. Marking in a finished read-through (MarkChapterReading with its passId) answers 409.
+}
+
+settings {
+  encodeUrl: true
+}

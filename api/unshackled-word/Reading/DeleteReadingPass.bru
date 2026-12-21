@@ -1,0 +1,19 @@
+meta {
+  name: DeleteReadingPass
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{url}}reading/passes/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  Deletes the read-through with all its ticks (roadmap 0038.4). 204; a foreign or unknown id is a 404.
+}
+
+settings {
+  encodeUrl: true
+}

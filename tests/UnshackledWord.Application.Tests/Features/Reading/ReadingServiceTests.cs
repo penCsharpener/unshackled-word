@@ -53,4 +53,99 @@ public class ReadingServiceTests
     [Fact]
     public void Validator_ShouldAcceptTheLongestChapter() =>
         _validator.Validate(new MarkChapterReadingRequest { BookId = 19, Chapter = 119, Verses = [.. Enumerable.Range(1, 176)], Read = true }).IsValid.ShouldBeTrue();
+
+    [Fact]
+    public async Task ListPasses_ShouldMapEveryReadThrough()
+    {
+        var started = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        _repository.ListPassesAsync(7, Arg.Any<CancellationToken>()).Returns([
+            new ReadingPass(1, "Durchgang 1", false, started, started.AddDays(9), 31169, 31169),
+            new ReadingPass(2, "2027", true, started.AddDays(10), null, 12, 31169),
+        ]);
+
+        var response = await new ReadingService(_repository).ListPassesAsync(7, TestContext.Current.CancellationToken);
+
+        response.Passes.Select(p => (p.Id, p.Name, p.IsActive, p.ReadVerses, p.TotalVerses)).ShouldBe([(1, "Durchgang 1", false, 31169, 31169), (2, "2027", true, 12, 31169)]);
+        response.Passes[0].FinishedAt.ShouldBe(started.AddDays(9));
+        response.Passes[1].FinishedAt.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GetOverview_ShouldGroupChaptersPerBook_AndReturnNullForAForeignPass()
+    {
+        var pass = new ReadingPass(2, "2027", true, DateTime.UtcNow, null, 3, 5);
+        _repository.GetOverviewAsync(7, 2, Arg.Any<CancellationToken>()).Returns(new ReadingOverview(pass, [
+            new ReadingChapterCount(1, 1, 1, 2), new ReadingChapterCount(1, 2, 0, 1), new ReadingChapterCount(2, 1, 2, 2),
+        ], 2_001_005));
+        var service = new ReadingService(_repository);
+
+        var response = (await service.GetOverviewAsync(7, 2, TestContext.Current.CancellationToken))!;
+
+        response.Read.ShouldBe(3);
+        (response.LastChapter!.BookId, response.LastChapter.Chapter).ShouldBe((2, 1));
+        response.Total.ShouldBe(5);
+        response.Books.Select(b => (b.BookId, b.Read, b.Total, b.Chapters.Count)).ShouldBe([(1, 1, 3, 2), (2, 2, 2, 1)]);
+        response.Books[0].Chapters[1].Chapter.ShouldBe(2);
+        (await service.GetOverviewAsync(7, 99, TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task CreateAndUpdate_ShouldTrimTheName()
+    {
+        var pass = new ReadingPass(4, "2027", true, DateTime.UtcNow, null, 0, 31169);
+        _repository.CreatePassAsync(7, "2027", Arg.Any<CancellationToken>()).Returns(pass);
+        _repository.UpdatePassAsync(7, 4, Arg.Is<ReadingPassChange>(c => c.Name == "Neu" && c.Active == true && c.Finished == null), Arg.Any<CancellationToken>()).Returns(pass);
+        var service = new ReadingService(_repository);
+
+        (await service.CreatePassAsync(7, new CreateReadingPassRequest { Name = "  2027 " }, TestContext.Current.CancellationToken)).Id.ShouldBe(4);
+        (await service.UpdatePassAsync(7, new UpdateReadingPassRequest { Id = 4, Name = " Neu ", Active = true }, TestContext.Current.CancellationToken))!.Id.ShouldBe(4);
+        (await service.UpdatePassAsync(7, new UpdateReadingPassRequest { Id = 5, Finished = true }, TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    public static TheoryData<string, CreateReadingPassRequest> RefusedNames => new()
+    {
+        { "empty", new() { Name = "" } },
+        { "blank", new() { Name = "   " } },
+        { "81 characters", new() { Name = new string('x', 81) } },
+    };
+
+    [Theory]
+    [MemberData(nameof(RefusedNames))]
+    public void CreateValidator_ShouldRefuseBadNames(string name, CreateReadingPassRequest request) => new CreateReadingPassRequestValidator().Validate(request).IsValid.ShouldBeFalse(name);
+
+    [Fact]
+    public void CreateValidator_ShouldAcceptAnEightyCharacterNameAroundSpaces() =>
+        new CreateReadingPassRequestValidator().Validate(new CreateReadingPassRequest { Name = " " + new string('x', 80) + " " }).IsValid.ShouldBeTrue();
+
+    public static TheoryData<string, UpdateReadingPassRequest> RefusedUpdates => new()
+    {
+        { "nothing", new() { Id = 1 } },
+        { "id 0", new() { Id = 0, Active = true } },
+        { "blank name", new() { Id = 1, Name = " " } },
+        { "long name", new() { Id = 1, Name = new string('x', 81) } },
+        { "active false", new() { Id = 1, Active = false } },
+        { "active and finished", new() { Id = 1, Active = true, Finished = true } },
+    };
+
+    [Theory]
+    [MemberData(nameof(RefusedUpdates))]
+    public void UpdateValidator_ShouldRefuse(string name, UpdateReadingPassRequest request) => new UpdateReadingPassRequestValidator().Validate(request).IsValid.ShouldBeFalse(name);
+
+    [Theory]
+    [InlineData(true, null, null)]
+    [InlineData(null, true, null)]
+    [InlineData(null, false, null)]
+    [InlineData(null, null, "Neu")]
+    public void UpdateValidator_ShouldAcceptOneChange(bool? active, bool? finished, string? name) =>
+        new UpdateReadingPassRequestValidator().Validate(new UpdateReadingPassRequest { Id = 1, Active = active, Finished = finished, Name = name }).IsValid.ShouldBeTrue();
+
+    [Fact]
+    public async Task Delete_ShouldPassTheUserAlong()
+    {
+        _repository.DeletePassAsync(7, 4, Arg.Any<CancellationToken>()).Returns(true);
+
+        (await new ReadingService(_repository).DeletePassAsync(7, 4, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        (await new ReadingService(_repository).DeletePassAsync(8, 4, TestContext.Current.CancellationToken)).ShouldBeFalse();
+    }
 }
+

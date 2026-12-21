@@ -6,11 +6,11 @@ Layout as for notes: `Application/Features/Reading` (`ReadingService`, `IReading
 |---|---|
 | `GET reading/passes` | Own read-throughs: id, name, active, started, finished, read and total verses |
 | `POST reading/passes` | `{ name }` creates one and makes it active |
-| `PATCH reading/passes/{id}` | `{ name?, active?, finished? }`; finishing also deactivates, activating a finished one reopens it |
+| `PATCH reading/passes/{id}` | `{ name?, active?, finished? }`; finishing also deactivates, activating a finished one reopens it; `active: false` is a 400 |
 | `DELETE reading/passes/{id}` | Deletes it with all its ticks |
 | `GET reading/chapter/{bookId}/{chapter}` | Active read-through and its read verses: `{ passId?, verses: [1,2,3] }`; optional `passId` query for another own one |
 | `PUT reading/chapter/{bookId}/{chapter}` | `{ passId?, verses: [6,7], read: true }`, answer `{ passId, changed: [6,7] }` |
-| `GET reading/passes/{id}/overview` | Per book and chapter: read and total |
+| `GET reading/passes/{id}/overview` | Per book and chapter: read and total, plus the chapter marked last |
 
 ## Rules of the PUT
 

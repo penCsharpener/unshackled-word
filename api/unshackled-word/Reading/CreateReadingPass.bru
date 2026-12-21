@@ -1,0 +1,25 @@
+meta {
+  name: CreateReadingPass
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{url}}reading/passes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "2027"
+  }
+}
+
+docs {
+  Starts a new read-through, active and empty; the previous active one stays with its verses (roadmap 0038.4). 201. Name 1 to 80 characters, else 400.
+}
+
+settings {
+  encodeUrl: true
+}
