@@ -1,0 +1,10 @@
+# 0039 · Risks worth naming before starting
+
+- **The reader is the most used page, and it changes in seven steps.** Every row must be releasable on its own. Between 0039.2f and 0039.5f new columns stand beside the old icon row, which then controls the same setting as the tabs. That is ugly but works; do not publish a version in that window.
+- **`ChapterPage.tsx` can grow out of control.** It holds the selection for notes, linking, search marks, revisions and reading marks in one component. Move state into the store and the new components first, then change the look. If a row makes the file longer, something went into the wrong place.
+- **A word click has five meanings:** detail, note selection, extending it, linking a reference, and drag target. All of them share the pointer handlers. Run the existing selection and link tests unchanged through 0039.1f; if one needs new behaviour, stop and check.
+- **Covering the left column hides what the reader compares with.** On a laptop the Greek line disappears exactly when its word is opened. This was chosen so that the text stays still. If it annoys in daily use, change the placement in `readerLayout.ts` instead of adding a special case.
+- **Row-aligned columns stretch the German text.** Satzbau needs up to twice the height of the German verse and leaves gaps. This is the same as today from 120rem, but now reaches laptops. If it reads badly, Satzbau can move to the pane of the active verse.
+- **The rewrite of tests can hide regressions.** 13 test files know today's cards and icons. Change the selectors, not the expectations, and name each removed expectation in the commit.
+- **Losing small functions.** Editions, Daniel's two Greek forms, syntax legend, arcs switch, curation and "nur hervorgehobene" live in the head of today's rail. Tick them off one by one in 0039.2f and 0039.3f.
+- **The draft must not enter the repository.** Its pages contain glosses, lexicon text and mappings from STEP Bible data, which this project does not redistribute. The link points to a private page; if it is gone, these files have to be enough.
