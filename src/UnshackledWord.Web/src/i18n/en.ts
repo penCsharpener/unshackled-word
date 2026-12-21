@@ -1704,6 +1704,17 @@ export const en: Translation = {
       nothingToUndo: "Nothing to undo",
       overview: "Overview",
       overviewHint: "Open the reading progress of all books",
+      verses: "Verse ring",
+      versesHint: "Mark single verses on a ring",
+    },
+    verseRing: {
+      label: "Mark verses on the ring",
+      verse: "V. {{verse}}",
+      range: "Vv. {{first}}–{{last}}",
+      read: "read",
+      unread: "unread",
+      previous: "Previous verses",
+      next: "Next verses",
     },
     overview: {
       link: "Overview",

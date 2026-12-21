@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
 import { RadialMenu, type RadialMenuHandle } from "@/components/RadialMenu";
+import { VerseRing } from "@/components/VerseRing";
 import { scrollToId } from "@/lib/quality/scroll";
 import type { ChapterReadingStore } from "@/lib/reading/chapterStore";
 import { readingOverviewPath } from "@/lib/reading/paths";
@@ -29,7 +30,8 @@ const COMFORT_SHARE = 0.7;
 
 interface RingRequest {
   store: ChapterReadingStore;
-  actions: ReadingAction[];
+  /** entries of the action ring; undefined = the verse ring is open */
+  actions?: ReadingAction[];
   keyboard: boolean;
 }
 
@@ -67,7 +69,8 @@ function isComfortablyVisible(verse: number): boolean {
 
 /**
  * Floating button of the reader (roadmap 0038.5f): a tap marks the resume point, whose number it shows, or opens the
- * next chapter once this one is read. Hold, right click or arrow up opens the action ring. Open ring and hold are local
+ * next chapter once this one is read. Hold, right click or arrow up opens the action ring, which leads to the verse
+ * ring. Open ring and hold are local
  * state, so the page does not re-render.
  */
 export const ReadingFab = memo(function ReadingFab({
@@ -107,6 +110,7 @@ export const ReadingFab = memo(function ReadingFab({
           verses,
           visible: lastVisibleVerse(verses),
           goTo,
+          openVerseRing: () => setRequest({ store, keyboard }),
           openOverview: () =>
             navigate(readingOverviewPath({ bookId: Number(bookId), chapter: Number(chapter) })),
           t,
@@ -189,7 +193,16 @@ export const ReadingFab = memo(function ReadingFab({
           )}
         </span>
       </Button>
-      {open && (
+      {open && !open.actions && (
+        <VerseRing
+          store={store}
+          verses={verses}
+          anchor={button}
+          autoFocusVerse={open.keyboard}
+          onClose={close}
+        />
+      )}
+      {open?.actions && (
         <RadialMenu
           ref={ring}
           label={`${t("reading.tracking")}: ${progress}`}

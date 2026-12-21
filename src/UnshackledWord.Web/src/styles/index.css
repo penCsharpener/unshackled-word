@@ -1733,6 +1733,33 @@
   text-align: center;
 }
 
+/* Centre of the VerseRing: leaves the band of the segments and the verse numbers free. */
+.verse-ring-hub {
+  inset: 18.75%;
+}
+
+.verse-ring-hub[data-paged] {
+  padding-bottom: calc(var(--spacing) * 10);
+}
+
+.verse-ring-pages {
+  position: absolute;
+  inset-inline: 28%;
+  bottom: 25%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+}
+
+.verse-ring-page {
+  display: grid;
+  place-items: center;
+  width: calc(var(--spacing) * 11);
+  height: calc(var(--spacing) * 11);
+  border-radius: 50%;
+}
+
 @keyframes radial-menu-in {
   from {
     opacity: 0;

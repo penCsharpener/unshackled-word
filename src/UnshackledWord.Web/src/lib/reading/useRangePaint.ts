@@ -15,7 +15,7 @@ export const PAINT_ROW = "data-verse";
 const EDGE_PX = 64;
 const EDGE_STEP_PX = 8;
 /** The click that follows a handled pointer gesture must not toggle again. */
-const CLICK_SUPPRESS_MS = 500;
+export const CLICK_SUPPRESS_MS = 500;
 
 const verseOf = (element: Element | null | undefined, attribute: string) => {
   const value = element?.closest(`[${attribute}]`)?.getAttribute(attribute);

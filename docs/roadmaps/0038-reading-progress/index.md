@@ -15,7 +15,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-21)
 
-Done: 0038.1 (0.23.0, migration 0074), 0038.1f (0.23.1), 0038.1b (0.23.2, migration 0075), 0038.2f (0.23.3), 0038.3 and 0038.4 (0.23.4), 0038.5f (0.23.5), 0038.3f and 0038.4f (0.23.7). Next: 0038.6f.
+Done: 0038.1 (0.23.0, migration 0074), 0038.1f (0.23.1), 0038.1b (0.23.2, migration 0075), 0038.2f (0.23.3), 0038.3 and 0038.4 (0.23.4), 0038.5f (0.23.5), 0038.3f and 0038.4f (0.23.7), 0038.6f (0.23.8). Next: 0038.8, then the phone test 0038.7.
 
 Additions to the plan: the PUT takes an optional `language` (`de`/`en`) for the name of a new read-through, `read` is required, and the chapter GET also returns `passName`. If a user has only inactive read-throughs, the first tick creates "Durchgang N" with the next number.
 

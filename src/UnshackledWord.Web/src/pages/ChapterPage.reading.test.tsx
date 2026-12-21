@@ -377,4 +377,43 @@ describe("ChapterPage floating button", () => {
     expect(renders.labels).toContain("Schließen");
     expect(renders.labels).toContain("Vers 2 als gelesen markieren");
   });
+
+  const verseRing = () => screen.queryByRole("dialog", { name: "Verse im Ring markieren" });
+  const segment = (verse: number) =>
+    screen.getByRole("checkbox", { name: `Vers ${verse} gelesen` });
+
+  it("opens the verse ring from the action ring, marks there and takes it back", async () => {
+    const { server, path } = await open([1]);
+    fab().focus();
+    await userEvent.keyboard("{ArrowUp}{ArrowRight}{ArrowRight}{Enter}");
+    expect(ring()).toBeNull();
+    expect(verseRing()).toBeInTheDocument();
+    expect(segment(2)).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight} {ArrowLeft}{Escape}");
+    expect(verseRing()).toBeNull();
+    expect(fab()).toHaveFocus();
+    expect(pressed()).toEqual([1, 3]);
+    await userEvent.keyboard("{ArrowUp}{End}{Enter}");
+    expect(pressed()).toEqual([1]);
+    expect(path()).toBe("/bible/43/3");
+    await waitFor(() =>
+      expect(server.puts.map((p) => [p.verses, p.read])).toEqual([
+        [[3], true],
+        [[3], false],
+      ]),
+    );
+  });
+
+  it("does not re-render the page on a tick in the verse ring", async () => {
+    await open();
+    await screen.findByText("0 von 6 Versen gelesen");
+    fireEvent.contextMenu(fab(), { button: 2 });
+    fireEvent.click(item("Einzelne Verse im Ring markieren"));
+    renders.labels.length = 0;
+    fireEvent.click(segment(2));
+    expect(pressed()).toEqual([2]);
+    expect(renders.labels).not.toContain("Lesefortschritt");
+    // of the number columns only the ticked one
+    expect(renders.labels.filter((l) => /^Vers \d+ gelesen$/.test(l))).toEqual(["Vers 2 gelesen"]);
+  });
 });

@@ -7,11 +7,11 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { placeRing, RING_SIZE, type RingPlace, ringSegment, segmentAt } from "@/lib/radial";
+import { ACTION_RING, RING_OUTER, ringSegment, segmentAt } from "@/lib/radial";
+import { useRing } from "@/lib/useRing";
 import { Button } from "./Button";
 
 export interface RadialMenuItem {
@@ -68,12 +68,10 @@ export function RadialMenu<T extends RadialMenuItem>({
 }: RadialMenuProps<T>) {
   const [active, setActive] = useState<number>();
   const activeRef = useRef<number>(undefined);
-  const overlay = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
+  const { overlay, ring, place, close } = useRing(anchor, ACTION_RING, onClose);
   const menu = useRef<HTMLDivElement>(null);
-  const place = useRef<RingPlace>({ x: 0, y: 0, radius: 0 });
-  const latest = useRef({ items, onActiveChange, onClose });
-  latest.current = { items, onActiveChange, onClose };
+  const latest = useRef({ items, onActiveChange });
+  latest.current = { items, onActiveChange };
 
   const activate = useCallback((index: number | undefined) => {
     if (index === activeRef.current) return;
@@ -84,10 +82,6 @@ export function RadialMenu<T extends RadialMenuItem>({
   const focusItem = useCallback((index: number) => {
     menu.current?.querySelectorAll<SVGGElement>("[role=menuitem]")[index]?.focus();
   }, []);
-  const close = useCallback(() => {
-    latest.current.onClose();
-    anchor.current?.focus({ preventScroll: true });
-  }, [anchor]);
   const run = useCallback(
     (index: number | undefined) => {
       const item = index === undefined ? undefined : latest.current.items[index];
@@ -106,29 +100,6 @@ export function RadialMenu<T extends RadialMenuItem>({
     cancel: () => activate(undefined),
   }));
 
-  useLayoutEffect(() => {
-    const update = () => {
-      const button = anchor.current?.getBoundingClientRect();
-      const element = ring.current;
-      if (!button || !element) return;
-      const next = placeRing(
-        { x: button.left + button.width / 2, y: button.top + button.height / 2 },
-        {
-          width: overlay.current?.clientWidth || window.innerWidth,
-          height: overlay.current?.clientHeight || window.innerHeight,
-        },
-      );
-      place.current = next;
-      element.style.setProperty("left", `${next.x - next.radius}px`);
-      element.style.setProperty("top", `${next.y - next.radius}px`);
-      element.style.setProperty("width", `${next.radius * 2}px`);
-      element.style.setProperty("height", `${next.radius * 2}px`);
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, [anchor]);
-
   useEffect(() => {
     if (autoFocusItem) focusItem(0);
     else menu.current?.focus({ preventScroll: true });
@@ -136,14 +107,6 @@ export function RadialMenu<T extends RadialMenuItem>({
 
   // whatever the active item showed on the page ends with the menu
   useEffect(() => () => activate(undefined), [activate]);
-
-  // the items describe what is on screen now, so the page must not scroll away below the menu
-  useEffect(() => {
-    const element = overlay.current;
-    const stop = (event: Event) => event.preventDefault();
-    element?.addEventListener("wheel", stop, { passive: false });
-    return () => element?.removeEventListener("wheel", stop);
-  }, []);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -190,7 +153,7 @@ export function RadialMenu<T extends RadialMenuItem>({
         >
           <svg
             role="presentation"
-            viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+            viewBox={`0 0 ${RING_OUTER * 2} ${RING_OUTER * 2}`}
             className="block size-full overflow-visible"
           >
             {items.map((item, index) => (

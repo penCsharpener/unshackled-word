@@ -14,11 +14,15 @@ export interface ReadingActionContext {
   /** last fully visible verse */
   visible: number;
   goTo: (verse: number) => void;
+  /** opens the ring with one segment per verse */
+  openVerseRing: () => void;
   /** opens the overview page `/reading` at this chapter */
   openOverview: () => void;
   t: TFunction;
 }
 
+const VERSE_RING_ICON =
+  "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 3v5M12 16v5M3 12h5M16 12h5";
 const OVERVIEW_ICON = "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z";
 export const DOUBLE_CHECK_ICON = "M2 12.5 6.5 17 15 7M11 16l1 1 9.5-10";
 
@@ -28,6 +32,7 @@ export function readingActions({
   verses,
   visible,
   goTo,
+  openVerseRing,
   openOverview,
   t,
 }: ReadingActionContext): ReadingAction[] {
@@ -59,6 +64,14 @@ export function readingActions({
       icon: DOUBLE_CHECK_ICON,
       preview: unread,
       onSelect: () => store.mark(verses, !complete),
+    },
+    {
+      key: "verses",
+      label: t("reading.ring.verses"),
+      description: t("reading.ring.versesHint"),
+      icon: VERSE_RING_ICON,
+      disabled: verses.length === 0,
+      onSelect: openVerseRing,
     },
     {
       key: "overview",

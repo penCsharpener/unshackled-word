@@ -1720,6 +1720,17 @@ export const de = {
       nothingToUndo: "Nichts rückgängig zu machen",
       overview: "Übersicht",
       overviewHint: "Lesefortschritt aller Bücher öffnen",
+      verses: "Versring",
+      versesHint: "Einzelne Verse im Ring markieren",
+    },
+    verseRing: {
+      label: "Verse im Ring markieren",
+      verse: "V. {{verse}}",
+      range: "V. {{first}}–{{last}}",
+      read: "gelesen",
+      unread: "ungelesen",
+      previous: "Vorherige Verse",
+      next: "Nächste Verse",
     },
     overview: {
       link: "Übersicht",
