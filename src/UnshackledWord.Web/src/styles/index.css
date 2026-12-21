@@ -108,7 +108,7 @@
   --reader-right-w: minmax(0, 1fr);
 }
 
-/* A verse scrolled to stops below everything sticky; ChapterPage publishes the height of its head. */
+/* A verse scrolled to stops below everything sticky: the app header and the head of the reader (`--reader-head-h`). */
 .verse-row {
   scroll-margin-top: calc(
     var(--reader-sticky-top) +

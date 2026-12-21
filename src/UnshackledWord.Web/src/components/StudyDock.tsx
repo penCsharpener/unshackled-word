@@ -58,6 +58,7 @@ export function StudyDock({ label, previous, next, tools, onTool }: StudyDockPro
         {tools.map((tool) => (
           <Button
             key={tool.key}
+            data-tool={tool.key}
             variant="ghost"
             size="sm"
             className={`${SLOT} min-w-0 flex-1 text-fg-muted`}

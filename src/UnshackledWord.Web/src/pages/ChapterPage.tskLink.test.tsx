@@ -471,3 +471,60 @@ describe("ChapterPage TSK link mode (roadmap 0024.5f)", () => {
     ).toBe(true);
   });
 });
+
+describe("ChapterPage TSK link mode in the study sheet (below 64rem)", () => {
+  function stubPhone() {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: 24 >= Number(/([\d.]+)rem/.exec(query)?.[1] ?? Number.POSITIVE_INFINITY),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+  }
+
+  it("switches link mode on from the tab Verweise and places a reference on a word", async () => {
+    stubPhone();
+    const fetchMock = stubFetch();
+    renderAt("/bible/1/1");
+    const user = userEvent.setup();
+    await screen.findByText("Anfang");
+    const dock = screen.getByRole("navigation", { name: "Studienwerkzeuge" });
+    await user.click(within(dock).getByRole("button", { name: "Verweise" }));
+    const sheet = await screen.findByRole("dialog", { name: "Werkzeuge" });
+    await user.click(await within(sheet).findByRole("switch", { name: "Verknüpfen" }));
+    expect(within(sheet).getByRole("switch", { name: "Verknüpfen" })).toBeChecked();
+    await user.click(await within(sheet).findByRole("link", { name: "Hebräer 1,10" }));
+    expect(screen.getByTestId("tsk-link-hint")).toHaveTextContent("1 Querverweis ausgewählt");
+    wordButton(1, "Gott").focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(bodyOf(fetchMock, "PUT")).toMatchObject({
+        keys: [{ targetStartHebRefId: 58001010 }],
+        startPosition: 4,
+      }),
+    );
+  });
+
+  it("leaves link mode once the sheet is closed, so a long press marks words for a note again", async () => {
+    stubPhone();
+    stubFetch();
+    renderAt("/bible/1/1");
+    const user = userEvent.setup();
+    await screen.findByText("Anfang");
+    const dock = screen.getByRole("navigation", { name: "Studienwerkzeuge" });
+    await user.click(within(dock).getByRole("button", { name: "Verweise" }));
+    const sheet = await screen.findByRole("dialog", { name: "Werkzeuge" });
+    await user.click(await within(sheet).findByRole("switch", { name: "Verknüpfen" }));
+    await user.click(await within(sheet).findByRole("link", { name: "Hebräer 1,10" }));
+    expect(screen.getByTestId("tsk-link-hint")).toBeInTheDocument();
+    await user.click(within(sheet).getAllByRole("button", { name: "Schließen" })[0] as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByTestId("tsk-link-hint")).toBeNull();
+    // the dock button of the closed tab takes the focus back
+    expect(within(dock).getByRole("button", { name: "Verweise" })).toHaveFocus();
+  });
+});

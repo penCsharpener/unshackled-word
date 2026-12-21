@@ -42,6 +42,18 @@ describe("HeaderMenu", () => {
     expect(screen.getAllByText("Administration")).toHaveLength(1);
   });
 
+  it("takes its Escape, so a page listening on the window (the open word of the reader) keeps its state", async () => {
+    const trigger = setup();
+    await userEvent.click(trigger);
+    const seen: boolean[] = [];
+    const onKey = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+    window.addEventListener("keydown", onKey);
+    await userEvent.keyboard("{Escape}");
+    window.removeEventListener("keydown", onKey);
+    expect(seen).toEqual([true]);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("closes on Escape and returns the focus to the trigger", async () => {
     const trigger = setup();
     await userEvent.click(trigger);

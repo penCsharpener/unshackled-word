@@ -27,8 +27,9 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | 0039.6f | done (0.24.5) |
 | 0039.7f | done (0.24.6) |
 | 0039.8f | done (0.24.7) |
+| 0039.9 | documentation done (0.24.8, with the fixes of the review); the device test by the maintainer is open |
 
-Everything else is planned. Deviations so far:
+Deviations so far:
 
 - The peek sheet is 12rem high instead of about 11rem, otherwise the form line is cut off. Its header also shows the reference.
 - `WordInfoCard` stays: the original words of the side columns use it on hover.
@@ -75,3 +76,4 @@ Everything else is planned. Deviations so far:
 - 0039.8f: `CrossReferenceList` lost the variant `details` and its prop `truncated` (no caller since the word box moved into the fly-out); its test block now checks the labels with `inline`. The keys `bible.wordDetail.crossReferences*` went with it. `bible.mapping.headerInfo.lemma` became `bible.mapping.wordInfo.lemma`.
 - 0039.8f: 28 more unreferenced i18n keys of other features were removed from both language files (checked against dynamic patterns such as `${config.prefix}.title`, `loading${kind}`); `bible.sidePanel.loading*` and `error*` are built dynamically and stay.
 - 0039.8f: comments that spoke of the slider or the rail now speak of the version menu and the tool heads; `sliderStops` is `levelStops`. `readTskOnlyHighlighted` and `scrollToVerse` are no longer exported (no outside caller).
+- Review after 0039.8f (0.24.8): the switch "Verknüpfen" did nothing outside the side columns, because link mode was only available while the TSK stood in a column. It now also works on the tab Verweise of the open sheet and between 64 and 80rem while Verweise is shown under the verses; dragging stays a desktop feature. Esc in the version or "⋯" menu closed the open word too (the menu now takes its Esc, and the reader ignores keys inside a menu). Closing a dock sheet returns the focus to its dock button. The texts opened in place under a verse (64–80rem) stay closed once another verse became active, instead of coming back with the verse. Hiding the right column and changing the chapter no longer leave a stale scroll anchor behind.

@@ -441,14 +441,20 @@ export function useChapterSidePanel({
   // The rows change twice while the data of a tool is still loading: with the switch and when the data arrives
   const shownTools = hasColumn ? (sideMode === "off" ? NO_SHEET_TOOLS : [sideMode]) : inlineTools;
   const loading = shownTools.some((tool) => statusOf(tool) === "loading");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per switch and once for its data
+  // another chapter: a place kept for a switch in the last one no longer counts
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every chapter change
+  useLayoutEffect(() => {
+    scrollAnchor.current = undefined;
+  }, [ref?.bookId, ref?.chapter]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per switch (also of the right column) and once for its data
   useLayoutEffect(() => {
     const anchor = scrollAnchor.current;
     if (!anchor) return;
     if (!loading) scrollAnchor.current = undefined;
+    if (!anchor.row.isConnected) return;
     const delta = anchor.row.getBoundingClientRect().top - anchor.top;
     if (delta !== 0) window.scrollBy(0, delta);
-  }, [sideMode, inlineKey, loading, readyKey]);
+  }, [sideMode, rightMode, inlineKey, loading, readyKey]);
   useEffect(() => {
     if (!loading) return;
     // scrolled meanwhile: that place counts

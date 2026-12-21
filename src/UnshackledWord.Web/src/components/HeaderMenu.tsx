@@ -94,6 +94,8 @@ export function HeaderMenu({
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // the menu takes this Esc: a page listening on the window (the reader's open word) leaves it alone
+      event.preventDefault();
       setOpen(false);
       triggerRef.current?.focus();
     };

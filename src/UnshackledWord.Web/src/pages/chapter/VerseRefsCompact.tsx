@@ -60,6 +60,8 @@ export const VerseRefsCompact = memo(function VerseRefsCompact({
   const { t, i18n } = useTranslation();
   const active = useIsActiveVerse(activeVerse, verse);
   const [open, setOpen] = useState(false);
+  // another active verse closes the texts for good: choosing this verse again (by a word) does not bring them back
+  if (open && !active) setOpen(false);
   const expanded = inPlace && open && active;
   const targets: Target[] =
     tool === "tsk"

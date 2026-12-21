@@ -271,6 +271,9 @@ describe("ChapterPage tools under each verse", () => {
     // another verse becomes the active one: the texts under verse 1 close
     await userEvent.click(screen.getByRole("button", { name: "Vers 2 wählen" }));
     await waitFor(() => expect(within(row(1)).queryByText("Erfundener Text 7")).toBeNull());
+    // choosing verse 1 again does not bring them back: they open only by a tap on the references
+    await userEvent.click(screen.getByRole("button", { name: "Vers 1 wählen" }));
+    expect(within(row(1)).queryByText("Erfundener Text 7")).toBeNull();
   });
 
   it("keeps the verse at its height when a tool is switched on", async () => {

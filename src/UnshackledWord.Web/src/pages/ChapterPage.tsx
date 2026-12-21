@@ -460,8 +460,27 @@ export function ChapterPage() {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [selection]);
 
-  // Link mode of the TSK panel: the notes selection is off meanwhile, the words of the verse are drop targets.
-  const link = useTskLinkMode(signedIn && showTsk, ref, referencesByVerse);
+  // Link mode of the TSK panel: the notes selection is off meanwhile, the words of the verse are drop targets. The TSK
+  // shows its switch in a side column, in the head above the verses (64–80rem) and on the tab Verweise of the study sheet.
+  const subscribeSheetAndWords = useCallback(
+    (listener: () => void) => {
+      const offSheet = sheet.subscribe(listener);
+      const offWords = words.subscribe(listener);
+      return () => {
+        offSheet();
+        offWords();
+      };
+    },
+    [sheet, words],
+  );
+  const sheetShowsTsk = useSyncExternalStore(subscribeSheetAndWords, () => {
+    if (!signedIn || !layout.dock) return false;
+    const state = sheet.snapshot();
+    return state.tab === "tsk" && (state.docked || words.selected() !== undefined);
+  });
+  const tskLinkable =
+    showTsk || sheetShowsTsk || (!hasLeftColumn && !layout.dock && side.tskInline);
+  const link = useTskLinkMode(signedIn && tskLinkable, ref, referencesByVerse);
   const { on: linkMode, selection: linkSelection, verseLink, reset: resetLink } = link;
   useEffect(() => {
     if (linkMode) setSelection(undefined);
@@ -683,9 +702,16 @@ export function ChapterPage() {
   }
   function closeWord() {
     const key = words.selected()?.key;
+    const { tab } = sheet.snapshot();
+    // a sheet of the dock gives the focus back to its dock button, if the focus was in the sheet
+    const inSheet = document.activeElement?.closest("[data-study-sheet]") != null;
     words.close();
     sheet.close();
     if (key !== undefined) focusWord(key);
+    else if (inSheet) {
+      const dockTool = tab === "lxx" ? "original" : tab;
+      document.querySelector<HTMLElement>(`.study-dock [data-tool="${dockTool}"]`)?.focus();
+    }
   }
   /** The verse before or after in the study sheet; the sheet stays up and the verse is scrolled above it. */
   function stepVerse(step: -1 | 1) {
@@ -759,7 +785,13 @@ export function ChapterPage() {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const checkbox = event.target instanceof HTMLInputElement && event.target.type === "checkbox";
       if (isTypingTarget(event.target) && !checkbox) return;
-      if (event.target instanceof Element && event.target.closest("[data-mapping-editor]")) return;
+      // the mapping editor and open menus (version, "⋯") keep their keys
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-mapping-editor], [role="menu"]')
+      ) {
+        return;
+      }
       // a modal (notes overlay, search, dialogs) owns the keyboard
       if (document.querySelector("dialog[open]")) return;
       if (event.key === "Escape" && (words.selected() || sheet.snapshot().docked)) {
