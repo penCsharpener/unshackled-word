@@ -74,6 +74,7 @@ import {
   type WordSelection,
 } from "@/lib/notes/selection";
 import { useShowOthersNotes } from "@/lib/notes/showOthers";
+import { publishHeight } from "@/lib/publishHeight";
 import { useReadingTracking } from "@/lib/reading/settings";
 import { useChapterReading } from "@/lib/reading/useChapterReading";
 import { useRangePaint } from "@/lib/reading/useRangePaint";
@@ -104,6 +105,8 @@ import { TskLinkHint } from "./chapter/TskLinkHint";
 import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
 import { VerseActions } from "./chapter/VerseActions";
 import { type VerseLinkMode, VerseSide } from "./chapter/VerseSide";
+
+const publishHeadHeight = publishHeight("--reader-head-h");
 
 const HIGHLIGHT_CLASSES: Record<HighlightKind, string> = {
   same: "bg-mark-same",
@@ -1020,6 +1023,7 @@ export function ChapterPage() {
       </HeaderPickerBar>
       <div ref={colRef} className="reader-col mt-6">
         <div
+          ref={publishHeadHeight}
           className="sticky top-(--reader-sticky-top) z-10 bg-bg pt-2 pb-2"
           data-testid="reader-sticky-head"
         >
@@ -1258,7 +1262,7 @@ export function ChapterPage() {
                   key={v.verse}
                   id={`v${v.verse}`}
                   data-verse={v.verse}
-                  className={`verse-row relative mt-2 scroll-mt-32 ${passageVerses.has(v.verse) ? "bg-mark-passage" : ""} ${v.revised ? "before:absolute before:inset-y-0 before:-left-3 before:w-1 before:bg-accent" : ""}`}
+                  className={`verse-row relative mt-2 ${passageVerses.has(v.verse) ? "bg-mark-passage" : ""} ${v.revised ? "before:absolute before:inset-y-0 before:-left-3 before:w-1 before:bg-accent" : ""}`}
                   {...(v.revised && {
                     role: "group",
                     title: revisedLabel(v.revised.level),

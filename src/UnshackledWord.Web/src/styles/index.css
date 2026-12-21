@@ -97,6 +97,11 @@
   --margin-card-w: 18rem;
 }
 
+/* A verse scrolled to stops below everything sticky; ChapterPage publishes the height of its head. */
+.verse-row {
+  scroll-margin-top: calc(var(--reader-sticky-top) + var(--reader-head-h, 0px) + var(--spacing) * 2);
+}
+
 .reader-col {
   position: relative;
   margin-inline: auto;
