@@ -31,6 +31,9 @@ export class ChapterReadingStore {
   private pending = 0;
   private edits = 0;
   private change: ReadingChange | undefined;
+  private verses: readonly number[] = [];
+  private highlighted: ReadonlySet<number> = new Set();
+  private resume: number | undefined;
 
   constructor(private readonly options: ChapterStoreOptions) {}
 
@@ -51,6 +54,34 @@ export class ChapterReadingStore {
       return draft.read;
     }
     return this.read.has(verse);
+  }
+
+  /** The verses the reader shows, ascending; needed for runs and the resume point. */
+  setVerses(verses: readonly number[]): void {
+    this.verses = verses;
+    this.emit();
+  }
+
+  /** First unread verse ("Lesestelle"); undefined when the chapter is read. */
+  resumePoint = (): number | undefined => this.resume;
+
+  /** The unread run that ends at `verse`; empty when the verse is read. An earlier gap is not part of it. */
+  runTo(verse: number): number[] {
+    const end = this.verses.indexOf(verse);
+    let start = end + 1;
+    while (start > 0 && !this.isRead(this.verses[start - 1] as number)) start--;
+    return this.verses.slice(start, end + 1);
+  }
+
+  /** Verses shown as "would be marked" while an action is hovered or focused; nothing is changed. */
+  highlight(verses: readonly number[]): void {
+    if (verses.length === 0 && this.highlighted.size === 0) return;
+    this.highlighted = new Set(verses);
+    this.emit();
+  }
+
+  isHighlighted(verse: number): boolean {
+    return this.highlighted.has(verse);
   }
 
   /** The last change of the reader (not of an undo); a new object per change. */
@@ -116,6 +147,7 @@ export class ChapterReadingStore {
   }
 
   private emit(): void {
+    this.resume = this.verses.find((verse) => !this.isRead(verse));
     for (const listener of this.listeners) listener();
   }
 }

@@ -1686,6 +1686,7 @@ export const de = {
   reading: {
     tracking: "Lesefortschritt",
     verse: "Vers {{verse}} gelesen",
+    upTo: "Bis Vers {{verse}} gelesen",
     chapterProgress: "{{read}} von {{total}} Versen gelesen",
     chapterDone: "Kapitel gelesen",
     undo: "Rückgängig",

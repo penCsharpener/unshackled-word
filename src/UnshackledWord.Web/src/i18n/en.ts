@@ -1670,6 +1670,7 @@ export const en: Translation = {
   reading: {
     tracking: "Reading progress",
     verse: "Verse {{verse}} read",
+    upTo: "Read up to verse {{verse}}",
     chapterProgress: "{{read}} of {{total}} verses read",
     chapterDone: "Chapter read",
     undo: "Undo",

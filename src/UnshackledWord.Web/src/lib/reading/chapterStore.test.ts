@@ -70,6 +70,25 @@ describe("ChapterReadingStore", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("knows the resume point and the unread run up to a verse", () => {
+    const { store } = setup([1, 2, 3, 4, 5, 9], 7);
+    store.setVerses([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(store.resumePoint()).toBe(6);
+    expect(store.runTo(12)).toEqual([10, 11, 12]);
+    expect(store.runTo(7)).toEqual([6, 7]);
+    expect(store.runTo(9)).toEqual([]);
+    store.mark(store.runTo(12), true);
+    expect(store.resumePoint()).toBe(6);
+    store.mark([6, 7, 8], true);
+    expect(store.resumePoint()).toBeUndefined();
+  });
+
+  it("starts the run at the first verse of an unread chapter", () => {
+    const { store } = setup();
+    store.setVerses([1, 2, 3]);
+    expect(store.runTo(2)).toEqual([1, 2]);
+  });
+
   it("ignores a loaded chapter that is older than a tick", () => {
     const { store, read } = setup([1], 7);
     const stamp = store.editStamp();

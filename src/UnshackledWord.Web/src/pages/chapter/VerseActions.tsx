@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { NOTE_ADD_ICON_PATHS } from "@/lib/notes/icon";
+import type { ChapterReadingStore } from "@/lib/reading/chapterStore";
+import { ReadUpToButton } from "./ReadUpToButton";
 
 const ICON_PROPS = {
   viewBox: "0 0 24 24",
@@ -25,6 +27,8 @@ export interface VerseActionsProps {
   /** eye icon; `direct` = Ctrl/Cmd+click (straight to the mapping) */
   onCycle: (verse: number, trigger: HTMLElement, direct: boolean) => void;
   onRevise: (verse: number, trigger: HTMLElement) => void;
+  /** reading progress is on: offers "Bis hier gelesen" */
+  reading?: ChapterReadingStore;
 }
 
 /** Icon actions at the end of a verse: new note, eye (original text / mapping) and pen (revision). */
@@ -37,10 +41,12 @@ export function VerseActions({
   onNote,
   onCycle,
   onRevise,
+  reading,
 }: VerseActionsProps) {
   const { t } = useTranslation();
   return (
     <>
+      {reading && <ReadUpToButton store={reading} verse={verse} />}
       <Button
         variant="ghost"
         size="sm"

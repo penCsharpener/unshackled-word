@@ -189,6 +189,35 @@ describe("ChapterPage reading progress", () => {
     );
   });
 
+  it("previews and marks the unread run up to a verse; gaps and the resume line stay", async () => {
+    const server = stubServer(true, [1, 3]);
+    const { container } = renderPage();
+    await ready();
+    const lit = (kind: string) =>
+      [...container.querySelectorAll(`[data-reading-${kind}]`)].map(
+        (e) => e.closest("[data-verse]")?.id,
+      );
+    expect(lit("resume")).toEqual(["v2"]);
+    const upTo = screen.getByRole("button", { name: "Bis Vers 6 gelesen" });
+    await userEvent.hover(upTo);
+    expect(lit("preview")).toEqual(["v4", "v5", "v6"]);
+    await userEvent.click(upTo);
+    expect(pressed()).toEqual([1, 3, 4, 5, 6]);
+    expect(lit("preview")).toEqual([]);
+    expect(lit("resume")).toEqual(["v2"]);
+    await waitFor(() => expect(server.puts.map((p) => p.verses)).toEqual([[4, 5, 6]]));
+  });
+
+  it("moves the focus to the verse number when the button is used by keyboard", async () => {
+    stubServer(true);
+    renderPage();
+    await ready();
+    screen.getByRole("button", { name: "Bis Vers 2 gelesen" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(pressed()).toEqual([1, 2]);
+    expect(number(2)).toHaveFocus();
+  });
+
   it("reloads the chapter and says so when saving fails", async () => {
     const server = stubServer(true, [1]);
     renderPage();

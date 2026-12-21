@@ -156,8 +156,8 @@ export function ChapterPage() {
   const reader = useReaderLevel();
   const verses = useChapterWords(books && reader.ready ? ref : null, reader.level);
   const { tracking, setTracking } = useReadingTracking();
-  const reading = useChapterReading(ref, signedIn && tracking);
   const verseNumbers = useMemo(() => verses.data?.map((v) => v.verse) ?? [], [verses.data]);
+  const reading = useChapterReading(ref, signedIn && tracking, verseNumbers);
   const paint = useRangePaint(reading?.store, verseNumbers);
   const [hoveredKey, setHoveredKey] = useState<string>();
   const [selectedKey, setSelectedKey] = useState<string>();
@@ -1417,6 +1417,7 @@ export function ChapterPage() {
                         onNote={startVerseNote}
                         onCycle={cycleVerse}
                         onRevise={toggleRevision}
+                        reading={reading?.store}
                       />
                     </p>
                     {editing && (

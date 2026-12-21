@@ -6,7 +6,11 @@ import { readingApi } from "./api";
 import { ChapterReadingStore } from "./chapterStore";
 
 /** Reading progress of the open chapter; undefined while off, signed out or not loaded yet. */
-export function useChapterReading(ref: ChapterRef | null, enabled: boolean) {
+export function useChapterReading(
+  ref: ChapterRef | null,
+  enabled: boolean,
+  verses: readonly number[],
+) {
   const bookId = ref?.bookId;
   const chapter = ref?.chapter;
   const reload = useRef<() => void>(() => {});
@@ -40,6 +44,7 @@ export function useChapterReading(ref: ChapterRef | null, enabled: boolean) {
   });
   reload.current = () => void query.refetch();
 
+  useEffect(() => store?.setVerses(verses), [store, verses]);
   const answer = query.data;
   useEffect(() => {
     if (store && answer?.data.verses) store.load(answer.data, answer.stamp);
