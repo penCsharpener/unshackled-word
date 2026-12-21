@@ -7,7 +7,7 @@ import i18n from "@/i18n";
 import { LXX_FORM_KEY, useLxxForm } from "@/lib/bible/lxx";
 import type { BibleStructureBook, LxxElbVerse, LxxUnit } from "@/lib/bible/types";
 import { WordSelectionStore } from "@/lib/bible/wordSelection";
-import { SidePanelRail } from "./SidePanelRail";
+import { StudyToolOptions } from "./StudyToolOptions";
 import { VerseSide } from "./VerseSide";
 
 const books = [
@@ -148,7 +148,7 @@ function DanielRail() {
   const [form, setForm] = useLxxForm();
   return (
     <>
-      <SidePanelRail
+      <StudyToolOptions
         mode="lxx"
         status="idle"
         onRetry={() => {}}
@@ -159,9 +159,9 @@ function DanielRail() {
   );
 }
 
-describe("SidePanelRail, mode lxx", () => {
+describe("StudyToolOptions, mode lxx", () => {
   it("shows the heading and the source line", () => {
-    render(<SidePanelRail mode="lxx" status="idle" onRetry={() => {}} />);
+    render(<StudyToolOptions mode="lxx" status="idle" onRetry={() => {}} />);
     expect(screen.getByRole("heading", { name: "Septuaginta (Swete)" })).toBeInTheDocument();
     expect(
       screen.getByText("Griechischer Text nach Swete, Verszählung nach Rahlfs"),
@@ -171,7 +171,7 @@ describe("SidePanelRail, mode lxx", () => {
   });
 
   it("is a labelled region of its own under the chapter heading (inline variant)", () => {
-    render(<SidePanelRail mode="lxx" variant="inline" status="loading" onRetry={() => {}} />);
+    render(<StudyToolOptions mode="lxx" variant="inline" status="loading" onRetry={() => {}} />);
     const rail = screen.getByRole("complementary", { name: "Randspalte" });
     expect(within(rail).getByRole("heading", { name: "Septuaginta (Swete)" })).toBeInTheDocument();
   });

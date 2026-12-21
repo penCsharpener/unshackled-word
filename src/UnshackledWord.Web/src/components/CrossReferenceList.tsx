@@ -35,15 +35,12 @@ export interface CrossReferenceListProps {
   /** book names for the labels; the numeric book id is shown until they are loaded */
   books?: BibleStructureBook[];
   /**
-   * `details`: collapsible list with a count heading (word box; long lists start collapsed).
    * `inline`: plain wrapping links for the side panel and the eye panel; one Tab stop, arrow keys move.
    * `passages`: the same with the text of each passage below its link (`texts`), so without the hover card.
    */
-  variant: "details" | "inline" | "passages";
+  variant: "inline" | "passages";
   /** `passages`: the verses of each reference by `crossReferenceKey`; a link without an entry stands alone. */
   texts?: ReadonlyMap<string, readonly CrossReferenceVerseText[]>;
-  /** `details` only: the verse has more references than listed */
-  truncated?: boolean;
   /**
    * The verse the references belong to. With it a hover or focus on a link shows the text of the
    * target; the texts of all references of the verse come in one request and are cached for the page.
@@ -66,7 +63,7 @@ export interface CrossReferenceListProps {
    */
   suggest?: boolean;
   /**
-   * Link mode (roadmap 0024.5f, not in `details`): a click on a pill selects it instead of opening the verse (click /
+   * Link mode (roadmap 0024.5f): a click on a pill selects it instead of opening the verse (click /
    * Ctrl/Cmd-click toggles, Shift-click selects a run; hover still shows the verse text), every link is draggable (native HTML5 drag and drop) onto a word of the source verse; the hover
    * card stays, but is suppressed while a drag is in progress.
    */
@@ -101,7 +98,6 @@ export function cardLeft(linkLeft: number, wide: boolean, viewportWidth = window
   return Math.max(CARD_GAP, Math.min(linkLeft, viewportWidth - width - CARD_GAP));
 }
 
-const OPEN_MAX = 5;
 const KEYS = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"];
 
 const keyOf = (r: CrossReference) => `${r.bibleBookId}-${r.chapter}-${r.verse}-${r.endVerse ?? 0}`;
@@ -246,7 +242,6 @@ export function CrossReferenceList({
   references: all,
   books,
   variant,
-  truncated,
   texts,
   preview,
   showHidden = false,
@@ -349,232 +344,194 @@ export function CrossReferenceList({
     if (anchor?.isConnected) anchor.focus();
   };
 
-  if (variant !== "details") {
-    const move = (event: KeyboardEvent) => {
-      if (!KEYS.includes(event.key)) return;
-      const links = listRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [];
-      const index = Array.from(links).indexOf(event.target as HTMLAnchorElement);
-      if (index < 0) return;
-      event.preventDefault();
-      const last = links.length - 1;
-      const next =
-        event.key === "Home"
-          ? 0
-          : event.key === "End"
-            ? last
-            : event.key === "ArrowRight" || event.key === "ArrowDown"
-              ? Math.min(last, index + 1)
-              : Math.max(0, index - 1);
-      links[next]?.focus();
-    };
-    const select = (r: CrossReference, event: MouseEvent) => {
-      if (!link) return;
-      const order = references.map(keyOf);
-      const key = keyOf(r);
-      const next = new Set(link.selected);
-      const from = selectAnchor.current ? order.indexOf(selectAnchor.current) : -1;
-      if (event.shiftKey && from >= 0) {
-        const to = order.indexOf(key);
-        for (let i = Math.min(from, to); i <= Math.max(from, to); i++) next.add(order[i] as string);
-      } else {
-        // plain and Ctrl/Cmd-click toggle one link
-        if (next.has(key)) next.delete(key);
-        else next.add(key);
-        selectAnchor.current = key;
-      }
-      link.onSelectedChange(order.filter((k) => next.has(k)));
-    };
-    const item = (r: CrossReference, index: number, last: boolean) => {
-      const key = keyOf(r);
-      const text = passages ? texts?.get(key) : undefined;
-      return (
-        <li
-          key={key}
-          className={passages ? "border-b border-border py-3 last:border-b-0" : undefined}
+  const move = (event: KeyboardEvent) => {
+    if (!KEYS.includes(event.key)) return;
+    const links = listRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [];
+    const index = Array.from(links).indexOf(event.target as HTMLAnchorElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const last = links.length - 1;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? last
+          : event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? Math.min(last, index + 1)
+            : Math.max(0, index - 1);
+    links[next]?.focus();
+  };
+  const select = (r: CrossReference, event: MouseEvent) => {
+    if (!link) return;
+    const order = references.map(keyOf);
+    const key = keyOf(r);
+    const next = new Set(link.selected);
+    const from = selectAnchor.current ? order.indexOf(selectAnchor.current) : -1;
+    if (event.shiftKey && from >= 0) {
+      const to = order.indexOf(key);
+      for (let i = Math.min(from, to); i <= Math.max(from, to); i++) next.add(order[i] as string);
+    } else {
+      // plain and Ctrl/Cmd-click toggle one link
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      selectAnchor.current = key;
+    }
+    link.onSelectedChange(order.filter((k) => next.has(k)));
+  };
+  const item = (r: CrossReference, index: number, last: boolean) => {
+    const key = keyOf(r);
+    const text = passages ? texts?.get(key) : undefined;
+    return (
+      <li
+        key={key}
+        className={passages ? "border-b border-border py-3 last:border-b-0" : undefined}
+        {...(link && {
+          draggable: true,
+          "data-link-draggable": "",
+          onDragStart: (event: DragEvent<HTMLLIElement>) => {
+            const dragged = link.selected.has(key)
+              ? references.filter((x) => link.selected.has(keyOf(x)))
+              : [r];
+            try {
+              event.dataTransfer.effectAllowed = "link";
+              event.dataTransfer.setData(
+                "text/plain",
+                dragged.map((x) => label(x, false)).join("; "),
+              );
+            } catch {
+              // no data transfer (tests): the reader keeps the dragged links in its own state
+            }
+            hide();
+            link.onDragStart(dragged);
+          },
+          onDragEnd: () => link.onDragEnd(),
+        })}
+      >
+        <Link
+          to={to(r)}
+          draggable={link ? false : undefined}
+          aria-label={`${label(r, true)}${state(r)}`}
+          tabIndex={index === active ? 0 : -1}
+          onFocus={(event) => {
+            setActive(index);
+            show(r, event.currentTarget);
+          }}
+          onBlur={hide}
+          onMouseEnter={(event) => show(r, event.currentTarget)}
+          onMouseLeave={hide}
+          onKeyDown={(event) => event.key === "Escape" && hide()}
           {...(link && {
-            draggable: true,
-            "data-link-draggable": "",
-            onDragStart: (event: DragEvent<HTMLLIElement>) => {
-              const dragged = link.selected.has(key)
-                ? references.filter((x) => link.selected.has(keyOf(x)))
-                : [r];
-              try {
-                event.dataTransfer.effectAllowed = "link";
-                event.dataTransfer.setData(
-                  "text/plain",
-                  dragged.map((x) => label(x, false)).join("; "),
-                );
-              } catch {
-                // no data transfer (tests): the reader keeps the dragged links in its own state
-              }
-              hide();
-              link.onDragStart(dragged);
+            "aria-current": link.selected.has(key) ? ("true" as const) : undefined,
+            onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+              // link mode: a click selects the pill instead of opening the verse
+              event.preventDefault();
+              select(r, event);
             },
-            onDragEnd: () => link.onDragEnd(),
           })}
-        >
-          <Link
-            to={to(r)}
-            draggable={link ? false : undefined}
-            aria-label={`${label(r, true)}${state(r)}`}
-            tabIndex={index === active ? 0 : -1}
-            onFocus={(event) => {
-              setActive(index);
-              show(r, event.currentTarget);
-            }}
-            onBlur={hide}
-            onMouseEnter={(event) => show(r, event.currentTarget)}
-            onMouseLeave={hide}
-            onKeyDown={(event) => event.key === "Escape" && hide()}
-            {...(link && {
-              "aria-current": link.selected.has(key) ? ("true" as const) : undefined,
+          {...(!link &&
+            editable &&
+            preview && {
+              "aria-haspopup": "dialog" as const,
+              "aria-expanded": editing?.reference != null && keyOf(editing.reference) === key,
+              title: t("bible.tskCuration.edit", { reference: label(r, true) }),
               onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-                // link mode: a click selects the pill instead of opening the verse
                 event.preventDefault();
-                select(r, event);
+                openEditor(r, event.currentTarget);
               },
             })}
-            {...(!link &&
-              editable &&
-              preview && {
-                "aria-haspopup": "dialog" as const,
-                "aria-expanded": editing?.reference != null && keyOf(editing.reference) === key,
-                title: t("bible.tskCuration.edit", { reference: label(r, true) }),
-                onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-                  event.preventDefault();
-                  openEditor(r, event.currentTarget);
-                },
-              })}
-            className={linkClass(
-              r,
-              flashKeys?.has(key),
-              link?.selected.has(key),
-              passages ? PASSAGE_LINK : PILL,
-            )}
+          className={linkClass(
+            r,
+            flashKeys?.has(key),
+            link?.selected.has(key),
+            passages ? PASSAGE_LINK : PILL,
+          )}
+        >
+          {content(r)}
+        </Link>
+        {r.pendingProposal && (
+          <span className="ms-1 align-middle" data-testid="pending-proposal">
+            <StatusBadge tone="info">{t("bible.tskCuration.proposal.pending")}</StatusBadge>
+          </span>
+        )}
+        {r.word?.state === "drifted" && (
+          <span
+            className="ms-1 text-xs text-fg-muted"
+            title={t("bible.tskLink.driftedTitle")}
+            data-testid="drifted-word"
           >
-            {content(r)}
-          </Link>
-          {r.pendingProposal && (
-            <span className="ms-1 align-middle" data-testid="pending-proposal">
-              <StatusBadge tone="info">{t("bible.tskCuration.proposal.pending")}</StatusBadge>
-            </span>
-          )}
-          {r.word?.state === "drifted" && (
-            <span
-              className="ms-1 text-xs text-fg-muted"
-              title={t("bible.tskLink.driftedTitle")}
-              data-testid="drifted-word"
-            >
-              {t("bible.tskLink.group", { quote: r.word.quotedText })} ({t("bible.tskLink.drifted")}
-              )
-            </span>
-          )}
-          {text && <PassageText verses={text} original={editable} />}
-          {passages && r.comment && <p className="text-xs text-fg-muted">{r.comment}</p>}
-          {!last && !passages && (
-            <span aria-hidden="true" className="ms-2 text-fg-muted">
-              ·
-            </span>
+            {t("bible.tskLink.group", { quote: r.word.quotedText })} ({t("bible.tskLink.drifted")})
+          </span>
+        )}
+        {text && <PassageText verses={text} original={editable} />}
+        {passages && r.comment && <p className="text-xs text-fg-muted">{r.comment}</p>}
+        {!last && !passages && (
+          <span aria-hidden="true" className="ms-2 text-fg-muted">
+            ·
+          </span>
+        )}
+      </li>
+    );
+  };
+  const addButton = editable && preview && (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="px-1 py-0 text-xs text-fg-muted"
+      aria-haspopup="dialog"
+      aria-expanded={editing !== null && editing.reference === null}
+      onClick={(event) => openEditor(null, event.currentTarget)}
+    >
+      {t("bible.tskCuration.add.action")}
+    </Button>
+  );
+  const overlays: ReactNode = (
+    <>
+      {hover && preview && !link?.dragging && (
+        <PreviewCard hover={hover} preview={preview} comment={hovered?.comment} />
+      )}
+      {editing && preview && (
+        <li className="contents">
+          {editing.reference ? (
+            <CrossReferenceEditor
+              source={preview}
+              reference={editing.reference}
+              label={label(editing.reference, true)}
+              suggest={suggest}
+              position={{
+                x: editing.position.left,
+                y: editing.position.y,
+                above: editing.position.above,
+              }}
+              onClose={closeEditor}
+            />
+          ) : (
+            <CrossReferenceEditor
+              mode="add"
+              source={preview}
+              suggest={suggest}
+              level={preview.level}
+              position={{
+                x: editing.position.left,
+                y: editing.position.y,
+                above: editing.position.above,
+              }}
+              onClose={closeEditor}
+            />
           )}
         </li>
-      );
-    };
-    const addButton = editable && preview && (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="px-1 py-0 text-xs text-fg-muted"
-        aria-haspopup="dialog"
-        aria-expanded={editing !== null && editing.reference === null}
-        onClick={(event) => openEditor(null, event.currentTarget)}
-      >
-        {t("bible.tskCuration.add.action")}
-      </Button>
-    );
-    const overlays: ReactNode = (
-      <>
-        {hover && preview && !link?.dragging && (
-          <PreviewCard hover={hover} preview={preview} comment={hovered?.comment} />
-        )}
-        {editing && preview && (
-          <li className="contents">
-            {editing.reference ? (
-              <CrossReferenceEditor
-                source={preview}
-                reference={editing.reference}
-                label={label(editing.reference, true)}
-                suggest={suggest}
-                position={{
-                  x: editing.position.left,
-                  y: editing.position.y,
-                  above: editing.position.above,
-                }}
-                onClose={closeEditor}
-              />
-            ) : (
-              <CrossReferenceEditor
-                mode="add"
-                source={preview}
-                suggest={suggest}
-                level={preview.level}
-                position={{
-                  x: editing.position.left,
-                  y: editing.position.y,
-                  above: editing.position.above,
-                }}
-                onClose={closeEditor}
-              />
-            )}
-          </li>
-        )}
-      </>
-    );
-
-    return (
-      <ul
-        ref={listRef}
-        onKeyDown={move}
-        className={`font-sans text-sm ${passages ? "flex flex-col" : "flex flex-wrap gap-x-2 gap-y-1"}`}
-      >
-        {references.map((r, index) => item(r, index, index === references.length - 1))}
-        {addButton && <li>{addButton}</li>}
-        {overlays}
-      </ul>
-    );
-  }
+      )}
+    </>
+  );
 
   return (
-    <details
-      open={references.length <= OPEN_MAX}
-      className="mt-4 text-sm"
-      data-testid="cross-references"
+    <ul
+      ref={listRef}
+      onKeyDown={move}
+      className={`font-sans text-sm ${passages ? "flex flex-col" : "flex flex-wrap gap-x-2 gap-y-1"}`}
     >
-      <summary className="cursor-pointer text-fg-muted">
-        {t("bible.wordDetail.crossReferences", { count: references.length })}
-      </summary>
-      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-        {references.map((r) => (
-          <li key={keyOf(r)}>
-            <Link
-              to={to(r)}
-              onFocus={(event) => show(r, event.currentTarget)}
-              onBlur={hide}
-              onMouseEnter={(event) => show(r, event.currentTarget)}
-              onMouseLeave={hide}
-              onKeyDown={(event) => event.key === "Escape" && hide()}
-              className={linkClass(r)}
-            >
-              {content(r)}
-            </Link>
-          </li>
-        ))}
-        {hover && preview && (
-          <PreviewCard hover={hover} preview={preview} comment={hovered?.comment} />
-        )}
-      </ul>
-      {truncated && (
-        <p className="mt-1 text-xs text-fg-muted">{t("bible.wordDetail.crossReferencesMore")}</p>
-      )}
-    </details>
+      {references.map((r, index) => item(r, index, index === references.length - 1))}
+      {addButton && <li>{addButton}</li>}
+      {overlays}
+    </ul>
   );
 }

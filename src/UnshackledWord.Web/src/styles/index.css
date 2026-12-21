@@ -101,7 +101,7 @@
 }
 
 :root {
-  --margin-card-w: 18rem;
+  --reader-flyout-min-w: 18rem;
   --reader-flyout-w: 30rem;
   /* Width of the side columns: what the text leaves free. */
   --reader-left-w: minmax(0, 1fr);
@@ -143,7 +143,10 @@
   .reader-columns[data-columns="single"] {
     --reader-gap: calc(var(--spacing) * 8);
     --reader-tracks: [left-start left-end main-start]
-      minmax(0, min(var(--reader-text-w), calc(100% - var(--margin-card-w) - var(--reader-gap))))
+      minmax(
+        0,
+        min(var(--reader-text-w), calc(100% - var(--reader-flyout-min-w) - var(--reader-gap)))
+      )
       [main-end right-start] minmax(0, 1fr) [right-end];
   }
 }
@@ -389,7 +392,7 @@
   top: calc(var(--reader-sticky-top) + var(--spacing) * 2);
   align-self: start;
   width: 100%;
-  min-width: var(--margin-card-w);
+  min-width: var(--reader-flyout-min-w);
   max-width: var(--reader-flyout-w);
   max-height: calc(100dvh - var(--reader-sticky-top) - var(--spacing) * 18);
   pointer-events: auto;

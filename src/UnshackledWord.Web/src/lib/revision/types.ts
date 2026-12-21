@@ -4,7 +4,7 @@ import type {
   VerseMappingOriginalWord,
 } from "@/lib/bible/types";
 
-/** Preset of the revision slider (`GET api/revision/levels`). Levels may repeat: Elb1871 (`isBase`) shares its level with a revision that has variants. */
+/** Preset of a revision level (`GET api/revision/levels`). Levels may repeat: Elb1871 (`isBase`) shares its level with a revision that has variants. */
 export interface RevisionLevel {
   level: number;
   code: string;

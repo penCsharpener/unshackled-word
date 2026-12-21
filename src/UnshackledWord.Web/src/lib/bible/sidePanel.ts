@@ -45,7 +45,7 @@ export function nextSidePanelMode(
 export const TSK_ONLY_HIGHLIGHTED_KEY = "uw.tsk.onlyHighlighted";
 
 /** Stored "only highlighted" choice; off when nothing (or no storage) is there. */
-export function readTskOnlyHighlighted(): boolean {
+function readTskOnlyHighlighted(): boolean {
   try {
     return localStorage.getItem(TSK_ONLY_HIGHLIGHTED_KEY) === "true";
   } catch {

@@ -114,7 +114,7 @@ export function useRevisionLevelDetails(enabled = true) {
   );
 }
 
-/** Creates (no `currentLevel`) or updates a preset; the slider presets and the maintainer list reload. */
+/** Creates (no `currentLevel`) or updates a preset; the version menu levels and the maintainer list reload. */
 export function useSaveRevisionLevel() {
   const queryClient = useQueryClient();
   return useMutation({

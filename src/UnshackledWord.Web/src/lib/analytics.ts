@@ -54,7 +54,7 @@ export function track<K extends keyof AnalyticsEvents>(name: K, data?: Analytics
 const REVISION_LEVEL_DELAY_MS = 1500;
 let levelTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** The slider fires on every tick; only the level it rests on counts. */
+/** Level changes can follow each other quickly; only the level the reader stays on counts. */
 export function trackRevisionLevel(level: number): void {
   clearTimeout(levelTimer);
   levelTimer = setTimeout(

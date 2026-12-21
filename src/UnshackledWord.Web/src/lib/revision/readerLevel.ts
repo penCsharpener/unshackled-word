@@ -23,8 +23,8 @@ function writeStoredLevel(level: number): void {
   }
 }
 
-/** One slider stop per level; where Elb1871 shares its level with a revision, the revision names the stop (it wins there). */
-export function sliderStops(levels: RevisionLevel[]): RevisionLevel[] {
+/** One entry of the version menu per level; where Elb1871 shares its level with a revision, the revision names the entry (it wins there). */
+export function levelStops(levels: RevisionLevel[]): RevisionLevel[] {
   const stops = new Map<number, RevisionLevel>();
   for (const l of levels) {
     const known = stops.get(l.level);
@@ -45,7 +45,7 @@ export function resolveReaderLevel(levels: RevisionLevel[], stored: number | und
  */
 export function useReaderLevel() {
   const query = useRevisionLevels();
-  const levels = sliderStops(Array.isArray(query.data) ? query.data : []);
+  const levels = levelStops(Array.isArray(query.data) ? query.data : []);
   const [stored, setStored] = useState<number | undefined>(readStoredLevel);
   const level = resolveReaderLevel(levels, stored);
   const setLevel = useCallback((next: number) => {

@@ -340,7 +340,6 @@ export const de = {
       hint: { grc: "Satzzeichen sind vorgegeben", he: "ohne Vokalzeichen" },
     },
     intro: {
-      meanings: "Bedeutungen",
       continue: "Verstanden",
     },
     listening: {
@@ -435,12 +434,10 @@ export const de = {
       openRoot: "Wurzel {{key}} öffnen",
       openFamily: "Wortfamilie von {{root}} anzeigen",
       family: "Wortfamilie",
-      familyFilter: "Wortfamilie: {{root}}",
       clearFamily: "Wortfamilien-Filter entfernen",
       withSubRoots: "mit Unterwurzeln",
       parent: "↑ {{root}}",
       parentTitle: "Die übergeordnete, weitere Wortfamilie anzeigen",
-      familyIntro: "Wurzel: {{root}}",
       noOthers: "Keine weiteren Wörter in dieser Familie.",
       showAll: "alle anzeigen ({{count}})",
       loadFailed: "Die Wortfamilie konnte nicht geladen werden.",
@@ -825,7 +822,6 @@ export const de = {
     structureError: "Die Bücherliste konnte nicht geladen werden.",
     retry: "Erneut versuchen",
     testament: { ot: "Altes Testament", nt: "Neues Testament" },
-    testamentShort: { ot: "AT", nt: "NT" },
     pos: {
       NOUN: "Nomen",
       PROPN: "Eigenname",
@@ -1041,7 +1037,6 @@ export const de = {
       statsLive: "Statistik: live berechnet (noch kein Stand)",
       rolesIncomplete: "Rollen unvollständig – Zählungen enthalten noch Hilfsverben und Präfixe",
       renderings: {
-        title: "Übersetzungen",
         noOwnLemma: "ohne eigenes Lemma ({{count}})",
       },
       statsRefreshing: "Statistik wird berechnet …",
@@ -1086,7 +1081,6 @@ export const de = {
       corpus: {
         label: "Textkorpus",
         nt: "NT",
-        ot: "AT (hebr.)",
         lxx: "LXX",
       },
       lxx: {
@@ -1146,7 +1140,7 @@ export const de = {
       showLemma: "Lemma",
       showStrongs: "Strong",
       showMorphology: "Morphologie",
-      headerInfo: { lemma: "Lemma" },
+      wordInfo: { lemma: "Lemma" },
       review: "prüfen",
       panelLabel: "Zuordnung {{reference}}",
       loading: "Zuordnung wird geladen …",
@@ -1212,7 +1206,6 @@ export const de = {
         cleared: "Verbindungen von „{{word}}“ gelöst.",
         undone: "Rückgängig gemacht.",
         originalPair: "Zwei Urtextwörter lassen sich nicht direkt verbinden.",
-        closed: "Editor geschlossen.",
       },
       diff: {
         title: "Änderungen",
@@ -1667,10 +1660,6 @@ export const de = {
       germanPart: "Wortteil „{{part}}“",
       sample: "Beispieldaten",
       truncated: "(gekürzt)",
-      crossReferences_one: "Querverweise zu diesem Vers ({{count}})",
-      crossReferences_other: "Querverweise zu diesem Vers ({{count}})",
-      crossReferencesMore:
-        "Weitere Querverweise gibt es, hier stehen die ersten 20. Quelle: Treasury of Scripture Knowledge (gemeinfrei).",
       attribution: "Grundtextdaten: STEPBible.org (Tyndale House), CC BY 4.0",
       language: { greek: "Griechisch", hebrew: "Hebräisch", aramaic: "Aramäisch" },
       field: {
@@ -2300,7 +2289,6 @@ export const de = {
       title: "LXX",
       intro:
         "Schlägt Lemma, Strong's und Bestimmung für Wörter vor, deren Form im NT genau eine Analyse hat. Vorschläge sind nur für Maintainer sichtbar und müssen bestätigt werden.",
-      counts: "Bestand",
       verses: "Verse",
       words: "Wörter",
       tags: "Tags",
@@ -3221,7 +3209,6 @@ export const de = {
       open: "Lemma ersetzen …",
       openTitle: "Lemma in vielen Versen ersetzen",
       title: "Lemma ersetzen",
-      activeHint: "Ausgangslemma: {{lemma}}",
       steps: { label: "Schritte", search: "Suchen", review: "Prüfen", done: "Fertig" },
       dirty: {
         title_one: "Erst {{count}} Änderung speichern",
@@ -3307,7 +3294,6 @@ export const de = {
         loading: "Lädt Treffer …",
         loadingFoot: "Treffer werden geladen …",
         errorTitle: "Die Treffer konnten nicht geladen werden.",
-        errorText: "Es wurde nichts geändert.",
         retry: "Erneut versuchen",
         emptyTitle: "Keine Treffer",
         emptyText:
@@ -3324,9 +3310,6 @@ export const de = {
         selectAll: "Alle {{total}} wählen",
         selectNone: "Alle abwählen",
         list: "Treffer, Leertaste wählt, Umschalt+Klick wählt einen Bereich",
-        headRef: "Stelle",
-        headContext: "Kontext (±5 Wörter)",
-        headLemma: "Lemma",
         selected: "{{selected}} von {{total}} ausgewählt",
         allPages: "(über alle Seiten)",
         apply: "Auswahl anwenden ({{count}})",
@@ -3351,7 +3334,6 @@ export const de = {
           "Ihr Lemma ist nicht mehr {{from}}. Nichts wurde geschrieben. Die Zeilen sind markiert und abgewählt, der Rest der Auswahl bleibt.",
         gotoStale: "Zur ersten betroffenen Zeile",
         dismissStale: "Hinweis schließen",
-        truncated: "Mehr als {{max}} Treffer: Bitte den Bereich eingrenzen.",
       },
       done: {
         applied_one: "{{count}} Vorkommen aktualisiert",
@@ -3450,7 +3432,6 @@ export const de = {
       overview: "Übersicht",
       unmapped: "Ohne Zuordnung",
       coverage: "Abdeckung",
-      explorer: "Erkunden",
       findings: "Befunde",
     },
     groups: {
@@ -3670,7 +3651,6 @@ export const de = {
     unmapped: {
       top: "Häufigste",
       byBook: "Nach Büchern",
-      byClass: "Nach Klasse",
       withFunction: "auch Funktionswörter",
       legit: "meist korrekt",
       total: "{{count}} Wörter",
@@ -3729,7 +3709,6 @@ export const de = {
       properNoun: "Eigenname",
     },
     findings: {
-      title: "Befunde",
       selectCheck: "Wähle oben einen Check, um seine Befunde zu sehen.",
       ref: "Stelle",
       target: "Ziel",
@@ -4441,7 +4420,6 @@ export const de = {
     empty: "Kein Vorschlag wartet auf Prüfung.",
     count: "{{count}} offen",
     target: "Ziel",
-    inTsk: "TSK",
     added: "hinzugefügt",
     newLink: "Neuer Querverweis",
     by: "von {{author}}",
@@ -4600,8 +4578,6 @@ export const de = {
     },
   },
   notes: {
-    heading: "Notizen zu {{reference}}",
-    close: "Schließen",
     loading: "Notizen werden geladen …",
     loadError: "Notizen konnten nicht geladen werden.",
     empty: "In diesem Kapitel gibt es noch keine Notizen.",

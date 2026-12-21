@@ -48,12 +48,12 @@ import type {
   SyntaxTarget,
 } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
-import type { SidePanelRailProps } from "./SidePanelRail";
+import type { StudyToolOptionsProps } from "./StudyToolOptions";
 
 const NO_SHEET_TOOLS: readonly StudyTool[] = [];
 
 /** Scrolls a verse of the open chapter into view (smooth unless the reader prefers reduced motion). */
-export function scrollToVerse(verse: number) {
+function scrollToVerse(verse: number) {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   document
     .getElementById(`v${verse}`)
@@ -78,7 +78,7 @@ export interface ChapterSidePanelOptions {
 
 /**
  * Side panel of the chapter reader: the chosen tools (TSK / Grundtext / Satzbau / Septuaginta / Ähnliche Verse), their
- * chapter data, the hover links between panel and German text and the status line of the rail.
+ * chapter data, the hover links between panel and German text and the status of the tool heads.
  *
  * In a layout with side columns the tool of each and whether it is shown are remembered in this browser
  * (`useReaderSettings`). `sideMode` is the tool of the left column. Without columns the tools of the setting
@@ -383,7 +383,7 @@ export function useChapterSidePanel({
     else changeSideMode(nextTool(shownTool, leftTools));
   };
 
-  const statusOf = (tool: StudyTool): SidePanelRailProps["status"] => {
+  const statusOf = (tool: StudyTool): StudyToolOptionsProps["status"] => {
     const state = (...queries: { isError: boolean; isPending: boolean }[]) =>
       queries.some((q) => q.isError)
         ? "error"

@@ -55,7 +55,7 @@ export function WordInfoCard({ info, onClose }: WordInfoCardProps) {
         </p>
         {showLemma && (
           <p className="w-full text-base text-fg-muted">
-            {t("bible.mapping.headerInfo.lemma")}
+            {t("bible.mapping.wordInfo.lemma")}
             <span
               lang={lang}
               dir={dir}

@@ -81,7 +81,7 @@ function SyntaxLegend() {
   );
 }
 
-export interface SidePanelRailProps {
+export interface StudyToolOptionsProps {
   mode: SidePanelMode;
   /**
    * `column` (default): below the tabs of a side column, which name the content. `inline` (where the content is shown
@@ -115,10 +115,10 @@ export interface SidePanelRailProps {
 }
 
 /**
- * Head of the side panel: heading of the shown content, its options (TSK switches, edition, Daniel's text form, Satzbau
- * legend) and the loading / error status. The mode itself is chosen in the tabs of `ReaderColumns` or in the menu beside the chapter heading (`ChapterMenu`).
+ * Content of a study tool head: heading of the tool, its options (TSK switches, edition, Daniel's text form, Satzbau
+ * legend) and the loading / error status. Which tool shows is decided elsewhere (tabs of `ReaderColumns`, switches, dock); `StudyToolHead` feeds this.
  */
-export function SidePanelRail({
+export function StudyToolOptions({
   mode,
   variant = "column",
   status,
@@ -126,7 +126,7 @@ export function SidePanelRail({
   edition,
   lxxForm,
   tsk,
-}: SidePanelRailProps) {
+}: StudyToolOptionsProps) {
   const { t } = useTranslation();
   const heading =
     mode === "tsk"

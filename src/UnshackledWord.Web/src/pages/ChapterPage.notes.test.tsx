@@ -286,7 +286,7 @@ describe("ChapterPage notes", () => {
     ).toEqual(["Grundtext", "Satzbau", "Verweise", "Ähnlich"]);
     expect(screen.queryByRole("complementary", { name: "Randspalte" })).toBeNull();
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ähnlich" }));
-    // the menu stays open for the next switch; the rail's heading and status are shown in flow
+    // the menu stays open for the next switch; the heading and status of the tool are shown in flow
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");

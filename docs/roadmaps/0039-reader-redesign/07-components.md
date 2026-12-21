@@ -21,7 +21,7 @@ No new dependency.
 
 ## Removed
 
-`WordDetailPopover`, `HeaderWordInfo` with `WordInfoCard`, `lib/headerInfo`, `MarginStack`, `HeaderPickerBar`, `SidePanelModeToolbar`, `SidePanelRail`, `LevelSlider`, `BibleChapterPicker`, `ChapterNavLink`. A component goes in the row that replaces its last use; 0039.8f checks for leftovers.
+`WordDetailPopover`, `HeaderWordInfo` with `WordInfoCard`, `lib/headerInfo`, `MarginStack`, `HeaderPickerBar`, `SidePanelModeToolbar`, `SidePanelRail` (became `StudyToolOptions`, the content of the tool heads), `LevelSlider`, `BibleChapterPicker`, `ChapterNavLink`. A component goes in the row that replaces its last use; 0039.8f checks for leftovers.
 
 ## Settings in localStorage
 

@@ -243,13 +243,10 @@ describe("CrossReferenceList curation (roadmap 0024.3f)", () => {
     expect(links[1]?.querySelector("svg")).toBeNull();
   });
 
-  it("never lists hidden links for readers, also in the details variant", () => {
+  it("never lists hidden links for readers", () => {
     renderList();
     expect(screen.queryByRole("link", { name: /1\. Mose 2,4/ })).toBeNull();
-    cleanup();
-    renderList({ variant: "details" });
     expect(screen.getAllByRole("link")).toHaveLength(2);
-    expect(screen.getByText("Querverweise zu diesem Vers (2)")).toBeInTheDocument();
   });
 
   it("lists hidden links greyed and struck through in curate mode", () => {
@@ -625,7 +622,7 @@ describe("CrossReferenceList add (roadmap 0024.4f)", () => {
   });
 });
 
-describe("CrossReferenceList details", () => {
+describe("CrossReferenceList labels", () => {
   beforeEach(async () => {
     await i18n.changeLanguage("de");
   });
@@ -656,7 +653,7 @@ describe("CrossReferenceList details", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <CrossReferenceList variant="details" {...props} />
+          <CrossReferenceList variant="inline" {...props} />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -669,34 +666,21 @@ describe("CrossReferenceList details", () => {
         { bibleBookId: 20, chapter: 8, verse: 22, endVerse: 24 },
       ],
     });
-    expect(screen.getByText("Querverweise zu diesem Vers (2)")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "1Mo 1,1" })).toHaveAttribute("href", "/bible/1/1#v1");
-    expect(screen.getByRole("link", { name: "Spr 8,22\u201324" })).toHaveAttribute(
+    expect(screen.getByText("1Mo 1,1").closest("a")).toHaveAttribute("href", "/bible/1/1#v1");
+    expect(screen.getByText("Spr 8,22\u201324").closest("a")).toHaveAttribute(
       "href",
       "/bible/20/8#v22",
     );
-    expect(screen.getByTestId("cross-references")).toHaveAttribute("open");
   });
 
   it("uses English book abbreviations and falls back to the book id without structure", async () => {
     await i18n.changeLanguage("en");
     setup({ books, references: [{ bibleBookId: 1, chapter: 1, verse: 1 }] });
-    expect(screen.getByRole("link", { name: "Gen 1,1" })).toBeInTheDocument();
+    expect(screen.getByText("Gen 1,1").closest("a")).toBeInTheDocument();
   });
 
   it("shows the book id while the structure is not loaded", () => {
     setup({ references: [{ bibleBookId: 20, chapter: 8, verse: 22 }] });
-    expect(screen.getByRole("link", { name: "20 8,22" })).toBeInTheDocument();
-  });
-
-  it("starts collapsed for long lists and notes truncation", () => {
-    const many = Array.from({ length: 20 }, (_, i) => ({
-      bibleBookId: 1,
-      chapter: 1,
-      verse: i + 1,
-    }));
-    setup({ books, references: many, truncated: true });
-    expect(screen.getByTestId("cross-references")).not.toHaveAttribute("open");
-    expect(screen.getByText(/Weitere Querverweise gibt es/)).toBeInTheDocument();
+    expect(screen.getByText("20 8,22").closest("a")).toBeInTheDocument();
   });
 });

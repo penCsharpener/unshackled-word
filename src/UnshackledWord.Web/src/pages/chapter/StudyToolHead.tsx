@@ -1,11 +1,11 @@
 import { DANIEL_BOOK_ID } from "@/lib/bible/lxx";
 import type { StudyTool } from "@/lib/bible/readerLayout";
-import { SidePanelRail, type SidePanelRailProps } from "./SidePanelRail";
+import { StudyToolOptions, type StudyToolOptionsProps } from "./StudyToolOptions";
 import type { useChapterSidePanel } from "./useChapterSidePanel";
 
 export interface StudyToolHeadProps {
   tool: StudyTool;
-  variant?: SidePanelRailProps["variant"];
+  variant?: StudyToolOptionsProps["variant"];
   side: ReturnType<typeof useChapterSidePanel>;
   bookId: number;
   signedIn: boolean;
@@ -24,7 +24,7 @@ export function StudyToolHead({
   linkMode,
 }: StudyToolHeadProps) {
   return (
-    <SidePanelRail
+    <StudyToolOptions
       mode={tool}
       variant={variant}
       status={side.statusOf(tool)}

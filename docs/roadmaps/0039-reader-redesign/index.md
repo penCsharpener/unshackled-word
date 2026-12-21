@@ -26,6 +26,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | 0039.5f | done (0.24.4) |
 | 0039.6f | done (0.24.5) |
 | 0039.7f | done (0.24.6) |
+| 0039.8f | done (0.24.7) |
 
 Everything else is planned. Deviations so far:
 
@@ -69,3 +70,8 @@ Everything else is planned. Deviations so far:
 - Removed: the "Studienwerkzeug (G)" radio group of the "⋯" menu (`toolGroup`, `toolOff`), `inlineMode` state, the single-tool `rowTool`, and the test "under the verses still shows the hover card in link mode" (the inline `CrossReferenceList` under a verse is gone).
 - `revealWord` and `scrollToVerse` do not count the dock as covered space; only the sheet does.
 - The Septuagint is a sub-tab of Grundtext in the sheet (a second `Tabs`); the dock never shows more than four tool buttons plus the two chapter arrows.
+- 0039.8f: `SidePanelRail` was not removed but became the content of the tool heads; it is now `StudyToolOptions` (`pages/chapter/StudyToolOptions.tsx`, fed by `StudyToolHead`), with its row in `Components.md`. 07 lists the old name as removed: read it as the old rail beside the chapter heading.
+- 0039.8f: `--margin-card-w` was still meaningful (minimum width of the fly-out card and of the free margin) and is now `--reader-flyout-min-w`. `--reader-head-h` stays (see above).
+- 0039.8f: `CrossReferenceList` lost the variant `details` and its prop `truncated` (no caller since the word box moved into the fly-out); its test block now checks the labels with `inline`. The keys `bible.wordDetail.crossReferences*` went with it. `bible.mapping.headerInfo.lemma` became `bible.mapping.wordInfo.lemma`.
+- 0039.8f: 28 more unreferenced i18n keys of other features were removed from both language files (checked against dynamic patterns such as `${config.prefix}.title`, `loading${kind}`); `bible.sidePanel.loading*` and `error*` are built dynamically and stay.
+- 0039.8f: comments that spoke of the slider or the rail now speak of the version menu and the tool heads; `sliderStops` is `levelStops`. `readTskOnlyHighlighted` and `scrollToVerse` are no longer exported (no outside caller).

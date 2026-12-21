@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export interface VerseSidePanelProps {
-  /** `tsk`, `original`, `syntax` (roadmap 0033.5f), `lxx` (roadmap 0028.4f) or `similar`; all stay in flow, so the verse row grows to the taller of German text and panel. */
+  /** `tsk`, `original`, `syntax` (roadmap 0033.5f), `lxx` (roadmap 0028.4f) or `similar`; names the tool of the group (`data-mode`). */
   mode: "tsk" | "original" | "syntax" | "lxx" | "similar";
   /** accessible name, e.g. "Querverweise zu Vers 16" */
   label: string;

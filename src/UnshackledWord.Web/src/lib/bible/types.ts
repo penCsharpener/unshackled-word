@@ -110,17 +110,35 @@ export type PartOfSpeechKey =
   | "suffix"
   | "verb";
 export type TenseKey =
-  "present" | "imperfect" | "future" | "aorist" | "perfect" | "pluperfect" | "futurePerfect";
+  | "present"
+  | "imperfect"
+  | "future"
+  | "aorist"
+  | "perfect"
+  | "pluperfect"
+  | "futurePerfect";
 export type VoiceKey = "active" | "middle" | "passive" | "middleOrPassive";
 export type MoodKey =
-  "indicative" | "subjunctive" | "optative" | "imperative" | "infinitive" | "participle";
+  | "indicative"
+  | "subjunctive"
+  | "optative"
+  | "imperative"
+  | "infinitive"
+  | "participle";
 export type PersonKey = "first" | "second" | "third";
 export type CaseKey = "nominative" | "genitive" | "dative" | "accusative" | "vocative";
 export type NumberKey = "singular" | "dual" | "plural";
 export type GenderKey = "masculine" | "feminine" | "neuter" | "common";
 export type DegreeKey = "comparative" | "superlative";
 export type HebrewStemKey =
-  "qal" | "niphal" | "piel" | "pual" | "hiphil" | "hophal" | "hithpael" | "other";
+  | "qal"
+  | "niphal"
+  | "piel"
+  | "pual"
+  | "hiphil"
+  | "hophal"
+  | "hithpael"
+  | "other";
 export type HebrewFormKey =
   | "perfect"
   | "imperfect"
@@ -856,7 +874,13 @@ export interface StrongsDictionaryTexts {
 
 export type CompositionState = "unchecked" | "links" | "primitive" | "foreign" | "unknown";
 export type CompositionKind =
-  "prefix" | "stem" | "compoundPart" | "derivedFrom" | "root" | "borrowedFrom" | "variantOf";
+  | "prefix"
+  | "stem"
+  | "compoundPart"
+  | "derivedFrom"
+  | "root"
+  | "borrowedFrom"
+  | "variantOf";
 export interface ComposedOfItem {
   position: number;
   kind: CompositionKind;

@@ -338,7 +338,6 @@ export const en: Translation = {
       hint: { grc: "punctuation is given", he: "without vowel points" },
     },
     intro: {
-      meanings: "Meanings",
       continue: "Got it",
     },
     listening: {
@@ -433,12 +432,10 @@ export const en: Translation = {
       openRoot: "Open root {{key}}",
       openFamily: "Show the word family of {{root}}",
       family: "Word family",
-      familyFilter: "Word family: {{root}}",
       clearFamily: "Remove the word family filter",
       withSubRoots: "with sub-roots",
       parent: "↑ {{root}}",
       parentTitle: "Show the wider parent word family",
-      familyIntro: "Root: {{root}}",
       noOthers: "No other words in this family.",
       showAll: "show all ({{count}})",
       loadFailed: "The word family could not be loaded.",
@@ -823,7 +820,6 @@ export const en: Translation = {
     structureError: "The list of books could not be loaded.",
     retry: "Try again",
     testament: { ot: "Old Testament", nt: "New Testament" },
-    testamentShort: { ot: "OT", nt: "NT" },
     pos: {
       NOUN: "Noun",
       PROPN: "Proper noun",
@@ -1030,7 +1026,6 @@ export const en: Translation = {
       statsLive: "Statistics: computed live (no snapshot yet)",
       rolesIncomplete: "Roles incomplete – counts still include auxiliary verbs and prefixes",
       renderings: {
-        title: "Translations",
         noOwnLemma: "no own lemma ({{count}})",
       },
       statsRefreshing: "Recomputing statistics …",
@@ -1075,7 +1070,6 @@ export const en: Translation = {
       corpus: {
         label: "Text corpus",
         nt: "NT",
-        ot: "OT (Heb.)",
         lxx: "LXX",
       },
       lxx: {
@@ -1135,7 +1129,7 @@ export const en: Translation = {
       showLemma: "Lemma",
       showStrongs: "Strong's",
       showMorphology: "Morphology",
-      headerInfo: { lemma: "Lemma" },
+      wordInfo: { lemma: "Lemma" },
       review: "check",
       panelLabel: "Mapping {{reference}}",
       loading: "Loading mapping …",
@@ -1200,7 +1194,6 @@ export const en: Translation = {
         cleared: "Connections of “{{word}}” removed.",
         undone: "Undone.",
         originalPair: "Two original words cannot be connected directly.",
-        closed: "Editor closed.",
       },
       diff: {
         title: "Changes",
@@ -1651,10 +1644,6 @@ export const en: Translation = {
       germanPart: "Word part “{{part}}”",
       sample: "Sample data",
       truncated: "(shortened)",
-      crossReferences_one: "Cross references for this verse ({{count}})",
-      crossReferences_other: "Cross references for this verse ({{count}})",
-      crossReferencesMore:
-        "There are more cross references, these are the first 20. Source: Treasury of Scripture Knowledge (public domain).",
       attribution: "Original-language data: STEPBible.org (Tyndale House), CC BY 4.0",
       language: { greek: "Greek", hebrew: "Hebrew", aramaic: "Aramaic" },
       field: {
@@ -2273,7 +2262,6 @@ export const en: Translation = {
       title: "LXX",
       intro:
         "Proposes lemma, Strong's and parsing for words whose form has exactly one analysis in the NT. Proposals are visible to maintainers only and must be confirmed.",
-      counts: "Totals",
       verses: "Verses",
       words: "Words",
       tags: "Tags",
@@ -3181,7 +3169,6 @@ export const en: Translation = {
       open: "Replace lemma …",
       openTitle: "Replace a lemma in many verses",
       title: "Replace lemma",
-      activeHint: "Source lemma: {{lemma}}",
       steps: { label: "Steps", search: "Search", review: "Review", done: "Done" },
       dirty: {
         title_one: "Save {{count}} change first",
@@ -3267,7 +3254,6 @@ export const en: Translation = {
         loading: "Loading hits …",
         loadingFoot: "Loading hits …",
         errorTitle: "The hits could not be loaded.",
-        errorText: "Nothing was changed.",
         retry: "Try again",
         emptyTitle: "No hits",
         emptyText:
@@ -3284,9 +3270,6 @@ export const en: Translation = {
         selectAll: "Select all {{total}}",
         selectNone: "Deselect all",
         list: "Hits, Space toggles, Shift+click selects a range",
-        headRef: "Place",
-        headContext: "Context (±5 words)",
-        headLemma: "Lemma",
         selected: "{{selected}} of {{total}} selected",
         allPages: "(across all pages)",
         apply: "Apply selection ({{count}})",
@@ -3307,7 +3290,6 @@ export const en: Translation = {
           "Their lemma is no longer {{from}}. Nothing was written. The rows are marked and deselected, the rest of the selection stays.",
         gotoStale: "Go to first affected row",
         dismissStale: "Dismiss",
-        truncated: "More than {{max}} hits: please narrow the scope.",
       },
       done: {
         applied_one: "{{count}} occurrence updated",
@@ -3406,7 +3388,6 @@ export const en: Translation = {
       overview: "Overview",
       unmapped: "Unmapped",
       coverage: "Coverage",
-      explorer: "Explore",
       findings: "Findings",
     },
     groups: {
@@ -3625,7 +3606,6 @@ export const en: Translation = {
     unmapped: {
       top: "Most frequent",
       byBook: "By book",
-      byClass: "By class",
       withFunction: "include function words",
       legit: "usually fine",
       total: "{{count}} words",
@@ -3684,7 +3664,6 @@ export const en: Translation = {
       properNoun: "Proper noun",
     },
     findings: {
-      title: "Findings",
       selectCheck: "Pick a check above to see its findings.",
       ref: "Reference",
       target: "Target",
@@ -4388,7 +4367,6 @@ export const en: Translation = {
     empty: "No suggestion is waiting for review.",
     count: "{{count}} open",
     target: "Target",
-    inTsk: "TSK",
     added: "added",
     newLink: "New cross reference",
     by: "by {{author}}",
@@ -4546,8 +4524,6 @@ export const en: Translation = {
     },
   },
   notes: {
-    heading: "Notes on {{reference}}",
-    close: "Close",
     loading: "Loading notes …",
     loadError: "Could not load the notes.",
     empty: "No notes in this chapter yet.",
