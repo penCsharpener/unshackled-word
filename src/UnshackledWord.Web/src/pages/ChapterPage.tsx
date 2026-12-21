@@ -15,7 +15,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { AgentRunDialog } from "@/components/AgentRunDialog";
-import { BibleChapterPicker } from "@/components/BibleChapterPicker";
+import { BookChapterPicker } from "@/components/BookChapterPicker";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { HeaderPickerBar } from "@/components/HeaderPickerBar";
@@ -870,7 +870,7 @@ export function ChapterPage() {
   if (!ref) {
     return (
       <>
-        <BibleChapterPicker books={books} />
+        <BookChapterPicker books={books} placement="header" />
         <h1 className="mt-6 font-scripture text-3xl font-semibold">
           {t("bible.chapter.notFound")}
         </h1>
@@ -948,10 +948,13 @@ export function ChapterPage() {
   return (
     <>
       <title>{title}</title>
+      <BookChapterPicker
+        books={books}
+        currentBookId={book.id}
+        currentChapter={ref.chapter}
+        placement="header"
+      />
       <HeaderPickerBar>
-        <div className="min-w-0 flex-1 laptop:w-40 laptop:flex-none">
-          <BibleChapterPicker books={books} currentBookId={book.id} currentChapter={ref.chapter} />
-        </div>
         <div className="flex h-10 shrink-0 items-center">
           <LevelSlider
             levels={reader.levels}
@@ -993,11 +996,13 @@ export function ChapterPage() {
         columns={side.columns}
         head={
           <>
-            <header className="flex items-center justify-between gap-4">
+            {/* From 64rem the header carries the arrows to the neighbouring chapters. */}
+            <header className="flex items-center justify-between gap-4 lg:justify-center">
               <ChapterNavLink
                 target={prev}
                 direction="previous"
                 label={prev ? reference(prev) : undefined}
+                className="lg:hidden"
               />
               <div className="flex items-start gap-1">
                 <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
@@ -1011,6 +1016,7 @@ export function ChapterPage() {
                 target={next}
                 direction="next"
                 label={next ? reference(next) : undefined}
+                className="lg:hidden"
               />
             </header>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">

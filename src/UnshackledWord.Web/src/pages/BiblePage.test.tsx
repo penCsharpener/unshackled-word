@@ -17,7 +17,7 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("BiblePage", () => {
-  it("renders the title and an open OT picker", async () => {
+  it("renders the title and the picker with the chapters of the first book", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>

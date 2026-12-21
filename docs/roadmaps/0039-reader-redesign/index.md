@@ -22,6 +22,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | 0039.1f | done (0.24.0) |
 | 0039.2f | done (0.24.1) |
 | 0039.3f | done (0.24.2) |
+| 0039.4f | done (0.24.3) |
 
 Everything else is planned. Deviations so far:
 
@@ -38,3 +39,10 @@ Everything else is planned. Deviations so far:
 - With two side columns the icon row for the tools below the heading is gone, as it can only show one tool. It goes everywhere in 0039.5f.
 - The left column of a layout with two side columns shows the Grundtext for a stored choice of Verweise or Ähnlich; the choice stays stored for narrower windows.
 - The state of the TSK link mode moved from `ChapterPage` to `useTskLinkMode`.
+- `HeaderPickerBar` stays until 0039.5f: it now only carries the level slider and the column buttons (header tools slot from 64rem, sticky bar below). The header has two slots now (`pickerSlot.tsx`): the middle one for the book picker at every width, the tools slot from 64rem. The header height of 3rem starts at 64rem instead of 75rem.
+- `BibleChapterPicker` is gone; `BiblePage` (`mode="inline"`) and the lemma editor (`placement="page"`, own `chapterHref`) use `BookChapterPicker` too. The lemma editor keeps the trigger in its page head without arrows. `buildPickerGroups`, `PSALM_SECTIONS` and `PickerGroup` were removed with it.
+- The chapter heading hides its two arrows from 64rem (the header has them) and keeps them below; `ChapterNavLink` stays for that and for the chapter end.
+- The popover opens with the focus on the current chapter (on a narrow screen, where the chapters are not shown, on the current book). Enter on a book chooses it and keeps the focus; Tab leads to the chapters, and arrow keys cross from the last book into them.
+- Without a current chapter (book overview, unknown chapter) the first book is chosen so the chapter area is not empty.
+- The search field in the header is no longer pushed to the middle: the picker is centred in the space between search and tools, not on the page.
+- Header gaps below md shrank from 0.5rem to 0.25rem so "Apostelgeschichte 28" fits at 375 px.

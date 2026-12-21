@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
-import { PickerSlotProvider, useSetPickerSlot } from "@/lib/pickerSlot";
+import { PickerSlotProvider, useSetPickerSlot, useSetToolsSlot } from "@/lib/pickerSlot";
 import { SEARCH_ICON_PATHS } from "@/lib/search/icon";
 import { setSearchOpen, useSearchState } from "@/lib/search/searchState";
 import { useSearchHotkey } from "@/lib/search/useSearchHotkey";
@@ -23,6 +23,7 @@ export function AppShell() {
 function AppShellContent() {
   const { t } = useTranslation();
   const setPickerSlot = useSetPickerSlot();
+  const setToolsSlot = useSetToolsSlot();
   // A route opts into the app-like layout (page does not scroll, its content fills the height) with
   // `handle: { layout: "fill" }`; below md the page scrolls normally.
   const fill = useMatches().some(
@@ -52,9 +53,9 @@ function AppShellContent() {
   return (
     <div className={`flex min-h-dvh flex-col ${fill ? "md:h-dvh" : ""}`}>
       <header className="app-header sticky top-0 z-30 bg-surface">
-        {/* One row at every width: logo menu | search (from md) | chapter picker (from 1200px) | menu. */}
+        {/* One row at every width: logo menu | search (from md) | book picker (middle) | reader tools (from 64rem) | menu. */}
         <div
-          className={`mx-auto flex h-full ${widthClass} items-center gap-2 px-4 md:gap-4 md:px-8`}
+          className={`mx-auto flex h-full ${widthClass} items-center gap-1 px-4 md:gap-4 md:px-8`}
         >
           <HeaderMenu
             align="start"
@@ -77,7 +78,7 @@ function AppShellContent() {
             ]}
           />
           {/* Centre of the menu from md: search bar. */}
-          <div className="hidden h-full min-w-0 flex-1 items-center gap-4 md:flex">
+          <div className="hidden h-full min-w-0 items-center gap-4 md:flex">
             {searchAvailable && wide && (
               <Button
                 variant="secondary"
@@ -93,9 +94,14 @@ function AppShellContent() {
               </Button>
             )}
           </div>
-          {/* From 1200px the chapter picker (HeaderPickerBar) is rendered here: one slim menu row. */}
-          <div ref={setPickerSlot} className="hidden h-full shrink-0 items-center laptop:flex" />
-          <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+          {/* The book picker (BookChapterPicker) renders here: in the middle, empty on pages without one. */}
+          <div
+            ref={setPickerSlot}
+            className="flex h-full min-w-0 flex-1 items-center justify-center"
+          />
+          {/* From 64rem the reader tools (HeaderPickerBar): level slider and column buttons. */}
+          <div ref={setToolsSlot} className="hidden h-full shrink-0 items-center lg:flex" />
+          <div className="flex shrink-0 items-center gap-1 md:gap-2">
             {searchAvailable && !wide && (
               <Button
                 ref={searchButton}

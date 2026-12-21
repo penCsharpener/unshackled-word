@@ -11,6 +11,8 @@ export interface ChapterNavLinkProps {
   /** e.g. "Psalmen 24", the accessible name and, with `withLabel`, the visible text */
   label?: string;
   withLabel?: boolean;
+  /** extra classes, e.g. `lg:hidden` where the header carries the arrows */
+  className?: string;
 }
 
 /** Arrow link to the previous or next chapter (sticky head without label, page footer with label). */
@@ -19,6 +21,7 @@ export function ChapterNavLink({
   direction,
   label = "",
   withLabel = false,
+  className = "",
 }: ChapterNavLinkProps) {
   const { t } = useTranslation();
   const arrow = direction === "previous" ? "‹" : "›";
@@ -26,7 +29,7 @@ export function ChapterNavLink({
     return (
       <span
         aria-disabled="true"
-        className={`${buttonClasses({ variant: "ghost", size: "md" })} opacity-50`}
+        className={`${buttonClasses({ variant: "ghost", size: "md" })} opacity-50 ${className}`}
       >
         <span aria-hidden="true" className="text-4xl leading-none">
           {arrow}
@@ -41,7 +44,7 @@ export function ChapterNavLink({
     <Link
       to={chapterPath(target)}
       aria-label={t(`bible.chapter.${direction}`, { reference: label })}
-      className={buttonClasses({ variant: "ghost", size: "md" })}
+      className={`${buttonClasses({ variant: "ghost", size: "md" })} ${className}`}
     >
       {direction === "next" && withLabel && label}
       <span aria-hidden="true" className="text-4xl leading-none">

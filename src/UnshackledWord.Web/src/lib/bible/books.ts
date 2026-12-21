@@ -1,14 +1,4 @@
-import type { BibleStructureBook, ChapterRef, PickerGroup, Testament } from "./types";
-
-export const PSALM_SECTIONS: readonly (readonly [number, number])[] = [
-  [1, 41],
-  [42, 72],
-  [73, 89],
-  [90, 106],
-  [107, 150],
-];
-
-const PSALMS_BOOK_ID = 19;
+import type { BibleStructureBook, ChapterRef } from "./types";
 
 export function bookName(book: BibleStructureBook, language: string): string {
   return language.startsWith("en") ? book.nameEn : book.nameDe;
@@ -57,38 +47,4 @@ export function adjacentChapter(
   const neighbour = sorted[index + direction];
   if (!neighbour) return null;
   return { bookId: neighbour.id, chapter: direction === 1 ? 1 : chapterCount(neighbour) };
-}
-
-function range(from: number, to: number): number[] {
-  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
-}
-
-export function buildPickerGroups(
-  books: BibleStructureBook[],
-  testament: Testament,
-  language: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): PickerGroup[] {
-  return books
-    .filter((book) => book.testament === testament)
-    .sort((a, b) => a.id - b.id)
-    .flatMap((book): PickerGroup[] => {
-      const name = bookName(book, language);
-      if (book.id === PSALMS_BOOK_ID) {
-        return PSALM_SECTIONS.map(([from, to], i) => ({
-          key: `${book.id}-${i + 1}`,
-          bookId: book.id,
-          title: t("bible.picker.psalmsSection", { book: name, number: i + 1, from, to }),
-          chapters: range(from, Math.min(to, chapterCount(book))),
-        }));
-      }
-      return [
-        {
-          key: String(book.id),
-          bookId: book.id,
-          title: name,
-          chapters: range(1, chapterCount(book)),
-        },
-      ];
-    });
 }

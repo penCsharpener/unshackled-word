@@ -64,12 +64,6 @@ export interface ChapterRef {
   bookId: number;
   chapter: number;
 }
-export interface PickerGroup {
-  key: string;
-  bookId: number;
-  title: string;
-  chapters: number[];
-}
 
 /** One original-language reading of an Elberfelder word: shared `key` (Strong's, else lemma) plus its surface form. */
 export interface WordSense {

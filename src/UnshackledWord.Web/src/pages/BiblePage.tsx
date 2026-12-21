@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { BibleChapterPicker } from "@/components/BibleChapterPicker";
+import { BookChapterPicker } from "@/components/BookChapterPicker";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -36,7 +36,7 @@ export function BiblePage() {
           </Button>
         </div>
       ) : (
-        <BibleChapterPicker books={structure.data} defaultTestament="ot" panel="inline" />
+        <BookChapterPicker books={structure.data} mode="inline" />
       )}
     </>
   );

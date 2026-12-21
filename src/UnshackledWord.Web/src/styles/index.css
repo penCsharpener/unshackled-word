@@ -21,7 +21,7 @@
   --app-header-h: calc(var(--spacing) * 14);
   /*
     Top of sticky rows in the page (chapter header, side rail head): below the app header and, under 1200px,
-    below the in-page sticky picker bar, whose measured height HeaderPickerBar sets as --picker-bar-h.
+    below the in-page sticky tools bar, whose measured height HeaderPickerBar sets as --picker-bar-h.
   */
   --reader-sticky-top: calc(var(--app-header-h) + var(--picker-bar-h, 0px));
   color-scheme: light;
@@ -82,8 +82,8 @@
   }
 }
 
-/* From 1200px the testament picker lives in the header, which is then one slim row. */
-@media (min-width: 75rem) {
+/* From 64rem the book picker and the reader tools live in the header, which is then one slim row. */
+@media (min-width: 64rem) {
   :root {
     --app-header-h: calc(var(--spacing) * 12);
   }
@@ -519,7 +519,7 @@
 }
 
 /* Hover tip of the syntax panel: a strip right below the sticky header, centred over the reader. */
-/* Under 1200px the picker bar is a second sticky row, so the tip moves to a sticky footer instead. */
+/* Under 64rem the tools bar is a second sticky row, so the tip moves to a sticky footer instead. */
 .word-tip-strip {
   bottom: 0;
   left: 50%;
@@ -529,7 +529,7 @@
   border-width: 1px 1px 0;
 }
 
-@media (min-width: 75rem) {
+@media (min-width: 64rem) {
   .word-tip-strip {
     top: var(--reader-sticky-top);
     bottom: auto;
@@ -563,17 +563,30 @@
   color: var(--color-accent-fg);
 }
 
-/* From 1200px the header carries the testament picker; it overlays the page full width when a testament is open. */
-.picker-panel {
+/*
+  Popover of the book picker (BookChapterPicker). Below 64rem it fills the screen; from 64rem it hangs under
+  the header with a fixed size, so choosing a book never moves it. The chapter area scrolls by itself.
+*/
+.book-picker-popover {
   position: fixed;
-  inset-inline: 0;
-  top: var(--picker-panel-top, var(--app-header-h));
-  z-index: 35;
-  max-height: calc(100dvh - var(--picker-panel-top, var(--app-header-h)));
-  overflow-y: auto;
-  border-bottom: 1px solid var(--color-border);
+  inset: 0;
+  z-index: 40;
   background: var(--color-surface);
-  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 64rem) {
+  .book-picker-popover {
+    inset: var(--app-header-h) auto auto 50%;
+    transform: translateX(-50%);
+    width: min(var(--container-book-picker), calc(100vw - var(--spacing) * 8));
+    height: min(
+      var(--container-book-picker-h),
+      calc(100dvh - var(--app-header-h) - var(--spacing) * 4)
+    );
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
 }
 
 :root[data-theme="dark"] {
@@ -673,6 +686,8 @@
   --container-popover: 24rem;
   --container-page: 72rem;
   --container-tip-strip: 65rem;
+  --container-book-picker: 66rem;
+  --container-book-picker-h: 40rem;
   --container-page-wide: 120rem;
   --breakpoint-laptop: 75rem;
   --breakpoint-fhd: 120rem;

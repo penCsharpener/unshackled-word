@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useBlocker, useParams, useSearchParams } from "react-router";
-import { BibleChapterPicker } from "@/components/BibleChapterPicker";
+import { BookChapterPicker } from "@/components/BookChapterPicker";
 import { Button, buttonClasses } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { LemmaBulkEdit } from "@/components/LemmaBulkEdit";
@@ -70,7 +70,7 @@ export function LemmaEditorPage() {
   const header = (
     <>
       <h1 className="font-scripture text-2xl font-semibold">{t("lemmas.title")}</h1>
-      <BibleChapterPicker
+      <BookChapterPicker
         books={books}
         currentBookId={ref?.bookId}
         currentChapter={ref?.chapter}

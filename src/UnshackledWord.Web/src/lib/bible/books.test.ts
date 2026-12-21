@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import { fixtureBooks } from "@/test/fixtures/bibleStructure";
-import {
-  adjacentChapter,
-  bookName,
-  buildPickerGroups,
-  chapterCount,
-  chapterPath,
-  parseChapterParams,
-} from "./books";
+import { adjacentChapter, bookName, chapterCount, chapterPath, parseChapterParams } from "./books";
 
-const t = (key: string, opts?: Record<string, unknown>) =>
-  `${key}:${Object.values(opts ?? {}).join(",")}`;
 function byId(id: number): BibleStructureBook {
   const found = fixtureBooks.find((b) => b.id === id);
   if (!found) throw new Error(`fixture book ${id} missing`);
@@ -65,20 +56,5 @@ describe("books helpers", () => {
     expect(adjacentChapter(fixtureBooks, { bookId: 1, chapter: 1 }, -1)).toBeNull();
     expect(adjacentChapter(fixtureBooks, { bookId: 66, chapter: 22 }, 1)).toBeNull();
     expect(adjacentChapter(fixtureBooks, { bookId: 99, chapter: 1 }, 1)).toBeNull();
-  });
-
-  it("builds picker groups and splits the Psalms into five", () => {
-    const ot = buildPickerGroups(fixtureBooks, "ot", "de", t);
-    expect(ot.map((g) => g.key)).toEqual(["1", "2", "19-1", "19-2", "19-3", "19-4", "19-5", "39"]);
-    expect(ot[0]?.title).toBe("1. Mose");
-    expect(ot[0]?.chapters).toHaveLength(50);
-    expect(ot[3]?.chapters[0]).toBe(42);
-    expect(ot[3]?.chapters.at(-1)).toBe(72);
-    expect(ot[2]?.title).toBe("bible.picker.psalmsSection:Psalmen,1,1,41");
-    expect(ot[7]?.chapters).toEqual([1, 2, 3, 4]);
-    expect(buildPickerGroups(fixtureBooks, "nt", "en", t).map((g) => g.title)).toEqual([
-      "Matthew",
-      "Revelation",
-    ]);
   });
 });
