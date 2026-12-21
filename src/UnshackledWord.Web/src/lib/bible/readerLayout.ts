@@ -20,6 +20,8 @@ export interface ReaderLayout {
   /** Tabs of the right column. */
   right: readonly PaneTool[];
   flyout: FlyoutPlacement;
+  /** The study dock stands at the bottom and opens the study sheet (phones). */
+  dock: boolean;
 }
 
 const ROW_TOOLS: readonly StudyTool[] = ["original", "lxx", "syntax"];
@@ -27,10 +29,16 @@ const PANE_TOOLS: readonly PaneTool[] = ["tsk", "similar"];
 
 /** Narrowest first. No component checks a width itself: a change of the layout is a change of this table. */
 export const READER_LAYOUTS: readonly [ReaderLayout, ...ReaderLayout[]] = [
-  { minWidth: "0rem", left: [], right: [], flyout: "sheet" },
-  { minWidth: "64rem", left: [], right: [], flyout: "margin-right" },
-  { minWidth: "80rem", left: [...ROW_TOOLS, ...PANE_TOOLS], right: [], flyout: "over-left" },
-  { minWidth: "120rem", left: ROW_TOOLS, right: PANE_TOOLS, flyout: "over-right" },
+  { minWidth: "0rem", left: [], right: [], flyout: "sheet", dock: true },
+  { minWidth: "64rem", left: [], right: [], flyout: "margin-right", dock: false },
+  {
+    minWidth: "80rem",
+    left: [...ROW_TOOLS, ...PANE_TOOLS],
+    right: [],
+    flyout: "over-left",
+    dock: false,
+  },
+  { minWidth: "120rem", left: ROW_TOOLS, right: PANE_TOOLS, flyout: "over-right", dock: false },
 ];
 
 /**

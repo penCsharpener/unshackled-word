@@ -1,0 +1,50 @@
+import { memo } from "react";
+import { useTranslation } from "react-i18next";
+import { type DockTool, StudyDock } from "@/components/StudyDock";
+import type { StudyTool } from "@/lib/bible/readerLayout";
+import type { StudySheetStore } from "@/lib/bible/studySheet";
+
+export interface ReaderDockProps {
+  /** Neighbouring chapters (path and name); scalars, so that the memo holds. Absent at the ends of the Bible. */
+  previousPath?: string;
+  previousLabel?: string;
+  nextPath?: string;
+  nextLabel?: string;
+  store: StudySheetStore;
+  /** Satzbau is offered where the book has MACULA data. */
+  syntaxAvailable: boolean;
+}
+
+/**
+ * The dock of the reader: chapter arrows and one button per tool (at most six; the LXX is a tab inside Grundtext). A tap
+ * opens the study sheet for the active verse on that tool. Memoised, the page re-renders on every word hover.
+ */
+export const ReaderDock = memo(function ReaderDock({
+  previousPath,
+  previousLabel,
+  nextPath,
+  nextLabel,
+  store,
+  syntaxAvailable,
+}: ReaderDockProps) {
+  const { t } = useTranslation();
+  const tools: DockTool[] = [
+    { key: "tsk", label: t("bible.sidePanel.tab.tsk"), icon: "link" },
+    { key: "original", label: t("bible.sidePanel.tab.original"), icon: "text" },
+    ...(syntaxAvailable
+      ? [{ key: "syntax", label: t("bible.sidePanel.tab.syntax"), icon: "tree" } as const]
+      : []),
+    { key: "similar", label: t("bible.sidePanel.tab.similar"), icon: "similar" },
+  ];
+  return (
+    <StudyDock
+      label={t("bible.dock.label")}
+      previous={
+        previousPath && previousLabel ? { path: previousPath, label: previousLabel } : undefined
+      }
+      next={nextPath && nextLabel ? { path: nextPath, label: nextLabel } : undefined}
+      tools={tools}
+      onTool={(key) => store.open(key as StudyTool)}
+    />
+  );
+});

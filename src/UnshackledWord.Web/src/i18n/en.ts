@@ -1581,6 +1581,17 @@ export const en: Translation = {
       collapse: "Show less",
       tabs: "Tools",
       word: "Word",
+      previousVerse: "Previous verse",
+      nextVerse: "Next verse",
+      wordHint: "Tap a word in the text to see its details.",
+      subTabs: "Source text",
+    },
+    dock: {
+      label: "Study tools",
+      previous: "Previous chapter: {{reference}}",
+      next: "Next chapter: {{reference}}",
+      noPrevious: "No previous chapter",
+      noNext: "No next chapter",
     },
     wordDetail: {
       recent: "Recent",

@@ -1596,6 +1596,17 @@ export const de = {
       collapse: "Weniger anzeigen",
       tabs: "Werkzeuge",
       word: "Wort",
+      previousVerse: "Voriger Vers",
+      nextVerse: "Nächster Vers",
+      wordHint: "Tippe ein Wort im Text an, um seine Einzelheiten zu sehen.",
+      subTabs: "Text im Grundtext",
+    },
+    dock: {
+      label: "Studienwerkzeuge",
+      previous: "Voriges Kapitel: {{reference}}",
+      next: "Nächstes Kapitel: {{reference}}",
+      noPrevious: "Kein voriges Kapitel",
+      noNext: "Kein nächstes Kapitel",
     },
     wordDetail: {
       recent: "Zuletzt",

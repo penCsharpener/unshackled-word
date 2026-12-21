@@ -13,6 +13,13 @@ const ICON_PATHS = {
   columnLeft: ["M4 5h16v14H4zM10 5v14"],
   columnRight: ["M4 5h16v14H4zM14 5v14"],
   target: ["M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM12 2v3M12 19v3M2 12h3M19 12h3"],
+  link: [
+    "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1",
+    "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  ],
+  text: ["M4 7V5h16v2M12 5v14M9 19h6"],
+  tree: ["M12 4v5M12 9H6v5M12 9h6v5M6 14v6M18 14v6"],
+  similar: ["M8 8h11v11H8zM5 15V5h10"],
   noteAdd: NOTE_ADD_ICON_PATHS,
 } as const;
 

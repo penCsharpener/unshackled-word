@@ -440,13 +440,37 @@
   }
 }
 
+/*
+ * Study dock and study sheet of small screens: everything that keeps clear of them (floating button, toasts, page end)
+ * reads `--reader-clear-h`, the height of the sheet while it is open, otherwise of the dock, otherwise nothing.
+ */
+:root:has(.study-dock) {
+  --dock-h: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  --reader-clear-h: var(--dock-h);
+}
+
+.study-dock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing);
+  height: var(--dock-h);
+  padding: 0 calc(var(--spacing) * 2) env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
 /* Study sheet of small screens: everything that keeps clear of it reads `--sheet-h`. */
 :root:has(.study-sheet) {
   --sheet-h: calc(12rem + env(safe-area-inset-bottom, 0px));
+  --reader-clear-h: var(--sheet-h);
 }
 
 :root:has(.study-sheet[data-view="expanded"]) {
   --sheet-h: 62dvh;
+  --reader-clear-h: var(--sheet-h);
 }
 
 .study-sheet {
@@ -1862,7 +1886,7 @@
 /* Floating button of the reader (ReadingFab, roadmap 0038.5f): above the study sheet, below the toasts. */
 .reading-fab {
   position: fixed;
-  bottom: calc(var(--sheet-h, 0px) + var(--spacing) * 4);
+  bottom: calc(var(--reader-clear-h, 0px) + var(--spacing) * 4);
   z-index: 31;
   display: grid;
   place-items: center;
@@ -1923,9 +1947,10 @@
   pointer-events: none;
 }
 
-/* Toasts stay above the study sheet. */
+/* Toasts stay above the dock and the study sheet. */
+:root:has(.study-dock) .toast-stack,
 :root:has(.study-sheet) .toast-stack {
-  bottom: var(--sheet-h);
+  bottom: var(--reader-clear-h);
 }
 
 /* The page end stays reachable, and toasts never cover the button. */
@@ -1933,9 +1958,10 @@
   padding-bottom: calc(var(--spacing) * 24);
 }
 
-/* The last verse can be scrolled above the sheet. */
+/* The last verse and the page end can be scrolled above the dock and the sheet. */
+:root:has(.study-dock) main,
 :root:has(.study-sheet) main {
-  padding-bottom: calc(var(--sheet-h) + var(--spacing) * 24);
+  padding-bottom: calc(var(--reader-clear-h) + var(--spacing) * 24);
 }
 
 :root:has(.reading-fab[data-position="left"]) .toast-stack {

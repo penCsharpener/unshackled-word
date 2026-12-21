@@ -253,6 +253,17 @@ describe("ChapterPage notes", () => {
   it("without side columns starts with no mode and shows the chosen one under each verse", async () => {
     // a stored desktop choice does not apply on a narrow screen
     localStorage.setItem(READER_LEFT_KEY, "tsk");
+    // 64rem to 80rem: no dock, so the menu holds the tool choice
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: query.includes("(min-width: 64rem)"),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
     stubFetch(true, []);
     const { container } = renderAt("/bible/43/3");
     await screen.findByText("Dieser");

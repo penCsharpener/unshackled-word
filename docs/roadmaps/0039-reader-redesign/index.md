@@ -24,6 +24,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | 0039.3f | done (0.24.2) |
 | 0039.4f | done (0.24.3) |
 | 0039.5f | done (0.24.4) |
+| 0039.6f | done (0.24.5) |
 
 Everything else is planned. Deviations so far:
 
@@ -54,3 +55,10 @@ Everything else is planned. Deviations so far:
 - Below 64rem the header picker trigger may wrap to two lines instead of truncating; logo and version menu lose their chevron below `md` / `lg`.
 - Space of the verse icons: not changed. Reserved inline space is what keeps the text still on hover; laying the icons over the verse end would cover the last word, and there is no free gutter on a phone. Some verses (Philippians 4:7 at 1440 px) keep their extra line.
 - The syntax hover tip (`.word-tip-strip`) sits below the header at every width now, as there is no second sticky bar any more.
+- 0039.6f: the dock opens the sheet in its expanded view (62 % of the height) on the tab of the tool; the text above stays tappable. A tapped word, a verse step and a tap on an original word in the sheet keep the sheet open; a word switches it to the tab Wort, stepping a verse closes the open word (the Wort tab then asks for a word).
+- `--reader-clear-h` is the one token the floating button, toasts and page end read: height of the sheet while one is open, else of the dock (`--dock-h`, 3.5rem plus safe area), else nothing. `--sheet-h` stays the sheet's own height.
+- Opening a tool in the sheet the first time starts its chapter data, which re-renders the page once (`StudySheetStore.requested` grows). After that, opening, switching tabs, stepping verses and closing do not re-render the page (render-count test).
+- The dock has no state for "tool is on" yet and no dots: the sheet covers it while a tool is open. 0039.7f adds the dots (`DockTool`) and the switch "Unter jedem Vers zeigen".
+- `ReaderLayout` has a new field `dock` (true only below 64rem); the "⋯" menu loses the tool radio group where it is true and keeps it from 64rem to 80rem until 0039.7f.
+- `revealWord` and `scrollToVerse` do not count the dock as covered space; only the sheet does.
+- The Septuagint is a sub-tab of Grundtext in the sheet (a second `Tabs`); the dock never shows more than four tool buttons plus the two chapter arrows.

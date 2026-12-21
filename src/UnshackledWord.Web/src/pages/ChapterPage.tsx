@@ -44,7 +44,8 @@ import {
   useNoBibleText,
 } from "@/lib/bible/queries";
 import { isPaneTool, type PaneTool, type StudyTool } from "@/lib/bible/readerLayout";
-import { wordElement } from "@/lib/bible/revealWord";
+import { revealWord, wordElement } from "@/lib/bible/revealWord";
+import { StudySheetStore, useRequestedTools } from "@/lib/bible/studySheet";
 import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
@@ -91,7 +92,9 @@ import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
+import { ReaderDock } from "./chapter/ReaderDock";
 import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
+import { StudyToolContext } from "./chapter/StudyToolContext";
 import { StudyToolHead } from "./chapter/StudyToolHead";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { TskLinkHint } from "./chapter/TskLinkHint";
@@ -162,6 +165,9 @@ export function ChapterPage() {
   useLayoutEffect(() => words.setVerses(verses.data ?? NO_VERSES), [words, verses.data]);
   /** Verse whose study data the side column shows; outside React too, so only the rows that change re-render. */
   const activeVerse = useActiveVerse(ref, verseNumbers, words);
+  /** State of the study sheet of small screens, outside React: opening it or changing its tab does not re-render the page. */
+  const [sheet] = useState(() => new StudySheetStore());
+  const sheetTools = useRequestedTools(sheet);
   const layout = useReaderLayout();
   const [editingVerse, setEditingVerse] = useState<number>();
   const [verseView, setVerseView] = useState<"original" | "align">("original");
@@ -284,6 +290,7 @@ export function ChapterPage() {
     eyeOriginalOpen,
     words,
     activeVerse,
+    sheetTools,
   });
   const {
     sideMode,
@@ -338,10 +345,10 @@ export function ChapterPage() {
   // below 80rem there are no tabs: the choice of the study tool lives in the menu
   const chapterTools = useMemo(
     () =>
-      hasLeftColumn
+      hasLeftColumn || layout.dock
         ? undefined
         : { mode: sideMode, onChange: changeSideMode, lxxAvailable, syntaxAvailable },
-    [hasLeftColumn, sideMode, changeSideMode, lxxAvailable, syntaxAvailable],
+    [hasLeftColumn, layout.dock, sideMode, changeSideMode, lxxAvailable, syntaxAvailable],
   );
   /** last verse note action, so a shift-click on a second verse's action makes it a range */
   const lastVerseDraft = useRef<number>(undefined);
@@ -676,10 +683,22 @@ export function ChapterPage() {
   function closeWord() {
     const key = words.selected()?.key;
     words.close();
+    sheet.close();
     if (key !== undefined) focusWord(key);
+  }
+  /** The verse before or after in the study sheet; the sheet stays up and the verse is scrolled above it. */
+  function stepVerse(step: -1 | 1) {
+    const verse = activeVerse.neighbour(step);
+    if (verse === undefined) return;
+    sheet.dock();
+    words.close();
+    activeVerse.select(verse);
+    const element = document.getElementById(`v${verse}`);
+    if (element) revealWord(element);
   }
   const detailActions = useStableCallbacks({
     close: closeWord,
+    stepVerse,
     step: stepWord,
     note: (verse: number) => startVerseNote(verse, false),
     editMapping: (word: ReaderWordRef) => openEditor(word.verse, wordElement(word.key)),
@@ -730,7 +749,7 @@ export function ChapterPage() {
       if (event.target instanceof Element && event.target.closest("[data-mapping-editor]")) return;
       // a modal (notes overlay, search, dialogs) owns the keyboard
       if (document.querySelector("dialog[open]")) return;
-      if (event.key === "Escape" && words.selected()) {
+      if (event.key === "Escape" && (words.selected() || sheet.snapshot().docked)) {
         event.preventDefault();
         detailActions.close();
         return;
@@ -773,6 +792,7 @@ export function ChapterPage() {
     nextPath,
     navigate,
     words,
+    sheet,
     detailActions,
     nextTool,
     clearLinkSelection,
@@ -787,6 +807,7 @@ export function ChapterPage() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: closing on every chapter change is the point
   useEffect(() => {
     words.close();
+    sheet.close();
     words.hoverOriginals([]);
     setEditingVerse(undefined);
     setReviseVerse(undefined);
@@ -942,7 +963,7 @@ export function ChapterPage() {
       linkMode={{ checked: linkMode, onChange: link.setOn }}
     />
   );
-  const pane = (tool: PaneTool) => (
+  const pane = (tool: PaneTool, inSheet = false) => (
     <VerseStudyPane
       tool={tool}
       activeVerse={activeVerse}
@@ -959,13 +980,46 @@ export function ChapterPage() {
       similarByVerse={side.similarByVerse}
       onHoverSimilar={side.onHoverSimilar}
       onNote={detailActions.note}
+      inSheet={inSheet}
     />
+  );
+  /** What the study sheet shows for a tool: its head with the options and status, then the content for the verse. */
+  const renderSheetTool = (tool: StudyTool, verse: number) => (
+    <>
+      {toolHead(tool)}
+      {isPaneTool(tool)
+        ? pane(tool, true)
+        : side.isReady(tool) && (
+            <VerseSide
+              mode={tool}
+              verse={verse}
+              bookId={ref.bookId}
+              chapter={ref.chapter}
+              level={reader.level}
+              reference={`${reference(ref)},${verse}`}
+              books={books}
+              words={words}
+              original={side.originalsByVerse.get(verse)}
+              language={side.originals.data?.language ?? "greek"}
+              lexicon={side.originals.data?.lexicon}
+              onSelectOriginal={selectOriginal}
+              searchIds={searchMarks.original.get(verse) ?? NO_IDS}
+              edition={side.greekEdition}
+              syntax={side.syntaxByVerse.get(verse)}
+              syntaxStore={side.syntaxStore}
+              onSyntaxNavigate={side.onSyntaxNavigate}
+              lxx={side.lxxByVerse.get(verse)}
+              lxxForm={side.lxxForm}
+              onHoverLxxWord={side.onHoverLxxWord}
+            />
+          )}
+    </>
   );
   const { rowTool, rightMode } = side;
   const showLinkHint = linkMode && (linkSelection || link.pending || link.error || link.proposed);
 
   return (
-    <>
+    <StudyToolContext value={renderSheetTool}>
       <title>{title}</title>
       <BookChapterPicker
         books={books}
@@ -1096,6 +1150,10 @@ export function ChapterPage() {
             actions={detailActions}
             canEditMapping={signedIn}
             takesFocus={detailTakesFocus}
+            sheet={sheet}
+            activeVerse={activeVerse}
+            lxxAvailable={lxxAvailable}
+            syntaxAvailable={syntaxAvailable}
           />
         }
       >
@@ -1424,6 +1482,16 @@ export function ChapterPage() {
         onShowOthersChange={setShowOthers}
         onReanchor={signedIn ? startReanchor : undefined}
       />
-    </>
+      {layout.dock && (
+        <ReaderDock
+          previousPath={prevPath ?? undefined}
+          previousLabel={prev ? reference(prev) : undefined}
+          nextPath={nextPath ?? undefined}
+          nextLabel={next ? reference(next) : undefined}
+          store={sheet}
+          syntaxAvailable={syntaxAvailable}
+        />
+      )}
+    </StudyToolContext>
   );
 }

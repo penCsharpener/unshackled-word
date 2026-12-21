@@ -50,6 +50,8 @@ import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import type { SidePanelRailProps } from "./SidePanelRail";
 import { useTskFlash } from "./useTskFlash";
 
+const NO_SHEET_TOOLS: readonly StudyTool[] = [];
+
 /** Scrolls a verse of the open chapter into view (smooth unless the reader prefers reduced motion). */
 export function scrollToVerse(verse: number) {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -70,6 +72,8 @@ export interface ChapterSidePanelOptions {
   /** Open and hovered word; the page follows the hovered one only while the TSK stands under the verses. */
   words: WordSelectionStore;
   activeVerse: ActiveVerseStore;
+  /** Tools the study sheet has opened: their chapter data is fetched although no column or row shows them. */
+  sheetTools?: readonly StudyTool[];
 }
 
 /**
@@ -89,6 +93,7 @@ export function useChapterSidePanel({
   eyeOriginalOpen,
   words,
   activeVerse,
+  sheetTools = NO_SHEET_TOOLS,
 }: ChapterSidePanelOptions) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -102,7 +107,10 @@ export function useChapterSidePanel({
   const lxxAvailable = ref !== null && hasLxx(ref.bookId);
   // Satzbau (roadmap 0033.5f): books with MACULA data; a loaded chapter without any syntax hides the mode again
   const syntaxBook = ref !== null && hasSyntaxBook(ref.bookId);
-  const syntax = useChapterSyntax(ref, chosenMode === "syntax" && syntaxBook);
+  const syntax = useChapterSyntax(
+    ref,
+    (chosenMode === "syntax" || sheetTools.includes("syntax")) && syntaxBook,
+  );
   const syntaxAvailable = syntaxBook && !(syntax.isSuccess && syntax.data.verses.length === 0);
   const available = sidePanelModes(lxxAvailable, syntaxAvailable);
   const leftTools = layout.left.filter((tool) => available.includes(tool));
@@ -122,15 +130,16 @@ export function useChapterSidePanel({
     layout.right.length > 0 && !hiddenColumns.includes("right") ? rightTool : undefined;
   const isShown = (tool: StudyTool) => sideMode === tool || rightMode === tool;
   const showSyntax = isShown("syntax");
-  const showLxx = isShown("lxx");
   const showTsk = isShown("tsk");
   const showOriginal = isShown("original");
   const showSimilar = isShown("similar");
+  /** The chapter data of the tool is needed: shown in a column or rows, or opened in the study sheet. */
+  const wants = (tool: StudyTool) => isShown(tool) || sheetTools.includes(tool);
   /** The references stand under each verse, not only for the active one. */
   const tskInline = !hasColumn && showTsk;
   const [lxxForm, setLxxForm] = useLxxForm();
   const [storedEdition, setGreekEdition] = useGreekEditionFilter();
-  const { data: editionCatalog } = useGreekEditions(showOriginal);
+  const { data: editionCatalog } = useGreekEditions(wants("original"));
   const editionCodes = mainEditionCodes(editionCatalog);
   // a stored code the catalog does not know falls back to "Alle"; the filter never applies to the OT
   const hebrewChapter = ref !== null && ref.bookId < 40;
@@ -141,22 +150,22 @@ export function useChapterSidePanel({
   const [onlyHighlighted, setOnlyHighlighted] = useTskOnlyHighlighted();
   const [curateTsk, setCurateTsk] = useState(false);
   const [tskEditMode, setTskEditMode] = useState(false);
-  const tskCurate = canRevise && curateTsk && showTsk;
+  const tskCurate = canRevise && curateTsk && wants("tsk");
   const crossReferences = useChapterCrossReferences(
     ref,
-    showTsk || eyeOriginalOpen,
+    wants("tsk") || eyeOriginalOpen,
     tskCurate,
     level,
   );
   // the LXX panel also needs the Hebrew word links of the chapter (no request on hover): Hebrew word -> Elb1871 German word
-  const originals = useChapterOriginals(ref, showOriginal || showLxx || showSyntax);
+  const originals = useChapterOriginals(ref, wants("original") || wants("lxx") || wants("syntax"));
   // similar verses (roadmap 0027.3f): fetched only while that mode is shown
-  const similar = useChapterSimilarVerses(ref, showSimilar);
+  const similar = useChapterSimilarVerses(ref, wants("similar"));
   const similarByVerse = useMemo(
     () => new Map(similar.data?.verses.map((v) => [v.verse, v])),
     [similar.data],
   );
-  const lxx = useLxxChapter(ref, showLxx);
+  const lxx = useLxxChapter(ref, wants("lxx"));
   const lxxByVerse = useMemo(() => new Map(lxx.data?.verses.map((v) => [v.verse, v])), [lxx.data]);
   const referencesByVerse = useMemo(
     () => new Map(crossReferences.data?.verses.map((v) => [v.verse, v.references])),
@@ -297,14 +306,11 @@ export function useChapterSidePanel({
     referencesByVerse,
   });
 
+  const needsLinks = wants("original") || wants("lxx") || wants("syntax");
   // Links between German and original words, for the marks of both and for a click on an original word
   useLayoutEffect(
-    () =>
-      words.setLinks(
-        showOriginal || showLxx || showSyntax ? originals.data?.verses : undefined,
-        showOriginal,
-      ),
-    [words, originals.data, showOriginal, showLxx, showSyntax],
+    () => words.setLinks(needsLinks ? originals.data?.verses : undefined, showOriginal),
+    [words, originals.data, showOriginal, needsLinks],
   );
   /** Hovered or focused LXX word (roadmap 0028.10f): marks the German words of its linked Hebrew words. */
   const onHoverLxxWord = useCallback(

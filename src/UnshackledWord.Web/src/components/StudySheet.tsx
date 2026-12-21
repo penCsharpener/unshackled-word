@@ -20,6 +20,14 @@ export interface StudySheetProps {
   tabs: TabItem[];
   activeTab: string;
   onTabChange: (key: string) => void;
+  /** Steps to the verse before or after the one in the title; absent = no buttons. */
+  step?: {
+    previousLabel: string;
+    nextLabel: string;
+    hasPrevious: boolean;
+    hasNext: boolean;
+    onStep: (step: -1 | 1) => void;
+  };
   /** Buttons before expand and close (note), expanded only. */
   actions?: ReactNode;
   children: ReactNode;
@@ -40,6 +48,7 @@ export function StudySheet({
   tabs,
   activeTab,
   onTabChange,
+  step,
   actions,
   children,
   ref,
@@ -58,8 +67,49 @@ export function StudySheet({
       data-view={view}
       className="study-sheet flex flex-col border-t border-border bg-surface font-sans text-fg shadow-lg"
     >
-      <div className="flex shrink-0 items-center ps-4 pe-2">
-        <h2 className="me-auto min-w-0 truncate font-scripture text-base font-semibold">{title}</h2>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mx-auto flex! h-5 w-24 shrink-0 items-center justify-center p-0!"
+        aria-label={t("bible.wordDetail.close")}
+        title={t("bible.wordDetail.close")}
+        onClick={onClose}
+      >
+        <span aria-hidden="true" className="h-1 w-10 rounded-full bg-border" />
+      </Button>
+      <div className="flex shrink-0 items-center ps-2 pe-2">
+        {step && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-10 shrink-0 text-fg-muted"
+            disabled={!step.hasPrevious}
+            aria-label={step.previousLabel}
+            title={step.previousLabel}
+            onClick={() => step.onStep(-1)}
+          >
+            <Icon name="previous" size="md" />
+          </Button>
+        )}
+        <h2
+          className={`min-w-0 truncate font-scripture text-base font-semibold ${step ? "text-center" : "ps-2"}`}
+        >
+          {title}
+        </h2>
+        {step && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-10 shrink-0 text-fg-muted"
+            disabled={!step.hasNext}
+            aria-label={step.nextLabel}
+            title={step.nextLabel}
+            onClick={() => step.onStep(1)}
+          >
+            <Icon name="next" size="md" />
+          </Button>
+        )}
+        <span className="me-auto" />
         {expanded && actions}
         <Button
           variant="ghost"

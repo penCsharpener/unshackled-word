@@ -11,7 +11,7 @@ export interface ChapterMenuProps {
   onAiRedo?: () => void;
   /**
    * Choice of the study tool (off plus the tools of the chapter, one at a time). Only passed where the reader has no
-   * left column with tabs, i.e. below 80rem.
+   * left column with tabs and no dock, i.e. from 64rem to 80rem.
    */
   tools?: {
     mode: SidePanelMode;

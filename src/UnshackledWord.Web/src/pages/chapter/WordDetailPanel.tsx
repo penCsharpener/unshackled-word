@@ -5,21 +5,22 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { StudySheet, type StudySheetView } from "@/components/StudySheet";
 import { WordDetail } from "@/components/WordDetail";
 import { WordFlyout } from "@/components/WordFlyout";
 import { track } from "@/lib/analytics";
+import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import type { FlyoutPlacement } from "@/lib/bible/readerLayout";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
+import { type StudySheetStore, useStudySheet } from "@/lib/bible/studySheet";
 import { useWordDetail, wordDetailSource } from "@/lib/bible/wordDetail";
 import type { ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
 import { phraseWordIds, withoutPunctuation } from "@/lib/bible/words";
+import { ReaderSheet } from "./ReaderSheet";
 
 /** What the page does for the word detail; stable functions (`useStableCallbacks`). */
 export interface WordDetailActions {
@@ -27,6 +28,8 @@ export interface WordDetailActions {
   step: (step: -1 | 1) => void;
   note: (verse: number) => void;
   editMapping: (word: ReaderWordRef) => void;
+  /** Steps the active verse in the study sheet. */
+  stepVerse: (step: -1 | 1) => void;
 }
 
 export interface WordDetailPanelProps {
@@ -39,13 +42,51 @@ export interface WordDetailPanelProps {
   canEditMapping: boolean;
   /** the word was opened with the keyboard: the detail takes the focus, as it is far away in the tab order */
   takesFocus: RefObject<boolean>;
+  /** Study sheet of small screens: its state, the active verse and what the book offers. */
+  sheet: StudySheetStore;
+  activeVerse: ActiveVerseStore;
+  lxxAvailable: boolean;
+  syntaxAvailable: boolean;
 }
 
-/** Shows the open word of the store in the fly-out or, on small screens, in the study sheet. */
+/**
+ * Shows the open word of the store in the fly-out or, on small screens, in the study sheet, which also opens without a
+ * word (the dock) and then shows the tools for the active verse.
+ */
 export const WordDetailPanel = memo(function WordDetailPanel(props: WordDetailPanelProps) {
   const open = useSyncExternalStore(props.store.subscribe, props.store.selected);
-  return open ? <OpenWord {...props} open={open} /> : null;
+  const { docked } = useStudySheet(props.sheet);
+  if (open) return <OpenWord {...props} open={open} />;
+  if (props.placement === "sheet" && docked) return <DockedSheet {...props} />;
+  return null;
 });
+
+/** The sheet opened with the dock, without a word. */
+function DockedSheet({
+  id,
+  sheet,
+  activeVerse,
+  chapterLabel,
+  lxxAvailable,
+  syntaxAvailable,
+  actions,
+}: WordDetailPanelProps) {
+  const { t } = useTranslation();
+  return (
+    <ReaderSheet
+      id={id}
+      label={t("bible.studySheet.tabs")}
+      store={sheet}
+      activeVerse={activeVerse}
+      chapterLabel={chapterLabel}
+      lxxAvailable={lxxAvailable}
+      syntaxAvailable={syntaxAvailable}
+      onClose={actions.close}
+      onStepVerse={actions.stepVerse}
+      onNote={actions.note}
+    />
+  );
+}
 
 function OpenWord({
   id,
@@ -55,11 +96,15 @@ function OpenWord({
   actions,
   canEditMapping,
   takesFocus,
+  sheet,
+  activeVerse,
+  lxxAvailable,
+  syntaxAvailable,
   open,
 }: WordDetailPanelProps & { open: ReaderWordRef }) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
-  const [sheetView, setSheetView] = useState<StudySheetView>("peek");
+  const { view: sheetView } = useStudySheet(sheet);
   const recent = useSyncExternalStore(store.subscribe, store.recent);
   const detail = useWordDetail(open.word, open.verseWords);
 
@@ -72,6 +117,11 @@ function OpenWord({
     const element = wordElement(open.key);
     if (element) revealWord(element);
   }, [open.key, placement, sheetView]);
+  // another word while the sheet shows a tool: its detail comes first
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every newly opened word
+  useLayoutEffect(() => {
+    if (placement === "sheet") sheet.setTab("word");
+  }, [open.key]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a word opened with Enter while another one is open counts too
   useLayoutEffect(() => {
     if (!takesFocus.current) return;
@@ -90,24 +140,25 @@ function OpenWord({
     () => recent.map((w) => ({ key: w.key, label: withoutPunctuation(w.word.text) })),
     [recent],
   );
+  const noteAction = (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="size-10 text-fg-muted"
+      aria-label={t("bible.wordDetail.noteVerse")}
+      title={t("bible.wordDetail.noteVerse")}
+      onClick={() => actions.note(open.verse)}
+    >
+      <Icon name="noteAdd" size="md" />
+    </Button>
+  );
   const shell = {
     id,
     ref: root,
     label: t("bible.wordDetail.dialogLabel", { word: withoutPunctuation(open.word.text) }),
     title: `${chapterLabel},${open.verse}`,
     onClose: actions.close,
-    actions: (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="size-10 text-fg-muted"
-        aria-label={t("bible.wordDetail.noteVerse")}
-        title={t("bible.wordDetail.noteVerse")}
-        onClick={() => actions.note(open.verse)}
-      >
-        <Icon name="noteAdd" size="md" />
-      </Button>
-    ),
+    actions: noteAction,
   };
   const content = (
     <WordDetail
@@ -125,16 +176,20 @@ function OpenWord({
   );
   if (placement === "sheet") {
     return (
-      <StudySheet
-        {...shell}
-        view={sheetView}
-        onViewChange={setSheetView}
-        tabs={[{ key: "word", label: t("bible.studySheet.word") }]}
-        activeTab="word"
-        onTabChange={() => {}}
-      >
-        {content}
-      </StudySheet>
+      <ReaderSheet
+        ref={root}
+        id={id}
+        label={shell.label}
+        store={sheet}
+        activeVerse={activeVerse}
+        chapterLabel={chapterLabel}
+        lxxAvailable={lxxAvailable}
+        syntaxAvailable={syntaxAvailable}
+        word={content}
+        onClose={actions.close}
+        onStepVerse={actions.stepVerse}
+        onNote={actions.note}
+      />
     );
   }
   return (

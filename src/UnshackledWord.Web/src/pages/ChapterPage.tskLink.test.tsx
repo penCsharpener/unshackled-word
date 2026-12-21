@@ -206,10 +206,10 @@ function stubWideScreen() {
   );
 }
 
-/** Below 80rem: no side column, the chosen tool stands under each verse. */
+/** From 64rem to 80rem: no dock, no side column, the chosen tool stands under each verse. */
 const stubNarrowScreen = () =>
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: false,
+    matches: query.includes("64rem"),
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},

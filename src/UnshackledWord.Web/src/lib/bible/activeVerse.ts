@@ -31,6 +31,11 @@ export class ActiveVerseStore {
     if (first !== undefined && !verses.includes(this.current)) this.select(first);
   }
 
+  /** The verse before (-1) or after (+1) the active one; `undefined` at the ends of the chapter. */
+  neighbour(step: -1 | 1): number | undefined {
+    return this.verses[this.verses.indexOf(this.current) + step];
+  }
+
   select(verse: number): void {
     if (verse === this.current) return;
     if (this.verses.length > 0 && !this.verses.includes(verse)) return;
