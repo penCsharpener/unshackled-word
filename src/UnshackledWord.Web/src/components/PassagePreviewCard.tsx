@@ -30,7 +30,7 @@ export const PREVIEW_CARD_WIDE_QUERY = "(min-width: 48rem)";
 export const hasOriginals = (verses?: PassagePreviewVerse[]) =>
   verses?.some((v) => v.original) ?? false;
 
-function OriginalText({ original }: { original: VerseOriginalText }) {
+export function OriginalText({ original }: { original: VerseOriginalText }) {
   const rtl = original.language !== "greek";
   const lang =
     original.language === "greek" ? "grc" : original.language === "aramaic" ? "arc" : "he";

@@ -1440,11 +1440,25 @@ export const de = {
         removeError: "Der Querverweis konnte nicht entfernt werden.",
       },
     },
+    activeVerse: {
+      number: "Vers {{verse}}",
+      select: "Vers wählen",
+      selectVerse: "Vers {{verse}} wählen",
+    },
+    pane: {
+      references_one: "{{count}} Querverweis",
+      references_other: "{{count}} Querverweise",
+      noReferences: "Keine Querverweise zu Vers {{verse}}.",
+      noHighlighted: "Keine hervorgehobenen Querverweise zu Vers {{verse}}.",
+      textsError: "Die Texte der Querverweise konnten nicht geladen werden.",
+    },
     sidePanel: {
       previewLoading: "Vers wird geladen …",
       previewError: "Vers konnte nicht geladen werden.",
       rail: "Randspalte",
+      railRight: "Rechte Randspalte",
       modeGroup: "Inhalt der Randspalte",
+      modeGroupRight: "Inhalt der rechten Randspalte",
       headingTsk: "Querverweise (TSK)",
       headingOriginal: "Grundtext",
       headingSimilar: "Ähnliche Verse",
@@ -1458,6 +1472,7 @@ export const de = {
         similar: "Ähnlich",
       },
       toggleLeft: "Linke Spalte ein- oder ausblenden",
+      toggleRight: "Rechte Spalte ein- oder ausblenden",
       selectOriginal: "{{original}}: deutsches Wort öffnen",
       unmappedOriginal: "{{original}}: keinem deutschen Wort zugeordnet",
       mode: {

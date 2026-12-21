@@ -1,11 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Fragment,
-  type DragEvent as ReactDragEvent,
   type FocusEvent as ReactFocusEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -19,7 +17,6 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { AgentRunDialog } from "@/components/AgentRunDialog";
 import { BibleChapterPicker } from "@/components/BibleChapterPicker";
 import { Button } from "@/components/Button";
-import { crossReferenceKey } from "@/components/CrossReferenceList";
 import { EmptyState } from "@/components/EmptyState";
 import { HeaderPickerBar } from "@/components/HeaderPickerBar";
 import { Icon } from "@/components/Icon";
@@ -38,22 +35,15 @@ import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { adjacentChapter, bookName, chapterPath, parseChapterParams } from "@/lib/bible/books";
-import { DANIEL_BOOK_ID } from "@/lib/bible/lxx";
 import {
   chapterWordsQuery,
   useBibleStructure,
   useChapterWords,
   useNoBibleText,
 } from "@/lib/bible/queries";
+import { isPaneTool, type PaneTool, type StudyTool } from "@/lib/bible/readerLayout";
 import { wordElement } from "@/lib/bible/revealWord";
-import { isProposal, useLinkTskWord, wordLinkRequest } from "@/lib/bible/tskCuration";
-import type {
-  BibleStructureBook,
-  ChapterRef,
-  CrossReference,
-  VerseWords,
-  WordToken,
-} from "@/lib/bible/types";
+import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
 import {
@@ -102,12 +92,18 @@ import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
 import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
 import { SidePanelModeToolbar } from "./chapter/SidePanelModeToolbar";
-import { SidePanelRail } from "./chapter/SidePanelRail";
+import { StudyToolHead } from "./chapter/StudyToolHead";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { TskLinkHint } from "./chapter/TskLinkHint";
+import { useActiveVerse } from "./chapter/useActiveVerse";
 import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
+import { useTskLinkMode } from "./chapter/useTskLinkMode";
 import { VerseActions } from "./chapter/VerseActions";
-import { type VerseLinkMode, VerseSide } from "./chapter/VerseSide";
+import type { TskTools } from "./chapter/VerseReferences";
+import { VerseRow } from "./chapter/VerseRow";
+import { VerseNumber } from "./chapter/VerseSelect";
+import { VerseSide } from "./chapter/VerseSide";
+import { VerseStudyPane } from "./chapter/VerseStudyPane";
 import { WordDetailPanel } from "./chapter/WordDetailPanel";
 import { WordHoverTip } from "./chapter/WordHoverTip";
 
@@ -121,9 +117,6 @@ const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
 /** After a drag or a long press the click that follows must not open the word detail. */
 const CLICK_SUPPRESS_MS = 400;
-
-const samePoint = (a: WordPoint | undefined, b: WordPoint) =>
-  a?.verse === b.verse && a.index === b.index;
 
 /** `shown`: positions in the shown verse, `base`: Elb1871 positions. */
 const hasPosition = (
@@ -167,6 +160,8 @@ export function ChapterPage() {
   /** Open and hovered word (roadmap 0039.1f), outside React: the page does not re-render when they change. */
   const [words] = useState(() => new WordSelectionStore());
   useLayoutEffect(() => words.setVerses(verses.data ?? NO_VERSES), [words, verses.data]);
+  /** Verse whose study data the side column shows; outside React too, so only the rows that change re-render. */
+  const activeVerse = useActiveVerse(ref, verseNumbers, words);
   const layout = useReaderLayout();
   const [editingVerse, setEditingVerse] = useState<number>();
   const [verseView, setVerseView] = useState<"original" | "align">("original");
@@ -288,6 +283,7 @@ export function ChapterPage() {
     colRef,
     eyeOriginalOpen,
     words,
+    activeVerse,
   });
   const {
     sideMode,
@@ -437,101 +433,25 @@ export function ChapterPage() {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [selection]);
 
-  // Link mode (roadmap 0024.5f, every logged-in user since 0024.6f, TSK side panel): refs of one verse are selected in the panel and
-  // dropped (drag) or placed (tap / Enter) on a word of that verse. The notes selection is off meanwhile.
-  const [linkModeOn, setLinkModeOn] = useState(false);
-  /** Ctrl held (desktop): link mode meanwhile, so Ctrl-clicking pills selects several without the switch. */
-  const [ctrlHeld, setCtrlHeld] = useState(false);
-  const [linkSelection, setLinkSelection] = useState<{ verse: number; keys: string[] }>();
-  /** The last placement was sent as a suggestion (202, non-maintainers): the hint bar confirms it. */
-  const [linkProposed, setLinkProposed] = useState(false);
-  // A selection (or the confirmation) keeps link mode on after Ctrl is released, until it is placed or cancelled.
-  const linkMode =
-    signedIn && showTsk && (linkModeOn || ctrlHeld || linkSelection !== undefined || linkProposed);
-  const trackCtrl = signedIn && showTsk;
+  // Link mode of the TSK panel: the notes selection is off meanwhile, the words of the verse are drop targets.
+  const link = useTskLinkMode(signedIn && showTsk, ref, referencesByVerse);
+  const { on: linkMode, selection: linkSelection, verseLink, reset: resetLink } = link;
   useEffect(() => {
-    if (!trackCtrl) {
-      setCtrlHeld(false);
-      return;
-    }
-    const down = (event: KeyboardEvent) => event.key === "Control" && setCtrlHeld(true);
-    const up = (event: KeyboardEvent) => event.key === "Control" && setCtrlHeld(false);
-    const release = () => setCtrlHeld(false);
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("blur", release);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", release);
-    };
-  }, [trackCtrl]);
-  const [linkDrag, setLinkDrag] = useState<{ verse: number; references: CrossReference[] }>();
-  const [dropHover, setDropHover] = useState<WordPoint>();
-  /** Last word a link was placed on: Shift on the next drop extends to a range from it. */
-  const lastDrop = useRef<{ verse: number; position: number }>(undefined);
-  const linkWord = useLinkTskWord();
-  useEffect(() => {
-    if (linkMode) {
-      setSelection(undefined);
-      return;
-    }
-    setLinkSelection(undefined);
-    setLinkProposed(false);
-    setLinkDrag(undefined);
-    setDropHover(undefined);
+    if (linkMode) setSelection(undefined);
   }, [linkMode]);
-  const linkSelected = useMemo(() => new Set(linkSelection?.keys), [linkSelection]);
-  const onLinkSelectedChange = useCallback((verse: number, keys: string[]) => {
-    setLinkSelection(keys.length > 0 ? { verse, keys } : undefined);
-    setLinkProposed(false);
-  }, []);
-  const onLinkDragStart = useCallback((verse: number, references: CrossReference[]) => {
-    setLinkDrag({ verse, references });
-  }, []);
-  const onLinkDragEnd = useCallback(() => {
-    setLinkDrag(undefined);
-    setDropHover(undefined);
-  }, []);
-  const verseLink = useMemo<VerseLinkMode>(
+  const { onlyHighlighted, tskCurate, tskEditMode, onHoverReference } = side;
+  const tskTools = useMemo<TskTools>(
     () => ({
-      dragging: linkDrag !== undefined,
-      onSelectedChange: onLinkSelectedChange,
-      onDragStart: onLinkDragStart,
-      onDragEnd: onLinkDragEnd,
+      onlyHighlighted,
+      showHidden: tskCurate,
+      editable: signedIn && tskEditMode,
+      suggest: signedIn && !canRevise,
+      link: verseLink,
+      onHoverReference,
     }),
-    [linkDrag, onLinkSelectedChange, onLinkDragStart, onLinkDragEnd],
+    [onlyHighlighted, tskCurate, signedIn, tskEditMode, canRevise, verseLink, onHoverReference],
   );
-  /** The verse whose words take the dragged or selected refs; words of other verses are no targets. */
-  const linkVerse = linkMode ? (linkDrag?.verse ?? linkSelection?.verse) : undefined;
-  function linkTo(verse: number, references: CrossReference[], position: number, extend: boolean) {
-    if (!ref || references.length === 0) return;
-    const last = lastDrop.current;
-    const from = extend && last?.verse === verse ? last.position : position;
-    if (!extend || last?.verse !== verse) lastDrop.current = { verse, position };
-    linkWord.mutate(
-      wordLinkRequest(
-        { bookId: ref.bookId, chapter: ref.chapter, verse },
-        references,
-        from,
-        position,
-      ),
-      {
-        onSuccess: (result) => {
-          setLinkSelection(undefined);
-          setLinkProposed(isProposal(result));
-        },
-      },
-    );
-  }
-  /** The selected refs of the selection verse, in list order. */
-  function selectedRefs() {
-    if (!linkSelection) return [];
-    const keys = new Set(linkSelection.keys);
-    return (referencesByVerse.get(linkSelection.verse) ?? []).filter((r) =>
-      keys.has(crossReferenceKey(r)),
-    );
-  }
+  const linkSelected = useMemo(() => new Set(linkSelection?.keys), [linkSelection]);
 
   function wordPointerDown(event: ReactPointerEvent, point: WordPoint) {
     // the press opens the detail or starts a drag: the hover card is in the way
@@ -587,9 +507,7 @@ export function ChapterPage() {
     if (linkMode) {
       // tap / Enter with a selection places it on a word of its verse; without one the word detail opens
       if (linkSelection) {
-        if (point.verse === linkSelection.verse && word.basePosition !== undefined) {
-          linkTo(point.verse, selectedRefs(), word.basePosition, event.shiftKey);
-        }
+        link.place(point, word, event.shiftKey);
         return;
       }
       toggleWord(wordKey(word), event);
@@ -748,8 +666,14 @@ export function ChapterPage() {
     note: (verse: number) => startVerseNote(verse, false),
     editMapping: (word: ReaderWordRef) => openEditor(word.verse, wordElement(word.key)),
   });
-  const { selectOriginal, nextTool } = useStableCallbacks({
+  const { selectOriginal, selectVerse, nextTool, clearLinkSelection } = useStableCallbacks({
+    clearLinkSelection: link.clearSelection,
     nextTool: nextMode,
+    /** Choosing a verse closes the word, which would cover its study data. */
+    selectVerse: (verse: number) => {
+      words.close();
+      activeVerse.select(verse);
+    },
     /** A click on an original word opens the German word it is mapped to; without a mapping nothing happens. */
     selectOriginal: (id: number, event: ReactMouseEvent) => {
       const key = words.germanKeyOf(id);
@@ -769,27 +693,9 @@ export function ChapterPage() {
       // a long press marks the word instead of opening the system menu
       if (longPress.current.touch) event.preventDefault();
     },
-    dragOver: (event: ReactDragEvent, point: WordPoint) => {
-      if (!linkDrag) return;
-      event.preventDefault();
-      try {
-        event.dataTransfer.dropEffect = "link";
-      } catch {
-        // no data transfer (tests)
-      }
-      if (!samePoint(dropHover, point)) setDropHover(point);
-    },
-    dragLeave: (point: WordPoint) =>
-      setDropHover((current) => (samePoint(current, point) ? undefined : current)),
-    drop: (event: ReactDragEvent, point: WordPoint, word: WordToken) => {
-      event.preventDefault();
-      const references = linkDrag?.references ?? [];
-      setLinkDrag(undefined);
-      setDropHover(undefined);
-      if (word.basePosition !== undefined) {
-        linkTo(point.verse, references, word.basePosition, event.shiftKey);
-      }
-    },
+    dragOver: link.dragOver,
+    dragLeave: link.dragLeave,
+    drop: link.drop,
   });
 
   const prev = books && ref ? adjacentChapter(books, ref, -1) : null;
@@ -812,7 +718,7 @@ export function ChapterPage() {
         return;
       }
       if (event.key === "Escape" && linkSelection) {
-        setLinkSelection(undefined);
+        clearLinkSelection();
         return;
       }
       if (event.key === "Escape" && (selection || reanchor)) {
@@ -851,6 +757,7 @@ export function ChapterPage() {
     words,
     detailActions,
     nextTool,
+    clearLinkSelection,
     selection,
     selected,
     reanchor,
@@ -870,8 +777,7 @@ export function ChapterPage() {
     setSelection(undefined);
     setReanchor(undefined);
     lastClicked.current = undefined;
-    setLinkSelection(undefined);
-    lastDrop.current = undefined;
+    resetLink();
   }, [bookId, chapterNumber]);
 
   const testament = books?.find((b) => b.id === bookId)?.testament;
@@ -1006,39 +912,38 @@ export function ChapterPage() {
       level: reader.levels.find((l) => l.level === level)?.name ?? level,
     });
 
-  const rail = sideMode !== "off" && (
-    <SidePanelRail
-      mode={sideMode}
+  const toolHead = (tool: StudyTool) => (
+    <StudyToolHead
+      tool={tool}
       variant={hasLeftColumn ? "column" : "inline"}
-      status={side.status}
-      edition={side.edition}
-      onRetry={side.retry}
-      lxxForm={
-        ref.bookId === DANIEL_BOOK_ID
-          ? { value: side.lxxForm, onChange: side.setLxxForm }
-          : undefined
-      }
-      tsk={{
-        onlyHighlighted: side.onlyHighlighted,
-        onOnlyHighlightedChange: side.setOnlyHighlighted,
-        edit: signedIn ? { checked: side.tskEditMode, onChange: side.setTskEditMode } : undefined,
-        curate: canRevise ? { checked: side.curateTsk, onChange: side.setCurateTsk } : undefined,
-        link: signedIn
-          ? {
-              // shows the effective state: on while Ctrl is held or a selection is pending
-              checked: linkMode,
-              onChange: (on: boolean) => {
-                setLinkModeOn(on);
-                if (!on) {
-                  setLinkSelection(undefined);
-                  setLinkProposed(false);
-                }
-              },
-            }
-          : undefined,
-      }}
+      side={side}
+      bookId={ref.bookId}
+      signedIn={signedIn}
+      canRevise={canRevise}
+      // shows the effective state: on while Ctrl is held or a selection is pending
+      linkMode={{ checked: linkMode, onChange: link.setOn }}
     />
   );
+  const pane = (tool: PaneTool) => (
+    <VerseStudyPane
+      tool={tool}
+      activeVerse={activeVerse}
+      words={words}
+      bookId={ref.bookId}
+      chapter={ref.chapter}
+      level={reader.level}
+      chapterLabel={reference(ref)}
+      books={books}
+      ready={side.isReady(tool)}
+      referencesByVerse={referencesByVerse}
+      tsk={tskTools}
+      linkSelection={linkSelection}
+      similarByVerse={side.similarByVerse}
+      onHoverSimilar={side.onHoverSimilar}
+      onNote={detailActions.note}
+    />
+  );
+  const { rowTool, rightMode } = side;
 
   return (
     <>
@@ -1065,9 +970,21 @@ export function ChapterPage() {
             aria-pressed={sideMode !== "off"}
             aria-label={t("bible.sidePanel.toggleLeft")}
             title={t("bible.sidePanel.toggleLeft")}
-            onClick={side.toggleLeftColumn}
+            onClick={() => side.toggleColumn("left")}
           >
             <Icon name="columnLeft" size="md" />
+          </Button>
+        )}
+        {layout.right.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={rightMode !== undefined}
+            aria-label={t("bible.sidePanel.toggleRight")}
+            title={t("bible.sidePanel.toggleRight")}
+            onClick={() => side.toggleColumn("right")}
+          >
+            <Icon name="columnRight" size="md" />
           </Button>
         )}
       </HeaderPickerBar>
@@ -1076,7 +993,6 @@ export function ChapterPage() {
         columns={side.columns}
         head={
           <>
-            {" "}
             <header className="flex items-center justify-between gap-4">
               <ChapterNavLink
                 target={prev}
@@ -1098,12 +1014,15 @@ export function ChapterPage() {
               />
             </header>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-              <SidePanelModeToolbar
-                mode={sideMode}
-                onModeChange={changeSideMode}
-                lxxAvailable={lxxAvailable}
-                syntaxAvailable={syntaxAvailable}
-              />
+              {/* it knows one tool only; with two side columns their tabs replace it */}
+              {layout.right.length === 0 && (
+                <SidePanelModeToolbar
+                  mode={sideMode}
+                  onModeChange={changeSideMode}
+                  lxxAvailable={lxxAvailable}
+                  syntaxAvailable={syntaxAvailable}
+                />
+              )}
               <Button
                 variant="ghost"
                 size="sm"
@@ -1173,31 +1092,38 @@ export function ChapterPage() {
                 />
               </div>
             )}
-            {linkMode &&
-              (linkSelection || linkWord.isPending || linkWord.isError || linkProposed) && (
-                <TskLinkHint
-                  selection={
-                    linkSelection && {
-                      verse: linkSelection.verse,
-                      count: linkSelection.keys.length,
-                    }
-                  }
-                  proposed={linkProposed}
-                  pending={linkWord.isPending}
-                  error={linkWord.isError ? linkWord.error : null}
-                  onCancel={() => {
-                    setLinkSelection(undefined);
-                    setLinkProposed(false);
-                    linkWord.reset();
-                  }}
-                />
-              )}
+            {linkMode && (linkSelection || link.pending || link.error || link.proposed) && (
+              <TskLinkHint
+                selection={
+                  linkSelection && { verse: linkSelection.verse, count: linkSelection.keys.length }
+                }
+                proposed={link.proposed}
+                pending={link.pending}
+                error={link.error}
+                onCancel={link.cancel}
+              />
+            )}
           </>
         }
         left={
           hasLeftColumn && sideMode !== "off"
-            ? { tools: side.leftTools, active: sideMode, onChange: changeSideMode, children: rail }
+            ? {
+                tools: side.leftTools,
+                active: sideMode,
+                onChange: changeSideMode,
+                children: toolHead(sideMode),
+                pane: isPaneTool(sideMode) && pane(sideMode),
+              }
             : undefined
+        }
+        right={
+          rightMode && {
+            tools: layout.right,
+            active: rightMode,
+            onChange: (tool) => isPaneTool(tool) && side.setRightTool(tool),
+            children: toolHead(rightMode),
+            pane: pane(rightMode),
+          }
         }
         overlay={
           <WordDetailPanel
@@ -1225,7 +1151,7 @@ export function ChapterPage() {
             }}
           />
         )}
-        {!hasLeftColumn && rail}
+        {!hasLeftColumn && sideMode !== "off" && toolHead(sideMode)}
         {reanchor && (
           <div
             role="status"
@@ -1290,16 +1216,12 @@ export function ChapterPage() {
                 (r) => r.start <= v.verse && v.verse <= r.end,
               );
               return (
-                <div
+                <VerseRow
                   key={v.verse}
-                  id={`v${v.verse}`}
-                  data-verse={v.verse}
-                  className={`verse-row relative mt-2 ${passageVerses.has(v.verse) ? "bg-mark-passage" : ""} ${v.revised ? "before:absolute before:inset-y-0 before:-left-3 before:w-1 before:bg-accent" : ""}`}
-                  {...(v.revised && {
-                    role: "group",
-                    title: revisedLabel(v.revised.level),
-                    "aria-label": revisedLabel(v.revised.level),
-                  })}
+                  store={activeVerse}
+                  verse={v.verse}
+                  inPassage={passageVerses.has(v.verse)}
+                  revisedLabel={v.revised && revisedLabel(v.revised.level)}
                 >
                   {bracket && (
                     <span
@@ -1319,7 +1241,7 @@ export function ChapterPage() {
                       {reading ? (
                         <ReadingVerseNumber store={reading.store} verse={v.verse} />
                       ) : (
-                        <sup className="mr-1 text-xs text-fg-muted">{v.verse}</sup>
+                        <VerseNumber store={activeVerse} verse={v.verse} onSelect={selectVerse} />
                       )}
                       {markerFor(v.verse, (count) =>
                         t("notes.markerVerse", { count, verse: v.verse }),
@@ -1327,9 +1249,10 @@ export function ChapterPage() {
                       {v.words.map((word, index) => {
                         const key = wordKey(word);
                         const point = { verse: v.verse, index };
-                        const dropTarget = linkVerse === v.verse && word.basePosition !== undefined;
+                        const dropTarget =
+                          link.targetVerse === v.verse && word.basePosition !== undefined;
                         const pageMark: PageMark | undefined =
-                          dropTarget && samePoint(dropHover, point)
+                          dropTarget && link.isDropHover(point)
                             ? "drop"
                             : isWordSelected(selection, point)
                               ? "note"
@@ -1375,6 +1298,8 @@ export function ChapterPage() {
                       })}
                       <VerseActions
                         verse={v.verse}
+                        activeVerse={activeVerse}
+                        onSelect={selectVerse}
                         editing={editing}
                         view={verseView}
                         canRevise={canRevise}
@@ -1421,7 +1346,7 @@ export function ChapterPage() {
                             onToggleMorphology={() => setShowMorphology(!showMorphology)}
                           />
                         )}
-                        {mappingData && verseView === "original" && !showTsk && (
+                        {mappingData && verseView === "original" && !side.tskInline && (
                           <EyeCrossReferences
                             references={referencesByVerse.get(v.verse)}
                             loading={crossReferences.isPending}
@@ -1476,9 +1401,9 @@ export function ChapterPage() {
                       </div>
                     )}
                   </div>
-                  {side.versesReady && sideMode !== "off" && (
+                  {rowTool && (
                     <VerseSide
-                      mode={sideMode}
+                      mode={rowTool}
                       verse={v.verse}
                       bookId={ref.bookId}
                       chapter={ref.chapter}
@@ -1486,14 +1411,9 @@ export function ChapterPage() {
                       reference={`${reference(ref)},${v.verse}`}
                       books={books}
                       references={referencesByVerse.get(v.verse)}
-                      onlyHighlighted={side.onlyHighlighted}
-                      showHidden={side.tskCurate}
-                      editable={signedIn && side.tskEditMode}
-                      suggest={signedIn && !canRevise}
-                      link={linkMode ? verseLink : undefined}
+                      tsk={tskTools}
                       linkSelected={linkSelection?.verse === v.verse ? linkSelected : undefined}
                       flashKeys={side.wordFlash?.verse === v.verse ? side.wordFlash.keys : NO_KEYS}
-                      onHoverReference={side.onHoverReference}
                       original={side.originalsByVerse.get(v.verse)}
                       language={side.originals.data?.language ?? "greek"}
                       lexicon={side.originals.data?.lexicon}
@@ -1511,13 +1431,13 @@ export function ChapterPage() {
                       onHoverLxxWord={side.onHoverLxxWord}
                     />
                   )}
-                </div>
+                </VerseRow>
               );
             })}
           {side.showSyntax && side.syntax.data && side.originals.data && (
             <div className="verse-row mt-2">
               <div className="verse-main" />
-              <SyntaxFooter language={side.syntax.data.language} />{" "}
+              <SyntaxFooter language={side.syntax.data.language} />
             </div>
           )}
         </article>

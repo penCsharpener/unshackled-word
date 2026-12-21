@@ -1425,11 +1425,25 @@ export const en: Translation = {
         removeError: "The cross reference could not be removed.",
       },
     },
+    activeVerse: {
+      number: "Verse {{verse}}",
+      select: "Select verse",
+      selectVerse: "Select verse {{verse}}",
+    },
+    pane: {
+      references_one: "{{count}} cross reference",
+      references_other: "{{count}} cross references",
+      noReferences: "No cross references for verse {{verse}}.",
+      noHighlighted: "No highlighted cross references for verse {{verse}}.",
+      textsError: "The texts of the cross references could not be loaded.",
+    },
     sidePanel: {
       previewLoading: "Loading verse …",
       previewError: "Could not load the verse.",
       rail: "Side panel",
+      railRight: "Right side panel",
       modeGroup: "Side panel content",
+      modeGroupRight: "Right side panel content",
       headingTsk: "Cross references (TSK)",
       headingOriginal: "Source text",
       headingSimilar: "Similar verses",
@@ -1443,6 +1457,7 @@ export const en: Translation = {
         similar: "Similar",
       },
       toggleLeft: "Show or hide the left column",
+      toggleRight: "Show or hide the right column",
       selectOriginal: "{{original}}: open the German word",
       unmappedOriginal: "{{original}}: not mapped to a German word",
       mode: {

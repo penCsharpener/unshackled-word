@@ -5,7 +5,6 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import { TSK_ONLY_HIGHLIGHTED_KEY } from "@/lib/bible/sidePanel";
 import type {
   BibleStructureBook,
@@ -193,7 +192,7 @@ function renderAt(path: string) {
   );
 }
 
-/** Every media query matches: the 120rem layout with the left margin. */
+/** Every media query matches: the 120rem layout, where the TSK stands in the right column by default. */
 function stubWideScreen() {
   vi.stubGlobal(
     "matchMedia",
@@ -206,6 +205,15 @@ function stubWideScreen() {
       }) as unknown as MediaQueryList,
   );
 }
+
+/** Below 80rem: no side column, the chosen tool stands under each verse. */
+const stubNarrowScreen = () =>
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
 
 const wordButton = (verse: number, word: string) =>
   within(document.querySelector(`#v${verse} .verse-main`) as HTMLElement).getByRole("button", {
@@ -229,7 +237,6 @@ async function openLinkMode() {
 }
 
 beforeEach(async () => {
-  localStorage.setItem(READER_LEFT_KEY, "tsk");
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   await i18n.changeLanguage("de");
   stubWideScreen();
@@ -381,9 +388,28 @@ describe("ChapterPage TSK link mode (roadmap 0024.5f)", () => {
     expect(verse1.querySelectorAll("[data-selected]")).toHaveLength(3);
   });
 
-  it("still shows the hover card in link mode, but not while dragging", async () => {
+  it("shows the text below its link instead of a hover card, in edit mode with the original", async () => {
     stubFetch();
     renderAt("/bible/1/1");
+    const user = await openLinkMode();
+    const link = screen.getByRole("link", { name: "Psalmen 33,6" });
+    const item = within(link.closest("li") as HTMLElement);
+    expect(
+      await item.findByText("Durch des HERRN Wort sind die Himmel gemacht"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("בִּדְבַר יְהוָה")).toBeNull();
+    await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
+    expect(item.getByText("בִּדְבַר יְהוָה")).toBeInTheDocument();
+    await user.hover(link);
+    expect(screen.queryByTestId("cross-reference-preview")).toBeNull();
+  });
+
+  it("under the verses still shows the hover card in link mode, but not while dragging", async () => {
+    stubNarrowScreen();
+    stubFetch();
+    renderAt("/bible/1/1");
+    await screen.findByText("Anfang");
+    fireEvent.click(screen.getByRole("button", { name: "Querverweise (TSK) zeigen (G)" }));
     const user = await openLinkMode();
     const link = screen.getByRole("link", { name: "Psalmen 33,6" });
     await user.hover(link);
@@ -431,6 +457,7 @@ describe("ChapterPage TSK link mode (roadmap 0024.5f)", () => {
     renderAt("/bible/1/1");
     const rest = await screen.findByRole("group", { name: "Querverweise zu Vers 1" });
     expect(within(rest).getAllByRole("link")).toHaveLength(2);
+    await screen.findByText("Anfang");
     expect(within(rest).getByTestId("drifted-word")).toHaveTextContent(
       "„Anfang“ (Text geändert, auf Versebene)",
     );

@@ -340,10 +340,7 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
     await screen.findByRole("group", { name: /Grundtext von Vers 1/ });
     await userEvent.keyboard("g");
     expect(await screen.findByRole("group", { name: /Satzbau von Vers 1/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Satzbau zeigen/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("tab", { name: "Satzbau" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("shows the source line, the legend and the attribution link", async () => {

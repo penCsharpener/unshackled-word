@@ -138,7 +138,7 @@ describe("ChapterPage word detail in the fly-out", () => {
   it.each([
     [70, "margin-right"],
     [90, "over-left"],
-    [130, "margin-right"],
+    [130, "over-right"],
   ])(
     "at %srem opens outside the verses (%s), with the reference as title",
     async (rem, placement) => {

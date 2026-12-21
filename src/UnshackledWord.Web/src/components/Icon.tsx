@@ -11,6 +11,8 @@ const ICON_PATHS = {
   up: ["m6 15 6-6 6 6"],
   down: ["m6 9 6 6 6-6"],
   columnLeft: ["M4 5h16v14H4zM10 5v14"],
+  columnRight: ["M4 5h16v14H4zM14 5v14"],
+  target: ["M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM12 2v3M12 19v3M2 12h3M19 12h3"],
   noteAdd: NOTE_ADD_ICON_PATHS,
 } as const;
 

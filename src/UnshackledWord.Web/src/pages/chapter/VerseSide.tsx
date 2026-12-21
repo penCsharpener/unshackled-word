@@ -1,6 +1,5 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { type CrossReferenceLinkMode, CrossReferenceList } from "@/components/CrossReferenceList";
 import { OriginalVerse } from "@/components/OriginalVerse";
 import { SimilarVerseList } from "@/components/SimilarVerseList";
 import { SyntaxVerse } from "@/components/SyntaxVerse";
@@ -27,16 +26,9 @@ import type {
   VerseSimilarVerses,
 } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
+import { shownReferences, type TskTools, VerseReferences } from "./VerseReferences";
 
-const NO_KEYS: ReadonlySet<string> = new Set();
 const NO_SYNTAX_WORDS: SyntaxWord[] = [];
-
-export interface VerseLinkMode {
-  dragging: boolean;
-  onSelectedChange: (verse: number, keys: string[]) => void;
-  onDragStart: (verse: number, references: CrossReference[]) => void;
-  onDragEnd: () => void;
-}
 
 export interface VerseSideProps {
   mode: "tsk" | "original" | "syntax" | "lxx" | "similar";
@@ -50,28 +42,12 @@ export interface VerseSideProps {
   books?: BibleStructureBook[];
   /** `tsk`: references of the verse (absent = none) */
   references?: CrossReference[];
-  /** `tsk`: "Nur hervorgehobene" — list only highlighted links; a verse without any shows nothing. */
-  onlyHighlighted?: boolean;
-  /** `tsk`, curate mode (Admin/Maintainer): hidden links are listed greyed. */
-  showHidden?: boolean;
-  /**
-   * `tsk`: pen per link opening the `CrossReferenceEditor` and "Querverweis hinzufügen" after the list
-   * (every logged-in user); with `showHidden` also verses without links get a panel.
-   */
-  editable?: boolean;
-  /** `tsk`, logged-in non-maintainers (roadmap 0024.6f): the editor sends suggestions. */
-  suggest?: boolean;
-  /**
-   * `tsk`, link mode (roadmap 0024.5f, every logged-in user since 0024.6f): checkboxes and drag per link; one object for all verses,
-   * the callbacks get the verse.
-   */
-  link?: VerseLinkMode;
+  /** `tsk`: switches and link mode; a verse without a link to show stays empty, except in curate mode with editing. */
+  tsk?: TskTools;
   /** Link mode: selected keys of this verse (a shared empty set for the other verses, so the memo holds). */
   linkSelected?: ReadonlySet<string>;
   /** `tsk`: keys of links that flash because their word is hovered in the verse text. */
   flashKeys?: ReadonlySet<string>;
-  /** `tsk`: a link of the verse is hovered (`undefined` = none); the reader marks its word. */
-  onHoverReference?: (verse: number, reference: CrossReference | undefined) => void;
   /** `original`: words and language of the verse (absent = none) */
   original?: ChapterOriginalVerse;
   language: "greek" | "hebrew";
@@ -115,14 +91,9 @@ export const VerseSide = memo(function VerseSide({
   reference,
   books,
   references,
-  onlyHighlighted = false,
-  showHidden = false,
-  editable = false,
-  suggest = false,
-  link,
+  tsk,
   linkSelected,
   flashKeys,
-  onHoverReference,
   original,
   language,
   lexicon,
@@ -145,30 +116,7 @@ export const VerseSide = memo(function VerseSide({
     [bookId, chapter, verse, level],
   );
 
-  const listLink = useMemo<CrossReferenceLinkMode | undefined>(
-    () =>
-      link && {
-        selected: linkSelected ?? NO_KEYS,
-        dragging: link.dragging,
-        onSelectedChange: (keys) => link.onSelectedChange(verse, keys),
-        onDragStart: (references) => link.onDragStart(verse, references),
-        onDragEnd: link.onDragEnd,
-      },
-    [link, linkSelected, verse],
-  );
-
-  const hoverReference = useMemo(
-    () => onHoverReference && ((r: CrossReference | undefined) => onHoverReference(verse, r)),
-    [onHoverReference, verse],
-  );
-
-  const shown = useMemo(
-    () =>
-      references?.filter((r) =>
-        onlyHighlighted ? r.rating === "highlight" : showHidden || r.rating !== "hide",
-      ),
-    [references, onlyHighlighted, showHidden],
-  );
+  const shown = useMemo(() => (tsk ? shownReferences(references, tsk) : []), [references, tsk]);
 
   const hoverSimilar = useMemo(
     () => onHoverSimilar && ((hit: SimilarVerseHit | undefined) => onHoverSimilar(verse, hit)),
@@ -182,20 +130,18 @@ export const VerseSide = memo(function VerseSide({
 
   if (mode === "tsk") {
     // curators in curate mode get the panel on every verse, so a link can be added where TSK has none
-    if ((!shown || shown.length === 0) && !(editable && showHidden)) return null;
+    if (!tsk || (shown.length === 0 && !(tsk.editable && tsk.showHidden))) return null;
     return (
       <VerseSidePanel mode="tsk" label={t("bible.sidePanel.verseTsk", { verse })}>
-        <CrossReferenceList
+        <VerseReferences
           variant="inline"
-          references={shown ?? []}
+          verse={verse}
+          references={shown}
           books={books}
           preview={preview}
-          showHidden={showHidden}
-          editable={editable}
-          suggest={suggest}
-          link={listLink}
+          tools={tsk}
+          linkSelected={linkSelected}
           flashKeys={flashKeys}
-          onHoverReference={hoverReference}
         />
       </VerseSidePanel>
     );

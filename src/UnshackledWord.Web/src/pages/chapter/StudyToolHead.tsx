@@ -1,0 +1,45 @@
+import { DANIEL_BOOK_ID } from "@/lib/bible/lxx";
+import type { StudyTool } from "@/lib/bible/readerLayout";
+import { SidePanelRail, type SidePanelRailProps } from "./SidePanelRail";
+import type { useChapterSidePanel } from "./useChapterSidePanel";
+
+export interface StudyToolHeadProps {
+  tool: StudyTool;
+  variant?: SidePanelRailProps["variant"];
+  side: ReturnType<typeof useChapterSidePanel>;
+  bookId: number;
+  signedIn: boolean;
+  canRevise: boolean;
+  linkMode: { checked: boolean; onChange: (value: boolean) => void };
+}
+
+/** Options and status of one tool, fed from the state of the chapter; each side column has its own. */
+export function StudyToolHead({
+  tool,
+  variant,
+  side,
+  bookId,
+  signedIn,
+  canRevise,
+  linkMode,
+}: StudyToolHeadProps) {
+  return (
+    <SidePanelRail
+      mode={tool}
+      variant={variant}
+      status={side.statusOf(tool)}
+      edition={side.edition}
+      onRetry={() => side.retry(tool)}
+      lxxForm={
+        bookId === DANIEL_BOOK_ID ? { value: side.lxxForm, onChange: side.setLxxForm } : undefined
+      }
+      tsk={{
+        onlyHighlighted: side.onlyHighlighted,
+        onOnlyHighlightedChange: side.setOnlyHighlighted,
+        edit: signedIn ? { checked: side.tskEditMode, onChange: side.setTskEditMode } : undefined,
+        curate: canRevise ? { checked: side.curateTsk, onChange: side.setCurateTsk } : undefined,
+        link: signedIn ? linkMode : undefined,
+      }}
+    />
+  );
+}

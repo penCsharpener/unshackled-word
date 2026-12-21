@@ -21,14 +21,20 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 |---|---|
 | 0039.1f | done (0.24.0) |
 | 0039.2f | done (0.24.1) |
+| 0039.3f | done (0.24.2) |
 
 Everything else is planned. Deviations so far:
 
 - The peek sheet is 12rem high instead of about 11rem, otherwise the form line is cut off. Its header also shows the reference.
 - `WordInfoCard` stays: the original words of the side columns use it on hover.
 - The mapping line does not say who confirmed a mapping, because the API does not return it.
-- While both side columns are not there yet, 120rem has the left column only, and the fly-out opens in the free right margin.
-- `uw.reader.right` and `uw.reader.inline` come with the rows that use them (0039.3f, 0039.6f).
+- `uw.reader.inline` comes with the row that uses it (0039.6f).
 - `g` shows a hidden left column again first, then goes through its tabs. It no longer hides the column.
 - Septuagint words keep their own detail card on a click, because they are not mapped to German words directly.
 - A word of a revised verse counts as mapped only while it is translated from the same Strong's number as in the Elberfelder 1871.
+- "Vers wählen" closes an open word, because its fly-out would cover the study data of the verse. On touch the action is left out: the icons show on the active verse only, so a verse is chosen by its number (without tracking) or by a word.
+- In the pane the text stands below each reference, so there is no hover card. The original text of a reference shows there while "Bearbeiten" is on; under each verse the hover card stays.
+- The fourth verse icon needs its reserved space too, so in some verses the icons take an empty line of their own.
+- With two side columns the icon row for the tools below the heading is gone, as it can only show one tool. It goes everywhere in 0039.5f.
+- The left column of a layout with two side columns shows the Grundtext for a stored choice of Verweise or Ähnlich; the choice stays stored for narrower windows.
+- The state of the TSK link mode moved from `ChapterPage` to `useTskLinkMode`.

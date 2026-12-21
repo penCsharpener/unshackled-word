@@ -5,7 +5,6 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import { TSK_ONLY_HIGHLIGHTED_KEY } from "@/lib/bible/sidePanel";
 import type { CrossReference, TskPendingProposal, TskProposal } from "@/lib/bible/types";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
@@ -120,7 +119,6 @@ const verse2 = () => screen.findByRole("group", { name: "Querverweise zu Vers 2"
 const pen = "Querverweis Psalmen 104,30 bearbeiten";
 
 beforeEach(async () => {
-  localStorage.setItem(READER_LEFT_KEY, "tsk");
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   await i18n.changeLanguage("de");
   stubWideScreen();
@@ -135,7 +133,7 @@ describe("ChapterPage TSK suggestions (roadmap 0024.6f)", () => {
   it("B suggests hiding Ps 104,30 under 1Mo 1,2: 202 → confirmation → „Vorschlag offen“", async () => {
     const { calls } = stubFetch();
     const user = userEvent.setup();
-    renderAt("/bible/1/1");
+    renderAt("/bible/1/1#v2");
     const panel = await verse2();
     expect(within(panel).queryByTestId("pending-proposal")).toBeNull();
     await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
@@ -194,7 +192,7 @@ describe("ChapterPage TSK suggestions (roadmap 0024.6f)", () => {
       ],
     });
     const user = userEvent.setup();
-    renderAt("/bible/1/1");
+    renderAt("/bible/1/1#v2");
     const panel = await verse2();
     expect(within(panel).queryByTestId("pending-proposal")).toBeNull();
     await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
@@ -220,7 +218,7 @@ describe("ChapterPage TSK suggestions (roadmap 0024.6f)", () => {
       ],
     });
     const user = userEvent.setup();
-    renderAt("/bible/1/1");
+    renderAt("/bible/1/1#v2");
     const panel = await verse2();
     await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
     await user.click(within(panel).getByRole("link", { name: /^Psalmen 104,30/ }));
@@ -241,7 +239,7 @@ describe("ChapterPage TSK suggestions (roadmap 0024.6f)", () => {
         },
       ],
     });
-    renderAt("/bible/1/1");
+    renderAt("/bible/1/1#v2");
     const panel = await verse2();
     const link = await within(panel).findByRole("link", { name: "Psalmen 33,6 (hinzugefügt)" });
     expect(within(link).getByTestId("added-marker")).toHaveTextContent("+");
@@ -252,7 +250,7 @@ describe("ChapterPage TSK suggestions (roadmap 0024.6f)", () => {
   it("keeps „Speichern“ for maintainers", async () => {
     stubFetch({}, ["Maintainer"]);
     const user = userEvent.setup();
-    renderAt("/bible/1/1");
+    renderAt("/bible/1/1#v2");
     const panel = await verse2();
     await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
     await user.click(within(panel).getByRole("link", { name: /^Psalmen 104,30/ }));

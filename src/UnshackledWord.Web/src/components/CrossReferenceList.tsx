@@ -12,12 +12,17 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { bookAbbreviation, bookName, chapterPath } from "@/lib/bible/books";
 import { verseCrossReferenceTextsQuery } from "@/lib/bible/queries";
-import type { BibleStructureBook, CrossReference } from "@/lib/bible/types";
+import type {
+  BibleStructureBook,
+  CrossReference,
+  CrossReferenceVerseText,
+} from "@/lib/bible/types";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { Button } from "./Button";
 import { CROSS_REFERENCE_EDITOR_WIDTH, CrossReferenceEditor } from "./CrossReferenceEditor";
 import {
   hasOriginals,
+  OriginalText,
   PassagePreviewCard,
   PREVIEW_CARD_WIDE_QUERY,
   PREVIEW_CARD_WIDTH,
@@ -32,8 +37,11 @@ export interface CrossReferenceListProps {
   /**
    * `details`: collapsible list with a count heading (word box; long lists start collapsed).
    * `inline`: plain wrapping links for the side panel and the eye panel; one Tab stop, arrow keys move.
+   * `passages`: the same with the text of each passage below its link (`texts`), so without the hover card.
    */
-  variant: "details" | "inline";
+  variant: "details" | "inline" | "passages";
+  /** `passages`: the verses of each reference by `crossReferenceKey`; a link without an entry stands alone. */
+  texts?: ReadonlyMap<string, readonly CrossReferenceVerseText[]>;
   /** `details` only: the verse has more references than listed */
   truncated?: boolean;
   /**
@@ -47,8 +55,8 @@ export interface CrossReferenceListProps {
    */
   showHidden?: boolean;
   /**
-   * Edit mode, `inline` with `preview` only: clicking a link opens `CrossReferenceEditor` for it instead of navigating
-   * (source verse = `preview`), and "Querverweis hinzufügen" after the list opens it in `add` mode (roadmap 0024.4f).
+   * Edit mode, `inline` or `passages` with `preview` only: clicking a link opens `CrossReferenceEditor` for it instead of navigating
+   * (source verse = `preview`), `passages` also show the original text, and "Querverweis hinzufügen" after the list opens it in `add` mode (roadmap 0024.4f).
    * Every logged-in user; see `suggest`.
    */
   editable?: boolean;
@@ -58,7 +66,7 @@ export interface CrossReferenceListProps {
    */
   suggest?: boolean;
   /**
-   * Link mode (roadmap 0024.5f, `inline` only): a click on a pill selects it instead of opening the verse (click /
+   * Link mode (roadmap 0024.5f, not in `details`): a click on a pill selects it instead of opening the verse (click /
    * Ctrl/Cmd-click toggles, Shift-click selects a run; hover still shows the verse text), every link is draggable (native HTML5 drag and drop) onto a word of the source verse; the hover
    * card stays, but is suppressed while a drag is in progress.
    */
@@ -132,8 +140,11 @@ const pillBackground = (r: CrossReference, flash: boolean) =>
       : r.rating === "highlight"
         ? "bg-mark-linked/30"
         : "";
-const linkClass = (r: CrossReference, flash = false, selected = false) =>
-  `${PILL} ${
+/** With the text below it a link needs no outline to stand apart. */
+const PASSAGE_LINK =
+  "-mx-1 inline-block rounded-md px-1 font-semibold no-underline hover:underline";
+const linkClass = (r: CrossReference, flash = false, selected = false, shape = PILL) =>
+  `${shape} ${
     selected
       ? "bg-accent font-medium text-accent-fg ring-2 ring-accent"
       : `${pillBackground(r, flash)} ${
@@ -144,6 +155,45 @@ const linkClass = (r: CrossReference, flash = false, selected = false) =>
               : "text-accent"
         }`
   }`;
+
+/** The text of a reference; the verses of a longer passage carry their numbers. */
+function PassageText({
+  verses,
+  original,
+}: {
+  verses: readonly CrossReferenceVerseText[];
+  /** also show the original text */
+  original: boolean;
+}) {
+  const number = (verse: number) =>
+    verses.length > 1 && <sup className="me-1 font-sans text-xs text-fg-muted">{verse}</sup>;
+  return (
+    <>
+      <p lang="de" className="font-scripture text-base">
+        {verses.map((v) => (
+          <span key={v.verse}>
+            {number(v.verse)}
+            {v.text}{" "}
+          </span>
+        ))}
+      </p>
+      {original &&
+        verses.map(
+          (v) =>
+            v.original && (
+              <p
+                key={v.verse}
+                dir={v.original.language === "greek" ? undefined : "rtl"}
+                className="text-fg-muted"
+              >
+                {number(v.verse)}
+                <OriginalText original={v.original} />
+              </p>
+            ),
+        )}
+    </>
+  );
+}
 
 interface Hover {
   key: string;
@@ -197,6 +247,7 @@ export function CrossReferenceList({
   books,
   variant,
   truncated,
+  texts,
   preview,
   showHidden = false,
   editable = false,
@@ -207,6 +258,7 @@ export function CrossReferenceList({
 }: CrossReferenceListProps) {
   const { t, i18n } = useTranslation();
   const [active, setActive] = useState(0);
+  const passages = variant === "passages";
   const listRef = useRef<HTMLUListElement & HTMLDivElement>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   /** Open editor: one link (`reference`) or the add form (`reference` null); `anchor` gets the focus back. */
@@ -223,7 +275,7 @@ export function CrossReferenceList({
   const show = (r: CrossReference, element: HTMLElement) => {
     onHoverReference?.(r);
     // the texts endpoint leaves hidden links out, so they have nothing to preview; no card while dragging
-    if (!preview || r.rating === "hide" || link?.dragging) return;
+    if (passages || !preview || r.rating === "hide" || link?.dragging) return;
     const rect = element.getClientRects()[0] ?? element.getBoundingClientRect();
     const above = rect.bottom + 160 > window.innerHeight && rect.top > window.innerHeight / 2;
     setHover({
@@ -297,7 +349,7 @@ export function CrossReferenceList({
     if (anchor?.isConnected) anchor.focus();
   };
 
-  if (variant === "inline") {
+  if (variant !== "details") {
     const move = (event: KeyboardEvent) => {
       if (!KEYS.includes(event.key)) return;
       const links = listRef.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [];
@@ -334,9 +386,11 @@ export function CrossReferenceList({
     };
     const item = (r: CrossReference, index: number, last: boolean) => {
       const key = keyOf(r);
+      const text = passages ? texts?.get(key) : undefined;
       return (
         <li
           key={key}
+          className={passages ? "border-b border-border py-3 last:border-b-0" : undefined}
           {...(link && {
             draggable: true,
             "data-link-draggable": "",
@@ -391,7 +445,12 @@ export function CrossReferenceList({
                   openEditor(r, event.currentTarget);
                 },
               })}
-            className={linkClass(r, flashKeys?.has(key), link?.selected.has(key))}
+            className={linkClass(
+              r,
+              flashKeys?.has(key),
+              link?.selected.has(key),
+              passages ? PASSAGE_LINK : PILL,
+            )}
           >
             {content(r)}
           </Link>
@@ -410,7 +469,9 @@ export function CrossReferenceList({
               )
             </span>
           )}
-          {!last && (
+          {text && <PassageText verses={text} original={editable} />}
+          {passages && r.comment && <p className="text-xs text-fg-muted">{r.comment}</p>}
+          {!last && !passages && (
             <span aria-hidden="true" className="ms-2 text-fg-muted">
               ·
             </span>
@@ -473,7 +534,7 @@ export function CrossReferenceList({
       <ul
         ref={listRef}
         onKeyDown={move}
-        className="flex flex-wrap gap-x-2 gap-y-1 font-sans text-sm"
+        className={`font-sans text-sm ${passages ? "flex flex-col" : "flex flex-wrap gap-x-2 gap-y-1"}`}
       >
         {references.map((r, index) => item(r, index, index === references.length - 1))}
         {addButton && <li>{addButton}</li>}

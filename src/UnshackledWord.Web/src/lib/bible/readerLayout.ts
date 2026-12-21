@@ -3,6 +3,12 @@ import type { SidePanelMode } from "./sidePanel";
 /** The tools with verse data: Verweise (TSK), Grundtext, Satzbau, LXX, Ähnlich. */
 export type StudyTool = Exclude<SidePanelMode, "off">;
 
+/** Tools whose list is too long for the row of its verse: a side column shows them for the active verse only. */
+export type PaneTool = "tsk" | "similar";
+
+export const isPaneTool = (tool: SidePanelMode): tool is PaneTool =>
+  tool === "tsk" || tool === "similar";
+
 /** Where the word detail opens; `index.css` places the fly-out by this value (`data-flyout`). */
 export type FlyoutPlacement = "over-left" | "over-right" | "margin-right" | "sheet";
 
@@ -11,18 +17,20 @@ export interface ReaderLayout {
   minWidth: string;
   /** Tabs of the left column; empty = no column. */
   left: readonly StudyTool[];
-  right: readonly StudyTool[];
+  /** Tabs of the right column. */
+  right: readonly PaneTool[];
   flyout: FlyoutPlacement;
 }
 
-const ALL_TOOLS: readonly StudyTool[] = ["original", "lxx", "syntax", "tsk", "similar"];
+const ROW_TOOLS: readonly StudyTool[] = ["original", "lxx", "syntax"];
+const PANE_TOOLS: readonly PaneTool[] = ["tsk", "similar"];
 
 /** Narrowest first. No component checks a width itself: a change of the layout is a change of this table. */
 export const READER_LAYOUTS: readonly [ReaderLayout, ...ReaderLayout[]] = [
   { minWidth: "0rem", left: [], right: [], flyout: "sheet" },
   { minWidth: "64rem", left: [], right: [], flyout: "margin-right" },
-  { minWidth: "80rem", left: ALL_TOOLS, right: [], flyout: "over-left" },
-  { minWidth: "120rem", left: ALL_TOOLS, right: [], flyout: "margin-right" },
+  { minWidth: "80rem", left: [...ROW_TOOLS, ...PANE_TOOLS], right: [], flyout: "over-left" },
+  { minWidth: "120rem", left: ROW_TOOLS, right: PANE_TOOLS, flyout: "over-right" },
 ];
 
 /**

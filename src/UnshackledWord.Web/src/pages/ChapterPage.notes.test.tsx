@@ -111,13 +111,13 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** Every media query matches: the layout from 120rem. */
-function stubWideScreen() {
+/** 80rem to 120rem: one side column with all tools. */
+function stubLaptop() {
   vi.stubGlobal(
     "matchMedia",
     (query: string) =>
       ({
-        matches: true,
+        matches: !query.includes("120rem"),
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},
@@ -202,7 +202,7 @@ describe("ChapterPage notes", () => {
   });
 
   it("cycles G through the tabs of the left column, without LXX in the New Testament and without a notes step", async () => {
-    stubWideScreen();
+    stubLaptop();
     localStorage.setItem(READER_LEFT_KEY, "tsk");
     stubFetch(true, []);
     renderAt("/bible/43/3");
@@ -237,7 +237,7 @@ describe("ChapterPage notes", () => {
   });
 
   it("turns the active mode off with a second press of its toolbar button", async () => {
-    stubWideScreen();
+    stubLaptop();
     localStorage.setItem(READER_LEFT_KEY, "tsk");
     stubFetch(true, []);
     renderAt("/bible/43/3");

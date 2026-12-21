@@ -12,8 +12,8 @@ describe("readerLayout", () => {
     [79.9, "margin-right"],
     [80, "over-left"],
     [119.9, "over-left"],
-    [120, "margin-right"],
-    [160, "margin-right"],
+    [120, "over-right"],
+    [160, "over-right"],
   ])("at %srem the word detail opens in %s", (rem, flyout) => {
     expect(at(rem).flyout).toBe(flyout);
   });
@@ -31,7 +31,7 @@ describe("readerLayout", () => {
     [24, "single", "single"],
     [64, "single", "single"],
     [80, "left", "none"],
-    [120, "left", "none"],
+    [120, "both", "right"],
   ])("at %srem the columns are %s, with the left one hidden %s", (rem, shown, hidden) => {
     expect(readerColumns(at(rem), [])).toBe(shown);
     expect(readerColumns(at(rem), ["left"])).toBe(hidden);
@@ -45,9 +45,9 @@ describe("readerLayout", () => {
     expect(readerColumns(two, ["left", "right"])).toBe("none");
   });
 
-  it("offers all five tools in the left column", () => {
-    for (const rem of [80, 120]) {
-      expect(at(rem).left).toEqual(["original", "lxx", "syntax", "tsk", "similar"]);
-    }
+  it("offers all five tools on the left, or shares them between two columns", () => {
+    expect(at(80).left).toEqual(["original", "lxx", "syntax", "tsk", "similar"]);
+    expect(at(120).left).toEqual(["original", "lxx", "syntax"]);
+    expect(at(120).right).toEqual(["tsk", "similar"]);
   });
 });

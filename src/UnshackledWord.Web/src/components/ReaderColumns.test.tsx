@@ -26,6 +26,17 @@ function columnsWith(columns: ReaderColumnsState, placement?: WordFlyoutProps["p
             }
           : undefined
       }
+      right={
+        columns === "right" || columns === "both"
+          ? {
+              tools: ["tsk", "similar"],
+              active: "tsk",
+              onChange: () => {},
+              children: <p>Schalter</p>,
+              pane: <p>Verweise des Verses</p>,
+            }
+          : undefined
+      }
       overlay={
         placement && (
           <WordFlyout
@@ -73,6 +84,18 @@ describe("ReaderColumns", () => {
     for (const p of PLACEMENTS) expect(css).toContain(`data-flyout="${p}"`);
     for (const c of COLUMNS.filter((c) => c !== "none"))
       expect(css).toContain(`data-columns="${c}"`);
+  });
+
+  it("puts head and pane of each side under its own name, the pane outside the text", () => {
+    const { container } = render(columnsWith("both"));
+    const left = screen.getByRole("complementary", { name: "Randspalte" });
+    const right = screen.getByRole("complementary", { name: "Rechte Randspalte" });
+    expect(within(left).getByRole("tab", { name: "Grundtext" })).toBeInTheDocument();
+    expect(within(right).getByRole("tab", { name: "Ähnlich" })).toBeInTheDocument();
+    expect(container.querySelector('.reader-pane[data-side="left"]')).toBeNull();
+    const pane = container.querySelector('.reader-body > .reader-pane[data-side="right"]');
+    expect(pane).toHaveTextContent("Verweise des Verses");
+    expect(pane?.closest(".reader-text")).toBeNull();
   });
 
   it("uses the widths of the layout table in the tokens", () => {

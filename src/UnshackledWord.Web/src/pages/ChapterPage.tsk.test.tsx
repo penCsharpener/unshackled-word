@@ -5,7 +5,6 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
 import { TSK_ONLY_HIGHLIGHTED_KEY } from "@/lib/bible/sidePanel";
 import type { BibleStructureBook, CrossReference } from "@/lib/bible/types";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
@@ -58,6 +57,9 @@ function stubFetch(roles?: string[]) {
         }),
       );
     }
+    if (url.includes("/crossReferenceTexts/")) {
+      return new Response(JSON.stringify({ references: [] }));
+    }
     if (url.includes("/chapterOriginals/")) return new Response(JSON.stringify({ verses: [] }));
     if (url.includes("/notes/chapter/")) return new Response(JSON.stringify({ notes: [] }));
     return new Response(JSON.stringify(fixtureChapterWords));
@@ -81,7 +83,7 @@ function renderAt(path: string) {
   );
 }
 
-/** Every media query matches: the 120rem layout with the left margin. */
+/** Every media query matches: the 120rem layout with the TSK in the right column. */
 function stubWideScreen() {
   vi.stubGlobal(
     "matchMedia",
@@ -96,10 +98,11 @@ function stubWideScreen() {
 }
 
 const panel = (verse: number) =>
-  screen.queryByRole("group", { name: `Querverweise zu Vers ${verse}` });
+  screen.findByRole("group", { name: `Querverweise zu Vers ${verse}` });
+const chooseVerse = async (verse: number) =>
+  userEvent.click(await screen.findByRole("button", { name: `Vers ${verse} wählen` }));
 
 beforeEach(async () => {
-  localStorage.setItem(READER_LEFT_KEY, "tsk");
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   await i18n.changeLanguage("de");
   stubWideScreen();
@@ -129,15 +132,17 @@ describe("ChapterPage TSK curation (roadmap 0024.3f)", () => {
     stubFetch();
     const user = userEvent.setup();
     const first = renderAt("/bible/43/3");
-    await screen.findByRole("group", { name: "Querverweise zu Vers 2" });
+    await panel(1);
     const toggle = screen.getByRole("switch", { name: "Wichtige" });
     expect(toggle).toHaveAttribute("aria-checked", "false");
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "true");
     expect(localStorage.getItem(TSK_ONLY_HIGHLIGHTED_KEY)).toBe("true");
-    // verse 2 has no highlighted link: its panel is gone, verse 1 keeps only Ps 33,6
-    expect(panel(2)).toBeNull();
-    expect(within(panel(1) as HTMLElement).getAllByRole("link")).toHaveLength(1);
+    // verse 1 keeps only Ps 33,6, verse 2 has no highlighted link
+    expect(within(await panel(1)).getAllByRole("link")).toHaveLength(1);
+    await chooseVerse(2);
+    expect(await panel(2)).toHaveTextContent("Keine hervorgehobenen Querverweise zu Vers 2.");
+    expect(within(await panel(2)).queryByRole("link")).toBeNull();
 
     first.unmount();
     renderAt("/bible/43/3");
@@ -147,7 +152,6 @@ describe("ChapterPage TSK curation (roadmap 0024.3f)", () => {
       "true",
     );
     expect(within(verse1).getAllByRole("link")).toHaveLength(1);
-    expect(panel(2)).toBeNull();
   });
 
   it("curate mode refetches with includeHidden=true and shows the hidden link greyed and editable", async () => {
@@ -155,14 +159,14 @@ describe("ChapterPage TSK curation (roadmap 0024.3f)", () => {
     const user = userEvent.setup();
     renderAt("/bible/43/3");
     const curate = await screen.findByRole("switch", { name: "Ausgeblendet" });
-    await screen.findByRole("group", { name: "Querverweise zu Vers 2" });
+    await chooseVerse(2);
+    await panel(2);
     expect(screen.queryByRole("link", { name: /Psalmen 104,30/ })).toBeNull();
     // maintainers switch the edit mode on: a click on a link opens its editor
     await user.click(await screen.findByRole("switch", { name: "Bearbeiten" }));
-    // and "Querverweis hinzufügen" after the list of each verse (roadmap 0024.4f)
-    const verse1 = screen.getByRole("group", { name: "Querverweise zu Vers 1" });
+    // and "Querverweis hinzufügen" after the list (roadmap 0024.4f)
     expect(
-      within(verse1).getByRole("button", { name: "Querverweis hinzufügen" }),
+      within(await panel(2)).getByRole("button", { name: "Querverweis hinzufügen" }),
     ).toBeInTheDocument();
 
     await user.click(curate);
@@ -199,7 +203,7 @@ describe("ChapterPage TSK curation (roadmap 0024.3f)", () => {
     );
     expect(screen.queryByRole("switch", { name: "Ausgeblendet" })).toBeNull();
     // roadmap 0024.6f: every write path is open to logged-in users (as suggestions)
-    await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
+    await user.click(await screen.findByRole("switch", { name: "Bearbeiten" }));
     expect(
       screen.getAllByRole("button", { name: "Querverweis hinzufügen" }).length,
     ).toBeGreaterThan(0);

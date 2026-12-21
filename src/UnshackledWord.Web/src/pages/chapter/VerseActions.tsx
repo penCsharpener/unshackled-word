@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
+import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import { NOTE_ADD_ICON_PATHS } from "@/lib/notes/icon";
 import type { ChapterReadingStore } from "@/lib/reading/chapterStore";
 import { ReadUpToButton } from "./ReadUpToButton";
+import { VerseSelectAction } from "./VerseSelect";
 
 const ICON_PROPS = {
   viewBox: "0 0 24 24",
@@ -16,6 +18,9 @@ const ICON_PROPS = {
 
 export interface VerseActionsProps {
   verse: number;
+  activeVerse: ActiveVerseStore;
+  /** "Vers wählen"; stable */
+  onSelect: (verse: number) => void;
   /** the eye panel of this verse is open, showing `view` */
   editing: boolean;
   view: "original" | "align";
@@ -31,9 +36,14 @@ export interface VerseActionsProps {
   reading?: ChapterReadingStore;
 }
 
-/** Icon actions at the end of a verse: new note, eye (original text / mapping) and pen (revision). */
+/**
+ * Icon actions at the end of a verse: choose the verse, new note, eye (original text / mapping) and pen (revision). They
+ * show on the active, the hovered and the keyboard-focused verse (`.map-trigger` in `index.css`); their space is reserved.
+ */
 export function VerseActions({
   verse,
+  activeVerse,
+  onSelect,
   editing,
   view,
   canRevise,
@@ -47,6 +57,7 @@ export function VerseActions({
   return (
     <>
       {reading && <ReadUpToButton store={reading} verse={verse} />}
+      <VerseSelectAction store={activeVerse} verse={verse} onSelect={onSelect} />
       <Button
         variant="ghost"
         size="sm"

@@ -60,7 +60,7 @@ export const ReadingVerseNumber = memo(function ReadingVerseNumber({
         {...{ [PAINT_HANDLE]: verse }}
         aria-pressed={read}
         aria-label={t("reading.verse", { verse })}
-        className={`absolute top-0 left-0.5 flex h-10 w-9 touch-none select-none flex-col items-center gap-0.5 pt-2 font-sans text-sm leading-none tabular-nums hover:bg-surface-muted ${read ? "font-semibold text-read" : "text-fg-muted"}`}
+        className={`absolute top-0 left-0.5 flex h-10 w-9 touch-none select-none flex-col items-center gap-0.5 pt-2 font-sans text-sm leading-none tabular-nums group-data-active/verse:font-bold group-data-active/verse:text-accent hover:bg-surface-muted ${read ? "font-semibold text-read" : "text-fg-muted"}`}
       >
         <span aria-hidden="true">{verse}</span>
         {read && (

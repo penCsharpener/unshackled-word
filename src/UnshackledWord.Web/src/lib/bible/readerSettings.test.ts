@@ -7,8 +7,10 @@ import {
   openReaderWithLeftTool,
   READER_COLUMNS_KEY,
   READER_LEFT_KEY,
+  READER_RIGHT_KEY,
   readHiddenColumns,
   readLeftTool,
+  readRightTool,
   useReaderSettings,
 } from "./readerSettings";
 
@@ -28,6 +30,28 @@ describe("reader settings", () => {
       expect(readHiddenColumns()).toEqual([]);
     },
   );
+
+  it.each([
+    ["tsk", "tsk"],
+    ["similar", "similar"],
+    ["original", "tsk"],
+    ["off", "tsk"],
+  ])("starts the right column for the old value %s with %s", (old, tool) => {
+    localStorage.setItem(OLD_SIDE_PANEL_KEY, old);
+    expect(readRightTool()).toBe(tool);
+  });
+
+  it("remembers the tool of the right column and ignores one it does not have", () => {
+    localStorage.setItem(OLD_SIDE_PANEL_KEY, "tsk");
+    const { result } = renderHook(useReaderSettings);
+    act(() => result.current.setRightTool("similar"));
+    expect(result.current.rightTool).toBe("similar");
+    expect(localStorage.getItem(READER_RIGHT_KEY)).toBe("similar");
+    expect(readRightTool()).toBe("similar");
+    expect(readLeftTool()).toBe("tsk");
+    localStorage.setItem(READER_RIGHT_KEY, "lxx");
+    expect(readRightTool()).toBe("tsk");
+  });
 
   it("takes a switched off side panel over as a hidden column", () => {
     localStorage.setItem(OLD_SIDE_PANEL_KEY, "off");

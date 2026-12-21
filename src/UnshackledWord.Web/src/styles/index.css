@@ -120,6 +120,10 @@
 
 .reader-columns {
   position: relative;
+  /* down to the footer, also in a short chapter: the pane of a side column uses that room */
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   margin-top: calc(var(--spacing) * 6);
   /* registered as a length: the same width inside the larger font of the text */
   --reader-text-w: 65ch;
@@ -196,7 +200,7 @@
   padding-block: calc(var(--spacing) * 2);
 }
 
-.reader-head-left {
+.reader-head-side {
   grid-column: left;
   grid-row: 1;
   min-width: 0;
@@ -205,6 +209,72 @@
     calc(var(--spacing) * 8);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
+
+  &[data-side="right"] {
+    grid-column: right;
+    margin-inline: 0 calc(var(--spacing) * -8);
+    padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 8);
+  }
+}
+
+/*
+ * Study data of the active verse (VerseStudyPane) in a side column: absolute in the area of the column, so it never
+ * stretches the text. Its card sticks below the head and scrolls inside. It is never higher than the body, so a short
+ * chapter does not get a scroll bar.
+ */
+.reader-body {
+  position: relative;
+  flex: 1 0 auto;
+  align-content: start;
+}
+
+.reader-body > .reader-pane {
+  position: absolute;
+  inset: 0;
+  grid-column: left;
+
+  &[data-side="right"] {
+    grid-column: right;
+  }
+}
+
+.reader-pane-card {
+  position: sticky;
+  top: calc(var(--reader-sticky-top) + var(--reader-head-h, 0px));
+  display: flex;
+  flex-direction: column;
+  max-height: min(
+    100%,
+    calc(100dvh - var(--reader-sticky-top) - var(--reader-head-h, 0px) - var(--spacing) * 2)
+  );
+  padding-block: calc(var(--spacing) * 3);
+}
+
+.reader-pane[data-side="left"] > .reader-pane-card {
+  padding-inline-end: calc(var(--spacing) * 4);
+}
+
+.reader-pane[data-side="right"] > .reader-pane-card {
+  padding-inline-start: calc(var(--spacing) * 4);
+}
+
+/* The padding is the room for the rings around marked links and the focus. */
+.reader-pane-scroll {
+  min-height: 0;
+  margin-inline: calc(var(--spacing) * -2);
+  padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+/* Covered by the word detail: out of the tab order, and at the same place when the detail closes. */
+.reader-columns:has(> .word-flyout[data-flyout="over-left"])
+  :is(.reader-head-side, .reader-pane)[data-side="left"],
+.reader-columns:has(> .word-flyout[data-flyout="over-right"])
+  :is(.reader-head-side, .reader-pane)[data-side="right"] {
+  visibility: hidden;
 }
 
 /*
@@ -801,19 +871,26 @@
     opacity: 0;
   }
 
-  .verse-row:hover .map-trigger,
-  .verse-row .map-trigger:focus-visible,
+  .verse-row[data-active] .map-trigger,
+  .verse-row:has(:focus-visible) .map-trigger,
   .verse-row .map-trigger[aria-expanded="true"] {
     opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .verse-row:hover .map-trigger {
+      opacity: 1;
+    }
   }
 
   .verse-row .map-trigger[aria-expanded="true"] {
     color: var(--color-accent);
   }
 
-  @media (pointer: coarse) {
-    .verse-row .map-trigger {
-      opacity: 1;
+  /* Touch: only the active verse shows its icons, and an invisible one must not react to a tap. */
+  @media (hover: none) {
+    .verse-row:not([data-active]) .map-trigger:not([aria-expanded="true"]) {
+      pointer-events: none;
     }
   }
 

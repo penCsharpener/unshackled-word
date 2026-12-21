@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
-import type { ReaderColumnsState, StudyTool } from "@/lib/bible/readerLayout";
+import type { ReaderColumnsState, ReaderSide, StudyTool } from "@/lib/bible/readerLayout";
 import { publishHeight } from "@/lib/publishHeight";
 import { Tabs } from "./Tabs";
 
@@ -13,6 +13,8 @@ export interface ReaderColumn {
   onChange: (tool: StudyTool) => void;
   /** Below the tabs: options and status of the active tool. */
   children: ReactNode;
+  /** Content that belongs to no verse row: it stays below the head and scrolls by itself (`VerseStudyPane`). */
+  pane?: ReactNode;
 }
 
 export interface ReaderColumnsProps {
@@ -20,8 +22,9 @@ export interface ReaderColumnsProps {
   columns: ReaderColumnsState;
   /** Head of the German column, sticky below the app header. */
   head: ReactNode;
-  /** Head of the left column; its content stands in the verse rows (`VerseSide`). */
+  /** The side columns: their heads, and their pane unless the content stands in the verse rows (`VerseSide`). */
   left?: ReaderColumn;
+  right?: ReaderColumn;
   /** Laid over the columns, never part of the grid: the word detail (`WordFlyout`). */
   overlay?: ReactNode;
   /** The chapter. Direct children are placed in the German column, `.reader-text` with the verse rows spans all columns. */
@@ -29,31 +32,58 @@ export interface ReaderColumnsProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-/** Grid of the reader: the German text with optional side columns, their heads and tabs. The window stays the scroller. */
-export function ReaderColumns({ columns, head, left, overlay, children, ref }: ReaderColumnsProps) {
+function ColumnHead({ side, column }: { side: ReaderSide; column: ReaderColumn }) {
   const { t } = useTranslation();
+  const right = side === "right";
+  return (
+    <aside
+      aria-label={t(right ? "bible.sidePanel.railRight" : "bible.sidePanel.rail")}
+      data-side={side}
+      className="reader-head-side font-sans"
+    >
+      <Tabs
+        idPrefix={`reader-${side}`}
+        label={t(right ? "bible.sidePanel.modeGroupRight" : "bible.sidePanel.modeGroup")}
+        tabs={column.tools.map((tool) => ({ key: tool, label: t(`bible.sidePanel.tab.${tool}`) }))}
+        active={column.active}
+        onChange={(key) => column.onChange(key as StudyTool)}
+      >
+        {column.children}
+      </Tabs>
+    </aside>
+  );
+}
+
+function ColumnPane({ side, children }: { side: ReaderSide; children: ReactNode }) {
+  return (
+    <div data-side={side} className="reader-pane">
+      <div className="reader-pane-card">{children}</div>
+    </div>
+  );
+}
+
+/** Grid of the reader: the German text with optional side columns, their heads and tabs. The window stays the scroller. */
+export function ReaderColumns({
+  columns,
+  head,
+  left,
+  right,
+  overlay,
+  children,
+  ref,
+}: ReaderColumnsProps) {
   return (
     <div ref={ref} className="reader-columns" data-columns={columns}>
       <div ref={publishHeadHeight} className="reader-head" data-testid="reader-sticky-head">
         <div className="reader-head-main">{head}</div>
-        {left && (
-          <aside aria-label={t("bible.sidePanel.rail")} className="reader-head-left font-sans">
-            <Tabs
-              idPrefix="reader-left"
-              label={t("bible.sidePanel.modeGroup")}
-              tabs={left.tools.map((tool) => ({
-                key: tool,
-                label: t(`bible.sidePanel.tab.${tool}`),
-              }))}
-              active={left.active}
-              onChange={(key) => left.onChange(key as StudyTool)}
-            >
-              {left.children}
-            </Tabs>
-          </aside>
-        )}
+        {left && <ColumnHead side="left" column={left} />}
+        {right && <ColumnHead side="right" column={right} />}
       </div>
-      <div className="reader-body">{children}</div>
+      <div className="reader-body">
+        {left?.pane && <ColumnPane side="left">{left.pane}</ColumnPane>}
+        {children}
+        {right?.pane && <ColumnPane side="right">{right.pane}</ColumnPane>}
+      </div>
       {overlay}
     </div>
   );
