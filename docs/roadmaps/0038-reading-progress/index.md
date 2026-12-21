@@ -15,8 +15,10 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-21)
 
-Done: 0038.1 (0.23.0, migration 0074), 0038.1f (0.23.1). Next: 0038.1b, 0038.2f.
+Done: 0038.1 (0.23.0, migration 0074), 0038.1f (0.23.1), 0038.1b (0.23.2, migration 0075). Next: 0038.2f.
 
 Additions to the plan: the PUT takes an optional `language` (`de`/`en`) for the name of a new read-through, `read` is required, and the chapter GET also returns `passName`. If a user has only inactive read-throughs, the first tick creates "Durchgang N" with the next number.
 
 Not checked yet for 0038.1f: touch dragging on a real phone, and the mapping editor, side panels and syntax arcs side by side with the number column (they sit outside the indented paragraph, so no change is expected).
+
+After migration 0075 an existing database has the words of Revelation 22:21; its mapping and morphology are in the repo seed and arrive with the next import on `/edit/imports`.

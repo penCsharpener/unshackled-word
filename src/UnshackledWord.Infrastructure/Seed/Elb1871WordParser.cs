@@ -17,57 +17,33 @@ public static class Elb1871WordParser
         for (var i = 0; i < lines.Length; i++)
         {
             var lineItem = new ElbExportLineItem(lines[i]);
-            var wordDbos = new List<Elb1871WordDbo>(120);
+            AddWords(lineItem, positionOffset: 0);
 
-            if (i < lines.Length - 1)
+            // Two export lines can carry one verse; the last line has no successor but is a verse like any other (Revelation 22:21).
+            if (i + 1 < lines.Length)
             {
                 var nextLineItem = new ElbExportLineItem(lines[i + 1]);
-
-                wordDbos = lineItem.Words.Select(x =>
-                {
-                    var word = new Elb1871WordDbo
-                    {
-                        Id = id,
-                        BibleBookId = lineItem.HebRefId.BookId,
-                        Chapter = lineItem.HebRefId.Chapter,
-                        Verse = lineItem.HebRefId.Verse,
-                        HebRefId = lineItem.HebRefId.RefId,
-                        WordInContext = x.InContext,
-                        PlainWord = x.PlainWord,
-                        PositionInVerse = x.Order
-                    };
-                    id++;
-
-                    return word;
-                }).ToList();
-
                 if (lineItem.HebRefId.RefId == nextLineItem.HebRefId.RefId)
                 {
-                    var nextWordDtos = nextLineItem.Words.Select(x =>
-                    {
-                        var word = new Elb1871WordDbo
-                        {
-                            Id = id,
-                            BibleBookId = nextLineItem.HebRefId.BookId,
-                            Chapter = nextLineItem.HebRefId.Chapter,
-                            Verse = nextLineItem.HebRefId.Verse,
-                            HebRefId = nextLineItem.HebRefId.RefId,
-                            WordInContext = x.InContext,
-                            PlainWord = x.PlainWord,
-                            PositionInVerse = x.Order + lineItem.Words.Count
-                        };
-                        id++;
-
-                        return word;
-                    }).ToList();
-                    wordDbos.AddRange(nextWordDtos);
+                    AddWords(nextLineItem, positionOffset: lineItem.Words.Count);
                     i++;
                 }
             }
-
-            totalWords.AddRange(wordDbos);
         }
 
         return totalWords;
+
+        void AddWords(ElbExportLineItem item, int positionOffset) =>
+            totalWords.AddRange(item.Words.Select(x => new Elb1871WordDbo
+            {
+                Id = id++,
+                BibleBookId = item.HebRefId.BookId,
+                Chapter = item.HebRefId.Chapter,
+                Verse = item.HebRefId.Verse,
+                HebRefId = item.HebRefId.RefId,
+                WordInContext = x.InContext,
+                PlainWord = x.PlainWord,
+                PositionInVerse = x.Order + positionOffset
+            }));
     }
 }
