@@ -28,10 +28,9 @@ export const ReadingVerseNumber = memo(function ReadingVerseNumber({
     store.subscribe,
     useCallback(() => store.isHighlighted(verse), [store, verse]),
   );
-  // the line above the first verse of a chapter would say nothing
   const resumeHere = useSyncExternalStore(
     store.subscribe,
-    useCallback(() => verse > 1 && store.resumePoint() === verse, [store, verse]),
+    useCallback(() => store.resumeLine() === verse, [store, verse]),
   );
   return (
     <>

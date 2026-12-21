@@ -11,12 +11,10 @@ export function useReadingToasts({ store, onSaveError }: ChapterReadingHandle): 
   const toast = useToast();
   const change = useSyncExternalStore(store.subscribe, store.lastChange);
 
+  // stays set after unmounting: a save may still fail when the reader has moved on to another chapter or page
   useEffect(() => {
     onSaveError.current = (error) =>
       toast.show(describeApiError(error, t("reading.saveError")), "error", { key: "reading" });
-    return () => {
-      onSaveError.current = undefined;
-    };
   }, [onSaveError, toast, t]);
 
   // a change from before this mount (tracking switched off and on) is not announced again

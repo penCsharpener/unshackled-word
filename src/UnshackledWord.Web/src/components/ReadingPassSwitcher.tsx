@@ -115,7 +115,8 @@ export function ReadingPassSwitcher({ passes, viewedId, onViewed }: ReadingPassS
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => open("rename")}>
               {t("reading.pass.rename")}
             </Button>
-            {finished ? (
+            {/* also for one that is neither active nor finished, e.g. after the active one was deleted */}
+            {!viewed.isActive ? (
               <Button
                 size="sm"
                 variant="primary"
@@ -125,16 +126,14 @@ export function ReadingPassSwitcher({ passes, viewedId, onViewed }: ReadingPassS
                 {t("reading.pass.reopen")}
               </Button>
             ) : (
-              viewed.isActive && (
-                <Button
-                  size="sm"
-                  variant={complete ? "primary" : "ghost"}
-                  disabled={busy}
-                  onClick={() => change(viewed.id, { finished: true }, () => onViewed(viewed.id))}
-                >
-                  {t("reading.pass.finish")}
-                </Button>
-              )
+              <Button
+                size="sm"
+                variant={complete ? "primary" : "ghost"}
+                disabled={busy}
+                onClick={() => change(viewed.id, { finished: true }, () => onViewed(viewed.id))}
+              >
+                {t("reading.pass.finish")}
+              </Button>
             )}
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => open("delete")}>
               {t("reading.pass.delete")}

@@ -1741,7 +1741,6 @@ export const de = {
       total: "Gesamt: {{read}} von {{total}} Versen gelesen ({{percent}} %)",
       resume: "Weiterlesen",
       resumeHint: "Zur Lesestelle: {{reference}}",
-      resumeStart: "Beginnt bei {{reference}}",
       resumeDone: "Alles gelesen",
       resumeFailed: "Die Lesestelle konnte nicht geöffnet werden.",
       books: "Bücher",
@@ -1764,7 +1763,7 @@ export const de = {
       finishedSuffix: "beendet",
       none: "Noch kein Lesedurchgang. Der erste Haken im Leser legt „Durchgang 1“ an, oder starte hier einen.",
       noneActive:
-        "Kein Lesedurchgang ist aktiv, deshalb markiert der Leser nichts. Öffne einen, um wieder zu markieren.",
+        "Kein Lesedurchgang ist aktiv. Der nächste Haken im Leser legt einen neuen an. Öffne diesen wieder, um ihn fortzusetzen.",
       defaultName: "Durchgang {{n}}",
       new: "Neu",
       newTitle: "Neuer Lesedurchgang",

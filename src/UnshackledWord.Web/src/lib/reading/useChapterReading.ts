@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import i18n from "@/i18n";
+import { useAuth } from "@/lib/auth/AuthContext";
 import type { ChapterRef } from "@/lib/bible/types";
 import { readingApi } from "./api";
 import { ChapterReadingStore } from "./chapterStore";
@@ -17,13 +18,17 @@ export function useChapterReading(
   passId?: number,
 ) {
   const client = useQueryClient();
+  const userId = useAuth().user?.userId;
   const bookId = ref?.bookId;
   const chapter = ref?.chapter;
   const reload = useRef<() => void>(() => {});
   const onSaveError = useRef<((error: unknown) => void) | undefined>(undefined);
+  /** the store on screen; a store that was left may still have saves on the way */
+  const shown = useRef<ChapterReadingStore>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another user starts with an empty store
   const store = useMemo(() => {
     if (bookId === undefined || chapter === undefined) return undefined;
-    return new ChapterReadingStore({
+    const created: ChapterReadingStore = new ChapterReadingStore({
       save: async (change, loadedPassId) => {
         const answer = await readingApi.mark(
           { bookId, chapter },
@@ -34,17 +39,31 @@ export function useChapterReading(
           },
         );
         void invalidateReadingTotals(client);
+        // left and opened again before the answer: the chapter on screen was loaded without this change
+        if (shown.current !== created)
+          void client.invalidateQueries({ queryKey: readingKeys.chapters });
         return answer;
       },
       onError: (error) => {
         onSaveError.current?.(error);
-        reload.current();
+        // the read-through may have been finished or deleted on another device
+        void invalidateReadingTotals(client);
+      },
+      reload: () => {
+        if (shown.current === created) reload.current();
       },
     });
-  }, [bookId, chapter, passId, client]);
+    return created;
+  }, [userId, bookId, chapter, passId, client]);
+  useEffect(() => {
+    shown.current = store;
+    return () => {
+      shown.current = undefined;
+    };
+  }, [store]);
 
   const query = useQuery({
-    queryKey: readingKeys.chapter(bookId, chapter, passId),
+    queryKey: readingKeys.chapter(userId, bookId, chapter, passId),
     queryFn: async ({ signal }) => {
       const stamp = store?.editStamp() ?? 0;
       const data = await readingApi.chapter(ref as ChapterRef, signal, passId);
@@ -54,6 +73,8 @@ export function useChapterReading(
     // the store holds the truth while the chapter is open; a cached answer would miss later ticks
     gcTime: 0,
     staleTime: 0,
+    // an answer that was refused during a drag must arrive again, even when it is the same
+    structuralSharing: false,
   });
   reload.current = () => void query.refetch();
 

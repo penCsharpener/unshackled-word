@@ -28,6 +28,8 @@ export interface FakeReadingServer {
   puts: { url: string; body: { passId?: number; verses: number[]; read: boolean } }[];
   requests: string[];
   nextId: number;
+  /** set: marking waits for it, like a slow connection */
+  gate?: Promise<void>;
 }
 
 const tickKey = (book: number, chapter: number, verse: number) => `${book}:${chapter}:${verse}`;
@@ -140,6 +142,7 @@ export function stubReadingServer(server: FakeReadingServer, signedIn = true) {
       const chapterMatch = /\/reading\/chapter\/(\d+)\/(\d+)(?:\?passId=(\d+))?$/.exec(url);
       if (chapterMatch) {
         const [, book, chapter, passId] = chapterMatch.map(Number);
+        if (method === "PUT") await server.gate;
         const pass = server.passes.find((p) => p.id === (method === "PUT" ? body.passId : passId));
         if (!pass) return json({ verses: [] });
         if (method === "GET") {
@@ -160,7 +163,10 @@ export function stubReadingServer(server: FakeReadingServer, signedIn = true) {
           else pass.ticks.delete(key);
           changed.push(v);
         }
-        server.last.set(pass.id, `${book}:${chapter}`);
+        // like the real one: the chapter of the newest tick that is left
+        const [lastBook, lastChapter] = [...pass.ticks].at(-1)?.split(":") ?? [];
+        if (lastBook) server.last.set(pass.id, `${lastBook}:${lastChapter}`);
+        else server.last.delete(pass.id);
         return json({ passId: pass.id, changed });
       }
       return json({});

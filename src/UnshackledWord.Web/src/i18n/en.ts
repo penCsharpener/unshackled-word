@@ -1725,7 +1725,6 @@ export const en: Translation = {
       total: "Total: {{read}} of {{total}} verses read ({{percent}}%)",
       resume: "Continue reading",
       resumeHint: "Go to the resume point: {{reference}}",
-      resumeStart: "Starts at {{reference}}",
       resumeDone: "Everything read",
       resumeFailed: "The resume point could not be opened.",
       books: "Books",
@@ -1747,7 +1746,8 @@ export const en: Translation = {
       label: "Read-through",
       finishedSuffix: "finished",
       none: "No read-through yet. The first tick in the reader starts “Read-through 1”, or start one here.",
-      noneActive: "No read-through is active, so the reader marks nothing. Open one to mark again.",
+      noneActive:
+        "No read-through is active. The next tick in the reader starts a new one. Reopen this one to continue it.",
       defaultName: "Read-through {{n}}",
       new: "New",
       newTitle: "New read-through",

@@ -2,15 +2,25 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import { useAuth } from "@/lib/auth/AuthContext";
 import { type PassPatch, readingApi } from "./api";
 
+/** Every key of data carries the user id: after a change of account the next user must not see the cache of the last one. */
 export const readingKeys = {
   /** Prefix of everything about reading progress. */
   all: ["reading"] as const,
+  /** Prefix of the lists of read-throughs. */
   passes: ["reading", "passes"] as const,
+  myPasses: (userId: number | undefined) => ["reading", "passes", userId] as const,
   /** Prefix of the overviews of all read-throughs. */
   overviews: ["reading", "overview"] as const,
-  overview: (passId: number) => ["reading", "overview", passId] as const,
-  chapter: (bookId: number | undefined, chapter: number | undefined, passId?: number) =>
-    ["reading", "chapter", bookId, chapter, passId] as const,
+  overview: (userId: number | undefined, passId: number) =>
+    ["reading", "overview", userId, passId] as const,
+  /** Prefix of the read verses of all chapters. */
+  chapters: ["reading", "chapter"] as const,
+  chapter: (
+    userId: number | undefined,
+    bookId: number | undefined,
+    chapter: number | undefined,
+    passId?: number,
+  ) => ["reading", "chapter", userId, bookId, chapter, passId] as const,
 };
 
 /** After a tick: counts of the list and the overview are old now. The open chapter keeps its own truth. */
@@ -23,9 +33,9 @@ export function invalidateReadingTotals(client: QueryClient) {
 
 /** Own read-throughs, oldest first; only asked while signed in. */
 export function usePasses() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   return useQuery({
-    queryKey: readingKeys.passes,
+    queryKey: readingKeys.myPasses(user?.userId),
     queryFn: ({ signal }) => readingApi.passes(signal),
     enabled: status === "authenticated",
     staleTime: 0,
@@ -34,8 +44,9 @@ export function usePasses() {
 }
 
 export function usePassOverview(passId: number | undefined) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: readingKeys.overview(passId ?? 0),
+    queryKey: readingKeys.overview(user?.userId, passId ?? 0),
     queryFn: ({ signal }) => readingApi.overview(passId as number, signal),
     enabled: passId !== undefined,
     staleTime: 0,

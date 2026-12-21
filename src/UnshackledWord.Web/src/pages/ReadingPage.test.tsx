@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,7 +46,7 @@ function renderPage(entry = "/reading") {
       </ToastProvider>
     </QueryClientProvider>,
   );
-  return { router };
+  return { router, client };
 }
 
 const verse = (n: number) => screen.getByRole("button", { name: `Vers ${n} gelesen` });
@@ -256,5 +256,129 @@ describe("ReadingPage", () => {
     fireEvent.pointerDown(verse(1), { button: 0, pointerId: 1 });
     fireEvent.pointerCancel(verse(1), { pointerId: 1 });
     expect(server.puts).toHaveLength(0);
+  });
+
+  it("uses an answer that arrived during a drag once the drag is cancelled", async () => {
+    const server = newServer();
+    const pass = fakePass(server, "Durchgang 1", { active: true });
+    stubReadingServer(server);
+    const { client } = renderPage("/reading?book=43&chapter=1");
+    await screen.findByRole("group", { name: "Verse von Johannes 1" });
+    await waitFor(() => expect(verse(1)).toBeEnabled());
+    fireEvent.pointerDown(verse(1), { button: 0, pointerId: 1 });
+    pass.ticks.add("43:1:3");
+    await act(() => client.refetchQueries({ queryKey: ["reading", "chapter"] }));
+    // the query client tells its observers in a later task
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(verse(3)).toHaveAttribute("aria-pressed", "false");
+    fireEvent.pointerCancel(verse(1), { pointerId: 1 });
+    await waitFor(() => expect(verse(3)).toHaveAttribute("aria-pressed", "true"));
+  });
+
+  it("shows a read-through that was finished on another device as finished after the refused tick", async () => {
+    const server = newServer();
+    const pass = fakePass(server, "Durchgang 1", { active: true, ticks: [[43, 1, 1]] });
+    stubReadingServer(server);
+    renderPage("/reading?book=43&chapter=1");
+    await screen.findByRole("group", { name: "Verse von Johannes 1" });
+    await waitFor(() => expect(verse(1)).toHaveAttribute("aria-pressed", "true"));
+    pass.isActive = false;
+    pass.finishedAt = "2026-12-21T10:00:00Z";
+    await userEvent.click(verse(2));
+    expect(await screen.findByText(/Dieser Lesedurchgang ist beendet/)).toBeInTheDocument();
+    expect(verse(2)).toHaveAttribute("aria-pressed", "false");
+    expect(verse(2)).toBeDisabled();
+    expect(document.querySelectorAll(".toast")).toHaveLength(1);
+  });
+
+  it("stays at the chapter it opened with when ticks are taken back", async () => {
+    const server = newServer();
+    fakePass(server, "Durchgang 1", {
+      active: true,
+      ticks: [
+        [1, 2, 1],
+        [43, 2, 1],
+      ],
+    });
+    server.last.set(7, "43:2");
+    stubReadingServer(server);
+    renderPage();
+    await screen.findByRole("heading", { name: "Johannes 2: 1 von 5 Versen" });
+    await userEvent.click(verse(1));
+    await screen.findByText("Gesamt: 1 von 21 Versen gelesen (4 %)");
+    expect(screen.getByRole("heading", { name: "Johannes 2: 0 von 5 Versen" })).toBeInTheDocument();
+  });
+
+  it("offers no Weiterlesen for a read-through that is not active, because the reader would mark in another one", async () => {
+    const server = newServer();
+    fakePass(server, "Durchgang 1", { ticks: [[43, 1, 1]] });
+    stubReadingServer(server);
+    renderPage();
+    await screen.findByText("Gesamt: 1 von 21 Versen gelesen (4 %)");
+    expect(screen.queryByText(/Zur Lesestelle/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Wieder öffnen" }));
+    expect(await screen.findByText(/Zur Lesestelle/)).toBeInTheDocument();
+  });
+
+  it("shows a tick that was still on the way when the chapter was left and opened again", async () => {
+    const server = newServer();
+    fakePass(server, "Durchgang 1", { active: true });
+    stubReadingServer(server);
+    const { router } = renderPage("/reading?book=43&chapter=1");
+    await screen.findByRole("group", { name: "Verse von Johannes 1" });
+    let open = () => {};
+    server.gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    await userEvent.click(verse(2));
+    await act(() => router.navigate("/reading?book=43&chapter=2"));
+    await screen.findByRole("group", { name: "Verse von Johannes 2" });
+    await act(() => router.navigate("/reading?book=43&chapter=1"));
+    await screen.findByRole("group", { name: "Verse von Johannes 1" });
+    expect(verse(2)).toHaveAttribute("aria-pressed", "false");
+    open();
+    await waitFor(() => expect(verse(2)).toHaveAttribute("aria-pressed", "true"));
+  });
+
+  it("says that saving failed even when the page was left meanwhile", async () => {
+    const server = newServer();
+    const pass = fakePass(server, "Durchgang 1", { active: true });
+    stubReadingServer(server);
+    const { router } = renderPage("/reading?book=43&chapter=1");
+    await screen.findByRole("group", { name: "Verse von Johannes 1" });
+    let open = () => {};
+    server.gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    await userEvent.click(verse(2));
+    await act(() => router.navigate("/bible/43/1"));
+    pass.finishedAt = "2026-12-21T10:00:00Z";
+    open();
+    await waitFor(() =>
+      expect(document.querySelector("[aria-live=assertive] .toast")).not.toBeNull(),
+    );
+  });
+
+  it("continues from the new totals when they are still loading", async () => {
+    const server = newServer();
+    fakePass(server, "Durchgang 1", { active: true });
+    stubReadingServer(server);
+    renderPage("/reading?book=1&chapter=1");
+    await screen.findByText("Zur Lesestelle: 1. Mose 1");
+    const answer = vi.mocked(fetch).getMockImplementation() as typeof fetch;
+    let open = () => {};
+    const slow = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (String(input).endsWith("/overview")) await slow;
+      return answer(input, init);
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Kapitel gelesen" }));
+    await waitFor(() => expect(server.puts).toHaveLength(1));
+    await screen.findByText("Verse 1–3 gelesen");
+    await userEvent.click(screen.getByRole("button", { name: "Weiterlesen" }));
+    open();
+    expect(await where()).toHaveTextContent("/bible/1/2");
   });
 });

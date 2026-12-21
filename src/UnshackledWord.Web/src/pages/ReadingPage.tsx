@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button, buttonClasses } from "@/components/Button";
@@ -9,6 +9,7 @@ import { ReadingProgressBar } from "@/components/ReadingProgressBar";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName, chapterPath } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
+import type { ChapterRef } from "@/lib/bible/types";
 import { scrollToId } from "@/lib/quality/scroll";
 import { readingApi } from "@/lib/reading/api";
 import { usePasses, usePassOverview } from "@/lib/reading/queries";
@@ -43,6 +44,14 @@ export function ReadingPage() {
     list?.find((pass) => pass.id === pinned) ?? list?.find((pass) => pass.isActive) ?? list?.at(-1);
   const overviewQuery = usePassOverview(viewed?.id);
   const overview = overviewQuery.data;
+  // the chapter marked last when the page opened; if it followed every tick, taking one back could switch the chapter
+  const landing = useRef<{ passId: number; chapter?: ChapterRef }>(undefined);
+  if (overview && landing.current?.passId !== overview.passId && overviewQuery.isFetchedAfterMount)
+    landing.current = { passId: overview.passId, chapter: overview.lastChapter };
+  const last =
+    overview && landing.current?.passId === overview.passId
+      ? landing.current.chapter
+      : overview?.lastChapter;
 
   const names = useMemo(
     () => new Map((structure.data ?? []).map((book) => [book.id, bookName(book, i18n.language)])),
@@ -54,14 +63,12 @@ export function ReadingPage() {
   const wanted = { book: positive(params.get("book")), chapter: positive(params.get("chapter")) };
   const book =
     books.find((b) => b.bookId === wanted.book) ??
-    books.find((b) => b.bookId === overview?.lastChapter?.bookId) ??
+    books.find((b) => b.bookId === last?.bookId) ??
     books[0];
   const sameBook = book?.bookId === wanted.book;
   const chapter =
     book?.chapters.find(
-      (c) =>
-        c.chapter ===
-        (sameBook ? wanted.chapter : (overview?.lastChapter?.chapter ?? wanted.chapter)),
+      (c) => c.chapter === (sameBook ? wanted.chapter : (last?.chapter ?? wanted.chapter)),
     ) ?? book?.chapters[0];
   const total = chapter?.total ?? 0;
   const firstVerse = chapter?.firstVerse;
@@ -104,19 +111,23 @@ export function ReadingPage() {
       { replace: true, preventScrollReset: true },
     );
 
-  // a finished read-through is only looked at; the reader would mark in the active one
-  const target = overview && viewed?.finishedAt === undefined ? resumeChapter(overview) : undefined;
+  // only from the active read-through: the reader would show and mark that one, not the viewed one
+  const target = overview && viewed?.isActive ? resumeChapter(overview) : undefined;
   const targetName = target ? `${names.get(target.bookId) ?? ""} ${target.chapter}`.trim() : "";
   const continueReading = async () => {
     if (!target || !viewed) return;
     setProblem("");
     setOpening(true);
     try {
-      const data = target.partial
-        ? await readingApi.chapter(target, undefined, viewed.id)
-        : undefined;
-      const verse = data ? firstUnreadVerse(target.verses, data.verses) : undefined;
-      navigate(`${chapterPath(target)}${verse && verse !== target.verses[0] ? `#v${verse}` : ""}`);
+      // right after a tick, or with a cached overview, the shown target is old
+      const latest = overviewQuery.isFetching
+        ? (await overviewQuery.refetch({ cancelRefetch: false, throwOnError: true })).data
+        : overview;
+      const next = latest && resumeChapter(latest);
+      if (!next) return;
+      const data = next.partial ? await readingApi.chapter(next, undefined, viewed.id) : undefined;
+      const verse = data ? firstUnreadVerse(next.verses, data.verses) : undefined;
+      navigate(`${chapterPath(next)}${verse && verse !== next.verses[0] ? `#v${verse}` : ""}`);
     } catch {
       setProblem(t("reading.overview.resumeFailed"));
     } finally {
@@ -173,7 +184,7 @@ export function ReadingPage() {
             </div>
             <Button
               variant="primary"
-              className={viewed.finishedAt ? "hidden" : ""}
+              className={viewed.isActive ? "" : "hidden"}
               disabled={!target || opening}
               onClick={() => void continueReading()}
               title={

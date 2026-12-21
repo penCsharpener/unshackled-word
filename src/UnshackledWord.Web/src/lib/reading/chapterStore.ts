@@ -10,12 +10,16 @@ interface Draft {
 export interface ReadingChange {
   verses: number[];
   read: boolean;
+  /** the read-through it was saved in, known with the answer */
+  passId?: number;
 }
 
 export interface ChapterStoreOptions {
   save: (change: ReadingChange, passId: number | undefined) => Promise<MarkResponse>;
-  /** a save failed; the caller reloads the chapter */
+  /** a save failed; its ticks are taken back once the queue is empty */
   onError: (error: unknown) => void;
+  /** what is shown may differ from the server: load the chapter again */
+  reload?: () => void;
 }
 
 /**
@@ -23,13 +27,18 @@ export interface ChapterStoreOptions {
  * (`useSyncExternalStore` with a boolean per verse), never the page. Changes show at once; saves run one after another.
  */
 export class ChapterReadingStore {
+  /** what is shown: saved verses plus the changes still waiting */
   private read = new Set<number>();
+  /** what the server has, as far as it answered */
+  private saved = new Set<number>();
   private passId: number | undefined;
   private draft: Draft | undefined;
   private listeners = new Set<() => void>();
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
   private edits = 0;
+  private failed = false;
+  private outdated = false;
   private change: ReadingChange | undefined;
   private verses: readonly number[] = [];
   private highlighted: ReadonlySet<number> = new Set();
@@ -65,6 +74,9 @@ export class ChapterReadingStore {
   /** First unread verse ("Lesestelle"); undefined when the chapter is read. */
   resumePoint = (): number | undefined => this.resume;
 
+  /** Verse with the resume line above it; none above the first verse of the chapter (not always verse 1), where it would say nothing. */
+  resumeLine = (): number | undefined => (this.resume === this.verses[0] ? undefined : this.resume);
+
   /** The unread run that ends at `verse`; empty when the verse is read. An earlier gap is not part of it. */
   runTo(verse: number): number[] {
     const end = this.verses.indexOf(verse);
@@ -91,8 +103,15 @@ export class ChapterReadingStore {
   editStamp = (): number => this.edits;
 
   load(chapter: ChapterReading, stamp: number): void {
-    if (this.pending > 0 || stamp !== this.edits || this.draft) return;
+    if (this.pending > 0 || stamp !== this.edits || this.draft) {
+      this.outdated = true;
+      this.settle();
+      return;
+    }
+    // another read-through is active now: "undo" of the ring must not reach into the old one
+    if (chapter.passId !== this.passId) this.change = undefined;
     this.read = new Set(chapter.verses);
+    this.saved = new Set(chapter.verses);
     this.passId = chapter.passId;
     this.emit();
   }
@@ -105,6 +124,7 @@ export class ChapterReadingStore {
   cancelPreview(): void {
     this.draft = undefined;
     this.emit();
+    this.settle();
   }
 
   /** Marks or unmarks verses; those already in that state are left out. */
@@ -116,38 +136,81 @@ export class ChapterReadingStore {
       this.apply(change);
     }
     this.emit();
+    this.settle();
   }
 
+  /** Takes a change back in the read-through it was made in, even if another one is shown by now. */
   undo(change: ReadingChange): void {
     if (this.change === change) this.change = undefined;
-    this.apply({ verses: change.verses, read: !change.read });
+    this.apply({ verses: change.verses, read: !change.read, passId: change.passId }, change);
     this.emit();
   }
 
-  private apply(change: ReadingChange): void {
-    for (const verse of change.verses) {
-      if (change.read) this.read.add(verse);
-      else this.read.delete(verse);
-    }
+  /** `undone` is the change that this one takes back; its save may still be waiting in the queue. */
+  private apply(change: ReadingChange, undone?: ReadingChange): void {
+    const elsewhere = change.passId !== undefined && change.passId !== this.passId;
+    if (!elsewhere) setAll(this.read, change);
     this.edits++;
     this.pending++;
     this.queue = this.queue.then(async () => {
-      let failure: { error: unknown } | undefined;
+      if (undone) {
+        // verses that another device had ticked before stay ticked: only the server knows them
+        if (undone.verses.length < change.verses.length) this.outdated = true;
+        change.verses = undone.verses;
+        change.passId = undone.passId;
+      }
       try {
-        const answer = await this.options.save({ ...change }, this.passId);
-        this.passId = answer.passId ?? this.passId;
-        // another device may have ticked some of them already: undo must not remove those
-        change.verses = answer.changed;
+        if (change.verses.length > 0) await this.save(change, elsewhere);
       } catch (error) {
-        failure = { error };
+        // nothing was written, so there is nothing to take back either
+        change.verses = [];
+        if (this.change === change) this.change = undefined;
+        this.failed = true;
+        this.options.onError(error);
       }
       this.pending--;
-      if (failure) this.options.onError(failure.error);
+      // an answer that was requested while this save was running may be from before it
+      this.edits++;
+      this.settle();
     });
+  }
+
+  private async save(change: ReadingChange, elsewhere: boolean): Promise<void> {
+    const { verses, read } = change;
+    const passId = change.passId ?? this.passId;
+    const answer = await this.options.save({ verses, read }, passId);
+    // another device may have ticked some of them already: undo must not remove those
+    change.verses = answer.changed;
+    change.passId = answer.passId ?? passId;
+    if (elsewhere) return;
+    this.passId = change.passId;
+    setAll(this.saved, { verses, read });
+  }
+
+  /** Once no save is waiting: drop ticks that were not saved, and catch up on a reload that could not be used. */
+  private settle(): void {
+    if (this.pending > 0) return;
+    if (this.failed) {
+      this.failed = false;
+      this.outdated = true;
+      this.read = new Set(this.saved);
+      this.emit();
+    }
+    if (this.outdated && !this.draft) {
+      this.outdated = false;
+      this.options.reload?.();
+    }
   }
 
   private emit(): void {
     this.resume = this.verses.find((verse) => !this.isRead(verse));
     for (const listener of this.listeners) listener();
+  }
+}
+
+function setAll(verses: Set<number>, change: ReadingChange): void {
+  for (const verse of change.verses) {
+    if (change.read) verses.add(verse);
+    else verses.delete(verse);
   }
 }

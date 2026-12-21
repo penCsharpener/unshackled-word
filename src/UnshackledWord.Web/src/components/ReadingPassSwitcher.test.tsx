@@ -132,6 +132,16 @@ describe("ReadingPassSwitcher", () => {
     expect(onViewed).toHaveBeenCalledWith(pass.id);
   });
 
+  it("offers to continue the only read-through left when the active one was deleted", async () => {
+    const server = newServer();
+    const pass = fakePass(server, "Durchgang 1");
+    const { onViewed } = setup(server, pass.id);
+    expect(screen.getByRole("status")).toHaveTextContent("Kein Lesedurchgang ist aktiv");
+    await userEvent.click(screen.getByRole("button", { name: "Wieder öffnen" }));
+    await waitFor(() => expect(pass.isActive).toBe(true));
+    expect(onViewed).toHaveBeenCalledWith(undefined);
+  });
+
   it("shows how to reopen a finished read-through", async () => {
     const server = newServer();
     const pass = fakePass(server, "Durchgang 1", { finished: true });
