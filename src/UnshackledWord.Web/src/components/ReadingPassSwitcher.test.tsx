@@ -55,12 +55,25 @@ describe("ReadingPassSwitcher", () => {
   it("activates another read-through when it is chosen", async () => {
     const server = newServer();
     const first = fakePass(server, "Durchgang 1", { active: true });
-    const second = fakePass(server, "2027", { finished: true });
+    const second = fakePass(server, "2027");
     const { onViewed } = setup(server, first.id);
     await userEvent.selectOptions(screen.getByLabelText("Lesedurchgang:"), String(second.id));
     await waitFor(() => expect(second.isActive).toBe(true));
     expect(first.isActive).toBe(false);
     expect(onViewed).toHaveBeenCalledWith(undefined);
+  });
+
+  it("only shows a finished read-through when it is chosen", async () => {
+    const server = newServer();
+    const first = fakePass(server, "Durchgang 1", { active: true });
+    const second = fakePass(server, "2027", { finished: true });
+    const finishedAt = second.finishedAt;
+    const { onViewed } = setup(server, first.id);
+    await userEvent.selectOptions(screen.getByLabelText("Lesedurchgang:"), String(second.id));
+    expect(onViewed).toHaveBeenCalledWith(second.id);
+    expect(second.finishedAt).toBe(finishedAt);
+    expect(second.isActive).toBe(false);
+    expect(first.isActive).toBe(true);
   });
 
   it("renames the shown read-through", async () => {

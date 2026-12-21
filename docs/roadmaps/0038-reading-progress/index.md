@@ -21,7 +21,7 @@ Additions to the plan: the PUT takes an optional `language` (`de`/`en`) for the 
 
 Review of 0038 (2026-12-21), kept deviations: 0038.8 was done before 0038.7. On a complete chapter the floating button opens the next one. The verse ring has no "whole chapter" button (the action ring has it). A failed save takes back its ticks at once and announces it even after the reader has moved on; the reload follows when no other save is waiting. No resume line above the first verse of a chapter. "Weiterlesen" exists only for the active read-through. An inactive one that was never finished is continued with "Wieder öffnen".
 
-Open product question: choosing a finished read-through in the switcher reopens it at once, so its end date is lost without a question.
+Decided 2026-12-21: choosing a finished read-through in the switcher only shows it (0.23.11); only "Wieder öffnen" reopens it and drops its end date.
 
 Not checked yet for 0038.1f: touch dragging on a real phone, and the mapping editor, side panels and syntax arcs side by side with the number column (they sit outside the indented paragraph, so no change is expected).
 

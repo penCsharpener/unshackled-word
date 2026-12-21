@@ -16,7 +16,7 @@ export interface ReadingPassSwitcherProps {
   viewedId?: number;
   /**
    * The shown read-through changed: `undefined` means "the active one" (after choosing, creating or deleting), an id
-   * keeps a finished one on screen.
+   * shows a finished one.
    */
   onViewed: (id: number | undefined) => void;
 }
@@ -26,7 +26,8 @@ type DialogKind = "create" | "rename" | "delete";
 const NAME_MAX = 80;
 
 /**
- * Read-throughs ("Lesedurchgänge", roadmap 0038.4f): choose one (which activates it), start a new one, rename, finish, reopen
+ * Read-throughs ("Lesedurchgänge", roadmap 0038.4f): choose one (activates it, a finished one is
+ * only shown until "Wieder öffnen"), start a new one, rename, finish, reopen
  * and delete. Deleting asks first and names the number of ticks. At 100 % it only suggests finishing.
  */
 export function ReadingPassSwitcher({ passes, viewedId, onViewed }: ReadingPassSwitcherProps) {
@@ -95,7 +96,10 @@ export function ReadingPassSwitcher({ passes, viewedId, onViewed }: ReadingPassS
             onChange={(value) => {
               const pass = passes.find((p) => p.id === Number(value));
               if (!pass || pass.id === viewed?.id) return;
+              setProblem("");
               if (pass.isActive) onViewed(undefined);
+              // reopening would drop its end date, so that takes the button
+              else if (pass.finishedAt) onViewed(pass.id);
               else change(pass.id, { active: true }, () => onViewed(undefined));
             }}
             options={passes.map((pass) => ({

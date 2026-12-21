@@ -226,6 +226,26 @@ describe("ReadingPage", () => {
     await waitFor(() => expect(verse(1)).toHaveAttribute("aria-pressed", "true"));
   });
 
+  it("looks at a finished read-through and goes back without reopening it", async () => {
+    const server = newServer();
+    const old = fakePass(server, "Durchgang 1", { finished: true, ticks: [[43, 3, 1]] });
+    const current = fakePass(server, "2027", { active: true });
+    const { finishedAt } = old;
+    stubReadingServer(server);
+    renderPage("/reading?book=43&chapter=3");
+    await screen.findByText("Gesamt: 0 von 21 Versen gelesen (0 %)");
+    const select = screen.getByLabelText("Lesedurchgang:");
+    await userEvent.selectOptions(select, String(old.id));
+    await screen.findByText("Gesamt: 1 von 21 Versen gelesen (4 %)");
+    expect(screen.getByText(/Dieser Lesedurchgang ist beendet/)).toBeInTheDocument();
+    await waitFor(() => expect(verse(1)).toHaveAttribute("aria-pressed", "true"));
+    expect(verse(2)).toBeDisabled();
+    await userEvent.selectOptions(select, String(current.id));
+    await screen.findByText("Gesamt: 0 von 21 Versen gelesen (0 %)");
+    expect(old.finishedAt).toBe(finishedAt);
+    expect(current.isActive).toBe(true);
+  });
+
   it("suggests finishing a complete read-through", async () => {
     const server = newServer();
     const ticks: [number, number, number][] = [];
