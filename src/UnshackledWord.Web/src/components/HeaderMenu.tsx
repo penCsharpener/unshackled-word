@@ -1,9 +1,38 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { NavLink } from "react-router";
 import { Button } from "./Button";
 
 /** One menu link; `section` starts a new labelled group (separator plus muted heading) when it changes. */
-export type HeaderMenuItem = { key: string; to: string; label: string; section?: string };
+export type HeaderMenuLink = { key: string; to: string; label: string; section?: string };
+
+/**
+ * One menu entry that runs an action. `role` defaults to `menuitem`; `menuitemradio` and `menuitemcheckbox` carry
+ * `checked`. The menu closes after the action unless `keepOpen` is set.
+ */
+export type HeaderMenuAction = {
+  key: string;
+  label: string;
+  onSelect: () => void;
+  role?: "menuitem" | "menuitemradio" | "menuitemcheckbox";
+  checked?: boolean;
+  keepOpen?: boolean;
+  section?: string;
+};
+
+export type HeaderMenuItem = HeaderMenuLink | HeaderMenuAction;
+
+const ENTRY = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
+
+function menuEntries(panel: HTMLElement | null): HTMLElement[] {
+  return panel ? [...panel.querySelectorAll<HTMLElement>(ENTRY)] : [];
+}
 
 type HeaderMenuProps = {
   /** Content of the trigger button (icon or initial). */
@@ -28,8 +57,9 @@ type HeaderMenuProps = {
 };
 
 /**
- * Header trigger button with a popover menu of links; closes on outside click, Escape and selection.
- * Escape returns the focus to the trigger.
+ * Header trigger button with a popover menu of links and actions; closes on outside click, Escape and selection.
+ * Escape returns the focus to the trigger. Arrow keys, Home and End move between the entries; a menu opened from
+ * the keyboard puts the focus on the checked entry or the first one.
  */
 export function HeaderMenu({
   trigger,
@@ -47,6 +77,15 @@ export function HeaderMenu({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const focusOnOpen = useRef(false);
+
+  useEffect(() => {
+    if (!open || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    const entries = menuEntries(panelRef.current);
+    (entries.find((e) => e.getAttribute("aria-checked") === "true") ?? entries[0])?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +106,23 @@ export function HeaderMenu({
   }, [open]);
 
   const close = () => setOpen(false);
+  const onPanelKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const entries = menuEntries(panelRef.current);
+    if (entries.length === 0) return;
+    event.preventDefault();
+    const at = entries.indexOf(document.activeElement as HTMLElement);
+    const target =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? entries.length - 1
+          : event.key === "ArrowDown"
+            ? (at + 1) % entries.length
+            : (at <= 0 ? entries.length : at) - 1;
+    entries[target]?.focus();
+  };
   const toolbarContent = toolbar?.(close);
 
   return (
@@ -80,14 +136,27 @@ export function HeaderMenu({
         title={triggerTitle ?? label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
+        onClick={(event) => {
+          // detail 0: opened from the keyboard, so the focus moves into the menu
+          if (!open && event.detail === 0) focusOnOpen.current = true;
+          setOpen((value) => !value);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowDown" || open) return;
+          event.preventDefault();
+          focusOnOpen.current = true;
+          setOpen(true);
+        }}
       >
         {trigger}
       </Button>
       {open && (
         <div
+          ref={panelRef}
           role="menu"
           aria-label={label}
+          tabIndex={-1}
+          onKeyDown={onPanelKey}
           className={`header-menu-panel absolute top-full z-40 mt-2 flex min-w-48 flex-col gap-1 rounded-md border border-border bg-surface p-2 text-sm shadow-lg ${
             align === "start" ? "left-0" : "right-0"
           }`}
@@ -109,16 +178,32 @@ export function HeaderMenu({
                   {item.section}
                 </p>
               )}
-              <NavLink
-                role="menuitem"
-                to={item.to}
-                className={({ isActive }) =>
-                  `rounded-md px-2 py-1 hover:bg-surface-muted ${isActive ? "bg-surface-muted font-medium" : ""}`
-                }
-                onClick={close}
-              >
-                {item.label}
-              </NavLink>
+              {"to" in item ? (
+                <NavLink
+                  role="menuitem"
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `rounded-md px-2 py-1 hover:bg-surface-muted ${isActive ? "bg-surface-muted font-medium" : ""}`
+                  }
+                  onClick={close}
+                >
+                  {item.label}
+                </NavLink>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  role={item.role ?? "menuitem"}
+                  aria-checked={item.role && item.role !== "menuitem" ? !!item.checked : undefined}
+                  className={`justify-start! gap-2! text-left ${item.checked ? "bg-surface-muted font-medium" : ""}`}
+                  onClick={() => {
+                    item.onSelect();
+                    if (!item.keepOpen) close();
+                  }}
+                >
+                  {item.label}
+                </Button>
+              )}
             </Fragment>
           ))}
           {footer?.(close)}

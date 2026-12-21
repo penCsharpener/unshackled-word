@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -157,28 +157,33 @@ describe("ChapterPage reader level", () => {
     renderPage();
     await screen.findByText("Jener");
     expect(wordCalls(fetchMock)[0]).toContain("level=300");
-    fireEvent.change(screen.getByRole("slider", { name: "Lesefassung" }), {
-      target: { value: "0" },
-    });
+    await userEvent.click(screen.getByRole("button", { name: /^Lesefassung/ }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Elb 1871" }));
     await screen.findByText("Dieser");
     expect(wordCalls(fetchMock)).toHaveLength(2);
   });
 
-  it("refetches with the new level when the slider moves and stores it", async () => {
+  it("refetches with the new level when the version is chosen in the menu and stores it", async () => {
     const fetchMock = stubFetch();
     const { container } = renderPage();
     await screen.findByText("Jener");
-    const slider = screen.getByRole("slider", { name: "Lesefassung" });
-    expect(slider.getAttribute("aria-valuetext")).toBe("Revision");
-    fireEvent.change(slider, { target: { value: "0" } });
+    // the trigger names the current version, the menu lists the levels as the API names them
+    await userEvent.click(screen.getByRole("button", { name: "Lesefassung: Revision" }));
+    expect(screen.getAllByRole("menuitemradio").map((r) => r.textContent)).toEqual([
+      "Elb 1871",
+      "Revision",
+    ]);
+    expect(screen.getByRole("menuitemradio", { name: "Revision" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Elb 1871" }));
     await screen.findByText("Dieser");
     expect(wordCalls(fetchMock)).toHaveLength(2);
     expect(wordCalls(fetchMock)[1]).not.toContain("level=");
     expect(container.querySelector(".border-accent")).toBeNull();
     expect(localStorage.getItem("uw.readerLevel")).toBe("200");
-    expect(screen.getByRole("slider", { name: "Lesefassung" }).getAttribute("aria-valuetext")).toBe(
-      "Elb 1871",
-    );
+    expect(screen.getByRole("button", { name: "Lesefassung: Elb 1871" })).toBeInTheDocument();
   });
 
   it("opens the word popover for words of a revised verse that have no base word", async () => {

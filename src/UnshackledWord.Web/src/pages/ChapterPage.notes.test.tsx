@@ -175,7 +175,8 @@ describe("ChapterPage notes", () => {
     stubFetch(true, [note("c", undefined, "Kapitel", true), note("a", 2, "Erste", true)]);
     renderAt("/bible/43/3");
     await screen.findByRole("button", { name: "Notiz zu Vers 2 öffnen" });
-    await userEvent.click(screen.getByRole("button", { name: "Notiz zum Kapitel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Notiz zum Kapitel" }));
     const overlay = await screen.findByRole("dialog", { name: "Johannes 3" });
     expect(await within(overlay).findByText("Neue Notiz zu Johannes 3 (Kapitel)")).toBeVisible();
     expect(within(overlay).getByRole("button", { name: /^Kapitel\d/ })).toHaveAttribute(
@@ -207,45 +208,44 @@ describe("ChapterPage notes", () => {
     stubFetch(true, []);
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
+    const tabs = () => screen.queryByRole("tablist", { name: "Inhalt der Randspalte" });
     const pressed = () =>
-      within(screen.getByRole("group", { name: "Inhalt der Randspalte" }))
-        .getAllByRole("button")
-        .filter((b) => b.getAttribute("aria-pressed") === "true")
-        .map((b) => b.getAttribute("aria-label"));
-    expect(
-      within(screen.getByRole("group", { name: "Inhalt der Randspalte" })).getAllByRole("button"),
-    ).toHaveLength(4);
-    expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
+      within(tabs() ?? document.body)
+        .queryAllByRole("tab")
+        .filter((b) => b.getAttribute("aria-selected") === "true")
+        .map((b) => b.textContent);
+    expect(within(tabs() as HTMLElement).getAllByRole("tab")).toHaveLength(4);
+    expect(pressed()).toEqual(["Verweise"]);
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Ähnliche Verse zeigen (G)"]);
+    expect(pressed()).toEqual(["Ähnlich"]);
     expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("similar");
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Grundtext zeigen (G)"]);
+    expect(pressed()).toEqual(["Grundtext"]);
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Satzbau zeigen (G)"]);
+    expect(pressed()).toEqual(["Satzbau"]);
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
+    expect(pressed()).toEqual(["Verweise"]);
     // a hidden column appears again with the tool it had
     await userEvent.click(
       screen.getByRole("button", { name: "Linke Spalte ein- oder ausblenden" }),
     );
     expect(pressed()).toEqual([]);
     await userEvent.keyboard("g");
-    expect(pressed()).toEqual(["Querverweise (TSK) zeigen (G)"]);
+    expect(pressed()).toEqual(["Verweise"]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("turns the active mode off with a second press of its toolbar button", async () => {
+  it("hides the left column with its header switch and keeps the stored tool", async () => {
     stubLaptop();
     localStorage.setItem(READER_LEFT_KEY, "tsk");
     stubFetch(true, []);
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
-    const tsk = screen.getByRole("button", { name: "Querverweise (TSK) zeigen (G)" });
-    expect(tsk).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(tsk);
-    expect(tsk).toHaveAttribute("aria-pressed", "false");
+    const toggle = screen.getByRole("button", { name: "Linke Spalte ein- oder ausblenden" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");
     expect(localStorage.getItem(READER_COLUMNS_KEY)).toBe("left");
   });
@@ -256,24 +256,34 @@ describe("ChapterPage notes", () => {
     stubFetch(true, []);
     const { container } = renderAt("/bible/43/3");
     await screen.findByText("Dieser");
-    const similar = screen.getByRole("button", { name: "Ähnliche Verse zeigen (G)" });
-    for (const button of within(
-      screen.getByRole("group", { name: "Inhalt der Randspalte" }),
-    ).getAllByRole("button")) {
-      expect(button).toHaveAttribute("aria-pressed", "false");
-    }
+    const checked = async () => {
+      await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+      return screen
+        .getAllByRole("menuitemradio")
+        .filter((r) => r.getAttribute("aria-checked") === "true")
+        .map((r) => r.textContent);
+    };
+    // off plus the tools of a New Testament chapter, one at a time
+    expect(await checked()).toEqual(["Aus"]);
+    expect(screen.getAllByRole("menuitemradio").map((r) => r.textContent)).toEqual([
+      "Aus",
+      "Verweise",
+      "Grundtext",
+      "Satzbau",
+      "Ähnlich",
+    ]);
     expect(screen.queryByRole("complementary", { name: "Randspalte" })).toBeNull();
-    await userEvent.click(similar);
-    expect(similar).toHaveAttribute("aria-pressed", "true");
-    // the rail's heading and status are shown in flow, the per-verse panel under the verse
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Ähnlich" }));
+    // the menu closes; the rail's heading and status are shown in flow, the per-verse panel under the verse
+    expect(screen.queryByRole("menu")).toBeNull();
     expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
     const verse1 = container.querySelector("#v1") as HTMLElement;
     expect(
       await within(verse1).findByRole("group", { name: "Ähnliche Verse zu V. 1" }),
     ).toBeInTheDocument();
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");
-    await userEvent.click(similar);
-    expect(similar).toHaveAttribute("aria-pressed", "false");
+    expect(await checked()).toEqual(["Ähnlich"]);
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Aus" }));
     expect(within(verse1).queryByRole("group", { name: "Ähnliche Verse zu V. 1" })).toBeNull();
   });
 
@@ -289,7 +299,8 @@ describe("ChapterPage notes", () => {
     stubFetch(false, []);
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
-    await userEvent.click(screen.getByRole("button", { name: "Notiz zum Kapitel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Notiz zum Kapitel" }));
     expect(screen.getByText("Melde dich an, um Notizen zu schreiben.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Notiztext")).toBeNull();
   });

@@ -4,6 +4,7 @@ import {
   type FocusEvent as ReactFocusEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -17,10 +18,10 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { AgentRunDialog } from "@/components/AgentRunDialog";
 import { BookChapterPicker } from "@/components/BookChapterPicker";
 import { Button } from "@/components/Button";
+import { ChapterEndNav } from "@/components/ChapterEndNav";
 import { EmptyState } from "@/components/EmptyState";
-import { HeaderPickerBar } from "@/components/HeaderPickerBar";
+import { HeaderSlot } from "@/components/HeaderSlot";
 import { Icon } from "@/components/Icon";
-import { LevelSlider } from "@/components/LevelSlider";
 import { MappingEditor, type MappingSaveError } from "@/components/MappingEditor";
 import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
@@ -30,6 +31,7 @@ import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
+import { VersionMenu } from "@/components/VersionMenu";
 import { track, trackRevisionLevel } from "@/lib/analytics";
 import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -55,7 +57,6 @@ import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import { hasWordDetail, type ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
 import { anchorFor, type Note, type NoteTarget, noteEndVerse, noteVerse } from "@/lib/notes/api";
-import { NOTE_ADD_ICON_PATHS } from "@/lib/notes/icon";
 import { useChapterNotes, useUpdateNote } from "@/lib/notes/queries";
 import {
   isWordSelected,
@@ -86,12 +87,11 @@ import {
 import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
-import { ChapterNavLink } from "./chapter/ChapterNavLink";
+import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
 import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
-import { SidePanelModeToolbar } from "./chapter/SidePanelModeToolbar";
 import { StudyToolHead } from "./chapter/StudyToolHead";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { TskLinkHint } from "./chapter/TskLinkHint";
@@ -325,6 +325,24 @@ export function ChapterPage() {
     return { byVerse, byWord, ranges };
   }, [notes.data, verses.data]);
   const [notesRequest, setNotesRequest] = useState<NotesOverlayRequest>();
+  // The "⋯" menu beside the heading gets stable props, so a word hover never re-renders it.
+  const onChapterNote = useCallback(
+    () => setNotesRequest({ passage: { kind: "chapter" }, write: true, filter: "chapter" }),
+    [],
+  );
+  const onChapterAi = useCallback(() => setAiRange({ fromVerse: 1 }), []);
+  const chapterTracking = useMemo(
+    () => (signedIn ? { value: tracking, onChange: setTracking } : undefined),
+    [signedIn, tracking, setTracking],
+  );
+  // below 80rem there are no tabs: the choice of the study tool lives in the menu
+  const chapterTools = useMemo(
+    () =>
+      hasLeftColumn
+        ? undefined
+        : { mode: sideMode, onChange: changeSideMode, lxxAvailable, syntaxAvailable },
+    [hasLeftColumn, sideMode, changeSideMode, lxxAvailable, syntaxAvailable],
+  );
   /** last verse note action, so a shift-click on a second verse's action makes it a range */
   const lastVerseDraft = useRef<number>(undefined);
   /** The overlay at a note: its passage is the marker's anchor (verse markers: the verse). */
@@ -944,6 +962,7 @@ export function ChapterPage() {
     />
   );
   const { rowTool, rightMode } = side;
+  const showLinkHint = linkMode && (linkSelection || link.pending || link.error || link.proposed);
 
   return (
     <>
@@ -954,162 +973,99 @@ export function ChapterPage() {
         currentChapter={ref.chapter}
         placement="header"
       />
-      <HeaderPickerBar>
-        <div className="flex h-10 shrink-0 items-center">
-          <LevelSlider
-            levels={reader.levels}
-            value={reader.level}
-            onChange={(level) => {
-              reader.setLevel(level);
-              trackRevisionLevel(level);
-            }}
-            label={t("bible.revision.levelSlider")}
-          />
-        </div>
-        {hasLeftColumn && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={sideMode !== "off"}
-            aria-label={t("bible.sidePanel.toggleLeft")}
-            title={t("bible.sidePanel.toggleLeft")}
-            onClick={() => side.toggleColumn("left")}
-          >
-            <Icon name="columnLeft" size="md" />
-          </Button>
-        )}
-        {layout.right.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={rightMode !== undefined}
-            aria-label={t("bible.sidePanel.toggleRight")}
-            title={t("bible.sidePanel.toggleRight")}
-            onClick={() => side.toggleColumn("right")}
-          >
-            <Icon name="columnRight" size="md" />
-          </Button>
-        )}
-      </HeaderPickerBar>
+      <HeaderSlot slot="version">
+        <VersionMenu
+          levels={reader.levels}
+          value={reader.level}
+          onChange={(level) => {
+            reader.setLevel(level);
+            trackRevisionLevel(level);
+          }}
+        />
+      </HeaderSlot>
+      {(hasLeftColumn || layout.right.length > 0) && (
+        <HeaderSlot slot="tools">
+          {hasLeftColumn && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={sideMode !== "off"}
+              aria-label={t("bible.sidePanel.toggleLeft")}
+              title={t("bible.sidePanel.toggleLeft")}
+              onClick={() => side.toggleColumn("left")}
+            >
+              <Icon name="columnLeft" size="md" />
+            </Button>
+          )}
+          {layout.right.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={rightMode !== undefined}
+              aria-label={t("bible.sidePanel.toggleRight")}
+              title={t("bible.sidePanel.toggleRight")}
+              onClick={() => side.toggleColumn("right")}
+            >
+              <Icon name="columnRight" size="md" />
+            </Button>
+          )}
+        </HeaderSlot>
+      )}
       <ReaderColumns
         ref={colRef}
         columns={side.columns}
-        head={
-          <>
-            {/* From 64rem the header carries the arrows to the neighbouring chapters. */}
-            <header className="flex items-center justify-between gap-4 lg:justify-center">
-              <ChapterNavLink
-                target={prev}
-                direction="previous"
-                label={prev ? reference(prev) : undefined}
-                className="lg:hidden"
-              />
-              <div className="flex items-start gap-1">
-                <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
-                  {reference(ref)}
-                </h1>
-                {markerFor("chapter", (count) =>
-                  t("notes.markerChapter", { count, reference: reference(ref) }),
-                )}
-              </div>
-              <ChapterNavLink
-                target={next}
-                direction="next"
-                label={next ? reference(next) : undefined}
-                className="lg:hidden"
-              />
-            </header>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-              {/* it knows one tool only; with two side columns their tabs replace it */}
-              {layout.right.length === 0 && (
-                <SidePanelModeToolbar
-                  mode={sideMode}
-                  onModeChange={changeSideMode}
-                  lxxAvailable={lxxAvailable}
-                  syntaxAvailable={syntaxAvailable}
+        title={
+          <header className="flex items-center justify-center gap-1">
+            <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
+              {reference(ref)}
+            </h1>
+            {markerFor("chapter", (count) =>
+              t("notes.markerChapter", { count, reference: reference(ref) }),
+            )}
+            <ChapterMenu
+              onNote={onChapterNote}
+              tracking={chapterTracking}
+              onAiRedo={canRevise ? onChapterAi : undefined}
+              tools={chapterTools}
+            />
+          </header>
+        }
+        strip={
+          markQuery !== "" || showLinkHint ? (
+            <>
+              {markQuery !== "" && (
+                <div className="flex justify-center py-1">
+                  <SearchMarkBar
+                    query={markQuery}
+                    status={markStatus}
+                    count={chapterMatches.data?.total}
+                    previous={previousHit && reference(previousHit)}
+                    next={nextHit && reference(nextHit)}
+                    onNavigate={(direction) => {
+                      const target = direction === "previous" ? previousHit : nextHit;
+                      if (target) navigate(chapterPath(target));
+                    }}
+                    onOpen={() => setSearchOpen(true)}
+                    onOff={() => setSearchMark(false)}
+                  />
+                </div>
+              )}
+              {showLinkHint && (
+                <TskLinkHint
+                  selection={
+                    linkSelection && {
+                      verse: linkSelection.verse,
+                      count: linkSelection.keys.length,
+                    }
+                  }
+                  proposed={link.proposed}
+                  pending={link.pending}
+                  error={link.error}
+                  onCancel={link.cancel}
                 />
               )}
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={t("notes.addChapter")}
-                title={t("notes.addChapter")}
-                onClick={() => startNote({ kind: "chapter" })}
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {NOTE_ADD_ICON_PATHS.map((d) => (
-                    <path key={d} d={d} />
-                  ))}
-                </svg>
-              </Button>
-              {signedIn && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  aria-pressed={tracking}
-                  aria-label={t("reading.tracking")}
-                  title={t("reading.tracking")}
-                  onClick={() => setTracking(!tracking)}
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M6 3h12v18l-6-4-6 4Z" />
-                    <path d="m9 9.5 2.2 2.2L15 8" />
-                  </svg>
-                </Button>
-              )}
-              {canRevise && (
-                <Button variant="ghost" size="sm" onClick={() => setAiRange({ fromVerse: 1 })}>
-                  {t("agent.chapter.aiRedo")}
-                </Button>
-              )}
-            </div>
-            {markQuery !== "" && (
-              <div className="mt-2 flex justify-center">
-                <SearchMarkBar
-                  query={markQuery}
-                  status={markStatus}
-                  count={chapterMatches.data?.total}
-                  previous={previousHit && reference(previousHit)}
-                  next={nextHit && reference(nextHit)}
-                  onNavigate={(direction) => {
-                    const target = direction === "previous" ? previousHit : nextHit;
-                    if (target) navigate(chapterPath(target));
-                  }}
-                  onOpen={() => setSearchOpen(true)}
-                  onOff={() => setSearchMark(false)}
-                />
-              </div>
-            )}
-            {linkMode && (linkSelection || link.pending || link.error || link.proposed) && (
-              <TskLinkHint
-                selection={
-                  linkSelection && { verse: linkSelection.verse, count: linkSelection.keys.length }
-                }
-                proposed={link.proposed}
-                pending={link.pending}
-                error={link.error}
-                onCancel={link.cancel}
-              />
-            )}
-          </>
+            </>
+          ) : undefined
         }
         left={
           hasLeftColumn && sideMode !== "off"
@@ -1190,7 +1146,7 @@ export function ChapterPage() {
           {...paint}
           lang="de"
           aria-busy={verses.isLoading}
-          className={`reader-text mt-6 font-scripture text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
+          className={`reader-text mt-2 font-scripture md:mt-6 text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
         >
           {verses.isLoading && <p className="text-fg-muted">{t("bible.chapter.loading")}</p>}
           {verses.isError && (
@@ -1447,20 +1403,10 @@ export function ChapterPage() {
             </div>
           )}
         </article>
-        <footer className="mt-8 flex justify-between">
-          <ChapterNavLink
-            target={prev}
-            direction="previous"
-            label={prev ? reference(prev) : undefined}
-            withLabel
-          />
-          <ChapterNavLink
-            target={next}
-            direction="next"
-            label={next ? reference(next) : undefined}
-            withLabel
-          />
-        </footer>
+        <ChapterEndNav
+          previous={prev ? { path: chapterPath(prev), label: reference(prev) } : undefined}
+          next={next ? { path: chapterPath(next), label: reference(next) } : undefined}
+        />
       </ReaderColumns>
       <WordHoverTip store={words} />
       <NotesOverlay

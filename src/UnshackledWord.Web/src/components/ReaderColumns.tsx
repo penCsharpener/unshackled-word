@@ -4,7 +4,7 @@ import type { ReaderColumnsState, ReaderSide, StudyTool } from "@/lib/bible/read
 import { publishHeight } from "@/lib/publishHeight";
 import { Tabs } from "./Tabs";
 
-const publishHeadHeight = publishHeight("--reader-head-h");
+const publishStripHeight = publishHeight("--reader-strip-h");
 
 export interface ReaderColumn {
   /** Tools of the column that the chapter has, in the order of the tabs. */
@@ -20,8 +20,10 @@ export interface ReaderColumn {
 export interface ReaderColumnsProps {
   /** Written to `data-columns`; `index.css` places everything by it. */
   columns: ReaderColumnsState;
-  /** Head of the German column, sticky below the app header. */
-  head: ReactNode;
+  /** Chapter heading above the columns; it scrolls away with the text. */
+  title: ReactNode;
+  /** Slim sticky strip in the German column (search marks, link hint); absent = no strip. */
+  strip?: ReactNode;
   /** The side columns: their heads, and their pane unless the content stands in the verse rows (`VerseSide`). */
   left?: ReaderColumn;
   right?: ReaderColumn;
@@ -62,10 +64,15 @@ function ColumnPane({ side, children }: { side: ReaderSide; children: ReactNode 
   );
 }
 
-/** Grid of the reader: the German text with optional side columns, their heads and tabs. The window stays the scroller. */
+/**
+ * Grid of the reader: row 1 is [left head | heading | right head], row 2 the chapter. The side heads and the strip are
+ * sticky grid items that span the whole chapter, so they stay below the app header while the heading scrolls away.
+ * The window stays the scroller.
+ */
 export function ReaderColumns({
   columns,
-  head,
+  title,
+  strip,
   left,
   right,
   overlay,
@@ -74,11 +81,14 @@ export function ReaderColumns({
 }: ReaderColumnsProps) {
   return (
     <div ref={ref} className="reader-columns" data-columns={columns}>
-      <div ref={publishHeadHeight} className="reader-head" data-testid="reader-sticky-head">
-        <div className="reader-head-main">{head}</div>
-        {left && <ColumnHead side="left" column={left} />}
-        {right && <ColumnHead side="right" column={right} />}
-      </div>
+      <div className="reader-title">{title}</div>
+      {left && <ColumnHead side="left" column={left} />}
+      {right && <ColumnHead side="right" column={right} />}
+      {strip && (
+        <div ref={publishStripHeight} className="reader-strip">
+          {strip}
+        </div>
+      )}
       <div className="reader-body">
         {left?.pane && <ColumnPane side="left">{left.pane}</ColumnPane>}
         {children}

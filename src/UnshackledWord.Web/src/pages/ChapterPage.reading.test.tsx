@@ -246,7 +246,10 @@ describe("ChapterPage reading progress", () => {
     stubServer(false);
     const { container, unmount } = renderPage();
     await screen.findByText("Wort1");
-    expect(screen.queryByRole("button", { name: "Lesefortschritt" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    expect(screen.getByRole("menuitem", { name: "Notiz zum Kapitel" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Lesefortschritt" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("button", { name: "Vers 1 gelesen" })).toBeNull();
     // without tracking the number chooses its verse
     expect(container.querySelector("#v1")).toHaveAttribute("data-active");
@@ -258,7 +261,11 @@ describe("ChapterPage reading progress", () => {
     stubServer(true);
     renderPage();
     await ready();
-    await userEvent.click(screen.getByRole("button", { name: "Lesefortschritt" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    const tracking = screen.getByRole("menuitemcheckbox", { name: "Lesefortschritt" });
+    expect(tracking).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(tracking);
+    expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.queryByRole("button", { name: "Vers 1 gelesen" })).toBeNull();
     expect(localStorage.getItem(READING_TRACKING_KEY)).toBe("false");
   });

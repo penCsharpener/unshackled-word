@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { Select } from "@/components/Select";
@@ -25,6 +26,58 @@ function SyntaxArcsToggle() {
         </Button>
       ))}
     </fieldset>
+  );
+}
+
+/**
+ * Source and legend of the Satzbau highlights behind a button. They lie over the text below the head instead of
+ * standing in it, so the head is as high as the heads of the other tools and the German text does not move on a tab change.
+ */
+function SyntaxLegend() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: Escape closes the legend from inside it, the button is the control
+    <div
+      className="relative"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {t("bible.sidePanel.syntax.legend.toggle")}
+      </Button>
+      {open && (
+        <div className="absolute top-full left-0 z-20 mt-1 flex w-max max-w-72 flex-col gap-2 rounded-md border border-border bg-surface p-2 text-xs text-fg-muted shadow-lg">
+          <p>{t("bible.sidePanel.syntax.source")}</p>
+          <ul
+            aria-label={t("bible.sidePanel.syntax.legend.label")}
+            className="flex flex-wrap gap-x-2 gap-y-1"
+          >
+            <li className="rounded-md bg-mark-linked px-1 text-fg outline-2 outline-offset-1 outline-accent">
+              {t("bible.sidePanel.syntax.legend.self")}
+            </li>
+            <li className="rounded-md bg-mark-same px-1 text-fg underline decoration-solid decoration-2 underline-offset-4">
+              {t("bible.sidePanel.syntax.legend.head")}
+            </li>
+            <li className="rounded-md bg-mark-related px-1 text-fg underline decoration-dotted decoration-2 underline-offset-4">
+              {t("bible.sidePanel.syntax.legend.dependent")}
+            </li>
+            <li className="rounded-md bg-mark-link px-1 text-fg underline decoration-dashed decoration-2 underline-offset-4">
+              {t("bible.sidePanel.syntax.legend.referent")}
+            </li>
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -63,7 +116,7 @@ export interface SidePanelRailProps {
 
 /**
  * Head of the side panel: heading of the shown content, its options (TSK switches, edition, Daniel's text form, Satzbau
- * legend) and the loading / error status. The mode itself is chosen in the tabs of `ReaderColumns` or in `SidePanelModeToolbar`.
+ * legend) and the loading / error status. The mode itself is chosen in the tabs of `ReaderColumns` or in the menu beside the chapter heading (`ChapterMenu`).
  */
 export function SidePanelRail({
   mode,
@@ -147,27 +200,10 @@ export function SidePanelRail({
         </div>
       )}
       {mode === "syntax" && (
-        <>
-          <p className="text-xs text-fg-muted">{t("bible.sidePanel.syntax.source")}</p>
-          <ul
-            aria-label={t("bible.sidePanel.syntax.legend.label")}
-            className="flex flex-wrap gap-x-2 gap-y-1 text-xs text-fg-muted"
-          >
-            <li className="rounded-md bg-mark-linked px-1 text-fg outline-2 outline-offset-1 outline-accent">
-              {t("bible.sidePanel.syntax.legend.self")}
-            </li>
-            <li className="rounded-md bg-mark-same px-1 text-fg underline decoration-solid decoration-2 underline-offset-4">
-              {t("bible.sidePanel.syntax.legend.head")}
-            </li>
-            <li className="rounded-md bg-mark-related px-1 text-fg underline decoration-dotted decoration-2 underline-offset-4">
-              {t("bible.sidePanel.syntax.legend.dependent")}
-            </li>
-            <li className="rounded-md bg-mark-link px-1 text-fg underline decoration-dashed decoration-2 underline-offset-4">
-              {t("bible.sidePanel.syntax.legend.referent")}
-            </li>
-          </ul>
+        <div className="flex flex-wrap items-center gap-2">
+          <SyntaxLegend />
           <SyntaxArcsToggle />
-        </>
+        </div>
       )}
       {mode === "lxx" && <p className="text-xs text-fg-muted">{t("bible.sidePanel.lxx.info")}</p>}
       {mode === "lxx" && lxxForm && (

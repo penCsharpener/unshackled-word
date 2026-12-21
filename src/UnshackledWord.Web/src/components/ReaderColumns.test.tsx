@@ -15,7 +15,7 @@ function columnsWith(columns: ReaderColumnsState, placement?: WordFlyoutProps["p
   return (
     <ReaderColumns
       columns={columns}
-      head={<h1>Kapitel</h1>}
+      title={<h1>Kapitel</h1>}
       left={
         columns === "left" || columns === "both"
           ? {
@@ -98,6 +98,36 @@ describe("ReaderColumns", () => {
     expect(pane?.closest(".reader-text")).toBeNull();
   });
 
+  it("puts heading and side heads in row 1 of the grid, the strip as a sticky grid item", () => {
+    const { container, rerender } = render(columnsWith("both"));
+    const grid = container.querySelector(".reader-columns") as HTMLElement;
+    const title = container.querySelector(".reader-title") as HTMLElement;
+    expect(title.parentElement).toBe(grid);
+    expect(title).toContainElement(screen.getByRole("heading", { name: "Kapitel" }));
+    for (const side of container.querySelectorAll(".reader-head-side")) {
+      expect(side.parentElement).toBe(grid);
+    }
+    // no strip unless something is shown in it
+    expect(container.querySelector(".reader-strip")).toBeNull();
+    rerender(
+      <ReaderColumns columns="single" title="T" strip={<p>Markiert: Liebe</p>}>
+        <article className="reader-text">Text</article>
+      </ReaderColumns>,
+    );
+    expect(container.querySelector(".reader-columns > .reader-strip")).toHaveTextContent(
+      "Markiert: Liebe",
+    );
+  });
+
+  it("makes the side heads and the strip sticky over the whole chapter", () => {
+    expect(css).toMatch(/\.reader-head-side \{[^}]*position: sticky[^}]*grid-row: 1 \/ -1/);
+    expect(css).toMatch(/\.reader-strip \{[^}]*position: sticky/);
+  });
+
+  it("gives every side head the same minimum height, so the text does not move on a tab change", () => {
+    expect(css).toMatch(/\.reader-head-side \{[^}]*min-height: calc\(var\(--spacing\) \* 28\)/);
+  });
+
   it("uses the widths of the layout table in the tokens", () => {
     const widths = READER_LAYOUTS.filter((l) => l.left.length > 0).map((l) => l.minWidth);
     expect(widths).toEqual([
@@ -111,7 +141,7 @@ describe("ReaderColumns", () => {
     render(
       <ReaderColumns
         columns="left"
-        head={null}
+        title={null}
         left={{
           tools: ["original", "lxx", "tsk"],
           active: "original",

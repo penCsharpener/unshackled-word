@@ -909,6 +909,10 @@ export const en: Translation = {
       next: "Next chapter: {{reference}}",
       noPrevious: "No previous chapter",
       noNext: "No next chapter",
+      menu: "Chapter menu",
+      endNav: "Chapter navigation",
+      endPrevious: "Back: {{reference}}",
+      endNext: "Next: {{reference}}",
     },
     grammar: {
       partOfSpeech: {
@@ -1088,7 +1092,7 @@ export const en: Translation = {
     revision: {
       triggerLabel: "Revise verse {{verse}}",
       triggerLabelOpen: "Close the revision of verse {{verse}}",
-      levelSlider: "Reader level",
+      versionMenu: "Reader version: {{name}}",
       revisedMark: "revised: {{level}}",
       panelLabel: "Revision {{reference}}",
       loading: "Loading …",
@@ -1461,16 +1465,10 @@ export const en: Translation = {
       },
       toggleLeft: "Show or hide the left column",
       toggleRight: "Show or hide the right column",
+      toolGroup: "Study tool (G)",
+      toolOff: "Off",
       selectOriginal: "{{original}}: open the German word",
       unmappedOriginal: "{{original}}: not mapped to a German word",
-      mode: {
-        tsk: "Show cross references (TSK) (G)",
-        original: "Show source text (G)",
-        syntax: "Show syntax (G)",
-        lxx: "Show Septuagint (Swete) (G)",
-        similar: "Show similar verses (G)",
-        off: "Hide side panel (G)",
-      },
       announce: {
         tsk: "Showing cross references",
         original: "Showing source text",
@@ -1510,6 +1508,7 @@ export const en: Translation = {
       syntax: {
         source: "Reading by MACULA, not checked by us",
         legend: {
+          toggle: "Legend and source",
           label: "Legend of the highlights",
           self: "shown",
           head: "head",

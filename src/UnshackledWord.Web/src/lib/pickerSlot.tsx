@@ -1,23 +1,31 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 
 /**
- * Two empty containers in the header: the middle one holds the book picker, the one before the user menu
- * the reader tools (level slider, column buttons). A page renders into them with a portal.
+ * Three empty containers in the header that a page fills with a portal (`HeaderSlot`): the middle one holds the book
+ * picker, the version slot comes before the search and the tools slot (column switches) after it.
  */
-const SlotContext = createContext<HTMLElement | null>(null);
-const SetSlotContext = createContext<(element: HTMLElement | null) => void>(() => {});
-const ToolsSlotContext = createContext<HTMLElement | null>(null);
-const SetToolsSlotContext = createContext<(element: HTMLElement | null) => void>(() => {});
+type Slot = HTMLElement | null;
+const SlotContext = createContext<Slot>(null);
+const SetSlotContext = createContext<(element: Slot) => void>(() => {});
+const VersionSlotContext = createContext<Slot>(null);
+const SetVersionSlotContext = createContext<(element: Slot) => void>(() => {});
+const ToolsSlotContext = createContext<Slot>(null);
+const SetToolsSlotContext = createContext<(element: Slot) => void>(() => {});
 
 export function PickerSlotProvider({ children }: { children: ReactNode }) {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [toolsSlot, setToolsSlot] = useState<HTMLElement | null>(null);
+  const [slot, setSlot] = useState<Slot>(null);
+  const [versionSlot, setVersionSlot] = useState<Slot>(null);
+  const [toolsSlot, setToolsSlot] = useState<Slot>(null);
   return (
     <SetSlotContext.Provider value={setSlot}>
       <SlotContext.Provider value={slot}>
-        <SetToolsSlotContext.Provider value={setToolsSlot}>
-          <ToolsSlotContext.Provider value={toolsSlot}>{children}</ToolsSlotContext.Provider>
-        </SetToolsSlotContext.Provider>
+        <SetVersionSlotContext.Provider value={setVersionSlot}>
+          <VersionSlotContext.Provider value={versionSlot}>
+            <SetToolsSlotContext.Provider value={setToolsSlot}>
+              <ToolsSlotContext.Provider value={toolsSlot}>{children}</ToolsSlotContext.Provider>
+            </SetToolsSlotContext.Provider>
+          </VersionSlotContext.Provider>
+        </SetVersionSlotContext.Provider>
       </SlotContext.Provider>
     </SetSlotContext.Provider>
   );
@@ -33,7 +41,17 @@ export function useSetPickerSlot(): (element: HTMLElement | null) => void {
   return useContext(SetSlotContext);
 }
 
-/** The reader tools of the header, before the user menu. */
+/** The version menu of the header, before the search. */
+export function useVersionSlot(): HTMLElement | null {
+  return useContext(VersionSlotContext);
+}
+
+/** Ref callback for the header's version slot element. */
+export function useSetVersionSlot(): (element: HTMLElement | null) => void {
+  return useContext(SetVersionSlotContext);
+}
+
+/** The reader tools of the header (column switches), after the search. */
 export function useToolsSlot(): HTMLElement | null {
   return useContext(ToolsSlotContext);
 }

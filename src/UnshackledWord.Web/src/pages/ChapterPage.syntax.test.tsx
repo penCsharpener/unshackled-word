@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -227,10 +227,13 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
     renderAt("/bible/66/1");
     const user = userEvent.setup();
     await user.hover(await screen.findByRole("button", { name: /^ὁ,/ }));
-    expect(wordBtn("ὁ").className).toContain("bg-mark-linked");
-    expect(wordBtn("θεὸς").className).toContain("bg-mark-same");
-    // the German word mapped to θεὸς carries the head highlight, ὁ itself has no German word
-    expect(highlighted("syntax-head")).toEqual(["Gott"]);
+    // the German words and their mapping load after the Greek ones: wait for the state, not for time
+    await waitFor(() => {
+      expect(wordBtn("ὁ").className).toContain("bg-mark-linked");
+      expect(wordBtn("θεὸς").className).toContain("bg-mark-same");
+      // the German word mapped to θεὸς carries the head highlight, ὁ itself has no German word
+      expect(highlighted("syntax-head")).toEqual(["Gott"]);
+    });
     expect(highlighted("syntax-self")).toEqual([]);
     await user.unhover(wordBtn("ὁ"));
     expect(highlights.size).toBe(0);
@@ -347,6 +350,12 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
     stubFetch();
     renderAt("/bible/66/1");
     await screen.findByRole("button", { name: /^ὁ,/ });
+    // source and legend lie over the text behind a button, so the head keeps the height of the other tools
+    expect(screen.queryByRole("list", { name: "Legende der Hervorhebungen" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Legende und Quelle" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Deutung: MACULA, nicht von uns geprüft")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Legende der Hervorhebungen" })).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "MACULA Greek Linguistic Datasets" });
@@ -360,7 +369,9 @@ describe("ChapterPage syntax panel (0033.5f)", () => {
     stubFetch({ ...syntax, verses: [] });
     renderAt("/bible/66/1");
     expect(await screen.findByRole("group", { name: /Grundtext von Vers 1/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Satzbau zeigen/ })).not.toBeInTheDocument();
+    const tabs = within(screen.getByRole("tablist", { name: "Inhalt der Randspalte" }));
+    expect(tabs.getByRole("tab", { name: "Grundtext" })).toBeInTheDocument();
+    expect(tabs.queryByRole("tab", { name: "Satzbau" })).not.toBeInTheDocument();
     // the choice stays stored for the next chapter
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("syntax");
   });

@@ -409,7 +409,8 @@ describe("ChapterPage TSK link mode (roadmap 0024.5f)", () => {
     stubFetch();
     renderAt("/bible/1/1");
     await screen.findByText("Anfang");
-    fireEvent.click(screen.getByRole("button", { name: "Querverweise (TSK) zeigen (G)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Verweise" }));
     const user = await openLinkMode();
     const link = screen.getByRole("link", { name: "Psalmen 33,6" });
     await user.hover(link);

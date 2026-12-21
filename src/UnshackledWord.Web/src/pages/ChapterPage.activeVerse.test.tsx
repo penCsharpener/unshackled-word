@@ -259,7 +259,8 @@ describe("ChapterPage study data of the active verse", () => {
 
   it("without side columns lists the references under every verse", async () => {
     await openChapter(70);
-    await userEvent.click(screen.getByRole("button", { name: "Querverweise (TSK) zeigen (G)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Verweise" }));
     expect((await pane(1)).closest(".verse-row")).toHaveAttribute("id", "v1");
     expect((await pane(2)).closest(".verse-row")).toHaveAttribute("id", "v2");
     expect(document.querySelector(".reader-pane")).toBeNull();

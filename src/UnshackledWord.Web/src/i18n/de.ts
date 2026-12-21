@@ -911,6 +911,10 @@ export const de = {
       next: "Nächstes Kapitel: {{reference}}",
       noPrevious: "Kein vorheriges Kapitel",
       noNext: "Kein nächstes Kapitel",
+      menu: "Kapitelmenü",
+      endNav: "Kapitelwechsel",
+      endPrevious: "Zurück: {{reference}}",
+      endNext: "Weiter: {{reference}}",
     },
     grammar: {
       partOfSpeech: {
@@ -1099,7 +1103,7 @@ export const de = {
     revision: {
       triggerLabel: "Vers {{verse}} revidieren",
       triggerLabelOpen: "Revision von Vers {{verse}} schließen",
-      levelSlider: "Lesefassung",
+      versionMenu: "Lesefassung: {{name}}",
       revisedMark: "revidiert: {{level}}",
       panelLabel: "Revision {{reference}}",
       loading: "Lädt …",
@@ -1474,18 +1478,12 @@ export const de = {
         lxx: "LXX",
         similar: "Ähnlich",
       },
+      toolGroup: "Studienwerkzeug (G)",
+      toolOff: "Aus",
       toggleLeft: "Linke Spalte ein- oder ausblenden",
       toggleRight: "Rechte Spalte ein- oder ausblenden",
       selectOriginal: "{{original}}: deutsches Wort öffnen",
       unmappedOriginal: "{{original}}: keinem deutschen Wort zugeordnet",
-      mode: {
-        tsk: "Querverweise (TSK) zeigen (G)",
-        original: "Grundtext zeigen (G)",
-        syntax: "Satzbau zeigen (G)",
-        lxx: "Septuaginta (Swete) zeigen (G)",
-        similar: "Ähnliche Verse zeigen (G)",
-        off: "Randspalte ausblenden (G)",
-      },
       announce: {
         tsk: "Querverweise werden angezeigt",
         original: "Grundtext wird angezeigt",
@@ -1525,6 +1523,7 @@ export const de = {
       syntax: {
         source: "Deutung: MACULA, nicht von uns geprüft",
         legend: {
+          toggle: "Legende und Quelle",
           label: "Legende der Hervorhebungen",
           self: "gezeigt",
           head: "Bezugswort",

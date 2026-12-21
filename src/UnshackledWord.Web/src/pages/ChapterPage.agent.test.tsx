@@ -111,17 +111,31 @@ describe("ChapterPage: KI neu zuordnen", () => {
     stubFetch(null);
     renderPage();
     await screen.findByText("Dieser");
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    expect(screen.getByRole("menuitem", { name: "Notiz zum Kapitel" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /KI neu zuordnen/ })).toBeNull();
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("button", { name: /KI neu zuordnen/ })).toBeNull();
     openAlign(1);
     await screen.findByRole("region", { name: "Zuordnung Johannes 3,1" });
     expect(screen.queryByRole("button", { name: /KI neu zuordnen/ })).toBeNull();
   });
 
-  it("a maintainer starts it for the whole chapter from the header", async () => {
+  it("is not in the chapter menu of a signed-in reader without the maintainer role", async () => {
+    stubFetch(["reader"]);
+    renderPage();
+    await screen.findByText("Dieser");
+    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
+    await screen.findByRole("menuitemcheckbox", { name: "Lesefortschritt" });
+    expect(screen.queryByRole("menuitem", { name: /KI neu zuordnen/ })).toBeNull();
+  });
+
+  it("a maintainer starts it for the whole chapter from the menu beside the heading", async () => {
     const fetchMock = stubFetch(["maintainer"]);
     renderPage();
     await screen.findByText("Dieser");
-    await userEvent.click(await screen.findByRole("button", { name: "KI neu zuordnen …" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Kapitelmenü" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "KI neu zuordnen …" }));
     const dialog = await screen.findByRole("dialog", { name: "KI neu zuordnen" });
     expect(within(dialog).getByLabelText("Von Kapitel")).toHaveValue(3);
     expect(within(dialog).getByLabelText("Von Vers")).toHaveValue(1);
@@ -149,7 +163,9 @@ describe("ChapterPage: KI neu zuordnen", () => {
     const fetchMock = stubFetch(["maintainer"]);
     renderPage();
     await screen.findByText("Dieser");
-    await screen.findByRole("button", { name: "KI neu zuordnen …" });
+    await userEvent.click(await screen.findByRole("button", { name: "Kapitelmenü" }));
+    await screen.findByRole("menuitem", { name: "KI neu zuordnen …" });
+    await userEvent.keyboard("{Escape}");
     openAlign(2);
     await screen.findByRole("region", { name: "Zuordnung Johannes 3,2" });
     await userEvent.click(screen.getByRole("button", { name: /KI neu zuordnen \(dieser Vers/ }));

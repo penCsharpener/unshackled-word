@@ -96,7 +96,7 @@ export interface WordTipCardProps {
   /** Lexicon note, plain text (line breaks kept), clamped to five lines. */
   note?: string;
   /**
-   * Syntax lines (roadmap 0033.5f). The card then is a strip sticky footer under 1200px, right below the sticky header from there (`.word-tip-strip`), not next to
+   * Syntax lines (roadmap 0033.5f). The card then is a strip right below the sticky header (`.word-tip-strip`), not next to
    * the word, so it never hides words and does not move the page.
    */
   syntax?: WordTipSyntax;

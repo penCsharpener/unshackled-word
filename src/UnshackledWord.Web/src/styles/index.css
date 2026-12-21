@@ -20,10 +20,10 @@
   /* Mobile: one menu row. */
   --app-header-h: calc(var(--spacing) * 14);
   /*
-    Top of sticky rows in the page (chapter header, side rail head): below the app header and, under 1200px,
-    below the in-page sticky tools bar, whose measured height HeaderPickerBar sets as --picker-bar-h.
+    Top of sticky rows in the page (column heads, strip, fly-out): directly below the app header, the only sticky bar
+    above the text.
   */
-  --reader-sticky-top: calc(var(--app-header-h) + var(--picker-bar-h, 0px));
+  --reader-sticky-top: var(--app-header-h);
   color-scheme: light;
   --uw-bg: oklch(0.99 0.004 85);
   --uw-surface: oklch(1 0 0);
@@ -121,10 +121,12 @@
 .reader-columns {
   position: relative;
   /* down to the footer, also in a short chapter: the pane of a side column uses that room */
-  display: flex;
+  display: grid;
   flex: 1 0 auto;
-  flex-direction: column;
-  margin-top: calc(var(--spacing) * 6);
+  /* row 1: heading and side heads, row 2: the chapter */
+  grid-template-rows: auto 1fr;
+  /* what is sticky below the app header: the side heads and the strip (published by ReaderColumns) */
+  --reader-head-h: var(--reader-strip-h, 0px);
   /* registered as a length: the same width inside the larger font of the text */
   --reader-text-w: 65ch;
   --reader-gap: calc(var(--spacing) * 8);
@@ -164,7 +166,7 @@
   }
 }
 
-.reader-head,
+.reader-columns,
 .reader-body,
 .reader-text,
 .verse-row,
@@ -174,7 +176,8 @@
   column-gap: var(--reader-gap);
 }
 
-.reader-head-main,
+.reader-title,
+.reader-strip,
 .reader-body > *,
 .reader-text > *,
 .verse-main,
@@ -189,21 +192,54 @@
   grid-column: 1 / -1;
 }
 
-.reader-head {
+@media (min-width: 48rem) {
+  .reader-columns {
+    margin-top: calc(var(--spacing) * 6);
+  }
+}
+
+/* The heading scrolls away with the text; beside side heads it is centred in their row height. */
+.reader-title {
+  grid-row: 1;
+  align-self: center;
+  padding-block: calc(var(--spacing) * 1);
+}
+
+@media (min-width: 48rem) {
+  .reader-title {
+    padding-block: calc(var(--spacing) * 2);
+  }
+}
+
+.reader-columns:is([data-columns="left"], [data-columns="right"], [data-columns="both"]) {
+  grid-template-rows: minmax(calc(var(--spacing) * 28), auto) 1fr;
+  --reader-head-h: max(var(--reader-strip-h, 0px), calc(var(--spacing) * 28));
+}
+
+/*
+ * Sticky grid items below the app header. They span the whole chapter (rows 1 to the end), so they stay stuck while the
+ * chapter scrolls. The strip shares row 2 with the chapter, which reserves its height by padding.
+ */
+.reader-strip {
   position: sticky;
   top: var(--reader-sticky-top);
   z-index: 10;
+  grid-row: 2;
+  align-self: start;
+  padding-block: calc(var(--spacing) * 1);
   background: var(--color-bg);
 }
 
-.reader-head-main {
-  padding-block: calc(var(--spacing) * 2);
-}
-
 .reader-head-side {
+  position: sticky;
+  top: var(--reader-sticky-top);
+  z-index: 10;
   grid-column: left;
-  grid-row: 1;
+  grid-row: 1 / -1;
+  align-self: start;
   min-width: 0;
+  /* the same height for every tool, so the text does not move when the tab changes (the Satzbau legend is a popover) */
+  min-height: calc(var(--spacing) * 28);
   margin-inline-start: calc(var(--spacing) * -8);
   padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4) calc(var(--spacing) * 2)
     calc(var(--spacing) * 8);
@@ -224,8 +260,10 @@
  */
 .reader-body {
   position: relative;
-  flex: 1 0 auto;
+  grid-row: 2;
+  grid-column: 1 / -1;
   align-content: start;
+  padding-top: var(--reader-strip-h, 0px);
 }
 
 .reader-body > .reader-pane {
@@ -519,23 +557,13 @@
 }
 
 /* Hover tip of the syntax panel: a strip right below the sticky header, centred over the reader. */
-/* Under 64rem the tools bar is a second sticky row, so the tip moves to a sticky footer instead. */
 .word-tip-strip {
-  bottom: 0;
+  top: var(--reader-sticky-top);
   left: 50%;
   transform: translateX(-50%);
   width: min(var(--container-tip-strip), calc(100vw - var(--spacing) * 8));
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  border-width: 1px 1px 0;
-}
-
-@media (min-width: 64rem) {
-  .word-tip-strip {
-    top: var(--reader-sticky-top);
-    bottom: auto;
-    border-radius: 0 0 var(--radius-md) var(--radius-md);
-    border-width: 0 1px 1px;
-  }
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  border-width: 0 1px 1px;
 }
 
 /* German words of the hovered syntax roles (CSS Custom Highlight API, `useSyntaxGermanHighlight`). */
@@ -947,15 +975,6 @@
   .header-menu-panel {
     max-height: calc(100dvh - var(--app-header-h));
     overflow-y: auto;
-  }
-
-  .sticky-picker {
-    position: sticky;
-    top: var(--app-header-h);
-    z-index: 20;
-    max-height: calc(100dvh - var(--app-header-h));
-    overflow-y: auto;
-    background: var(--color-surface);
   }
 
   .map-lines {

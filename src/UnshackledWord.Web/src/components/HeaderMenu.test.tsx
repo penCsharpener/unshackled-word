@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HeaderMenu } from "./HeaderMenu";
 
 function setup(route = "/") {
@@ -72,5 +72,75 @@ describe("HeaderMenu", () => {
     await userEvent.click(setup());
     await userEvent.click(screen.getByText("outside"));
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  describe("action entries", () => {
+    function setupActions(onSelect = vi.fn()) {
+      render(
+        <MemoryRouter>
+          <HeaderMenu
+            label="Fassung"
+            trigger={<span>Fassung</span>}
+            items={[
+              { key: "a", label: "Alt", role: "menuitemradio", checked: false, onSelect },
+              { key: "b", label: "Neu", role: "menuitemradio", checked: true, onSelect },
+              { key: "c", label: "Weitere", role: "menuitemcheckbox", checked: false, onSelect },
+              { key: "d", label: "Aktion", onSelect },
+            ]}
+          />
+        </MemoryRouter>,
+      );
+      return { onSelect, trigger: screen.getByRole("button", { name: "Fassung" }) };
+    }
+
+    it("runs the action, closes the menu and marks radio and checkbox entries", async () => {
+      const { onSelect, trigger } = setupActions();
+      await userEvent.click(trigger);
+      expect(screen.getByRole("menuitemradio", { name: "Neu" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(screen.getByRole("menuitemradio", { name: "Alt" })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+      expect(screen.getByRole("menuitemcheckbox", { name: "Weitere" })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+      expect(screen.getByRole("menuitem", { name: "Aktion" })).not.toHaveAttribute("aria-checked");
+      await userEvent.click(screen.getByRole("menuitemradio", { name: "Alt" }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("opens from the keyboard on the checked entry and moves with the arrow keys", async () => {
+      const { trigger } = setupActions();
+      trigger.focus();
+      await userEvent.keyboard("{Enter}");
+      expect(screen.getByRole("menuitemradio", { name: "Neu" })).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(screen.getByRole("menuitemcheckbox", { name: "Weitere" })).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+      expect(screen.getByRole("menuitemradio", { name: "Alt" })).toHaveFocus();
+      await userEvent.keyboard("{ArrowUp}");
+      expect(screen.getByRole("menuitem", { name: "Aktion" })).toHaveFocus();
+      await userEvent.keyboard("{Home}");
+      expect(screen.getByRole("menuitemradio", { name: "Alt" })).toHaveFocus();
+      await userEvent.keyboard("{End}");
+      expect(screen.getByRole("menuitem", { name: "Aktion" })).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(trigger).toHaveFocus();
+    });
+
+    it("opens with the arrow down key on the trigger and chooses with Enter", async () => {
+      const { onSelect, trigger } = setupActions();
+      trigger.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      expect(screen.getByRole("menuitemradio", { name: "Neu" })).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
   });
 });

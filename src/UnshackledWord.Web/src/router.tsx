@@ -51,7 +51,7 @@ export const router = createBrowserRouter([
       { path: "privacy", element: <PrivacyPage /> },
       { path: "bible", element: <BiblePage /> },
       { path: "bible/strongs/:strongs", element: <StrongsPage /> },
-      { path: "bible/:bookId/:chapter", element: <ChapterPage /> },
+      { path: "bible/:bookId/:chapter", element: <ChapterPage />, handle: { spacing: "tight" } },
       { path: "vocab", element: <VocabListPage /> },
       { path: "vocab/:id", element: <VocabDetailPage /> },
       { path: "grammar/:lemmaKey?", element: <GrammarPage />, handle: { width: "full" } },

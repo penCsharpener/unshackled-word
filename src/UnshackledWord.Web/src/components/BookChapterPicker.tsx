@@ -148,7 +148,7 @@ function BookChapterPickerBase({
         title={t("bible.picker.label")}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="truncate">
+        <span className="truncate max-lg:whitespace-normal max-lg:text-left max-lg:leading-tight">
           {current
             ? reference(current)
             : books
