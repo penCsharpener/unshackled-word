@@ -186,7 +186,7 @@ describe("ChapterPage study data of the active verse", () => {
   it("numbers the verses of the original text in the column", async () => {
     await openChapter(90);
     const original = await screen.findByRole("group", { name: "Grundtext von Vers 1" });
-    expect(original.querySelector("sup")).toHaveTextContent("1");
+    expect(original.querySelector("[data-verse-number]")).toHaveTextContent("1");
   });
 
   it("re-renders only the two affected verse rows (render count)", async () => {

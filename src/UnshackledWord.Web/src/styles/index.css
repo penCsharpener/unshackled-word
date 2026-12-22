@@ -151,7 +151,7 @@
   }
 }
 
-/* Two columns: both take half of the page. From the third column on the text stays centred. */
+/* Two columns: both take half of the page. */
 @media (width < 120rem) {
   .reader-columns[data-columns="left"] {
     --reader-tracks: [left-start] minmax(0, 1fr) [left-end main-start] minmax(0, 1fr)
@@ -166,6 +166,14 @@
   .reader-columns:is([data-columns="left"], [data-columns="right"], [data-columns="both"])
     .reader-text {
     font-size: var(--text-xl);
+  }
+}
+
+/* Room for three columns: each takes a third of the page and grows with it. A hidden one keeps its place. */
+@media (min-width: 120rem) {
+  .reader-columns:not([data-columns="single"]) {
+    --reader-tracks: [left-start] minmax(0, 1fr) [left-end main-start] minmax(0, 1fr)
+      [main-end right-start] minmax(0, 1fr) [right-end];
   }
 }
 
@@ -329,6 +337,12 @@
 @media (width < 120rem) {
   .reader-columns:is([data-columns="left"], [data-columns="right"]) {
     --reader-beside: calc(50% + var(--reader-gap) / 2);
+  }
+}
+
+@media (min-width: 120rem) {
+  .reader-columns:not([data-columns="single"]) {
+    --reader-beside: calc((200% + var(--reader-gap) * 2) / 3);
   }
 }
 

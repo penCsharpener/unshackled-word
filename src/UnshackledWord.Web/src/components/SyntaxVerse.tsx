@@ -28,8 +28,6 @@ import {
 
 export interface SyntaxVerseProps {
   verse: number;
-  /** The verse number stands before the words, in a side column. */
-  numbered?: boolean;
   /** book and chapter of the verse, to tell a target in this verse from one elsewhere */
   bookId: number;
   chapter: number;
@@ -217,7 +215,6 @@ function SyntaxArcs({ line, edges, activeId, rtl }: ArcsProps) {
  */
 export const SyntaxVerse = memo(function SyntaxVerse({
   verse,
-  numbered = false,
   bookId,
   chapter,
   language,
@@ -359,12 +356,6 @@ export const SyntaxVerse = memo(function SyntaxVerse({
         className={`relative flex flex-wrap items-start gap-x-1.5 gap-y-1 font-original leading-tight ${rtl ? "text-3xl" : "text-2xl"}`}
       >
         <SyntaxArcs line={lineEl} edges={edges} activeId={selfId} rtl={rtl} />
-        {numbered && (
-          // below the room for the arcs, like the words
-          <span aria-hidden="true" className="pt-7 font-scripture text-xs text-fg-muted">
-            {verse}
-          </span>
-        )}
         {sorted.map((step) => {
           const word = byId.get(step.id);
           const muted = word === undefined;

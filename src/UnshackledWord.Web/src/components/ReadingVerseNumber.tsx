@@ -1,5 +1,6 @@
 import { memo, useCallback, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { VERSE_NUMBER_CLASS } from "@/lib/bible/verseNumberStyle";
 import type { ChapterReadingStore } from "@/lib/reading/chapterStore";
 import { PAINT_HANDLE } from "@/lib/reading/useRangePaint";
 import { Button } from "./Button";
@@ -60,7 +61,7 @@ export const ReadingVerseNumber = memo(function ReadingVerseNumber({
         {...{ [PAINT_HANDLE]: verse }}
         aria-pressed={read}
         aria-label={t("reading.verse", { verse })}
-        className={`absolute top-0 left-0.5 flex h-10 w-9 touch-none select-none flex-col items-center gap-0.5 pt-2 font-sans text-sm leading-none tabular-nums group-data-active/verse:font-bold group-data-active/verse:text-accent hover:bg-surface-muted ${read ? "font-semibold text-read" : "text-fg-muted"}`}
+        className={`${VERSE_NUMBER_CLASS} top-0 left-0.5 touch-none select-none hover:bg-surface-muted ${read ? "font-semibold text-read" : "text-fg-muted"}`}
       >
         <span aria-hidden="true">{verse}</span>
         {read && (

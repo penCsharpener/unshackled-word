@@ -39,8 +39,6 @@ export interface OriginalVerseProps {
   lexicon?: Record<string, ChapterLexiconEntry>;
   /** e.g. "Johannes 3,1" */
   reference: string;
-  /** `margin`: verse number before the words, in a side column. */
-  verseNumber?: number;
   /** `margin`: open and hovered word of the reader; each original word subscribes to its own mark. */
   selection?: WordSelectionStore;
   /** `margin`: a click on a word; the words are buttons then and no links to their Strong's page. */
@@ -206,7 +204,6 @@ export function OriginalVerse({
   linkedIds,
   searchIds,
   onHoverWord,
-  verseNumber,
   edition = null,
   showLemma = false,
   showStrongs = false,
@@ -338,12 +335,6 @@ export function OriginalVerse({
           lang={lang}
           className={`font-original leading-snug ${isRtl ? "text-3xl" : "text-2xl"}`}
         >
-          {verseNumber !== undefined && (
-            // the group around it already names the verse
-            <sup aria-hidden="true" className="me-1 font-scripture text-xs text-fg-muted">
-              {verseNumber}
-            </sup>
-          )}
           {words.map((word) => {
             const note = editionNote(word);
             return (

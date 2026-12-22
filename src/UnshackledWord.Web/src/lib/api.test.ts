@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
-import { ApiError, describeApiErrors } from "./api";
+import { ApiError, api, describeApiErrors } from "./api";
 
 const failed = (body: unknown, status = 400) =>
   new ApiError(status, "failed", typeof body === "string" ? body : JSON.stringify(body));
@@ -35,5 +35,17 @@ describe("describeApiErrors", () => {
     const messages = describeApiErrors(error);
     expect(messages).toHaveLength(1);
     expect(messages[0]).toMatch(/12/);
+  });
+});
+
+describe("api responses", () => {
+  it("drops STEP's paragraph mark from original words only", async () => {
+    const body = { words: [{ original: "χωριζέτω.¶" }], html: "a ¶b" };
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body)));
+    await expect(api.get("/x")).resolves.toEqual({
+      words: [{ original: "χωριζέτω." }],
+      html: "a ¶b",
+    });
+    vi.unstubAllGlobals();
   });
 });

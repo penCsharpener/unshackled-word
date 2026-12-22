@@ -41,6 +41,10 @@ export interface RequestOptions {
   cache?: RequestCache;
 }
 
+/** STEP glues its paragraph mark to the word (`χωριζέτω.¶`); no view shows it. */
+const dropPilcrow = (key: string, value: unknown) =>
+  key === "original" && typeof value === "string" ? value.replaceAll("¶", "") : value;
+
 async function request<T>(
   method: string,
   path: string,
@@ -67,7 +71,7 @@ async function request<T>(
   }
   // Several auth endpoints answer 200/202 with an empty body, so parse only when there is one.
   const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  return (text ? JSON.parse(text, dropPilcrow) : undefined) as T;
 }
 
 /** Typed fetch helpers for the Web API. Responses are camelCase JSON with nulls omitted. */

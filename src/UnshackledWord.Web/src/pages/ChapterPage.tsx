@@ -50,6 +50,7 @@ import { StudySheetStore, useRequestedTools } from "@/lib/bible/studySheet";
 import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
+import { VERSE_NUMBER_GUTTER } from "@/lib/bible/verseNumberStyle";
 import {
   isVerseSearchQuery,
   useVerseChapterMatches,
@@ -1321,7 +1322,7 @@ export function ChapterPage() {
                     />
                   )}
                   <div className="verse-main">
-                    <p className={reading ? "relative ps-11" : undefined}>
+                    <p className={VERSE_NUMBER_GUTTER}>
                       {reading ? (
                         <ReadingVerseNumber store={reading.store} verse={v.verse} />
                       ) : (

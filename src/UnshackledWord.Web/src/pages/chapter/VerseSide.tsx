@@ -28,7 +28,7 @@ const NO_SYNTAX_WORDS: SyntaxWord[] = [];
 export interface VerseSideProps {
   mode: "original" | "syntax" | "lxx";
   verse: number;
-  /** In a side column: the verse number stands before the words, as in the German text. */
+  /** In a side column: the verse number stands beside the words, as in the German text. */
   numbered?: boolean;
   bookId: number;
   chapter: number;
@@ -93,15 +93,20 @@ export const VerseSide = memo(function VerseSide({
     [onHoverLxxWord, verse],
   );
 
-  const verseNumber = numbered ? verse : undefined;
+  const verseNumber = numbered
+    ? { verse, rtl: mode !== "lxx" && language === "hebrew" }
+    : undefined;
 
   if (mode === "syntax") {
     return (
-      <VerseSidePanel mode="syntax" label={t("bible.sidePanel.verseSyntax", { verse })}>
+      <VerseSidePanel
+        mode="syntax"
+        label={t("bible.sidePanel.verseSyntax", { verse })}
+        verseNumber={verseNumber}
+      >
         {original && original.words.length > 0 && syntaxStore && onSyntaxNavigate ? (
           <SyntaxVerse
             verse={verse}
-            numbered={numbered}
             bookId={bookId}
             chapter={chapter}
             language={language}
@@ -122,15 +127,17 @@ export const VerseSide = memo(function VerseSide({
 
   if (mode === "lxx") {
     const units = unitsOfForm(lxx?.units ?? [], lxxForm);
-    const blocks = lxxBlocks(units);
-    const firstVerse = blocks.find((block) => block.kind !== "addition");
     return (
-      <VerseSidePanel mode="lxx" label={t("bible.sidePanel.verseLxx", { verse })}>
+      <VerseSidePanel
+        mode="lxx"
+        label={t("bible.sidePanel.verseLxx", { verse })}
+        verseNumber={verseNumber}
+      >
         {units.length === 0 ? (
           <p className="text-fg-muted">{t("bible.sidePanel.lxx.absent")}</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {blocks.map((block) =>
+            {lxxBlocks(units).map((block) =>
               block.kind === "addition" ? (
                 <section
                   key={block.units[0]?.lxxVerseId}
@@ -165,7 +172,6 @@ export const VerseSide = memo(function VerseSide({
                       language: "lxx",
                       originalWords: lxxOriginalWords([block.unit], books, i18n.language),
                     }}
-                    verseNumber={block === firstVerse ? verseNumber : undefined}
                     reference={reference}
                     onHoverWord={hoverLxxWord}
                   />
@@ -179,12 +185,15 @@ export const VerseSide = memo(function VerseSide({
   }
 
   return (
-    <VerseSidePanel mode="original" label={t("bible.sidePanel.verseOriginal", { verse })}>
+    <VerseSidePanel
+      mode="original"
+      label={t("bible.sidePanel.verseOriginal", { verse })}
+      verseNumber={verseNumber}
+    >
       {original && original.words.length > 0 ? (
         <OriginalVerse
           variant="margin"
           data={{ language, originalWords: original.words }}
-          verseNumber={verseNumber}
           lexicon={lexicon}
           reference={reference}
           selection={words}
