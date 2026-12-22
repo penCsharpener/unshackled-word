@@ -13,7 +13,7 @@
 
 | Assumption | Row |
 |---|---|
-| Two columns start at 80rem (1280 px), three at 120rem (1920 px). The German column is at most 65ch and uses `text-xl` instead of `text-2xl` while there are two columns | 0039.2f |
+| Two columns start at 80rem (1280 px), three at 120rem (1920 px). (Changed in 0.24.11: with two columns both are equally wide.) The German column is at most 65ch and uses `text-xl` instead of `text-2xl` while there are two columns | 0039.2f |
 | **The verse number keeps its meaning from roadmap 0038:** with tracking on it ticks the verse. A verse becomes active through a word of it or its new "Vers wählen" action. Without tracking, the number selects the verse too | 0039.3f |
 | `←` and `→` step through words while a word is selected, otherwise they change the chapter as today | 0039.1f |
 | The verse icons appear on the active and the hovered verse only. Their space stays reserved, so nothing moves | 0039.3f |

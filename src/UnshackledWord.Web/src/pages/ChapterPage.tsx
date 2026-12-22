@@ -105,6 +105,7 @@ import { useTskLinkMode } from "./chapter/useTskLinkMode";
 import { VerseActions } from "./chapter/VerseActions";
 import type { TskTools } from "./chapter/VerseReferences";
 import { VerseRefsCompact } from "./chapter/VerseRefsCompact";
+import { VerseRefsRow } from "./chapter/VerseRefsRow";
 import { VerseRow } from "./chapter/VerseRow";
 import { VerseNumber } from "./chapter/VerseSelect";
 import { VerseSide } from "./chapter/VerseSide";
@@ -1184,7 +1185,7 @@ export function ChapterPage() {
                 active: sideMode,
                 onChange: changeSideMode,
                 children: toolHead(sideMode),
-                pane: isPaneTool(sideMode) && pane(sideMode),
+                pane: sideMode === "similar" && pane(sideMode),
               }
             : undefined
         }
@@ -1194,7 +1195,7 @@ export function ChapterPage() {
             active: rightMode,
             onChange: (tool) => isPaneTool(tool) && side.setRightTool(tool),
             children: toolHead(rightMode),
-            pane: pane(rightMode),
+            pane: rightMode === "similar" && pane(rightMode),
           }
         }
         overlay={
@@ -1429,7 +1430,7 @@ export function ChapterPage() {
                             onToggleMorphology={() => setShowMorphology(!showMorphology)}
                           />
                         )}
-                        {mappingData && verseView === "original" && !side.tskInline && (
+                        {mappingData && verseView === "original" && !side.tskInline && !showTsk && (
                           <EyeCrossReferences
                             references={referencesByVerse.get(v.verse)}
                             loading={crossReferences.isPending}
@@ -1485,7 +1486,21 @@ export function ChapterPage() {
                     )}
                   </div>
                   {rowTools.map((tool) =>
-                    isPaneTool(tool) ? (
+                    tool === "tsk" && !layout.dock ? (
+                      <VerseRefsRow
+                        key={tool}
+                        verse={v.verse}
+                        bookId={ref.bookId}
+                        chapter={ref.chapter}
+                        level={reader.level}
+                        side={rightMode === "tsk" ? "right" : undefined}
+                        books={books}
+                        words={words}
+                        referencesByVerse={referencesByVerse}
+                        tsk={tskTools}
+                        linkKeys={linkSelection?.verse === v.verse ? linkSelection.keys : undefined}
+                      />
+                    ) : isPaneTool(tool) ? (
                       <VerseRefsCompact
                         key={tool}
                         tool={tool}
@@ -1503,6 +1518,7 @@ export function ChapterPage() {
                         key={tool}
                         mode={tool}
                         verse={v.verse}
+                        numbered={hasLeftColumn}
                         bookId={ref.bookId}
                         chapter={ref.chapter}
                         reference={`${reference(ref)},${v.verse}`}

@@ -28,6 +28,8 @@ const NO_SYNTAX_WORDS: SyntaxWord[] = [];
 export interface VerseSideProps {
   mode: "original" | "syntax" | "lxx";
   verse: number;
+  /** In a side column: the verse number stands before the words, as in the German text. */
+  numbered?: boolean;
   bookId: number;
   chapter: number;
   /** e.g. "Johannes 3,1" */
@@ -61,11 +63,12 @@ export interface VerseSideProps {
 
 /**
  * The study content of one verse that stands in its row: the Grundtext, the Septuagint or the syntax. Verweise and Ähnlich
- * have no such form: under the verses they are `VerseRefsCompact`, in a column or the sheet `VerseStudyPane`. Memoised.
+ * are not here: see `VerseRefsRow`, `VerseRefsCompact` and `VerseStudyPane`. Memoised.
  */
 export const VerseSide = memo(function VerseSide({
   mode,
   verse,
+  numbered = false,
   bookId,
   chapter,
   reference,
@@ -90,12 +93,15 @@ export const VerseSide = memo(function VerseSide({
     [onHoverLxxWord, verse],
   );
 
+  const verseNumber = numbered ? verse : undefined;
+
   if (mode === "syntax") {
     return (
       <VerseSidePanel mode="syntax" label={t("bible.sidePanel.verseSyntax", { verse })}>
         {original && original.words.length > 0 && syntaxStore && onSyntaxNavigate ? (
           <SyntaxVerse
             verse={verse}
+            numbered={numbered}
             bookId={bookId}
             chapter={chapter}
             language={language}
@@ -116,13 +122,15 @@ export const VerseSide = memo(function VerseSide({
 
   if (mode === "lxx") {
     const units = unitsOfForm(lxx?.units ?? [], lxxForm);
+    const blocks = lxxBlocks(units);
+    const firstVerse = blocks.find((block) => block.kind !== "addition");
     return (
       <VerseSidePanel mode="lxx" label={t("bible.sidePanel.verseLxx", { verse })}>
         {units.length === 0 ? (
           <p className="text-fg-muted">{t("bible.sidePanel.lxx.absent")}</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {lxxBlocks(units).map((block) =>
+            {blocks.map((block) =>
               block.kind === "addition" ? (
                 <section
                   key={block.units[0]?.lxxVerseId}
@@ -157,6 +165,7 @@ export const VerseSide = memo(function VerseSide({
                       language: "lxx",
                       originalWords: lxxOriginalWords([block.unit], books, i18n.language),
                     }}
+                    verseNumber={block === firstVerse ? verseNumber : undefined}
                     reference={reference}
                     onHoverWord={hoverLxxWord}
                   />
@@ -175,6 +184,7 @@ export const VerseSide = memo(function VerseSide({
         <OriginalVerse
           variant="margin"
           data={{ language, originalWords: original.words }}
+          verseNumber={verseNumber}
           lexicon={lexicon}
           reference={reference}
           selection={words}

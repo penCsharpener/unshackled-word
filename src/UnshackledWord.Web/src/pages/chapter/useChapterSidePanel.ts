@@ -15,7 +15,6 @@ import { hasLxx, lxxHebrewWordIds, useLxxForm } from "@/lib/bible/lxx";
 import { useGreekEditions } from "@/lib/bible/queries";
 import {
   INLINE_TOOL_ORDER,
-  isPaneTool,
   type ReaderLayout,
   type ReaderSide,
   readerColumns,
@@ -427,19 +426,20 @@ export function useChapterSidePanel({
         : tool === "lxx"
           ? lxx.data !== undefined
           : originals.data !== undefined && (tool !== "syntax" || syntax.data !== undefined);
+  const columnTools = [sideMode, rightMode].filter(
+    (tool): tool is StudyTool => tool !== undefined && tool !== "off",
+  );
   /**
-   * Tools shown in the rows of the verses, once their data is there, in the order of the rows. In a column only the row
-   * tools of the left one; Verweise and Ähnlich stand in a pane for the active verse there.
+   * Tools shown in the rows of the verses, once their data is there, in the order of the rows. With columns the tool of
+   * each column; only Ähnlich stands in a pane for the active verse there.
    */
-  const rowTools = hasColumn
-    ? sideMode !== "off" && isReady(sideMode) && !isPaneTool(sideMode)
-      ? [sideMode]
-      : NO_SHEET_TOOLS
+  const rowTools: readonly StudyTool[] = hasColumn
+    ? columnTools.filter((tool) => tool !== "similar" && isReady(tool))
     : inlineTools.filter(isReady);
 
   const readyKey = rowTools.join(" ");
   // The rows change twice while the data of a tool is still loading: with the switch and when the data arrives
-  const shownTools = hasColumn ? (sideMode === "off" ? NO_SHEET_TOOLS : [sideMode]) : inlineTools;
+  const shownTools = hasColumn ? columnTools : inlineTools;
   const loading = shownTools.some((tool) => statusOf(tool) === "loading");
   // another chapter: a place kept for a switch in the last one no longer counts
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every chapter change

@@ -3,7 +3,7 @@ import type { SidePanelMode } from "./sidePanel";
 /** The tools with verse data: Verweise (TSK), Grundtext, Satzbau, LXX, Ähnlich. */
 export type StudyTool = Exclude<SidePanelMode, "off">;
 
-/** Tools whose list is too long for the row of its verse: a side column shows them for the active verse only. */
+/** Tools that list other passages. Ähnlich shows full texts: a side column has it for the active verse only. */
 export type PaneTool = "tsk" | "similar";
 
 export const isPaneTool = (tool: SidePanelMode): tool is PaneTool =>

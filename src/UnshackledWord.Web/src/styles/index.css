@@ -151,16 +151,16 @@
   }
 }
 
-/* Two columns: the side column gets all the room beside the text. From the third column on the text stays centred. */
+/* Two columns: both take half of the page. From the third column on the text stays centred. */
 @media (width < 120rem) {
   .reader-columns[data-columns="left"] {
-    --reader-tracks: [left-start] var(--reader-left-w) [left-end main-start]
-      minmax(0, var(--reader-text-w)) [main-end right-start right-end];
+    --reader-tracks: [left-start] minmax(0, 1fr) [left-end main-start] minmax(0, 1fr)
+      [main-end right-start right-end];
   }
 
   .reader-columns[data-columns="right"] {
-    --reader-tracks: [left-start left-end main-start] minmax(0, var(--reader-text-w))
-      [main-end right-start] var(--reader-right-w) [right-end];
+    --reader-tracks: [left-start left-end main-start] minmax(0, 1fr) [main-end right-start]
+      minmax(0, 1fr) [right-end];
   }
 
   .reader-columns:is([data-columns="left"], [data-columns="right"], [data-columns="both"])
@@ -328,7 +328,7 @@
 
 @media (width < 120rem) {
   .reader-columns:is([data-columns="left"], [data-columns="right"]) {
-    --reader-beside: calc(var(--reader-text-w) + var(--reader-gap));
+    --reader-beside: calc(50% + var(--reader-gap) / 2);
   }
 }
 
@@ -536,6 +536,11 @@
   padding-block: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
   padding-inline: 0 calc(var(--spacing) * 4);
   border-inline-start: 0;
+
+  &[data-side="right"] {
+    grid-column: right;
+    padding-inline: calc(var(--spacing) * 4) 0;
+  }
 }
 
 /*

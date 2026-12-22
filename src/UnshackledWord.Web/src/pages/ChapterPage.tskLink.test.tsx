@@ -379,20 +379,15 @@ describe("ChapterPage TSK link mode (roadmap 0024.5f)", () => {
     expect(verse1.querySelectorAll("[data-selected]")).toHaveLength(3);
   });
 
-  it("shows the text below its link instead of a hover card, in edit mode with the original", async () => {
+  it("shows the text only in the hover card, not below its link", async () => {
     stubFetch();
     renderAt("/bible/1/1");
-    const user = await openLinkMode();
-    const link = screen.getByRole("link", { name: "Psalmen 33,6" });
-    const item = within(link.closest("li") as HTMLElement);
-    expect(
-      await item.findByText("Durch des HERRN Wort sind die Himmel gemacht"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("בִּדְבַר יְהוָה")).toBeNull();
-    await user.click(screen.getByRole("switch", { name: "Bearbeiten" }));
-    expect(item.getByText("בִּדְבַר יְהוָה")).toBeInTheDocument();
-    await user.hover(link);
-    expect(screen.queryByTestId("cross-reference-preview")).toBeNull();
+    const link = await screen.findByRole("link", { name: "Psalmen 33,6" });
+    expect(screen.queryByText("Durch des HERRN Wort sind die Himmel gemacht")).toBeNull();
+    await userEvent.setup().hover(link);
+    expect(await screen.findByTestId("cross-reference-preview")).toHaveTextContent(
+      "Durch des HERRN Wort sind die Himmel gemacht",
+    );
   });
 
   it("unlinks a linked ref from the editor with DELETE", async () => {

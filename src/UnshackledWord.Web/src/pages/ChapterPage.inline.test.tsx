@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { OLD_SIDE_PANEL_KEY, READER_INLINE_KEY } from "@/lib/bible/readerSettings";
-import type { BibleStructureBook, GetChapterOriginalsResponse } from "@/lib/bible/types";
+import type {
+  BibleStructureBook,
+  GetChapterOriginalsResponse,
+  SimilarVerseHit,
+  VerseSimilarVerses,
+} from "@/lib/bible/types";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
 import type * as VerseRowModule from "./chapter/VerseRow";
@@ -74,7 +79,7 @@ function stubServer() {
         });
       }
       if (url.includes("similarVerses/")) {
-        return json({ bibleBookId: 43, chapter: 3, verses: [] });
+        return json({ bibleBookId: 43, chapter: 3, verses: similarVerses });
       }
       if (url.includes("crossReferenceTexts")) {
         return json({
@@ -88,6 +93,23 @@ function stubServer() {
     }),
   );
 }
+
+const similarHit: SimilarVerseHit = {
+  hebRefId: 1001001,
+  bibleBookId: 1,
+  chapter: 1,
+  verse: 1,
+  text: "Erfundener ähnlicher Vers",
+  score: 1,
+  rank: 1,
+  sharedCount: 1,
+  phraseCount: 0,
+  shared: [],
+  phrases: [],
+  targetPositions: [],
+  sourcePositions: [],
+};
+let similarVerses: VerseSimilarVerses[] = [];
 
 async function openChapter(rem: number, path = "/bible/43/3") {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -124,6 +146,7 @@ const fetched = (part: string) => requests.some((url) => url.includes(part));
 
 beforeEach(async () => {
   renders.clear();
+  similarVerses = [];
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   window.scrollBy = vi.fn();
   await i18n.changeLanguage("de");
@@ -258,22 +281,34 @@ describe("ChapterPage tools under each verse", () => {
     expect(texts()[0]).toContain("/verseId/1");
   });
 
-  it("between 64 and 80rem a tap opens the texts under the verse, in place", async () => {
+  it("between 64 and 80rem shows all references under the verse, the text on hover", async () => {
     localStorage.setItem(READER_INLINE_KEY, "tsk");
     await openChapter(70);
     const group = await within(row(1)).findByRole("group", { name: "Querverweise zu Vers 1" });
-    await userEvent.click(
-      within(group).getByRole("button", { name: "2 weitere Querverweise zu Vers 1 anzeigen" }),
-    );
-    expect(await within(row(1)).findByText("Erfundener Text 7")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "Werkzeuge" })).toBeNull();
+    const links = within(group).getAllByRole("link");
+    expect(links).toHaveLength(many.length);
+    expect(texts()).toHaveLength(0);
+    await userEvent.hover(links[0] as HTMLElement);
+    expect(await screen.findByTestId("cross-reference-preview")).toBeInTheDocument();
     expect(texts()).toHaveLength(1);
-    // another verse becomes the active one: the texts under verse 1 close
+  });
+
+  it("between 64 and 80rem a tap opens the similar verses under the verse, in place", async () => {
+    localStorage.setItem(READER_INLINE_KEY, "similar");
+    similarVerses = [
+      { hebRefId: 43003001, bibleBookId: 43, chapter: 3, verse: 1, hits: [similarHit] },
+    ];
+    await openChapter(70);
+    const group = await within(row(1)).findByRole("group", { name: "Ähnliche Verse zu V. 1" });
+    await userEvent.click(within(group).getAllByRole("button")[0] as HTMLElement);
+    expect(await within(row(1)).findByTestId("similar-hits")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Werkzeuge" })).toBeNull();
+    // another verse becomes the active one: the hits under verse 1 close
     await userEvent.click(screen.getByRole("button", { name: "Vers 2 wählen" }));
-    await waitFor(() => expect(within(row(1)).queryByText("Erfundener Text 7")).toBeNull());
-    // choosing verse 1 again does not bring them back: they open only by a tap on the references
+    await waitFor(() => expect(within(row(1)).queryByTestId("similar-hits")).toBeNull());
+    // choosing verse 1 again does not bring them back: they open only by a tap
     await userEvent.click(screen.getByRole("button", { name: "Vers 1 wählen" }));
-    expect(within(row(1)).queryByText("Erfundener Text 7")).toBeNull();
+    expect(within(row(1)).queryByTestId("similar-hits")).toBeNull();
   });
 
   it("keeps the verse at its height when a tool is switched on", async () => {

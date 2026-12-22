@@ -140,9 +140,7 @@ describe("ChapterPage TSK curation (roadmap 0024.3f)", () => {
     expect(localStorage.getItem(TSK_ONLY_HIGHLIGHTED_KEY)).toBe("true");
     // verse 1 keeps only Ps 33,6, verse 2 has no highlighted link
     expect(within(await panel(1)).getAllByRole("link")).toHaveLength(1);
-    await chooseVerse(2);
-    expect(await panel(2)).toHaveTextContent("Keine hervorgehobenen Querverweise zu Vers 2.");
-    expect(within(await panel(2)).queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Querverweise zu Vers 2" })).toBeNull();
 
     first.unmount();
     renderAt("/bible/43/3");
