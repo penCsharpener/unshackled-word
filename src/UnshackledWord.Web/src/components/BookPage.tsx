@@ -40,7 +40,8 @@ function TextLine({ line }: { line: BookTextLine }) {
 }
 
 export interface BookPageProps {
-  page: BookPageLayout;
+  /** Absent: the empty right page of a book with an odd page count. */
+  page?: BookPageLayout;
   geometry: BookGeometry;
   /** Passage on the page, printed in its head. */
   range: string;
@@ -49,16 +50,18 @@ export interface BookPageProps {
 /** One printed page: head with page number (outer side) and passage, then the columns. Odd pages are left pages. */
 export const BookPage = memo(function BookPage({ page, geometry, range }: BookPageProps) {
   const { t } = useTranslation();
-  const left = page.number % 2 === 1;
   const size = pageSize(geometry);
+  const dimensions = properties({
+    "--book-page-w": size.width,
+    "--book-page-h": size.height,
+    "--book-column-w": geometry.columnWidth,
+  });
+  if (!page) return <div ref={dimensions} className="book-page" data-side="right" />;
+  const left = page.number % 2 === 1;
   const number = <span className="font-semibold">{page.number}</span>;
   return (
     <section
-      ref={properties({
-        "--book-page-w": size.width,
-        "--book-page-h": size.height,
-        "--book-column-w": geometry.columnWidth,
-      })}
+      ref={dimensions}
       aria-label={t("bible.book.page", { page: page.number, range })}
       className="book-page"
       data-side={left ? "left" : "right"}

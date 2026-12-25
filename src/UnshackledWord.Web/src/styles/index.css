@@ -2262,14 +2262,31 @@ main:has(> .book-view) {
   background: var(--uw-surface-muted);
 }
 .book-area {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
   overflow: hidden auto;
+  overscroll-behavior: contain;
   padding: calc(var(--spacing) * 3);
+  /* sideways swipes turn the page, they are not the browser's */
+  touch-action: pan-y pinch-zoom;
 }
+@media (width < 48rem) {
+  .book-area {
+    padding: 0;
+  }
+}
+/* the open book: left and right page without a gap, moved by `BookView` (`--book-x`) */
 .book-sheet {
-  margin: auto;
+  width: 100%;
+  min-width: 0;
+  margin: auto 0;
+}
+.book-strip {
+  display: flex;
+  width: max-content;
+  transform: translateX(var(--book-x, 0px));
 }
 .book-bar {
   display: flex;
@@ -2299,6 +2316,7 @@ main:has(> .book-view) {
   box-shadow: inset -1.2em 0 1.4em -1.2em color-mix(in oklab, var(--uw-fg), transparent 72%);
 }
 .book-page[data-side="right"] {
+  border-left-width: 0;
   box-shadow: inset 1.2em 0 1.4em -1.2em color-mix(in oklab, var(--uw-fg), transparent 72%);
 }
 .book-head {
@@ -2366,6 +2384,9 @@ main:has(> .book-view) {
   font-size: 1.7em;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .book-strip[data-slide] {
+    transition: transform 0.25s ease-out;
+  }
   .book-sheet[data-turned="1"] {
     animation: book-turn-next 0.2s ease-out;
   }

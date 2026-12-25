@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { BookChapterPicker } from "@/components/BookChapterPicker";
@@ -10,11 +10,10 @@ import { VersionMenu } from "@/components/VersionMenu";
 import { trackRevisionLevel } from "@/lib/analytics";
 import { useBookFont } from "@/lib/bible/bookFont";
 import {
-  activeWordOfPage,
+  type BookPageLayout,
   type BookWord,
   DEFAULT_BOOK_GEOMETRY,
   layoutBook,
-  pageOfWord,
 } from "@/lib/bible/bookLayout";
 import { measureBookText } from "@/lib/bible/bookMeasure";
 import { bookName, chapterCount, chapterPath } from "@/lib/bible/books";
@@ -42,7 +41,7 @@ export interface BookReaderPageProps {
   chapterRef: ChapterRef;
 }
 
-/** The reader in the book view: one page of the open Bible book; the address follows the page (roadmap 0040). */
+/** The reader in the book view: the pages of the open Bible book; the address follows the page (roadmap 0040). */
 export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -50,7 +49,6 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const reader = useReaderLevel();
   const font = useBookFont();
   const text = useBookText(reader.ready ? ref.bookId : null, reader.level);
-  const [turned, setTurned] = useState<-1 | 1>();
   const sorted = useMemo(() => [...books].sort((a, b) => a.id - b.id), [books]);
   const at = sorted.findIndex((b) => b.id === ref.bookId);
   const book = sorted[at] as BibleStructureBook;
@@ -69,34 +67,22 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   );
 
   const state = (location.state ?? {}) as BookLocationState;
-  let index = 0;
-  if (pages && words) {
-    if (state.bookAt) index = pageOfWord(pages, findWord(words, state.bookAt));
-    else if (state.bookEnd) index = pages.length - 1;
-    else
-      index = pageOfWord(
-        pages,
-        Math.max(
-          0,
-          words.findIndex((w) => w.chapter === ref.chapter),
-        ),
-      );
+  let anchor: number | "end" = 0;
+  if (words) {
+    if (state.bookAt) anchor = findWord(words, state.bookAt);
+    else if (state.bookEnd) anchor = "end";
+    else anchor = words.findIndex((w) => w.chapter === ref.chapter);
+    if (typeof anchor === "number") anchor = Math.max(0, anchor);
   }
-  const page = pages?.[index];
 
-  const toPage = useCallback(
-    (target: number) => {
-      const next = pages?.[target];
-      if (!next || !words) return;
-      const active = activeWordOfPage(words, next);
-      const word = words[active] as BookWord;
-      const start = next.columns[0]?.start ?? 0;
-      // the position is the first word of the page: the active verse may begin after a turn of the page
-      const first = words[start] as BookWord;
+  const move = useCallback(
+    (index: number) => {
+      const word = words?.[index];
+      if (!words || !word) return;
       let offset = 0;
       while (
-        words[start - offset - 1]?.chapter === first.chapter &&
-        words[start - offset - 1]?.verse === first.verse
+        words[index - offset - 1]?.chapter === word.chapter &&
+        words[index - offset - 1]?.verse === word.verse
       ) {
         offset++;
       }
@@ -104,20 +90,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         replace: true,
         preventScrollReset: true,
         state: {
-          bookAt: { chapter: first.chapter, verse: first.verse, offset },
+          bookAt: { chapter: word.chapter, verse: word.verse, offset },
         } satisfies BookLocationState,
       });
     },
-    [pages, words, ref.bookId, navigate],
+    [words, ref.bookId, navigate],
   );
 
-  const turn = useCallback(
+  const leave = useCallback(
     (step: -1 | 1) => {
-      if (!pages) return;
-      setTurned(step);
-      if (pages[index + step]) {
-        toPage(index + step);
-      } else if (step === 1 && nextBook) {
+      if (step === 1 && nextBook) {
         navigate(chapterPath({ bookId: nextBook.id, chapter: 1 }), {
           replace: true,
           preventScrollReset: true,
@@ -130,26 +112,19 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         });
       }
     },
-    [pages, index, toPage, nextBook, previousBook, navigate],
+    [nextBook, previousBook, navigate],
   );
 
-  // the last page of the previous book is only known after its layout: then the address follows it
-  const arrivedAtEnd = state.bookEnd === true && pages !== undefined;
-  const latest = useRef(toPage);
-  latest.current = toPage;
-  useEffect(() => {
-    if (arrivedAtEnd && pages) latest.current(pages.length - 1);
-  }, [arrivedAtEnd, pages]);
-
-  const range = useMemo(() => {
-    if (!page || !words) return "";
-    const first = words[page.columns[0]?.start ?? 0];
-    const last = words[(page.columns[page.columns.length - 1]?.end ?? 1) - 1];
-    if (!first || !last) return "";
-    const name = bookName(book, i18n.language);
-    const from = `${name} ${first.chapter},${first.verse}`;
-    return `${from} – ${last.chapter},${last.verse}`;
-  }, [page, words, book, i18n.language]);
+  const rangeOf = useCallback(
+    (page: BookPageLayout) => {
+      const first = words?.[page.columns[0]?.start ?? 0];
+      const last = words?.[(page.columns[page.columns.length - 1]?.end ?? 1) - 1];
+      if (!first || !last) return "";
+      const from = `${bookName(book, i18n.language)} ${first.chapter},${first.verse}`;
+      return `${from} – ${last.chapter},${last.verse}`;
+    },
+    [words, book, i18n.language],
+  );
 
   const retry = (message: string, onRetry: () => void) => (
     <div role="alert" className="flex flex-wrap items-center gap-4">
@@ -194,20 +169,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       </HeaderSlot>
       <h1 className="sr-only">{`${bookName(book, i18n.language)} ${ref.chapter}`}</h1>
       <BookView
+        bookId={book.id}
         geometry={geometry}
-        page={font.status === "ready" ? page : undefined}
-        range={range}
-        turned={turned}
-        label={
-          page
-            ? t(page.number % 2 === 1 ? "bible.book.positionLeft" : "bible.book.positionRight", {
-                page: page.number,
-              })
-            : ""
-        }
-        canPrevious={!!pages && (index > 0 || !!previousBook)}
-        canNext={!!pages && (index < pages.length - 1 || !!nextBook)}
-        onTurn={turn}
+        pages={pages}
+        words={words}
+        anchor={anchor}
+        rangeOf={rangeOf}
+        hasPreviousBook={!!previousBook}
+        hasNextBook={!!nextBook}
+        onMove={move}
+        onLeave={leave}
       >
         {status}
       </BookView>

@@ -250,13 +250,16 @@ export function pageOfWord(pages: readonly BookPageLayout[], word: number): numb
   return found < 0 ? Math.max(0, pages.length - 1) : found;
 }
 
-/** The first verse beginning on the page, else the verse running over it: it names the address. */
-export function activeWordOfPage(words: readonly BookWord[], page: BookPageLayout): number {
-  const start = page.columns[0]?.start ?? 0;
-  const end = page.columns[page.columns.length - 1]?.end ?? start;
+/** The first verse beginning in words `start` to `end`, else the verse running over them: it names the address. */
+export function activeWordIn(words: readonly BookWord[], start: number, end: number): number {
   for (let i = start; i < end; i++) {
     const before = words[i - 1];
     if (before?.chapter !== words[i]?.chapter || before?.verse !== words[i]?.verse) return i;
   }
   return start;
+}
+
+export function activeWordOfPage(words: readonly BookWord[], page: BookPageLayout): number {
+  const start = page.columns[0]?.start ?? 0;
+  return activeWordIn(words, start, page.columns[page.columns.length - 1]?.end ?? start);
 }
