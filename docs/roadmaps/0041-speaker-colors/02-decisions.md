@@ -25,7 +25,7 @@
 
 - Both are downloaded on the fly, shown as attribution on the About page and at the legend, and **never exported into our seed**.
 - Other finds: STEP and MACULA Greek/Hebrew carry no speakers. Logos has a "Reported Speech" dataset, but no open licence was found for it.
-- The source names of the speakers are needed as keys in one repo file (`source-names.csv`). They come from Glyssen, so this file ships with the MIT notice and is not declared CC0.
+- The source names of the speakers are needed as keys in one repo file (`source-names.csv`). They come from Glyssen, so this file ships with the MIT notice and is not declared CC0. The same holds for the keys and English names in `speakers.csv` (found in 0041.2; the maintainer decides whether to reword them).
 
 ## Measured (2026-12-25)
 

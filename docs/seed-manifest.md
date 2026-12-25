@@ -53,6 +53,10 @@ python3 -I docs/seed-manifest-check.py --fix
 
 Take either side, then run the check. The file hashes decide which side was right, not the dates; if the check reports only `seedVersion` or `baseText` mismatches, run `--fix`. If it reports file hash mismatches for seed files, one of the merged branches changed seed data without exporting: re-run the export.
 
+## Speakers (`speakers`)
+
+`assets/seed/speakers/speakers.csv` (`Key,NameDe,NameEn,ColorRank`, ordered by rank, Jesus first; CC0) and `source-names.csv` (`SourceName,Key`, ordered by source name; MIT, `LICENSE-Glyssen.txt`). Both are edited by hand, there is no export: after an edit update `rows` of the section and run the check with `--fix`. The setup step `speakers` upserts by `Key` (ids stay, names the files no longer hold are kept and reported).
+
 ## Printed editions (`printLayouts`)
 
 `assets/seed/print-layouts/` records where the pages of printed Bibles begin (roadmap 0040.14), never their text. Only active editions; no user, no time, no suggestion.

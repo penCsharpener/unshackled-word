@@ -1080,5 +1080,22 @@
       }
     ],
     "anchorFiles": []
+  },
+  "speakers": {
+    "seedVersion": "a9fd7f4f0c689480108fec9711186b78bd13e27e8b7d188790202525f193ddbb",
+    "rows": 2519,
+    "files": [
+      {
+        "path": "speakers/speakers.csv",
+        "rows": 1236,
+        "sha256": "759d0f437c14064b3ec08844d2fb743e426dce8a2a0ef3d11e3cb133c8d08762"
+      },
+      {
+        "path": "speakers/source-names.csv",
+        "rows": 1283,
+        "sha256": "6a4dfc930881cd5f79871c5063539c1dddb8328423751a7aaa9a6cb7a3998803"
+      }
+    ],
+    "anchorFiles": []
   }
 }

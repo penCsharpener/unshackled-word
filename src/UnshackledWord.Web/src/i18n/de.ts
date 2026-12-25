@@ -2955,6 +2955,7 @@ export const de = {
       "lxx-tags": "Septuaginta-Tags",
       "strongs-dictionary": "Strong-Wörterbücher",
       "composition-seed": "Wortbildung (Seed)",
+      speakers: "Sprecher",
       "strongs-german-seed": "Deutsche Strong-Texte (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",

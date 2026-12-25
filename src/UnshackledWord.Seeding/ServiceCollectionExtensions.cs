@@ -69,6 +69,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LxxTextImporter>();
         services.AddScoped<LxxTagSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Composition.CompositionSeedRunner>();
+        services.AddScoped<UnshackledWord.Seeding.Speakers.SpeakerSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.StrongsGerman.StrongsGermanSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.GrammarForms.GrammarFormAdditionsSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Derived.GrammarFormsRebuildRunner>();

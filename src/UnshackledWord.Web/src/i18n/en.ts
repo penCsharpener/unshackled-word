@@ -2922,6 +2922,7 @@ export const en: Translation = {
       "lxx-tags": "Septuagint tags",
       "strongs-dictionary": "Strong's dictionaries",
       "composition-seed": "Word composition (seed)",
+      speakers: "Speakers",
       "strongs-german-seed": "German Strong's texts (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",

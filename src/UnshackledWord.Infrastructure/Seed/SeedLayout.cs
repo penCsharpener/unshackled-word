@@ -60,6 +60,11 @@ public sealed class SeedLayout
     /// <summary>Confirmed German form glosses of the Grammatik page (roadmap 0037.8): <c>grammar/form-glosses.csv</c> (keyed by lemma key, code and suffix).</summary>
     public const string GrammarFormGlossesPath = GrammarFolder + "/form-glosses.csv";
 
+    /// <summary>Speakers (roadmap 0041.2), below the seed root: <c>speakers/speakers.csv</c> (CC0) and <c>speakers/source-names.csv</c> (MIT, Glyssen).</summary>
+    public const string SpeakersFolder = "speakers";
+    public const string SpeakersPath = SpeakersFolder + "/speakers.csv";
+    public const string SpeakerSourceNamesPath = SpeakersFolder + "/source-names.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

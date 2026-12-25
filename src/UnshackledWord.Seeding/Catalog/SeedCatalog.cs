@@ -10,6 +10,7 @@ using UnshackledWord.Seeding.PrintLayouts;
 using UnshackledWord.Seeding.OpenScriptures;
 using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
+using UnshackledWord.Seeding.Speakers;
 using UnshackledWord.Seeding.StatisticalRestorationGnt;
 using UnshackledWord.Seeding.StepBible;
 using UnshackledWord.Seeding.StepBible.StrongsToText;
@@ -68,6 +69,8 @@ public static class SeedCatalog
         Step("strongs-dictionary", SetupGroups.Other, SetupSources.Download, typeof(StrongsDictionaryImporter), ["books"], ["StrongsDictionary"], sourceHost: GithubHost, wired: true, resumable: false),
         // the confirmed and proposed word composition of the repo seed (roadmap 0034.4); the files may be empty, the import is idempotent
         Step("composition-seed", SetupGroups.Other, SetupSources.Assets, typeof(CompositionSeedRunner), ["books"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, note: SetupNotes.NothingToImport),
+        // the speakers of the Bible text and the names of the downloaded data that mean them (roadmap 0041.2); an upsert, ids never change
+        Step("speakers", SetupGroups.Other, SetupSources.Assets, typeof(SpeakerSeedRunner), ["books"], ["Speakers", "SpeakerSourceNames"], wired: true),
         // the approved and proposed German Strong's texts of the repo seed (roadmap 0036); keyed by Strong's key, so no STEP data is needed; the file may be missing or empty
         Step("strongs-german-seed", SetupGroups.Other, SetupSources.Assets, typeof(StrongsGermanSeedRunner), ["books"], ["StrongsGermanTexts"], wired: true, note: SetupNotes.NothingToImport),
         // the added forms of the Grammatik page (roadmap 0037.6b); keyed by lemma key, so no STEP data is needed; the LemmaForms rows follow with the next forms rebuild

@@ -45,6 +45,9 @@ public sealed class SeedManifest
     /// <summary>The printed editions <c>assets/seed/print-layouts</c> (roadmap 0040.14); absent until an export ran.</summary>
     public SeedKind? PrintLayouts { get; set; }
 
+    /// <summary>The speakers <c>assets/seed/speakers</c> (roadmap 0041.2); written by hand, no export.</summary>
+    public SeedKind? Speakers { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

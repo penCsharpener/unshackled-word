@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."Speakers"
     "ColorRank" int4         NULL,               -- 0 = most words after Jesus; NULL = Jesus
     CONSTRAINT "Speakers_PK" PRIMARY KEY ("Id"),
     CONSTRAINT "Speakers_Key_UQ" UNIQUE ("Key"),
-    CONSTRAINT "Speakers_ColorRank_UQ" UNIQUE ("ColorRank")
+    CONSTRAINT "Speakers_ColorRank_UQ" UNIQUE ("ColorRank") DEFERRABLE INITIALLY DEFERRED -- an import may move ranks
 );
 
 -- names of the downloaded data; several names can mean one speaker
@@ -85,7 +85,7 @@ Also `SpeakerImports` (commit per source, like `MaculaImports`), and with the ed
 
 | File | Content | Licence |
 |---|---|---|
-| `speakers.csv` | `Key,NameDe,NameEn,ColorRank` | CC0 |
+| `speakers.csv` | `Key,NameDe,NameEn,ColorRank` | German names and ranks CC0; keys and English names follow Glyssen (MIT) |
 | `source-names.csv` | `SourceName,Key`, with the MIT notice beside it | MIT (Glyssen) |
 | `tags.csv` | our layer as ranges within a verse: `LxxRefId,From,To,WordsHash,Speaker,Status,Source` | CC0 |
 
