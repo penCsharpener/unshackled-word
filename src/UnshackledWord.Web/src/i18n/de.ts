@@ -5481,6 +5481,11 @@ export const de = {
     moreAfter: "Mehr Text danach",
     emptyLines: "Leere Zeilen davor",
     emptyLinesOf: "Leere Zeilen vor {{word}}",
+    everyVerse: "Jeden Vers auf neue Zeile",
+    everyVerseHelp:
+      "Setzt vor jeden Vers der Seite einen Absatz. Klicke danach die an, die zu viel sind.",
+    everyVerseBlocked:
+      "Für „Jeden Vers auf neue Zeile“ müssen der Anfang dieser und der nächsten Seite gesetzt sein.",
     paragraphList: "Absätze",
     removeParagraph: "Absatz vor {{word}} entfernen",
     lineCount: "Zeilen dieser Seite",

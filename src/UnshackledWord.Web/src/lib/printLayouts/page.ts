@@ -3,6 +3,7 @@
  * `Domain.WebApi/PrintLayouts/PrintPageContracts.cs`; the draft logic is pure: no React, no DOM.
  */
 import { api } from "@/lib/api";
+import type { BookWord } from "@/lib/bible/bookLayout";
 
 export interface PageStart {
   page: number;
@@ -212,6 +213,33 @@ export function toPageRequest(data: PrintPageData, draft: PageDraft): SavePrintP
     lineCount: lines === "" ? null : /^\d{1,4}$/.test(lines) ? Number(lines) : 0,
     ...(draft.next === null ? {} : { nextPage: wordOfKey(draft.next) }),
   };
+}
+
+/**
+ * The first words of the verses among `words` (those of the page) that start no paragraph yet. The first verse of a chapter
+ * begins a new line anyway.
+ */
+export function versesWithoutBreak(
+  words: readonly BookWord[],
+  breaks: ReadonlyMap<number, number>,
+): number[] {
+  return words.flatMap(({ verse, hebRefId, position }) => {
+    if (verse <= 1 || position !== 1 || hebRefId === undefined) return [];
+    const key = wordKeyOf({ hebRefId, position });
+    return breaks.has(key) ? [] : [key];
+  });
+}
+
+/** Without the unsaved paragraphs that a moved start leaves outside the page: the server would refuse them. */
+export function dropBreaksOutside(data: PrintPageData, draft: PageDraft): PageDraft {
+  const { columns, next } = startsOf(data, draft);
+  const from = columns[0]?.key ?? 0;
+  const to = next?.key ?? Number.POSITIVE_INFINITY;
+  const stored = new Set(data.breaks.map(wordKeyOf));
+  const breaks = new Map(
+    [...draft.breaks].filter(([key]) => stored.has(key) || (key >= from && key < to)),
+  );
+  return breaks.size === draft.breaks.size ? draft : { ...draft, breaks };
 }
 
 /** The user's changes against `base`, put on top of the page as it is now. */

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
@@ -19,6 +19,7 @@ import { geometryOf } from "@/lib/printLayouts/editionPages";
 import {
   draftFrom,
   draftFromContent,
+  dropBreaksOutside,
   type EffectiveStart,
   firstTool,
   isDirty,
@@ -33,6 +34,7 @@ import {
   startsOf,
   toolAfter,
   toPageRequest,
+  versesWithoutBreak,
   wordKeyOf,
 } from "@/lib/printLayouts/page";
 import { refreshPrintViews, useMyPrintProposals } from "@/lib/printLayouts/review";
@@ -112,6 +114,7 @@ export function PrintPageEditor({
   });
   const { data, draft, tool } = state;
   const [emptyLines, setEmptyLines] = useState("0");
+  const everyVerseHelp = useId();
   const [failure, setFailure] = useState<PageFailure>();
   const [stale, setStale] = useState<PrintPageData>();
   /** A draft that is stored elsewhere already (sent, loaded or carried over): leaving it loses nothing. */
@@ -250,6 +253,19 @@ export function PrintPageEditor({
     return found;
   }, [data, draft, perPage, page, t]);
 
+  /** The words of the page are known, not estimated: only then can paragraphs be set for all of its verses. */
+  const bounded =
+    !!starts.columns[0] &&
+    starts.columns[0].source !== "estimated" &&
+    (!hasNext || (!!starts.next && starts.next.source !== "estimated"));
+  const openVerses = useMemo(
+    () =>
+      tool === "break" && bounded && text
+        ? versesWithoutBreak(text.words.slice(pageFrom, pageTo), draft.breaks)
+        : [],
+    [tool, bounded, text, pageFrom, pageTo, draft.breaks],
+  );
+
   // ---- clicks ----
   const change = (make: (draft: PageDraft) => PageDraft, after: (tool: PageTool) => PageTool) => {
     if (writing.current) return;
@@ -276,9 +292,12 @@ export function PrintPageEditor({
       }
       change(
         (d) =>
-          tool === "next"
-            ? { ...d, next: key }
-            : { ...d, columns: d.columns.map((old, i) => (i === tool ? key : old)) },
+          dropBreaksOutside(
+            data,
+            tool === "next"
+              ? { ...d, next: key }
+              : { ...d, columns: d.columns.map((old, i) => (i === tool ? key : old)) },
+          ),
         (chosen) => toolAfter(chosen, perPage, hasNext),
       );
     },
@@ -530,14 +549,38 @@ export function PrintPageEditor({
             {busy ? t("printPage.writing") : t("printPage.nowSetting", { tool: toolName(tool) })}
           </p>
           {tool === "break" && (
-            <Select
-              label={t("printPage.emptyLines")}
-              value={emptyLines}
-              onChange={setEmptyLines}
-              options={EMPTY_LINE_OPTIONS}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                label={t("printPage.emptyLines")}
+                value={emptyLines}
+                onChange={setEmptyLines}
+                options={EMPTY_LINE_OPTIONS}
+              />
+              <Button
+                size="sm"
+                disabled={busy || openVerses.length === 0}
+                aria-describedby={everyVerseHelp}
+                onClick={() =>
+                  change(
+                    (d) => {
+                      const breaks = new Map(d.breaks);
+                      for (const key of openVerses) breaks.set(key, Number(emptyLines));
+                      return { ...d, breaks };
+                    },
+                    (kept) => kept,
+                  )
+                }
+              >
+                {t("printPage.everyVerse")}
+              </Button>
+            </div>
           )}
         </div>
+        {tool === "break" && (
+          <p id={everyVerseHelp} className="text-sm text-fg-muted">
+            {t(bounded ? "printPage.everyVerseHelp" : "printPage.everyVerseBlocked")}
+          </p>
+        )}
         <FormError message={messageOf("tools")} />
       </div>
 

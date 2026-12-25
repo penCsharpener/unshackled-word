@@ -36,6 +36,8 @@ Fixed: an edition could be given fewer lines than a recorded page has, and that 
 
 0.25.24 (2026-12-25, requested by the maintainer): long German words are hyphenated in the book view, the page editor and the previews ([03](03-book-view.md#hyphenation)).
 
+0.25.25 (2026-12-25, requested by the maintainer): the page editor puts every verse of a page on a new line with one button ([04](04-print-editions.md)).
+
 ### Deviations
 
 - The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning.

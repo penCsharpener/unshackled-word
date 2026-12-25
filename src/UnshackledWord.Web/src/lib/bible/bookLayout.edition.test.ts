@@ -151,6 +151,24 @@ describe("options of an edition", () => {
   const indents = (pages: BookPageLayout[]) =>
     column(pages).lines.map((line) => (line.kind === "text" ? line.indent : undefined));
 
+  it("starts no paragraph with the asterisk that found no room before it", () => {
+    // the eight words of the first verse fill their line
+    const words = [...verse(1, 1, 1, 8), ...verse(1, 1, 2, 3)];
+    const margin = { chapterInMargin: true };
+    const pages = [page(2, [0, 11, 30])];
+    expect(described(lay(words, pages, [], margin)).slice(1)).toEqual([
+      "1|0 1 2 3 4 5 6 7",
+      "|* 8 9 10",
+    ]);
+    expect(described(lay(words, pages, [[8, 0]], margin)).slice(1)).toEqual([
+      "1|0 1 2 3 4 5 6 7",
+      "|8 9 10",
+    ]);
+    // nor at the start of the next column
+    const two = [page(2, [0, 8, 30]), page(3, [8, 11, 30])];
+    expect(described(lay(words, two, [[8, 0]], margin), 1)).toEqual(["|8 9 10"]);
+  });
+
   it("sets a chapter number in the margin without room in the text", () => {
     const words = [...verse(1, 1, 2, 3), ...verse(1, 2, 1, 3), ...verse(1, 3, 1, 3)];
     const all = [page(2, [0, 9, 30])];

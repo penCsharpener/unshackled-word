@@ -61,6 +61,7 @@ A page that ends early has a `LineCount`. It applies to both columns: the end of
 - The user enters the page number they see in their book. The text opens at the recorded or estimated start.
 - Choose what to set, then click the word: left column, right column, next page, paragraph. After a click the choice moves on. The first page takes three clicks, every following one two, because its left column is already set.
 - For a paragraph, 0 to 6 empty lines before it can be given.
+- "Every verse on a new line" puts a paragraph before every verse of the page that has none, except the first of a chapter; the user then removes those that are too many. It needs the start of this and the next page to be recorded or set, because the server refuses paragraphs outside the page. Unsaved paragraphs that a moved start leaves outside are dropped.
 - The preview shows the page as readers will see it, with the line count per column.
 - Maintainers save directly. Others send a suggestion and see their own pending state.
 

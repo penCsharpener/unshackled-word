@@ -486,6 +486,52 @@ describe("record a page", () => {
     expect(tool(/Neuer Absatz/)).toHaveTextContent("0 Absätze");
   });
 
+  it("starts every verse of the page on a new line, and lets single ones go again", async () => {
+    const user = userEvent.setup();
+    show();
+    await ready(2);
+    await user.click(tool(/Neuer Absatz/));
+    const every = () => button("Jeden Vers auf neue Zeile");
+    // where the page begins and ends is only estimated
+    expect(every()).toBeDisabled();
+    expect(every()).toHaveAccessibleDescription(/müssen der Anfang/);
+
+    await user.click(tool(/Linke Spalte/));
+    await user.click(word("B49v6w3"));
+    await user.click(word("B49v8w1"));
+    await user.click(word("B50v2w5"));
+    await user.click(tool(/Neuer Absatz/));
+    await user.click(word("B49v7w1"));
+    await user.selectOptions(screen.getByLabelText("Leere Zeilen davor:"), "1");
+    await user.click(every());
+    // verses 7 to 10 and 2 of the next book: not 6, which began before the page, nor the first of a chapter
+    expect(tool(/Neuer Absatz/)).toHaveTextContent("5 Absätze");
+    expect(word("B49v7w1")).toHaveAccessibleName("B49v7w1 – ¶ +0");
+    expect(word("B49v9w1")).toHaveAccessibleName("B49v9w1 – ¶ +1");
+    expect(word("B50v1w1")).toHaveAccessibleName("B50v1w1");
+    expect(every()).toBeDisabled();
+
+    // one click takes one away, one undo all that the button set
+    await user.click(word("B49v9w1"));
+    expect(tool(/Neuer Absatz/)).toHaveTextContent("4 Absätze");
+    await user.click(button("Rückgängig"));
+    await user.click(button("Rückgängig"));
+    expect(tool(/Neuer Absatz/)).toHaveTextContent("1 Absatz");
+    await user.click(every());
+
+    // the page turns out shorter: what lies behind it is not sent
+    await user.click(tool(/Nächste Seite/));
+    await user.click(word("B49v9w5"));
+    expect(tool(/Neuer Absatz/)).toHaveTextContent("3 Absätze");
+    await user.click(save());
+    await waitFor(() => expect(server.saved).toHaveLength(1));
+    expect(server.saved[0]?.body.breaks).toEqual([
+      { hebRefId: ref(49, 7), position: 1, emptyLinesBefore: 0 },
+      { hebRefId: ref(49, 8), position: 1, emptyLinesBefore: 1 },
+      { hebRefId: ref(49, 9), position: 1, emptyLinesBefore: 1 },
+    ]);
+  });
+
   it("says how many lines are too many", async () => {
     const user = userEvent.setup();
     show();

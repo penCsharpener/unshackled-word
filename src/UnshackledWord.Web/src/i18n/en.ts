@@ -5420,6 +5420,11 @@ export const en: Translation = {
     moreAfter: "More text after",
     emptyLines: "Empty lines before it",
     emptyLinesOf: "Empty lines before {{word}}",
+    everyVerse: "Every verse on a new line",
+    everyVerseHelp:
+      "Puts a paragraph before every verse of the page. Then click the ones that are too many.",
+    everyVerseBlocked:
+      "“Every verse on a new line” needs the start of this page and of the next one to be set.",
     paragraphList: "Paragraphs",
     removeParagraph: "Remove the paragraph before {{word}}",
     lineCount: "Lines on this page",
