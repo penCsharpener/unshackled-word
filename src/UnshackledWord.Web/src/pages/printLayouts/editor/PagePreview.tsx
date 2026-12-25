@@ -20,7 +20,7 @@ export interface PagePreviewProps {
   title?: string;
 }
 
-/** The page as readers see it, as wide as the room for it, with the lines of each column. */
+/** The page as readers see it, as wide as the room for it, with its lines numbered and those of each column counted. */
 export const PagePreview = memo(function PagePreview({
   page,
   geometry,
@@ -75,7 +75,7 @@ export const PagePreview = memo(function PagePreview({
         ))}
       </ul>
       <div ref={fit} className="overflow-x-auto">
-        <BookPage page={page} geometry={geometry} range={range} />
+        <BookPage page={page} geometry={geometry} range={range} ruler />
       </div>
     </section>
   );

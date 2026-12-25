@@ -103,6 +103,8 @@ export interface BookPageProps {
   range: string;
   /** Absent: plain text. */
   content?: BookPageContent;
+  /** Numbers the lines on the side of the columns without verse numbers: between two, beside a single one. */
+  ruler?: boolean;
 }
 
 /** One printed page: head with page number (outer side) and passage, then the columns. Odd pages are left pages. */
@@ -112,6 +114,7 @@ export const BookPage = memo(function BookPage({
   geometry,
   range,
   content,
+  ruler = false,
 }: BookPageProps) {
   const { t } = useTranslation();
   const size = pageSize(geometry);
@@ -177,6 +180,20 @@ export const BookPage = memo(function BookPage({
           )}
         </div>
       ))}
+      {ruler && (
+        <div
+          aria-hidden="true"
+          className="book-ruler"
+          data-side={geometry.columns === 2 || left ? "right" : "left"}
+        >
+          {Array.from({ length: lines }, (_, row) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the lines are counted
+            <span key={row} data-fifth={(row + 1) % 5 === 0 ? "" : undefined}>
+              {row + 1}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 });

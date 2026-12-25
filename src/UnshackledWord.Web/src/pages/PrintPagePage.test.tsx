@@ -393,6 +393,12 @@ describe("record a page", () => {
     expect(preview).toHaveTextContent(/Spalte 1: \d+ von 30 Zeilen/);
     expect(preview).toHaveTextContent(/Spalte 2: \d+ von 30 Zeilen \(geschätzt\)/);
     expect(within(preview).getByRole("region", { name: /Seite 2/ })).toHaveTextContent("B49v6w3");
+    // every line has its number, for the eye only
+    const ruler = preview.querySelector(".book-ruler");
+    expect(ruler).toHaveAttribute("aria-hidden", "true");
+    expect([...(ruler?.children ?? [])].map((line) => Number(line.textContent))).toEqual(
+      Array.from({ length: 30 }, (_, i) => i + 1),
+    );
   });
 
   it("sends the next page only when it was set, and only recorded columns", async () => {

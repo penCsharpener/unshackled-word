@@ -2446,6 +2446,30 @@ main:has(> .book-layout) {
 .book-gap {
   height: calc(var(--book-lines) * 1.25em);
 }
+/* line numbers in the gap beside the first column, one per line of the grid all columns share */
+.book-ruler {
+  position: absolute;
+  top: 2.8em;
+  left: 0;
+  width: 2.9em;
+  color: var(--uw-fg-muted);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+}
+.book-ruler[data-side="right"] {
+  left: calc((2.9 + var(--book-column-w)) * 1em);
+}
+.book-ruler > span {
+  display: block;
+  height: 1.25em;
+}
+.book-ruler > [data-fifth] {
+  color: var(--uw-fg);
+  font-weight: 600;
+}
 /* words and numbers are buttons: they are set like the text around them, or the lines would break elsewhere */
 .book-page button {
   font-kerning: inherit;
