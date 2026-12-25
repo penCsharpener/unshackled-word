@@ -58,6 +58,9 @@ public interface IPrintLayoutRepository
     /// <summary>Whatever the state; the caller decides visibility.</summary>
     Task<PrintLayout?> GetAsync(int id, CancellationToken token = default);
 
+    /// <summary>The recorded column starts, by page and column.</summary>
+    Task<IReadOnlyList<RecordedColumn>> GetColumnsAsync(int id, CancellationToken token = default);
+
     /// <summary><see cref="PrintLayoutData.State"/> is stored as given; <paramref name="caller"/> must be signed in.</summary>
     Task<PrintLayoutWrite> CreateAsync(PrintLayoutCaller caller, PrintLayoutData data, CancellationToken token = default);
 

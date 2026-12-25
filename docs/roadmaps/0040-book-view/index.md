@@ -22,3 +22,4 @@ In progress. The decisions in [02](02-decisions.md) are confirmed.
 - 0040.3f done (0.25.3): two pages, one page or one column; wheel, swipe and keys. Swiping was only simulated, not tried on a real phone.
 - 0040.8 done (0.25.4): tables and API for editions with ISBN check. Creating, changing and deleting is covered by tests, not yet tried signed in. The admin log page still needs labels for the three new actions (0040.8f).
 - 0040.4f, first half done (0.25.5): word selection and detail, active verse, `#v5`, dock and study sheet in the book view, shared with the running text through hooks in `pages/chapter/`.
+- 0040.9 done (0.25.6): start of every column, recorded or estimated. Recorded columns that contradict each other are kept and marked for checking.

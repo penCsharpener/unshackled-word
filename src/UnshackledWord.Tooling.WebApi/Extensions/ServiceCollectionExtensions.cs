@@ -60,6 +60,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Endpoints.Maintainer.ExportSeed.SeedExportCoordinator>();
         services.AddScoped<Endpoints.Maintainer.ExportSeed.SeedZipBuilder>();
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutColumnsCache>();
+        services.AddSingleton<UnshackledWord.Application.Abstractions.ISeedDataChanged>(sp => sp.GetRequiredService<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutColumnsCache>());
         services.AddSingleton<Endpoints.Maintainer.SeedAdmin.SeedJobRunner>();
         services.AddScoped<UnshackledWord.Infrastructure.Vocab.VocabCourseRepository>();
         services.AddScoped<UnshackledWord.Infrastructure.Vocab.VocabEntryRepository>();

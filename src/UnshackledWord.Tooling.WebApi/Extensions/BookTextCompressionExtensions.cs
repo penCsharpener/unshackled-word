@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.ResponseCompression;
 namespace UnshackledWord.Tooling.WebApi.Extensions;
 
 /// <summary>
-/// Response compression for the whole-book text only (roadmap 0040): it is large, public and holds no secrets, so compressing it over
-/// HTTPS is safe. Other endpoints stay as they are (behind the production nginx, which compresses JSON itself).
+/// Response compression for the large public reads of the book view only (roadmap 0040): the whole-book text and the column starts of a
+/// printed edition. They hold no secrets and reflect no input, so compressing them over HTTPS is safe. Other endpoints stay as they are
+/// (behind the production nginx, which compresses JSON itself).
 /// </summary>
 public static class BookTextCompressionExtensions
 {
-    private const string Path = "/api/elberfelder/bookText";
+    private const string BookText = "/api/elberfelder/bookText";
+    private const string PrintLayouts = "/api/printLayouts";
 
     public static IServiceCollection AddBookTextCompression(this IServiceCollection services)
     {
@@ -20,5 +22,9 @@ public static class BookTextCompressionExtensions
     }
 
     public static IApplicationBuilder UseBookTextCompression(this IApplicationBuilder app) =>
-        app.UseWhen(context => context.Request.Path.StartsWithSegments(Path), branch => branch.UseResponseCompression());
+        app.UseWhen(context => IsCompressed(context.Request.Path), branch => branch.UseResponseCompression());
+
+    public static bool IsCompressed(PathString path) =>
+        path.StartsWithSegments(BookText)
+        || (path.StartsWithSegments(PrintLayouts) && path.Value!.EndsWith("/columns", StringComparison.OrdinalIgnoreCase));
 }

@@ -163,6 +163,37 @@ public class PrintLayoutDatabaseTests
     });
 
     [Fact]
+    public Task GetColumns_ShouldReadTheRecordedStartsInOrder() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, Data("active"))).Layout!.Id;
+        await x.C.ExecuteAsync("""
+            INSERT INTO "unshackled-word"."PrintLayoutColumns" VALUES
+                (@id, 4, 1, 1002003, 5, 'und'), (@id, 3, 2, 1001010, 2, 'Gott'), (@id, 3, 1, 1001001, 1, 'Im');
+            """, new { id }, x.T);
+
+        (await PrintLayoutRepository.GetColumnsAsync(x.C, x.T, id, x.Ct)).ShouldBe(
+        [
+            new RecordedColumn(3, 1, 1001001, 1, "Im"),
+            new RecordedColumn(3, 2, 1001010, 2, "Gott"),
+            new RecordedColumn(4, 1, 1002003, 5, "und"),
+        ]);
+    });
+
+    [Fact]
+    public Task TextReader_ShouldReadTheWordsInReadingOrder() => WithTransactionAsync(async x =>
+    {
+        // a book number no import uses, so the test also runs on a filled database
+        await x.C.ExecuteAsync("""
+            INSERT INTO "unshackled-word"."Elb1871Words" ("Id", "BibleBookId", "Chapter", "Verse", "HebRefId", "PositionInVerse", "WordInContext")
+            VALUES (-3, 99, 1, 2, 99001002, 1, 'drei'), (-2, 99, 1, 1, 99001001, 2, 'zwei,'), (-1, 99, 1, 1, 99001001, 1, 'Eins')
+            """, transaction: x.T);
+
+        var words = (await PrintBibleTextReader.ReadAsync(x.C, x.T, x.Ct)).Where(w => w.HebRefId >= 99_000_000);
+
+        words.ShouldBe([new PrintTextWord(99001001, 1, "Eins"), new PrintTextWord(99001001, 2, "zwei,"), new PrintTextWord(99001002, 1, "drei")]);
+    });
+
+    [Fact]
     public async Task InstanceMethods_ShouldCommit_AndRefuseATakenIsbn()
     {
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);

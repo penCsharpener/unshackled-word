@@ -64,6 +64,13 @@ public sealed class PrintLayoutRepository : IPrintLayoutRepository
         return await GetAsync(connection, null, id, token);
     }
 
+    public async Task<IReadOnlyList<RecordedColumn>> GetColumnsAsync(int id, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+
+        return await GetColumnsAsync(connection, null, id, token);
+    }
+
     public Task<PrintLayoutWrite> CreateAsync(PrintLayoutCaller caller, PrintLayoutData data, CancellationToken token = default) =>
         WriteAsync(null, caller, data, (c, t) => CreateAsync(c, t, _adminLog, caller, data, token), token);
 
@@ -137,6 +144,26 @@ public sealed class PrintLayoutRepository : IPrintLayoutRepository
         var row = await connection.QuerySingleOrDefaultAsync<LayoutRow>(new CommandDefinition(sql, new { Id = id }, transaction, cancellationToken: token));
 
         return row?.ToLayout();
+    }
+
+    public static async Task<IReadOnlyList<RecordedColumn>> GetColumnsAsync(IDbConnection connection, IDbTransaction? transaction, int id,
+        CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT c."Page"
+                                , c."Column"::int4 AS "Column"
+                                , c."StartHebRefId" AS "HebRefId"
+                                , c."StartPosition" AS "Position"
+                                , c."QuotedWord"
+                           FROM "unshackled-word"."PrintLayoutColumns" c
+                           WHERE 1=1
+                               AND c."PrintLayoutId" = @Id
+                           ORDER BY c."Page", c."Column"
+                           """;
+
+        var rows = await connection.QueryAsync<RecordedColumn>(new CommandDefinition(sql, new { Id = id }, transaction, cancellationToken: token));
+
+        return rows.AsList();
     }
 
     public static async Task<PrintLayoutWrite> CreateAsync(IDbConnection connection, IDbTransaction transaction, IAdminLogRepository adminLog,

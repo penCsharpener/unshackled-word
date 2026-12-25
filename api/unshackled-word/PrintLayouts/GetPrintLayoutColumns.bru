@@ -1,0 +1,20 @@
+meta {
+  name: GetPrintLayoutColumns
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}printLayouts/1/columns
+  body: none
+  auth: inherit
+}
+
+docs {
+  Start of every column: page, column, hebRefId, position, estimated; check: true on a recorded column to look at.
+  Sends an ETag (If-None-Match answers 304). 404 if unknown or not visible.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -89,3 +89,38 @@ public sealed class PrintLayoutProblem
 
     public string? PrintLayoutName { get; init; }
 }
+
+/// <summary>Answer of <c>GET api/printLayouts/{id}/columns</c> (roadmap 0040.9): the start of every column, by page and column.</summary>
+public sealed class PrintLayoutColumnsResponse
+{
+    public int PrintLayoutId { get; init; }
+    public IReadOnlyList<PrintColumnResponse> Columns { get; init; } = [];
+
+    /// <summary>
+    /// Recorded columns that have no place in the edition (outside the page range, or a second column of a one-column edition) and are
+    /// therefore not listed; omitted if there is none.
+    /// </summary>
+    public int? Unplaced { get; init; }
+}
+
+/// <summary>The first word of one column.</summary>
+public sealed class PrintColumnResponse
+{
+    public int Page { get; init; }
+    public int Column { get; init; }
+
+    /// <summary>Elb1871 verse of the first word.</summary>
+    public int HebRefId { get; init; }
+
+    /// <summary><c>PositionInVerse</c> of the first word in the Elb1871 verse.</summary>
+    public int Position { get; init; }
+
+    /// <summary>False for a recorded column, true for a computed one.</summary>
+    public bool Estimated { get; init; }
+
+    /// <summary>
+    /// True for a recorded column a maintainer should look at: the word is gone or no longer matches the quoted word, or the start
+    /// contradicts other recorded columns; omitted otherwise.
+    /// </summary>
+    public bool? Check { get; init; }
+}
