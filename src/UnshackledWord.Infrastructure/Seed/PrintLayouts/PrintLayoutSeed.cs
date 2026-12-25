@@ -79,6 +79,9 @@ public static class PrintLayoutSeed
                 EvenPagesLeft = Text(data.EvenPagesLeft),
                 OpenEstimatedPages = Text(data.OpenEstimatedPages),
                 Isbns = string.Join(' ', data.Isbns),
+                ChapterInMargin = Text(data.ChapterInMargin),
+                IndentParagraphs = Text(data.IndentParagraphs),
+                VersePerLineChapters = data.VersePerLineChapters,
             });
 
             var columns = (await PrintLayoutRepository.GetColumnsAsync(connection, transaction, local.Layout.Id, token)).ToLookup(c => c.Page);
@@ -180,6 +183,9 @@ public static class PrintLayoutSeed
     private static string Text(bool value) => value ? "true" : "false";
 
     private static int? Number(string? value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
+
+    /// <summary>A setting that older files lack: off if missing, null if unreadable.</summary>
+    private static bool? Flag(string? value) => string.IsNullOrEmpty(value) ? false : bool.TryParse(value, out var flag) ? flag : null;
 
     private sealed record Local(PrintLayout Layout, Guid Key, bool SettingsLocal);
 
@@ -318,7 +324,8 @@ public static class PrintLayoutSeed
                     || Number(line.ColumnsPerPage) is not { } columns || Number(line.LinesPerColumn) is not { } linesPerColumn
                     || !decimal.TryParse(line.ColumnWidthEm, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var width)
                     || !bool.TryParse(line.VersePerLine, out var versePerLine) || !bool.TryParse(line.EvenPagesLeft, out var evenPagesLeft)
-                    || !bool.TryParse(line.OpenEstimatedPages, out var openEstimated))
+                    || !bool.TryParse(line.OpenEstimatedPages, out var openEstimated)
+                    || Flag(line.ChapterInMargin) is not { } chapterInMargin || Flag(line.IndentParagraphs) is not { } indentParagraphs)
                 {
                     SkippedRows.Add($"{label}: a number or true/false value is missing or unreadable");
                     continue;
@@ -336,6 +343,9 @@ public static class PrintLayoutSeed
                     BookStart = line.BookStart,
                     EvenPagesLeft = evenPagesLeft,
                     OpenEstimatedPages = openEstimated,
+                    ChapterInMargin = chapterInMargin,
+                    IndentParagraphs = indentParagraphs,
+                    VersePerLineChapters = line.VersePerLineChapters,
                     Isbns = (line.Isbns ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList<string?>(),
                 });
                 if (data is null)
@@ -769,10 +779,10 @@ public static class PrintLayoutSeed
             const string sql = """
                                INSERT INTO "unshackled-word"."PrintLayouts"
                                    ("SeedKey", "Name", "FirstPage", "LastPage", "ColumnsPerPage", "LinesPerColumn", "ColumnWidthEm", "VersePerLine",
-                                    "BookStart", "EvenPagesLeft", "OpenEstimatedPages", "State")
+                                    "BookStart", "EvenPagesLeft", "OpenEstimatedPages", "ChapterInMargin", "IndentParagraphs", "VersePerLineChapters", "State")
                                VALUES
                                    (@Key, @Name, @FirstPage, @LastPage, @ColumnsPerPage, @LinesPerColumn, @ColumnWidthEm, @VersePerLine,
-                                    @BookStart, @EvenPagesLeft, @OpenEstimatedPages, 'active')
+                                    @BookStart, @EvenPagesLeft, @OpenEstimatedPages, @ChapterInMargin, @IndentParagraphs, @VersePerLineChapters, 'active')
                                RETURNING "Id"
                                """;
 
@@ -796,6 +806,9 @@ public static class PrintLayoutSeed
                                  , "BookStart" = @BookStart
                                  , "EvenPagesLeft" = @EvenPagesLeft
                                  , "OpenEstimatedPages" = @OpenEstimatedPages
+                                 , "ChapterInMargin" = @ChapterInMargin
+                                 , "IndentParagraphs" = @IndentParagraphs
+                                 , "VersePerLineChapters" = @VersePerLineChapters
                                  , "UpdatedAt" = clock_timestamp()
                                WHERE 1=1
                                    AND l."Id" = @Id
@@ -820,6 +833,9 @@ public static class PrintLayoutSeed
             data.BookStart,
             data.EvenPagesLeft,
             data.OpenEstimatedPages,
+            data.ChapterInMargin,
+            data.IndentParagraphs,
+            data.VersePerLineChapters,
         };
 
         private async Task InsertIsbnsAsync(int id, IReadOnlyList<string> isbns)

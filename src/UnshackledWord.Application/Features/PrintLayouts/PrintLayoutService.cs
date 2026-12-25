@@ -106,6 +106,8 @@ public sealed class PrintLayoutService
             isbns.Add(isbn13);
         }
 
+        PrintChapterRanges.TryNormalize(request.VersePerLineChapters, out var verseChapters);
+
         return (new PrintLayoutData(
             request.Name!.Trim(),
             request.FirstPage,
@@ -117,7 +119,10 @@ public sealed class PrintLayoutService
             request.BookStart ?? PrintLayoutBookStarts.Continuous,
             request.EvenPagesLeft,
             request.OpenEstimatedPages,
-            isbns.ToList()), null);
+            isbns.ToList(),
+            ChapterInMargin: request.ChapterInMargin,
+            IndentParagraphs: request.IndentParagraphs,
+            VersePerLineChapters: verseChapters), null);
     }
 
     private static PrintLayoutOutcome ToOutcome(PrintLayoutWrite write, PrintLayoutCaller caller) => write.Status switch
@@ -175,6 +180,9 @@ public sealed class PrintLayoutService
         BookStart = layout.Data.BookStart,
         EvenPagesLeft = layout.Data.EvenPagesLeft,
         OpenEstimatedPages = layout.Data.OpenEstimatedPages,
+        ChapterInMargin = layout.Data.ChapterInMargin,
+        IndentParagraphs = layout.Data.IndentParagraphs,
+        VersePerLineChapters = layout.Data.VersePerLineChapters,
         State = layout.Data.State,
         Isbns = layout.Data.Isbns,
         RecordedPages = layout.RecordedPages,

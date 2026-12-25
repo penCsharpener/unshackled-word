@@ -28,6 +28,10 @@ On a throwaway database, with accounts and over HTTP: access of anonymous visito
 
 Fixed: an edition could be given fewer lines than a recorded page has, and that page was then lost with export and import (now refused like a page outside the edition, also by the import); the author of a suggestion was not told that it is out of date when only a paragraph had been added to the page.
 
+### Added after the roadmap
+
+0.25.22 (2026-12-25, requested by the maintainer): Bible books on a new right page, chapter numbers in the margin, indented paragraphs, verses on new lines for single chapters ([04](04-print-editions.md#chapters-paragraphs-and-verses)).
+
 ### Deviations
 
 - The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning.

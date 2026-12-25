@@ -30,6 +30,7 @@ import { ActiveVerseStore, verseOfHash } from "@/lib/bible/activeVerse";
 import type { BookPageLayout, BookWord } from "@/lib/bible/bookLayout";
 import { setBookEdition, useBookStageSettings } from "@/lib/bible/bookSettings";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
+import { chapterId } from "@/lib/bible/chapterRanges";
 import { lxxHebrewWordIds } from "@/lib/bible/lxx";
 import { isPaneTool, type ReaderSide, type StudyTool } from "@/lib/bible/readerLayout";
 import { setReaderView } from "@/lib/bible/readerView";
@@ -1003,7 +1004,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             trackRevisionLevel(level);
           }}
         />
-        <ReaderViewMenu />
+        <ReaderViewMenu
+          chapter={{
+            id: chapterId(book.id, ref.chapter),
+            name: `${bookName(book, i18n.language)} ${ref.chapter}`,
+          }}
+        />
         <ChapterMenu
           onNote={menu.note}
           tracking={chapterTracking}

@@ -14,7 +14,8 @@ public sealed record PrintLayoutCaller(int? UserId, bool IsMaintainer)
     public bool CanChange(PrintLayout layout) => IsMaintainer || (layout.Data.State == PrintLayoutStates.Proposed && Owns(layout));
 }
 
-/// <summary>The editable fields of an edition, already validated and normalised (<see cref="Isbns"/> distinct 13 digits, sorted).</summary>
+/// <summary>The editable fields of an edition, already validated and normalised (<see cref="Isbns"/> distinct 13 digits, sorted;
+/// <see cref="VersePerLineChapters"/> in the form of <see cref="PrintChapterRanges"/>).</summary>
 public sealed record PrintLayoutData(
     string Name,
     int FirstPage,
@@ -27,7 +28,10 @@ public sealed record PrintLayoutData(
     bool EvenPagesLeft,
     bool OpenEstimatedPages,
     IReadOnlyList<string> Isbns,
-    string State = PrintLayoutStates.Proposed);
+    string State = PrintLayoutStates.Proposed,
+    bool ChapterInMargin = false,
+    bool IndentParagraphs = false,
+    string VersePerLineChapters = "");
 
 /// <summary>One stored edition.</summary>
 public sealed record PrintLayout(int Id, PrintLayoutData Data, int? CreatedByUserId, int RecordedPages, DateTimeOffset UpdatedAt,

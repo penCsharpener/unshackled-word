@@ -13,7 +13,12 @@ import { measureBookText } from "@/lib/bible/bookMeasure";
 import { useBookEdition, useBookGeometry } from "@/lib/bible/bookSettings";
 import { bookTextQuery } from "@/lib/bible/queries";
 import type { BibleStructureBook } from "@/lib/bible/types";
-import { editionWindow, placeColumns, startOfPage } from "@/lib/printLayouts/editionPages";
+import {
+  editionWindow,
+  geometryOf,
+  placeColumns,
+  startOfPage,
+} from "@/lib/printLayouts/editionPages";
 import { usePrintColumns, usePrintLayouts } from "@/lib/printLayouts/queries";
 
 const combine = (results: UseQueryResult<BookWord[]>[]) => ({
@@ -86,15 +91,7 @@ export function useBookPages({ books, bookId, level, ready }: BookPagesOptions) 
   }, [client, window, words, books, level]);
 
   const geometry = useMemo<BookGeometry>(
-    () =>
-      edition
-        ? {
-            columns: edition.columnsPerPage === 1 ? 1 : 2,
-            linesPerColumn: edition.linesPerColumn,
-            columnWidth: edition.columnWidthEm,
-            versePerLine: edition.versePerLine,
-          }
-        : free,
+    () => (edition ? geometryOf(edition) : free),
     [edition, free],
   );
 

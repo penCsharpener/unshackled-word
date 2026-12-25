@@ -12,7 +12,9 @@ import {
   useBookGeometry,
   useBookStageSettings,
 } from "@/lib/bible/bookSettings";
+import { chaptersOf, withChapter } from "@/lib/bible/chapterRanges";
 import { setReaderView, useReaderView } from "@/lib/bible/readerView";
+import { geometryOf } from "@/lib/printLayouts/editionPages";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import { Button } from "./Button";
 import { HeaderMenu } from "./HeaderMenu";
@@ -116,8 +118,14 @@ function NumberSetting({
   );
 }
 
+/** The open chapter: `id` as in `chapterRanges`. */
+interface OpenChapter {
+  id: number;
+  name: string;
+}
+
 /** Page and window of the book view (roadmap 0040). */
-function BookSettings() {
+function BookSettings({ chapter }: { chapter?: OpenChapter }) {
   const { t, i18n } = useTranslation();
   const own = useBookGeometry();
   const chosen = useBookEdition();
@@ -125,14 +133,7 @@ function BookSettings() {
   const editions = list.data?.filter((l) => l.state !== "rejected") ?? [];
   /** A printed edition brings its own page: the reader's page settings do not apply. */
   const edition = editions.find((l) => l.id === chosen);
-  const geometry = edition
-    ? {
-        columns: edition.columnsPerPage === 1 ? (1 as const) : (2 as const),
-        linesPerColumn: edition.linesPerColumn,
-        columnWidth: edition.columnWidthEm,
-        versePerLine: edition.versePerLine,
-      }
-    : own;
+  const geometry = edition ? geometryOf(edition) : own;
   const fixed = edition !== undefined;
   const stage = useBookStageSettings();
   /** A reset also throws away what stands in the fields. */
@@ -209,6 +210,28 @@ function BookSettings() {
       >
         {t("bible.view.versePerLine")}
       </Switch>
+      {chapter && !geometry.versePerLine && (
+        <Switch
+          checked={chaptersOf(geometry.versePerLineChapters).has(chapter.id)}
+          disabled={fixed}
+          onCheckedChange={(on) =>
+            setBookGeometry({
+              versePerLineChapters: withChapter(geometry.versePerLineChapters, chapter.id, on),
+            })
+          }
+        >
+          <span className="text-left">
+            {t("bible.view.versePerLineChapter", { chapter: chapter.name })}
+          </span>
+        </Switch>
+      )}
+      <Switch
+        checked={geometry.chapterInMargin}
+        disabled={fixed}
+        onCheckedChange={(chapterInMargin) => setBookGeometry({ chapterInMargin })}
+      >
+        {t("bible.view.chapterInMargin")}
+      </Switch>
       <NumberSetting
         label={t("bible.view.minFont", minFont)}
         value={stage.minFont}
@@ -237,7 +260,7 @@ function BookSettings() {
  * Header menu "Aa" of the reader: running text or book, and in the book view its page settings. Reads and stores
  * `uw.reader.view`, `uw.book.geometry` and `uw.book.stage` itself.
  */
-export function ReaderViewMenu() {
+export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
   const { t } = useTranslation();
   const view = useReaderView();
   return (
@@ -252,7 +275,7 @@ export function ReaderViewMenu() {
         checked: view === key,
         onSelect: () => setReaderView(key),
       }))}
-      footer={view === "book" ? () => <BookSettings /> : undefined}
+      footer={view === "book" ? () => <BookSettings chapter={chapter} /> : undefined}
       dialog={view === "book"}
       panelClassName={view === "book" ? "book-settings" : undefined}
     />

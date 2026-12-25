@@ -20,6 +20,10 @@ export interface PrintLayoutDraft {
   bookStart: BookStart;
   evenPagesLeft: boolean;
   openEstimatedPages: boolean;
+  chapterInMargin: boolean;
+  indentParagraphs: boolean;
+  /** `chapterRanges` text; something else while the typed list is wrong, which the server refuses. */
+  versePerLineChapters: string;
 }
 
 let rowKey = 0;
@@ -39,6 +43,9 @@ export function newDraft(language: string): PrintLayoutDraft {
       bookStart: "continuous",
       evenPagesLeft: true,
       openEstimatedPages: false,
+      chapterInMargin: false,
+      indentParagraphs: false,
+      versePerLineChapters: "",
     },
     language,
   );
@@ -61,6 +68,9 @@ export function draftFrom(
     bookStart: layout.bookStart,
     evenPagesLeft: layout.evenPagesLeft,
     openEstimatedPages: layout.openEstimatedPages,
+    chapterInMargin: layout.chapterInMargin,
+    indentParagraphs: layout.indentParagraphs,
+    versePerLineChapters: layout.versePerLineChapters,
   };
 }
 
@@ -81,6 +91,9 @@ export function toRequest(draft: PrintLayoutDraft): SavePrintLayoutRequest {
     bookStart: draft.bookStart,
     evenPagesLeft: draft.evenPagesLeft,
     openEstimatedPages: draft.openEstimatedPages,
+    chapterInMargin: draft.chapterInMargin,
+    indentParagraphs: draft.indentParagraphs,
+    versePerLineChapters: draft.versePerLineChapters,
   };
 }
 
@@ -91,6 +104,7 @@ export type ProblemField =
   | "linesPerColumn"
   | "columnWidth"
   | "bookStart"
+  | "verseChapters"
   | "isbns"
   | "form";
 
@@ -102,6 +116,7 @@ const FIELDS: Record<string, ProblemField> = {
   linesPerColumn: "linesPerColumn",
   columnWidth: "columnWidth",
   bookStart: "bookStart",
+  verseChapters: "verseChapters",
   tooManyIsbns: "isbns",
   isbnFormat: "isbns",
   isbnCheckDigit: "isbns",

@@ -17,11 +17,23 @@ public sealed class PrintLayoutResponse
     public decimal ColumnWidthEm { get; init; }
     public bool VersePerLine { get; init; }
 
-    /// <summary><c>continuous</c>, <c>newPage</c> or <c>newLeftPage</c>.</summary>
+    /// <summary><c>continuous</c>, <c>newPage</c> (left or right), <c>newLeftPage</c> or <c>newRightPage</c>.</summary>
     public string BookStart { get; init; } = string.Empty;
 
     public bool EvenPagesLeft { get; init; }
     public bool OpenEstimatedPages { get; init; }
+
+    /// <summary>Chapter numbers stand in the margin like verse numbers, not over two lines of the text.</summary>
+    public bool ChapterInMargin { get; init; }
+
+    /// <summary>The first line of a recorded paragraph is indented.</summary>
+    public bool IndentParagraphs { get; init; }
+
+    /// <summary>
+    /// Chapters in which every verse starts a new line, whatever <see cref="VersePerLine"/> says: ranges of <c>book * 1000 + chapter</c>
+    /// separated by spaces, e.g. <c>19001-19150 20010-20029</c>; empty for none.
+    /// </summary>
+    public string VersePerLineChapters { get; init; } = string.Empty;
 
     /// <summary><c>proposed</c>, <c>active</c> or <c>rejected</c>.</summary>
     public string State { get; init; } = string.Empty;
@@ -60,6 +72,18 @@ public class SavePrintLayoutRequest
 
     public bool EvenPagesLeft { get; set; } = true;
     public bool OpenEstimatedPages { get; set; }
+
+    /// <summary>Chapter numbers stand in the margin like verse numbers, not over two lines of the text.</summary>
+    public bool ChapterInMargin { get; set; }
+
+    /// <summary>The first line of a recorded paragraph is indented.</summary>
+    public bool IndentParagraphs { get; set; }
+
+    /// <summary>
+    /// Chapters in which every verse starts a new line, whatever <see cref="VersePerLine"/> says: ranges of <c>book * 1000 + chapter</c>
+    /// separated by spaces, e.g. <c>19001-19150 20010-20029</c>; omitted or empty for none.
+    /// </summary>
+    public string? VersePerLineChapters { get; set; }
 
     /// <summary>ISBN-10 or ISBN-13, hyphens and spaces allowed.</summary>
     public List<string?>? Isbns { get; set; }

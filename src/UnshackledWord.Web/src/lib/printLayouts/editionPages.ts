@@ -2,8 +2,19 @@
  * Which part of a printed edition has to be laid out for a Bible book, and where its recorded or estimated column starts
  * lie in the loaded words (roadmap 0040.9f). Pure: no React, no DOM.
  */
-import type { BookWord, FixedPage } from "@/lib/bible/bookLayout";
+import type { BookGeometry, BookWord, FixedPage } from "@/lib/bible/bookLayout";
 import type { PrintColumns, PrintLayout } from "./types";
+
+/** The page of an edition, in place of the reader's own settings. */
+export const geometryOf = (edition: PrintLayout): BookGeometry => ({
+  columns: edition.columnsPerPage === 1 ? 1 : 2,
+  linesPerColumn: edition.linesPerColumn,
+  columnWidth: edition.columnWidthEm,
+  versePerLine: edition.versePerLine,
+  versePerLineChapters: edition.versePerLineChapters,
+  chapterInMargin: edition.chapterInMargin,
+  indentParagraphs: edition.indentParagraphs,
+});
 
 /** A word of Elb1871 as one number in reading order. */
 const keyOf = (hebRefId: number, position: number) => hebRefId * 1000 + position;

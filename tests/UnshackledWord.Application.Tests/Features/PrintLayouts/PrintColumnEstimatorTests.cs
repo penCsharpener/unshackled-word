@@ -77,6 +77,8 @@ public class PrintColumnEstimatorTests
     [InlineData("newPage", true)]
     [InlineData("newLeftPage", true)]
     [InlineData("newLeftPage", false)]
+    [InlineData("newRightPage", true)]
+    [InlineData("newRightPage", false)]
     public void BookStart_ShouldPutEveryBookOnAnAllowedColumn(string bookStart, bool evenLeft)
     {
         // four books, two columns, pages 1 to 8 (16 columns); page 1 is column 0 and 1
@@ -90,6 +92,7 @@ public class PrintColumnEstimatorTests
             var column = result.Columns[indexes.IndexOf(start)];
             column.Column.ShouldBe(1);
             if (bookStart == "newLeftPage") (column.Page % 2 == 0).ShouldBe(evenLeft);
+            if (bookStart == "newRightPage") (column.Page % 2 == 0).ShouldBe(!evenLeft);
         }
 
         indexes.ShouldBe(indexes.Order().Distinct());

@@ -96,6 +96,9 @@ describe("layoutBook", () => {
       linesPerColumn: 30,
       columnWidth: 34,
       versePerLine: true,
+      versePerLineChapters: "",
+      chapterInMargin: false,
+      indentParagraphs: false,
     } as const;
     const found = [...books].flatMap(([name, words]) => problems(name, words, geometry));
     expect(found.slice(0, 10)).toEqual([]);

@@ -2,7 +2,7 @@ import type { PrintPageData } from "./page";
 
 // Printed editions (roadmap 0040.8): mirrors `Domain.WebApi/PrintLayouts/PrintLayoutContracts.cs`; nulls are omitted by the API.
 
-export const BOOK_STARTS = ["continuous", "newPage", "newLeftPage"] as const;
+export const BOOK_STARTS = ["continuous", "newPage", "newLeftPage", "newRightPage"] as const;
 export type BookStart = (typeof BOOK_STARTS)[number];
 
 export type PrintLayoutState = "proposed" | "active" | "rejected";
@@ -31,6 +31,10 @@ export interface PrintLayout {
   bookStart: BookStart;
   evenPagesLeft: boolean;
   openEstimatedPages: boolean;
+  chapterInMargin: boolean;
+  indentParagraphs: boolean;
+  /** Chapters in which every verse starts a new line (`lib/bible/chapterRanges`); "" for none. */
+  versePerLineChapters: string;
   state: PrintLayoutState;
   /** 13 digits each. */
   isbns: string[];
@@ -54,6 +58,9 @@ export type SavePrintLayoutRequest = Pick<
   | "bookStart"
   | "evenPagesLeft"
   | "openEstimatedPages"
+  | "chapterInMargin"
+  | "indentParagraphs"
+  | "versePerLineChapters"
   | "isbns"
 >;
 

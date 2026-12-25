@@ -30,9 +30,21 @@ export interface BookPageContent {
   renderMargin?: (from: number, to: number) => ReactNode;
 }
 
-function TextLine({ line, content }: { line: BookTextLine; content?: BookPageContent }) {
+function TextLine({
+  line,
+  chapterInMargin,
+  content,
+}: {
+  line: BookTextLine;
+  chapterInMargin: boolean;
+  content?: BookPageContent;
+}) {
   const first = line.items.find((item) => item.word !== null)?.word ?? 0;
   const last = line.items.findLast((item) => item.word !== null)?.word ?? first;
+  const chapter =
+    line.chapter !== undefined &&
+    (content ? content.renderNumber(first, 1, line.chapter) : line.chapter);
+  const outside = chapterInMargin && line.chapter !== undefined;
   return (
     <div
       ref={properties({
@@ -42,14 +54,11 @@ function TextLine({ line, content }: { line: BookTextLine; content?: BookPageCon
       })}
       className="book-line"
     >
-      {line.chapter !== undefined && (
-        <span className="book-chapter">
-          {content ? content.renderNumber(first, 1, line.chapter) : line.chapter}
-        </span>
-      )}
-      {(line.verses.length > 0 || content?.renderMargin) && (
+      {line.chapter !== undefined && !outside && <span className="book-chapter">{chapter}</span>}
+      {(line.verses.length > 0 || outside || content?.renderMargin) && (
         <span className="book-margin">
           {content?.renderMargin?.(first, last)}
+          {outside && <span className="book-margin-chapter">{chapter}</span>}
           {line.verses.length > 0 && (
             <span className="book-verses">
               {line.verses.map((verse, index) => (
@@ -153,8 +162,13 @@ export const BookPage = memo(function BookPage({
                 <span>{line.text}</span>
               </h2>
             ) : (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
-              <TextLine key={row} line={line} content={content} />
+              <TextLine
+                // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
+                key={row}
+                line={line}
+                chapterInMargin={geometry.chapterInMargin}
+                content={content}
+              />
             ),
           )}
         </div>

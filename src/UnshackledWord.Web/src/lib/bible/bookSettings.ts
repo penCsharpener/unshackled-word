@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 import { type BookGeometry, DEFAULT_BOOK_GEOMETRY } from "./bookLayout";
 import { MIN_BOOK_FONT } from "./bookStage";
+import { chaptersOf, rangesText } from "./chapterRanges";
 
 export const BOOK_GEOMETRY_KEY = "uw.book.geometry";
 export const BOOK_STAGE_KEY = "uw.book.stage";
@@ -47,7 +48,7 @@ function fields(raw: string | null): Record<string, unknown> {
 export function parseBookGeometry(raw: string | null): BookGeometry {
   const stored = fields(raw);
   const columns = stored.columns === 1 ? 1 : 2;
-  const { linesPerColumn, columnWidth, versePerLine } = stored;
+  const { linesPerColumn, columnWidth, versePerLineChapters } = stored;
   return {
     columns,
     linesPerColumn:
@@ -57,7 +58,11 @@ export function parseBookGeometry(raw: string | null): BookGeometry {
     columnWidth: within(columnWidth, BOOK_LIMITS.columnWidth)
       ? columnWidth
       : defaultColumnWidth(columns),
-    versePerLine: versePerLine === true,
+    versePerLine: stored.versePerLine === true,
+    versePerLineChapters:
+      typeof versePerLineChapters === "string" ? rangesText(chaptersOf(versePerLineChapters)) : "",
+    chapterInMargin: stored.chapterInMargin === true,
+    indentParagraphs: false,
   };
 }
 

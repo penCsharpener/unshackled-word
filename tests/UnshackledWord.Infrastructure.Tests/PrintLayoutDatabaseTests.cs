@@ -66,7 +66,8 @@ public class PrintLayoutDatabaseTests
     }
 
     private static PrintLayoutData Data(string state, params string[] isbns) =>
-        new("Taschenausgabe", 1, 1312, 2, 50, 22.5m, true, "newLeftPage", false, true, isbns.Order().ToList(), state);
+        new("Taschenausgabe", 1, 1312, 2, 50, 22.5m, true, "newRightPage", false, true, isbns.Order().ToList(), state, true, true,
+            "19001-19150 20010-20029");
 
     [Fact]
     public Task Create_ShouldStoreEveryFieldAndBothIsbns_AndLog() => WithTransactionAsync(async x =>

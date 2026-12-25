@@ -8,13 +8,6 @@ import type { useEditorWords } from "./useEditorWords";
 
 type Text = NonNullable<ReturnType<typeof useEditorWords>["text"]>;
 
-export const geometryOf = (layout: PrintLayout): BookGeometry => ({
-  columns: layout.columnsPerPage === 1 ? 1 : 2,
-  linesPerColumn: layout.linesPerColumn,
-  columnWidth: layout.columnWidthEm,
-  versePerLine: layout.versePerLine,
-});
-
 export interface PageState {
   columns: readonly (EffectiveStart | undefined)[];
   next: EffectiveStart | undefined;

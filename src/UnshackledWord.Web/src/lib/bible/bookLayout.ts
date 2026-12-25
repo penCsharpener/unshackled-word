@@ -3,6 +3,8 @@
  * text font, so which word stands on which line never depends on the size on screen.
  */
 
+import { chapterId, chaptersOf } from "./chapterRanges";
+
 export interface BookWord {
   chapter: number;
   verse: number;
@@ -19,6 +21,12 @@ export interface BookGeometry {
   linesPerColumn: number;
   columnWidth: number;
   versePerLine: boolean;
+  /** Chapters in which every verse starts a new line although `versePerLine` is off (`chapterRanges`). */
+  versePerLineChapters: string;
+  /** Chapter numbers stand in the margin instead of over two lines of the text. */
+  chapterInMargin: boolean;
+  /** The first line of a paragraph is indented; only printed editions have paragraphs. */
+  indentParagraphs: boolean;
 }
 
 export const DEFAULT_BOOK_GEOMETRY: BookGeometry = {
@@ -26,6 +34,9 @@ export const DEFAULT_BOOK_GEOMETRY: BookGeometry = {
   linesPerColumn: 50,
   columnWidth: 19,
   versePerLine: false,
+  versePerLineChapters: "",
+  chapterInMargin: false,
+  indentParagraphs: false,
 };
 
 /** Fixed measures of a page in em; `index.css` (`.book-page`) uses the same values. */
@@ -43,6 +54,8 @@ const CHAPTER_NUMBER_SPACE = 0.35;
 const CHAPTER_MIN_INDENT = 2.3;
 const CHAPTER_LINES = 2;
 const TITLE_LINES = 4;
+/** Indent of the first line of a paragraph, in em. */
+export const PARAGRAPH_INDENT = 1;
 /** Justifying widens a gap to at most this many spaces (its own and 3.2 more); above it the line stays ragged. */
 export const MAX_GAP_SPACES = 4.2;
 
@@ -140,6 +153,13 @@ function measurer(measure: MeasureText) {
   };
 }
 
+/** Whether the verses of a word's chapter each start a new line. */
+function verseLines({ versePerLine, versePerLineChapters }: BookGeometry) {
+  const chapters = chaptersOf(versePerLineChapters);
+  return (word: BookWord | undefined) =>
+    versePerLine || (!!word && chapters.has(chapterId(word.book ?? 0, word.chapter)));
+}
+
 interface Segment {
   words: readonly BookWord[];
   /** Word indexes `from` (inclusive) to `to` (exclusive). */
@@ -148,6 +168,7 @@ interface Segment {
   /** Name of a Bible book by the index of its first word. */
   titles: ReadonlyMap<number, string>;
   geometry: BookGeometry;
+  ownLines: ReturnType<typeof verseLines>;
   measure: MeasureText;
   widthOf: (text: string) => number;
   /** Letter spacing in em, added to every character. */
@@ -160,8 +181,9 @@ interface Segment {
 
 /** The words `from` to `to` as lines; `star`: the asterisk before the word `to` still has to be set. */
 function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
-  const { words, from, to, titles, geometry, measure, widthOf, tracking, breaks } = segment;
-  const { columnWidth, versePerLine } = geometry;
+  const { words, from, to, titles, geometry, ownLines, measure, widthOf, tracking, breaks } =
+    segment;
+  const { columnWidth, chapterInMargin, indentParagraphs } = geometry;
   const space = widthOf(" ") + tracking;
   const star = widthOf("*") + tracking;
 
@@ -170,6 +192,8 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   /** Indented lines still to come beside the chapter number, and their indent. */
   let indented = 0;
   let indent = 0;
+  /** The next line starts a paragraph. */
+  let paragraph = false;
   /** Lines of the chapter so far: a chapter of one line still needs the height of its number. */
   let chapterLines = 0;
 
@@ -178,12 +202,13 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
       kind: "text",
       height: 1,
       verses: [],
-      indent: indented > 0 ? indent : 0,
+      indent: (indented > 0 ? indent : 0) + (paragraph ? PARAGRAPH_INDENT : 0),
       wordSpacing: 0,
       items: [],
       width: 0,
     };
     if (indented > 0) indented--;
+    paragraph = false;
   };
   const close = (lastOfParagraph: boolean) => {
     if (!line) return;
@@ -206,6 +231,7 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   const fits = (width: number) =>
     !!line && line.width + space + width <= columnWidth - line.indent + 1e-9;
   const endChapter = () => {
+    if (chapterInMargin) return;
     const last = lines[lines.length - 1];
     if (chapterLines === 1 && last?.kind === "text" && last.chapter !== undefined) {
       last.height = CHAPTER_LINES;
@@ -228,7 +254,7 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
     if (newChapter) {
       close(true);
       endChapter();
-    } else if (newVerse && versePerLine) {
+    } else if (newVerse && ownLines(word)) {
       close(true);
     } else if (newVerse && index > from) {
       // the asterisk stays at the end of the line; without room it starts the next one
@@ -238,12 +264,14 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
     if (gap !== undefined) {
       close(true);
       if (gap > 0) lines.push({ kind: "space", height: gap });
+      // the first line of a chapter is known by its number
+      paragraph = indentParagraphs && !newChapter;
     }
     const title = titles.get(index);
     if (title !== undefined) lines.push({ kind: "title", text: title, height: TITLE_LINES });
     if (newChapter) {
       chapterLines = 0;
-      indented = CHAPTER_LINES;
+      indented = chapterInMargin ? 0 : CHAPTER_LINES;
       indent = Math.max(
         CHAPTER_MIN_INDENT,
         measure(String(word.chapter), true) * CHAPTER_NUMBER_SCALE + CHAPTER_NUMBER_SPACE,
@@ -265,11 +293,12 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   const next = words[to];
   const newVerse = !!next && !startsChapter(to) && startsVerse(to);
   let pending = false;
-  if (newVerse && !versePerLine) {
+  const newLine = newVerse && ownLines(next);
+  if (newVerse && !newLine) {
     if (fits(star)) add({ word: null, text: "*" }, star);
     else pending = true;
   }
-  close(!next || startsChapter(to) || (newVerse && versePerLine) || !!breaks?.has(to));
+  close(!next || startsChapter(to) || newLine || !!breaks?.has(to));
   endChapter();
   return { lines, star: pending };
 }
@@ -284,6 +313,7 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     to: words.length,
     titles: new Map([[0, title]]),
     geometry,
+    ownLines: verseLines(geometry),
     measure,
     widthOf: measurer(measure),
     tracking: 0,
@@ -301,9 +331,9 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     start = end;
   };
   for (const line of all) {
-    // a chapter number needs two free lines
+    // a chapter number in the text needs two free lines
     const needed =
-      line.kind === "text" && line.chapter !== undefined
+      line.kind === "text" && line.chapter !== undefined && !geometry.chapterInMargin
         ? Math.max(CHAPTER_LINES, line.height)
         : line.height;
     if (used + needed > linesPerColumn) put();
@@ -366,6 +396,7 @@ export interface FixedLayoutInput {
 export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
   const { words, titles, geometry, measure, breaks } = input;
   const widthOf = measurer(measure);
+  const ownLines = verseLines(geometry);
   let star = false;
   return input.pages.map(({ columns, ...page }) => ({
     ...page,
@@ -380,6 +411,7 @@ export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
           to: end,
           titles,
           geometry,
+          ownLines,
           measure,
           widthOf,
           tracking: trackingOf(step),

@@ -441,7 +441,7 @@ These are background jobs inside the API process; their state is lost if the API
 
 ### Printed edition seed
 
-`assets/seed/print-layouts/*.csv` records where the pages of printed editions begin (no text of an edition, no user data). The setup step `print-layouts-seed` applies it only while there is no edition; later it moves only by the maintainer export and import. Migrations 0076–0079 must run first. Rules: [seed-manifest.md](seed-manifest.md#printed-editions-printlayouts).
+`assets/seed/print-layouts/*.csv` records where the pages of printed editions begin (no text of an edition, no user data). The setup step `print-layouts-seed` applies it only while there is no edition; later it moves only by the maintainer export and import. Migrations 0076–0080 must run first. Rules: [seed-manifest.md](seed-manifest.md#printed-editions-printlayouts).
 
 ### TSK curation seed
 

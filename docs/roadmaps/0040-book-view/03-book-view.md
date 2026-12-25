@@ -22,9 +22,9 @@ A pure module without React or DOM. Input: words, geometry, word widths, optiona
 - Widths are measured once per word on a canvas at 200 px and stored in em. The font size on screen never enters the calculation.
 - Every line is its own element with `white-space: nowrap`. The browser therefore cannot break a line again.
 - Lines are justified by word spacing. If more than 3.2 spaces would have to be added to a gap, the line stays ragged.
-- A chapter starts on a new line with a number two lines high and needs two free lines. A Bible book starts with its name, four lines high.
+- A chapter starts on a new line with a number two lines high and needs two free lines. With the number in the margin it needs one. A Bible book starts with its name, four lines high.
 - Several verses starting in one line share one entry in the margin ("4 5").
-- With "Jeder Vers auf neuer Zeile" there are no asterisks.
+- With "Jeder Vers auf neuer Zeile" (all chapters or single ones) there are no asterisks.
 
 ## What is visible
 
@@ -73,7 +73,7 @@ The route stays `/bible/:bookId/:chapter`. When a turn leaves the chapter, the a
 | Key | Value |
 |---|---|
 | `uw.reader.view` | `flow` (default) or `book` |
-| `uw.book.geometry` | columns, lines, column width, verse per line |
+| `uw.book.geometry` | columns, lines, column width, verse per line (all or single chapters), chapter numbers in the margin |
 | `uw.book.stage` | most pages at once (1 or 2), smallest font |
 | `uw.book.edition` | id of the edition, empty = free layout |
 

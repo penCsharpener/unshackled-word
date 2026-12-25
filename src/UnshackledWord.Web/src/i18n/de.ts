@@ -906,7 +906,8 @@ export const de = {
       edition: "Seitenaufteilung",
       editionFree: "Frei",
       editionProposed: "{{name}} (vorgeschlagen)",
-      editionFixed: "Die Druckausgabe gibt Spalten, Zeilen, Spaltenbreite und Verszeilen vor.",
+      editionFixed:
+        "Die Druckausgabe gibt Spalten, Zeilen, Spaltenbreite, Verszeilen und Kapitelzahlen vor.",
       editionsFailed: "Die Druckausgaben konnten nicht geladen werden.",
       menu: "Ansicht",
       flow: "Fließtext",
@@ -917,6 +918,8 @@ export const de = {
       lines: "Zeilen je Spalte ({{min}}–{{max}})",
       columnWidth: "Spaltenbreite in em ({{min}}–{{max}})",
       versePerLine: "Jeder Vers auf neuer Zeile",
+      versePerLineChapter: "In {{chapter}} jeder Vers auf neuer Zeile",
+      chapterInMargin: "Kapitelzahlen am Rand",
       minFont: "Kleinste Schrift in px ({{min}}–{{max}})",
       outOfRange: "Nur {{min}} bis {{max}}. Es bleibt bei {{value}}.",
       ratio: "Seitenverhältnis {{ratio}} (Breite zu Höhe)",
@@ -5652,14 +5655,18 @@ export const de = {
       linesPerColumn: "Zeilen je Spalte",
       columnWidth: "Spaltenbreite in Geviert",
       versePerLine: "Jeder Vers beginnt auf einer neuen Zeile",
+      versePerLineChapters: "Nur in diesen Kapiteln jeder Vers auf neuer Zeile",
+      chapterInMargin: "Kapitelzahlen stehen am Rand",
+      indentParagraphs: "Absätze sind eingerückt",
       bookStart: "Beginn eines biblischen Buches",
       evenPagesLeft: "Gerade Seiten stehen links",
       openEstimatedPages: "Geschätzte Seiten direkt öffnen",
     },
     bookStarts: {
       continuous: "Der Text läuft weiter",
-      newPage: "Auf einer neuen Seite",
+      newPage: "Auf einer neuen Seite, links oder rechts",
       newLeftPage: "Auf einer neuen linken Seite",
+      newRightPage: "Auf einer neuen rechten Seite",
     },
     help: {
       name: "So finden Leser die Ausgabe, z. B. „Taschenbibel, 2. Auflage“.",
@@ -5670,11 +5677,21 @@ export const de = {
       columnWidth:
         "Wie breit eine Spalte im Verhältnis zur Schrift ist: ein Geviert ist so breit wie die Schrift hoch ist. {{minWidth}} bis {{maxWidth}}, meist um 19.",
       versePerLine: "Einschalten, wenn in deinem Buch jeder Vers eine eigene Zeile beginnt.",
+      versePerLineChapters:
+        "Für Psalmen, Lieder und Sprüche. Bücher mit Semikolon trennen, z. B. „Ps; Spr 10–29; 2Mo 15“. Ein Buch ohne Zahl gilt ganz.",
+      chapterInMargin:
+        "Einschalten, wenn die Kapitelzahl in deinem Buch neben dem Text steht wie eine Versnummer. Sonst steht sie groß im Text, zwei Zeilen hoch.",
+      indentParagraphs:
+        "Einschalten, wenn die erste Zeile eines Absatzes in deinem Buch etwas weiter innen beginnt.",
       bookStart: "Was in deinem Buch passiert, wenn ein neues biblisches Buch anfängt.",
       evenPagesLeft: "Ausschalten, wenn in deinem Buch Seite 2, 4, 6 … rechts liegt.",
       openEstimatedPages:
         "Die Seitensuche öffnet dann auch eine noch nicht erfasste, nur geschätzte Seite sofort. Sonst fragt sie vorher.",
     },
+    noChapters: "keine",
+    verseChaptersUnknown: "„{{part}}“ ist kein Bibelbuch oder kein Kapitel davon.",
+    verseChaptersCount_one: "{{count}} Kapitel erkannt.",
+    verseChaptersCount_other: "{{count}} Kapitel erkannt.",
     isbn: "ISBN {{number}}",
     addIsbn: "Weitere ISBN",
     removeIsbn: "ISBN {{number}} entfernen",
@@ -5711,6 +5728,7 @@ export const de = {
       linesPerColumn: "Eine Spalte hat {{minLines}} bis {{maxLines}} Zeilen.",
       columnWidth:
         "Die Spaltenbreite liegt zwischen {{minWidth}} und {{maxWidth}} Geviert, mit höchstens einer Nachkommastelle.",
+      verseChapters: "Nenne Bibelbücher und Kapitel, z. B. „Ps; Spr 10–29“.",
       bookStart: "Wähle, wie ein biblisches Buch beginnt.",
       tooManyIsbns: "Eine Ausgabe kann höchstens {{isbns}} ISBN haben.",
       isbnFormat: "„{{isbn}}“ ist keine ISBN: erwartet werden 10 oder 13 Stellen.",

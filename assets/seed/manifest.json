@@ -1060,13 +1060,13 @@
     "anchorFiles": []
   },
   "printLayouts": {
-    "seedVersion": "529dbd651d49da3e1414283c2739bc5082363291e108677e5716dfcc570e21de",
+    "seedVersion": "e846794f493cda6845510cb88a66e05e8e3516f0231b714644b0e87b3bfddd6c",
     "rows": 0,
     "files": [
       {
         "path": "print-layouts/editions.csv",
         "rows": 0,
-        "sha256": "6b11c0b02e3516eb013f24f6c7ff6218c4813cdeb3723fe78be5f2ede2ac9506"
+        "sha256": "aefc4c925fa1d8b2a7b7a89730d80bf10a47812da22a1ac28743cad8c47b9c8e"
       },
       {
         "path": "print-layouts/pages.csv",

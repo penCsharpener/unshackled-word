@@ -23,10 +23,14 @@ public static class PrintProposalStates
 public static class PrintLayoutBookStarts
 {
     public const string Continuous = "continuous";
-    public const string NewPage = "newPage";
-    public const string NewLeftPage = "newLeftPage";
 
-    public static readonly IReadOnlyList<string> All = [Continuous, NewPage, NewLeftPage];
+    /// <summary>The next page, left or right.</summary>
+    public const string NewPage = "newPage";
+
+    public const string NewLeftPage = "newLeftPage";
+    public const string NewRightPage = "newRightPage";
+
+    public static readonly IReadOnlyList<string> All = [Continuous, NewPage, NewLeftPage, NewRightPage];
 }
 
 /// <summary>Limits of a printed edition; the check constraints of migration 0076 say the same.</summary>

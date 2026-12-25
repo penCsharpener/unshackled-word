@@ -15,6 +15,7 @@ import { useBookFont } from "@/lib/bible/bookFont";
 import { bookName } from "@/lib/bible/books";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import { printLayoutProblem } from "@/lib/printLayouts/api";
+import { geometryOf } from "@/lib/printLayouts/editionPages";
 import {
   draftFrom,
   draftFromContent,
@@ -41,7 +42,7 @@ import { type EditorMark, EditorText } from "./editor/EditorText";
 import { type PageFailure, pageFailure } from "./editor/messages";
 import { PagePreview } from "./editor/PagePreview";
 import { DecidedSuggestion, PendingSuggestion } from "./editor/PendingSuggestion";
-import { buildPreview, geometryOf, rangeOf } from "./editor/preview";
+import { buildPreview, rangeOf } from "./editor/preview";
 import { StalePanel } from "./editor/StalePanel";
 import { useEditorWords } from "./editor/useEditorWords";
 

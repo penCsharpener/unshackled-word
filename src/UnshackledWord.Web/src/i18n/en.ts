@@ -904,7 +904,8 @@ export const en: Translation = {
       edition: "Page layout",
       editionFree: "Free",
       editionProposed: "{{name}} (proposed)",
-      editionFixed: "The printed edition sets columns, lines, column width and verse lines.",
+      editionFixed:
+        "The printed edition sets columns, lines, column width, verse lines and chapter numbers.",
       editionsFailed: "The printed editions could not be loaded.",
       menu: "View",
       flow: "Running text",
@@ -915,6 +916,8 @@ export const en: Translation = {
       lines: "Lines per column ({{min}}–{{max}})",
       columnWidth: "Column width in em ({{min}}–{{max}})",
       versePerLine: "Every verse on a new line",
+      versePerLineChapter: "Every verse of {{chapter}} on a new line",
+      chapterInMargin: "Chapter numbers in the margin",
       minFont: "Smallest font in px ({{min}}–{{max}})",
       outOfRange: "Only {{min}} to {{max}}. {{value}} stays.",
       ratio: "Aspect ratio {{ratio}} (width to height)",
@@ -5587,14 +5590,18 @@ export const en: Translation = {
       linesPerColumn: "Lines per column",
       columnWidth: "Column width in em",
       versePerLine: "Every verse starts on a new line",
+      versePerLineChapters: "Only in these chapters every verse on a new line",
+      chapterInMargin: "Chapter numbers are in the margin",
+      indentParagraphs: "Paragraphs are indented",
       bookStart: "Start of a Bible book",
       evenPagesLeft: "Even pages are on the left",
       openEstimatedPages: "Open estimated pages directly",
     },
     bookStarts: {
       continuous: "The text runs on",
-      newPage: "On a new page",
+      newPage: "On a new page, left or right",
       newLeftPage: "On a new left page",
+      newRightPage: "On a new right page",
     },
     help: {
       name: "How readers find the edition, e.g. “Pocket Bible, 2nd printing”.",
@@ -5605,11 +5612,21 @@ export const en: Translation = {
       columnWidth:
         "How wide a column is compared with the type: one em is as wide as the type is high. {{minWidth}} to {{maxWidth}}, usually around 19.",
       versePerLine: "Turn on if every verse starts its own line in your book.",
+      versePerLineChapters:
+        "For psalms, songs and proverbs. Separate books with a semicolon, e.g. “Ps; Prov 10–29; Exodus 15”. A book without a number counts as a whole.",
+      chapterInMargin:
+        "Turn on if the chapter number stands beside the text in your book, like a verse number. Otherwise it is large and in the text, two lines high.",
+      indentParagraphs:
+        "Turn on if the first line of a paragraph starts a little further in in your book.",
       bookStart: "What happens in your book when a new Bible book begins.",
       evenPagesLeft: "Turn off if pages 2, 4, 6 … are on the right in your book.",
       openEstimatedPages:
         "The page search then also opens a page that is only estimated, not yet recorded. Otherwise it asks first.",
     },
+    noChapters: "none",
+    verseChaptersUnknown: "“{{part}}” is not a Bible book or not a chapter of it.",
+    verseChaptersCount_one: "{{count}} chapter recognised.",
+    verseChaptersCount_other: "{{count}} chapters recognised.",
     isbn: "ISBN {{number}}",
     addIsbn: "Another ISBN",
     removeIsbn: "Remove ISBN {{number}}",
@@ -5646,6 +5663,7 @@ export const en: Translation = {
       linesPerColumn: "A column has {{minLines}} to {{maxLines}} lines.",
       columnWidth:
         "The column width is {{minWidth}} to {{maxWidth}} em with at most one decimal place.",
+      verseChapters: "Name Bible books and chapters, e.g. “Ps; Prov 10–29”.",
       bookStart: "Choose how a Bible book starts.",
       tooManyIsbns: "An edition takes at most {{isbns}} ISBNs.",
       isbnFormat: "“{{isbn}}” is not an ISBN: 10 or 13 digits are expected.",

@@ -18,6 +18,9 @@ const geometry: BookGeometry = {
   linesPerColumn: 30,
   columnWidth: 16,
   versePerLine: false,
+  versePerLineChapters: "",
+  chapterInMargin: false,
+  indentParagraphs: false,
 };
 const verse = (book: number, chapter: number, n: number, count: number): BookWord[] =>
   Array.from({ length: count }, () => ({ book, chapter, verse: n, text: "abc" }));
@@ -29,13 +32,18 @@ const page = (number: number, ...columns: [number, number, number][]): FixedPage
   columns: columns.map(([start, end, lines]) => ({ start, end, lines })),
 });
 
-const lay = (words: BookWord[], pages: FixedPage[], breaks: [number, number][] = []) =>
+const lay = (
+  words: BookWord[],
+  pages: FixedPage[],
+  breaks: [number, number][] = [],
+  change: Partial<BookGeometry> = {},
+) =>
   layoutColumns({
     words,
     titles: new Map(
       words.flatMap((w, i) => (words[i - 1]?.book !== w.book ? [[i, `Buch ${w.book}`]] : [])),
     ),
-    geometry,
+    geometry: { ...geometry, ...change },
     measure,
     breaks: new Map(breaks),
     pages,
@@ -136,6 +144,68 @@ describe("layoutColumns", () => {
     const none = lay(full, [page(2, [0, 7, 30]), page(3, [7, 9, 30])]);
     expect(described(none, 0)).toEqual(["Buch 1", "1|0 1 2 3 4 5 6"]);
     expect(described(none, 1)).toEqual(["|* 7 8"]);
+  });
+});
+
+describe("options of an edition", () => {
+  const indents = (pages: BookPageLayout[]) =>
+    column(pages).lines.map((line) => (line.kind === "text" ? line.indent : undefined));
+
+  it("sets a chapter number in the margin without room in the text", () => {
+    const words = [...verse(1, 1, 2, 3), ...verse(1, 2, 1, 3), ...verse(1, 3, 1, 3)];
+    const all = [page(2, [0, 9, 30])];
+    expect(column(lay(words, all)).lines.map((l) => l.height)).toEqual([4, 2, 2, 2]);
+    const margin = lay(words, all, [], { chapterInMargin: true });
+    expect(described(margin)).toEqual(["Buch 1", "1|0 1 2", "2|3 4 5", "3|6 7 8"]);
+    expect(column(margin).lines.map((l) => l.height)).toEqual([4, 1, 1, 1]);
+    expect(indents(margin)).toEqual([undefined, 0, 0, 0]);
+  });
+
+  it("indents the first line of a paragraph, also beside a chapter number, not that of a chapter", () => {
+    const words = [...verse(1, 1, 1, 1), ...verse(1, 2, 1, 20)];
+    const pages = [page(2, [1, 21, 30])];
+    const breaks: [number, number][] = [
+      [1, 1],
+      [3, 0],
+      [5, 0],
+    ];
+    const plain = lay(words, pages, breaks);
+    const indented = lay(words, pages, breaks, { indentParagraphs: true });
+    const beside = indents(plain)[1] as number;
+    expect(beside).toBeGreaterThan(0);
+    expect(indents(plain)).toEqual([undefined, beside, beside, 0, 0]);
+    // eight words fill a line of 16 em; the indent leaves room for seven
+    expect(described(plain).slice(3)).toEqual([
+      `|${range(5, 13).join(" ")}`,
+      `|${range(13, 21).join(" ")}`,
+    ]);
+    expect(indents(indented)).toEqual([undefined, beside, beside + 1, 1, 0, 0]);
+    expect(described(indented).slice(3)).toEqual([
+      `|${range(5, 12).join(" ")}`,
+      `|${range(12, 20).join(" ")}`,
+      "|20",
+    ]);
+  });
+
+  it("starts every verse of the chosen chapters on a new line, over a column break too", () => {
+    const words = [1, 2].flatMap((chapter) => [1, 2, 3].flatMap((n) => verse(19, chapter, n, 2)));
+    const change = { versePerLineChapters: "19002-19150", chapterInMargin: true };
+    expect(described(lay(words, [page(2, [0, 12, 30])], [], change))).toEqual([
+      "Buch 19",
+      "1|0 1 * 2 3 * 4 5",
+      "2|6 7",
+      "|8 9",
+      "|10 11",
+    ]);
+    const split = lay(words, [page(2, [0, 8, 30]), page(3, [8, 12, 30])], [], change);
+    expect(described(split, 0).slice(2)).toEqual(["2|6 7"]);
+    expect(described(split, 1)).toEqual(["|8 9", "|10 11"]);
+    // the same chapter number in another Bible book is not meant
+    expect(
+      described(
+        lay(verse(20, 2, 1, 1).concat(verse(20, 2, 2, 1)), [page(2, [0, 2, 30])], [], change),
+      ),
+    ).toEqual(["Buch 20", "2|0 * 1"]);
   });
 });
 

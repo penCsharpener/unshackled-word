@@ -22,6 +22,14 @@ public sealed class PrintEditionSeedLine
 
     /// <summary>ISBN-13s, sorted, separated by spaces.</summary>
     public string? Isbns { get; set; }
+
+    /// <summary>This and the following ones are missing in files from before 0.25.22: then they are off.</summary>
+    public string? ChapterInMargin { get; set; }
+
+    public string? IndentParagraphs { get; set; }
+
+    /// <summary>Ranges of <c>book * 1000 + chapter</c>, separated by spaces.</summary>
+    public string? VersePerLineChapters { get; set; }
 }
 
 public sealed class PrintEditionSeedLineMap : ClassMap<PrintEditionSeedLine>
@@ -40,6 +48,9 @@ public sealed class PrintEditionSeedLineMap : ClassMap<PrintEditionSeedLine>
         Map(x => x.EvenPagesLeft).Index(9).Name("evenPagesLeft");
         Map(x => x.OpenEstimatedPages).Index(10).Name("openEstimatedPages");
         Map(x => x.Isbns).Index(11).Name("isbns");
+        Map(x => x.ChapterInMargin).Index(12).Name("chapterInMargin").Optional();
+        Map(x => x.IndentParagraphs).Index(13).Name("indentParagraphs").Optional();
+        Map(x => x.VersePerLineChapters).Index(14).Name("versePerLineChapters").Optional();
     }
 }
 

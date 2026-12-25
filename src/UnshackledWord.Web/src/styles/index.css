@@ -2501,6 +2501,12 @@ main:has(> .book-layout) {
 .book-column[data-margin="right"] .book-notes {
   order: 1;
 }
+/* a chapter number beside its first line: 1.3 em of the text, no higher than a line */
+.book-margin-chapter {
+  font-family: var(--font-book);
+  font-size: 2.1em;
+  line-height: 0.96;
+}
 .book-verses,
 .book-notes {
   display: flex;

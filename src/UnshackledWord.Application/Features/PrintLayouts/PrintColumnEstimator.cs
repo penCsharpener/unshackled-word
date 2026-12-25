@@ -11,8 +11,8 @@ namespace UnshackledWord.Application.Features.PrintLayouts;
 /// <item>Recorded columns are the fixed points; Genesis 1:1 at slot 0 and the end of the text after the last slot close both ends. Between two
 /// fixed points the characters are divided evenly. (Outside the recorded columns that is what "average, rescaled to the page range" comes to:
 /// each end is bounded on both sides.)</item>
-/// <item><c>newPage</c>/<c>newLeftPage</c>: a Bible book starting inside such a gap gets the first column of a (left) page near its share of the
-/// characters. If the gap has too few of those, <c>newLeftPage</c> falls back to <c>newPage</c>, then the gap is divided as continuous.</item>
+/// <item><c>newPage</c>/<c>newLeftPage</c>/<c>newRightPage</c>: a Bible book starting inside such a gap gets the first column of a (left, right)
+/// page near its share of the characters. If the gap has too few of those, the one-sided ones fall back to <c>newPage</c>, then the gap is divided as continuous.</item>
 /// <item>A recorded column outside the page range or beyond the columns per page is left out and counted as unplaced.</item>
 /// <item>A recorded word that is gone is replaced by the nearest real word, one that no longer matches its quoted word is kept; both are
 /// marked <c>check</c>.</item>
@@ -161,21 +161,27 @@ public static class PrintColumnEstimator
         var books = text.BookStarts.Where(i => i > from.Index && i < to.Index).ToList();
         if (books.Count == 0) return [];
 
-        var leftOnly = edition.BookStart == PrintLayoutBookStarts.NewLeftPage;
+        bool? left = edition.BookStart switch
+        {
+            PrintLayoutBookStarts.NewLeftPage => true,
+            PrintLayoutBookStarts.NewRightPage => false,
+            _ => null,
+        };
 
-        return (leftOnly ? PlaceBooks(text, edition, from, to, books, true) : null)
-               ?? PlaceBooks(text, edition, from, to, books, false)
+        return (left is not null ? PlaceBooks(text, edition, from, to, books, left) : null)
+               ?? PlaceBooks(text, edition, from, to, books, null)
                ?? [];
     }
 
     /// <summary>Each book start on the allowed column nearest to its share of the gap's characters; null if they do not all fit.</summary>
-    private static List<Point>? PlaceBooks(PrintBibleText text, Edition edition, Point from, Point to, List<int> books, bool leftOnly)
+    /// <param name="left">Only left (true) or right (false) pages; null for both.</param>
+    private static List<Point>? PlaceBooks(PrintBibleText text, Edition edition, Point from, Point to, List<int> books, bool? left)
     {
         var allowed = new List<int>();
         for (var slot = from.Slot + 1; slot < to.Slot; slot++)
         {
             var page = edition.FirstPage + slot / edition.ColumnsPerPage;
-            if (slot % edition.ColumnsPerPage == 0 && (!leftOnly || (page % 2 == 0) == edition.EvenPagesLeft))
+            if (slot % edition.ColumnsPerPage == 0 && (left is null || (page % 2 == 0 == edition.EvenPagesLeft) == left))
             {
                 allowed.Add(slot);
             }

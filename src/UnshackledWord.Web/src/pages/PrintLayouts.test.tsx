@@ -33,6 +33,9 @@ const layout = (over: Partial<PrintLayout> = {}): PrintLayout => ({
   bookStart: "continuous",
   evenPagesLeft: true,
   openEstimatedPages: false,
+  chapterInMargin: false,
+  indentParagraphs: false,
+  versePerLineChapters: "",
   state: "active",
   isbns: ["9783417253368"],
   recordedPages: 0,
@@ -55,6 +58,27 @@ function stub(who: Who, handlers: Record<string, () => Response> = {}) {
       who === "anonymous"
         ? new Response("", { status: 401 })
         : json({ ...me, roles: who === "maintainer" ? ["user", "maintainer"] : ["user"] }),
+    "GET /meta-bible/structure": () =>
+      json({
+        books: [
+          {
+            id: 19,
+            nameDe: "Psalmen",
+            nameEn: "Psalms",
+            abbreviationDe: "Ps",
+            abbreviationEn: "Psa",
+            versesPerChapter: new Array(150).fill(6),
+          },
+          {
+            id: 20,
+            nameDe: "Sprüche",
+            nameEn: "Proverbs",
+            abbreviationDe: "Spr",
+            abbreviationEn: "Pro",
+            versesPerChapter: new Array(31).fill(30),
+          },
+        ],
+      }),
     "GET /printLayouts": () => json({ printLayouts: [layout(), other] }),
     "GET /printLayouts/3": () => json(layout()),
     ...handlers,
@@ -263,8 +287,45 @@ describe("print editions: form", () => {
       bookStart: "newLeftPage",
       evenPagesLeft: false,
       openEstimatedPages: true,
+      chapterInMargin: false,
+      indentParagraphs: false,
+      versePerLineChapters: "",
     });
     expect(await screen.findByRole("heading", { name: "Neu" })).toBeInTheDocument();
+  });
+
+  it("sends the options for chapters, paragraphs and right pages, and names a wrong chapter", async () => {
+    const mock = stub("maintainer", { "PUT /printLayouts/3": () => json(layout()) });
+    show("/print-layouts/3");
+    const chapters = await screen.findByRole("textbox", { name: /Nur in diesen Kapiteln/ });
+    await waitFor(() => expect(chapters).toBeEnabled());
+    await userEvent.type(chapters, "Ps; Spr 32");
+    expect(screen.queryByText(/kein Bibelbuch/)).not.toBeInTheDocument();
+    await userEvent.tab();
+    expect(screen.getByText("„Spr 32“ ist kein Bibelbuch oder kein Kapitel davon.")).toBeVisible();
+    expect(chapters).toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(chapters, "{Backspace}1");
+    expect(screen.getByText("151 Kapitel erkannt.")).toBeVisible();
+    await userEvent.click(screen.getByRole("switch", { name: "Kapitelzahlen stehen am Rand" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Absätze sind eingerückt" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Beginn/ }), "newRightPage");
+    await userEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await waitFor(() => expect(sent(mock, "PUT")).toHaveLength(1));
+    expect(sent(mock, "PUT")[0]?.body).toMatchObject({
+      chapterInMargin: true,
+      indentParagraphs: true,
+      versePerLineChapters: "19001-19150 20031",
+      bookStart: "newRightPage",
+    });
+  });
+
+  it("shows the chosen chapters to a reader", async () => {
+    stub("anonymous", {
+      "GET /printLayouts/3": () =>
+        json(layout({ versePerLineChapters: "19001-19150 20010-20029" })),
+    });
+    show("/print-layouts/3");
+    expect(await screen.findByText("Ps; Spr 10–29")).toBeInTheDocument();
   });
 
   it("creates an active edition as a maintainer", async () => {

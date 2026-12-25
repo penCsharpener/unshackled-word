@@ -30,6 +30,7 @@ import {
 import { DeleteLayout } from "./DeleteLayout";
 import { IsbnFields } from "./IsbnFields";
 import { saveErrorMessage } from "./messages";
+import { VerseChaptersField } from "./VerseChaptersField";
 
 type Failure = { error: unknown; field: ProblemField };
 
@@ -201,6 +202,25 @@ export function PrintLayoutForm({ layout }: { layout?: PrintLayout }) {
         checked={draft.versePerLine}
         onCheckedChange={(value) => set("versePerLine", value)}
         help={t("printLayouts.help.versePerLine")}
+      />
+      {!draft.versePerLine && (
+        <VerseChaptersField
+          value={draft.versePerLineChapters}
+          onChange={(value) => set("versePerLineChapters", value, "verseChapters")}
+          error={at("verseChapters")}
+        />
+      )}
+      <Toggle
+        label={t("printLayouts.fields.chapterInMargin")}
+        checked={draft.chapterInMargin}
+        onCheckedChange={(value) => set("chapterInMargin", value)}
+        help={t("printLayouts.help.chapterInMargin")}
+      />
+      <Toggle
+        label={t("printLayouts.fields.indentParagraphs")}
+        checked={draft.indentParagraphs}
+        onCheckedChange={(value) => set("indentParagraphs", value)}
+        help={t("printLayouts.help.indentParagraphs")}
       />
       <Choice
         label={t("printLayouts.fields.bookStart")}

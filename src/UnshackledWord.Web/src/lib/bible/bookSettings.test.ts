@@ -39,7 +39,15 @@ describe("book settings", () => {
       linesPerColumn: 70,
       columnWidth: 34,
       versePerLine: false,
+      versePerLineChapters: "",
+      chapterInMargin: false,
+      indentParagraphs: false,
     });
+    expect(
+      parseBookGeometry(
+        '{"versePerLineChapters":"20010-20012 x 19023 20013","chapterInMargin":true}',
+      ),
+    ).toMatchObject({ versePerLineChapters: "19023 20010-20013", chapterInMargin: true });
     expect(parseBookStage('{"maxPages":1,"minFont":21}')).toEqual({ maxPages: 1, minFont: 12 });
     expect(parseBookStage('{"maxPages":"1","minFont":20}')).toEqual({ maxPages: 2, minFont: 20 });
   });

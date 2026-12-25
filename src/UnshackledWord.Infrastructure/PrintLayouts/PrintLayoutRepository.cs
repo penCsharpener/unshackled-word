@@ -27,6 +27,9 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                                        , l."BookStart"
                                        , l."EvenPagesLeft"
                                        , l."OpenEstimatedPages"
+                                       , l."ChapterInMargin"
+                                       , l."IndentParagraphs"
+                                       , l."VersePerLineChapters"
                                        , l."State"
                                        , l."CreatedByUserId"
                                        , l."UpdatedAt"
@@ -174,10 +177,12 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         const string sql = """
                            INSERT INTO "unshackled-word"."PrintLayouts"
                                ("Name", "FirstPage", "LastPage", "ColumnsPerPage", "LinesPerColumn", "ColumnWidthEm", "VersePerLine", "BookStart",
-                                "EvenPagesLeft", "OpenEstimatedPages", "State", "CreatedByUserId", "SettingsByUserId")
+                                "EvenPagesLeft", "OpenEstimatedPages", "ChapterInMargin", "IndentParagraphs", "VersePerLineChapters", "State",
+                                "CreatedByUserId", "SettingsByUserId")
                            VALUES
                                (@Name, @FirstPage, @LastPage, @ColumnsPerPage, @LinesPerColumn, @ColumnWidthEm, @VersePerLine, @BookStart,
-                                @EvenPagesLeft, @OpenEstimatedPages, @State, @UserId, @UserId)
+                                @EvenPagesLeft, @OpenEstimatedPages, @ChapterInMargin, @IndentParagraphs, @VersePerLineChapters, @State,
+                                @UserId, @UserId)
                            RETURNING "Id"
                            """;
 
@@ -221,6 +226,9 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                                 , "BookStart" = @BookStart
                                 , "EvenPagesLeft" = @EvenPagesLeft
                                 , "OpenEstimatedPages" = @OpenEstimatedPages
+                                , "ChapterInMargin" = @ChapterInMargin
+                                , "IndentParagraphs" = @IndentParagraphs
+                                , "VersePerLineChapters" = @VersePerLineChapters
                                 , "UpdatedAt" = now()
                                 , "SettingsByUserId" = @UserId::int4
                               WHERE 1=1
@@ -309,6 +317,9 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         data.BookStart,
         data.EvenPagesLeft,
         data.OpenEstimatedPages,
+        data.ChapterInMargin,
+        data.IndentParagraphs,
+        data.VersePerLineChapters,
     };
 
     private static async Task<PrintLayoutIsbnConflict?> FindConflictAsync(IDbConnection connection, IDbTransaction? transaction, int? ownId,
@@ -378,6 +389,9 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         public string BookStart { get; init; } = default!;
         public bool EvenPagesLeft { get; init; }
         public bool OpenEstimatedPages { get; init; }
+        public bool ChapterInMargin { get; init; }
+        public bool IndentParagraphs { get; init; }
+        public string VersePerLineChapters { get; init; } = default!;
         public string State { get; init; } = default!;
         public int? CreatedByUserId { get; init; }
         public DateTime UpdatedAt { get; init; }
@@ -388,7 +402,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         public PrintLayout ToLayout() => new(
             Id,
             new PrintLayoutData(Name, FirstPage, LastPage, ColumnsPerPage, LinesPerColumn, ColumnWidthEm, VersePerLine, BookStart, EvenPagesLeft,
-                OpenEstimatedPages, Isbns, State),
+                OpenEstimatedPages, Isbns, State, ChapterInMargin, IndentParagraphs, VersePerLineChapters),
             CreatedByUserId,
             RecordedPages,
             new DateTimeOffset(DateTime.SpecifyKind(UpdatedAt, DateTimeKind.Utc)),

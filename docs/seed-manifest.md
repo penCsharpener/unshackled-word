@@ -59,7 +59,7 @@ Take either side, then run the check. The file hashes decide which side was righ
 
 | File | Columns | Order |
 |---|---|---|
-| `editions.csv` | `key,name,firstPage,lastPage,columnsPerPage,linesPerColumn,columnWidthEm,versePerLine,bookStart,evenPagesLeft,openEstimatedPages,isbns` (ISBN-13s separated by spaces) | key |
+| `editions.csv` | `key,name,firstPage,lastPage,columnsPerPage,linesPerColumn,columnWidthEm,versePerLine,bookStart,evenPagesLeft,openEstimatedPages,isbns,chapterInMargin,indentParagraphs,versePerLineChapters` (ISBN-13s separated by spaces; chapters as ranges of `book * 1000 + chapter`, e.g. `19001-19150 20010-20029`; the last three are optional and off in older files) | key |
 | `pages.csv` | `key,page,lineCount,column1HebRefId,column1Position,column1Word,column2HebRefId,column2Position,column2Word` (one line per recorded page) | key, page |
 | `breaks.csv` | `key,hebRefId,position,emptyLinesBefore,word` (paragraphs) | key, word |
 

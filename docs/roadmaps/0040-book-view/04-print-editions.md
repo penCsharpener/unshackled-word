@@ -16,7 +16,7 @@ PrintLayouts 1 ── n PrintLayoutIsbns
 
 | Table | Columns |
 |---|---|
-| `PrintLayouts` | `Id`, `Name varchar(120)`, `FirstPage`, `LastPage`, `ColumnsPerPage` (1, 2), `LinesPerColumn`, `ColumnWidthEm numeric(4,1)`, `VersePerLine bool`, `BookStart` (`continuous` default, `newPage`, `newLeftPage`), `EvenPagesLeft bool` (default true), `OpenEstimatedPages bool` (default false), `State` (`proposed`, `active`, `rejected`), `CreatedByUserId`, `UpdatedAt` |
+| `PrintLayouts` | `Id`, `Name varchar(120)`, `FirstPage`, `LastPage`, `ColumnsPerPage` (1, 2), `LinesPerColumn`, `ColumnWidthEm numeric(4,1)`, `VersePerLine bool`, `BookStart` (`continuous` default, `newPage` = left or right, `newLeftPage`, `newRightPage`), `EvenPagesLeft bool` (default true), `OpenEstimatedPages bool` (default false), `ChapterInMargin bool`, `IndentParagraphs bool`, `VersePerLineChapters text` (migration 0080), `State` (`proposed`, `active`, `rejected`), `CreatedByUserId`, `UpdatedAt` |
 | `PrintLayoutIsbns` | `Isbn13 char(13)` as key, `PrintLayoutId`. An ISBN belongs to one edition; an edition has any number |
 | `PrintLayoutPages` | `PrintLayoutId`, `Page`, `LineCount NULL` (only for a page that ends early), `UpdatedAt`, `UpdatedByUserId` |
 | `PrintLayoutColumns` | `PrintLayoutId`, `Page`, `Column` (1, 2), `StartHebRefId`, `StartPosition`, `QuotedWord` |
@@ -28,6 +28,14 @@ PrintLayouts 1 ── n PrintLayoutIsbns
 
 **The unit of editing is one page:** its column starts, the paragraphs between its first word and the first word of the next page, and its line count. If the editor also sets the start of the next page, that is saved with it.
 
+## Chapters, paragraphs and verses
+
+- `ChapterInMargin`: chapter numbers stand in the margin, 1.3 em high, one line. Otherwise they stand in the text over two lines.
+- `IndentParagraphs`: the first line of a recorded paragraph is indented by 1 em. The first line of a chapter is not.
+- `VersePerLineChapters`: chapters in which every verse starts a new line although `VersePerLine` is off, for psalms, songs and proverbs. Stored as sorted ranges of `book * 1000 + chapter` (`19001-19150 20010-20029`, `PrintChapterRanges`), typed in the form as "Ps; Spr 10–29".
+
+The free layout has the chapter numbers in the margin and the verses of the open chapter as settings of the "Aa" menu, per browser. It has no paragraphs, so no indent.
+
 ## Unrecorded pages
 
 `GET api/printLayouts/{id}/columns` returns the start of **every** column with `estimated: true|false`. The server computes it, because it needs the character counts of the whole Bible:
@@ -36,7 +44,7 @@ PrintLayouts 1 ── n PrintLayoutIsbns
 2. After the last and before the first recorded column, the average number of characters per recorded column applies. The numbers are rescaled so that the text still starts on `FirstPage` and ends on `LastPage`.
 3. Without any recorded page, the whole text is divided evenly from `FirstPage` to `LastPage`.
 
-An edition with 1,300 pages gives 2,600 entries. The answer is cached until the edition changes. With `BookStart` other than `continuous`, the estimate starts each Bible book on a new (left) page and spreads the text over the remaining columns. The page bar and the search say "geschätzt" or "erfasst".
+An edition with 1,300 pages gives 2,600 entries. The answer is cached until the edition changes. With `BookStart` other than `continuous`, the estimate starts each Bible book on a new (left, right) page and spreads the text over the remaining columns. The page bar and the search say "geschätzt" or "erfasst".
 
 ## Fitting a column
 

@@ -237,6 +237,40 @@ public class PrintLayoutSeedDatabaseTests
     });
 
     [Fact]
+    public Task Options_ShouldSurviveExportAndImport_AndBeOffInAnOlderFile() => WithTransactionAsync(async x =>
+    {
+        await x.EmptyAsync();
+        var id = await x.CreateAsync();
+        var data = (await x.ListAsync())[0].Data with
+        {
+            BookStart = "newRightPage", ChapterInMargin = true, IndentParagraphs = true, VersePerLineChapters = "19001-19150 20010-20029",
+        };
+        await x.C.ExecuteAsync("""
+            UPDATE "unshackled-word"."PrintLayouts"
+            SET "BookStart" = @BookStart, "ChapterInMargin" = true, "IndentParagraphs" = true, "VersePerLineChapters" = @VersePerLineChapters
+            WHERE "Id" = @id
+            """, new { id, data.BookStart, data.VersePerLineChapters }, x.T);
+        await x.ExportAsync();
+        await x.EmptyAsync();
+
+        await x.ImportAsync();
+
+        var stored = (await x.ListAsync())[0].Data;
+        (stored with { Isbns = data.Isbns }).ShouldBe(data);
+        (await x.ImportAsync()).Counts[PrintLayoutSeed.EditionsUnchanged].ShouldBe(1);
+
+        // a file from before the options: three columns less
+        await x.EditFileAsync(Files[0], text => string.Join('\n', text.Split('\n').Select(l =>
+            l.Length == 0 ? l : string.Join(',', l.Split(',')[..^3]))));
+        var older = await x.ImportAsync();
+
+        older.Counts[PrintLayoutSeed.Skipped].ShouldBe(0);
+        older.Counts[PrintLayoutSeed.EditionsUpdated].ShouldBe(1);
+        stored = (await x.ListAsync())[0].Data;
+        (stored.ChapterInMargin, stored.IndentParagraphs, stored.VersePerLineChapters).ShouldBe((false, false, ""));
+    });
+
+    [Fact]
     public Task Import_ShouldReplaceWhatAnImportWrote_AndKeepWhatWasChangedHere() => WithTransactionAsync(async x =>
     {
         var (first, _) = await ArrangeAsync(x);

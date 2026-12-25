@@ -27,6 +27,9 @@ const edition: PrintLayout = {
   bookStart: "continuous",
   evenPagesLeft: true,
   openEstimatedPages: false,
+  chapterInMargin: false,
+  indentParagraphs: false,
+  versePerLineChapters: "",
   state: "active",
   isbns: [],
   recordedPages: 0,
@@ -48,12 +51,12 @@ beforeEach(async () => {
 });
 
 /** The settings ask who is signed in: the editions depend on it. */
-function menu() {
+function menu(chapter?: { id: number; name: string }) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <AuthProvider>
         <MemoryRouter>
-          <ReaderViewMenu />
+          <ReaderViewMenu chapter={chapter} />
         </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
@@ -152,6 +155,23 @@ describe("ReaderViewMenu", () => {
     expect(width()).toHaveValue(19);
     expect(lines()).toHaveValue(50);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("sets chapter numbers in the margin and new lines for the verses of the open chapter", async () => {
+    const user = userEvent.setup();
+    setReaderView("book");
+    menu({ id: 19023, name: "Psalmen 23" });
+    open();
+    await user.click(screen.getByRole("switch", { name: "Kapitelzahlen am Rand" }));
+    const name = "In Psalmen 23 jeder Vers auf neuer Zeile";
+    await user.click(screen.getByRole("switch", { name }));
+    expect(screen.getByRole("switch", { name })).toBeChecked();
+    expect(geometry()).toMatchObject({ chapterInMargin: true, versePerLineChapters: "19023" });
+    await user.click(screen.getByRole("switch", { name }));
+    expect(geometry().versePerLineChapters).toBe("");
+    // with all verses on new lines there is nothing left to choose
+    await user.click(screen.getByRole("switch", { name: "Jeder Vers auf neuer Zeile" }));
+    expect(screen.queryByRole("switch", { name })).not.toBeInTheDocument();
   });
 
   it("is used by keyboard: fields keep their keys, the entries move by arrows", async () => {

@@ -48,6 +48,21 @@ public class PrintLayoutServiceTests
         outcome.Response.OpenEstimatedPages.ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task Create_ShouldKeepTheOptions_WithTheChaptersInNormalForm()
+    {
+        var request = Request();
+        request.BookStart = "newRightPage";
+        request.ChapterInMargin = true;
+        request.IndentParagraphs = true;
+        request.VersePerLineChapters = "20010 19001-19150 20011";
+
+        var response = (await Service.CreateAsync(Maintainer, request, Ct)).Response!;
+
+        (response.BookStart, response.ChapterInMargin, response.IndentParagraphs, response.VersePerLineChapters)
+            .ShouldBe(("newRightPage", true, true, "19001-19150 20010-20011"));
+    }
+
     [Theory]
     [InlineData("9783161484101", "isbnCheckDigit")]
     [InlineData("abc", "isbnFormat")]
@@ -78,6 +93,7 @@ public class PrintLayoutServiceTests
         { "columnWidth", r => r.ColumnWidthEm = 44.1m },
         { "columnWidth", r => r.ColumnWidthEm = 22.25m },
         { "bookStart", r => r.BookStart = "somewhere" },
+        { "verseChapters", r => r.VersePerLineChapters = "19151" },
         { "tooManyIsbns", r => r.Isbns = Enumerable.Repeat<string?>("9783161484100", 51).ToList() },
     };
 

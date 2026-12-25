@@ -13,6 +13,7 @@ public static class PrintLayoutErrorCodes
     public const string LinesPerColumn = "linesPerColumn";
     public const string ColumnWidth = "columnWidth";
     public const string BookStart = "bookStart";
+    public const string VerseChapters = "verseChapters";
     public const string TooManyIsbns = "tooManyIsbns";
     public const string IsbnFormat = "isbnFormat";
     public const string IsbnCheckDigit = "isbnCheckDigit";
@@ -69,7 +70,11 @@ public sealed class SavePrintLayoutRequestValidator : AbstractValidator<SavePrin
         RuleFor(x => x.BookStart)
             .Must(start => start is null || PrintLayoutBookStarts.All.Contains(start))
             .WithErrorCode(PrintLayoutErrorCodes.BookStart)
-            .WithMessage("bookStart must be 'continuous', 'newPage' or 'newLeftPage'.");
+            .WithMessage("bookStart must be 'continuous', 'newPage', 'newLeftPage' or 'newRightPage'.");
+        RuleFor(x => x.VersePerLineChapters)
+            .Must(chapters => PrintChapterRanges.TryNormalize(chapters, out _))
+            .WithErrorCode(PrintLayoutErrorCodes.VerseChapters)
+            .WithMessage("versePerLineChapters must be ranges of book * 1000 + chapter within one Bible book, separated by spaces.");
         RuleFor(x => x.Isbns)
             .Must(isbns => isbns is null || isbns.Count <= PrintLayoutRules.MaxIsbns)
             .WithErrorCode(PrintLayoutErrorCodes.TooManyIsbns)
