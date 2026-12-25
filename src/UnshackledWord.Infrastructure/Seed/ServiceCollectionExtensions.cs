@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SeedExportRunner>();
         services.AddScoped<SeedFileExportService>();
         services.AddScoped<TskCurationSeedService>();
+        services.AddScoped<UnshackledWord.Infrastructure.Seed.PrintLayouts.PrintLayoutSeedService>();
         services.AddScoped<LxxSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.Composition.CompositionSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.StrongsGerman.StrongsGermanSeedService>();

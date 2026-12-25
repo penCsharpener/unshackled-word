@@ -14,6 +14,7 @@ namespace UnshackledWord.Infrastructure.Tests;
 /// Roadmap 0040.8 against a real Postgres (migration 0076): <see cref="PrintLayoutRepository"/> and the constraints of the tables. One rolled-back
 /// transaction per test, fresh users. Needs <c>UNSHACKLEDWORD_TEST_POSTGRES</c>.
 /// </summary>
+[Collection("PrintLayoutDatabase")]
 public class PrintLayoutDatabaseTests
 {
     private const string EnvVar = "UNSHACKLEDWORD_TEST_POSTGRES";

@@ -77,7 +77,8 @@ public sealed class PrintLayoutService
         return caller.CanChange(layout) ? null : Forbidden();
     }
 
-    private static (PrintLayoutData? Data, PrintLayoutProblem? Problem) Parse(SavePrintLayoutRequest request)
+    /// <summary>Validates and normalises the fields of an edition; also used by the seed import (roadmap 0040.14).</summary>
+    public static (PrintLayoutData? Data, PrintLayoutProblem? Problem) Parse(SavePrintLayoutRequest request)
     {
         var validation = Validator.Validate(request);
         if (!validation.IsValid)

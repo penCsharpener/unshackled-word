@@ -58,5 +58,18 @@ public static class SeedCsv
         return csv.GetRecords<T>().ToList();
     }
 
+    /// <summary>Like <see cref="Read{T,TMap}"/>, but a line with too few fields gives null values instead of failing; the header is still checked.</summary>
+    public static List<T> ReadLenient<T, TMap>(byte[] bytes)
+        where TMap : ClassMap<T>
+    {
+        var configuration = ReadConfiguration();
+        configuration.MissingFieldFound = null;
+        using var reader = new StreamReader(new MemoryStream(bytes), SeedLayout.Utf8NoBom);
+        using var csv = new CsvReader(reader, configuration);
+        csv.Context.RegisterClassMap<TMap>();
+
+        return csv.GetRecords<T>().ToList();
+    }
+
     public static string Sha256Hex(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 }

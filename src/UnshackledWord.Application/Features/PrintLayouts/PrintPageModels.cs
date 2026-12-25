@@ -22,6 +22,10 @@ public sealed record PrintPageSnapshot(int? LineCount, IReadOnlyList<RecordedCol
 public sealed record PrintPagePlan(PrintLayoutStatus Status, PrintLayoutProblem? Problem = null, PrintPageSnapshot? Before = null,
     PrintPageSnapshot? After = null, bool HasData = false);
 
+/// <summary>Result of <see cref="PrintPagePlanner.CheckColumns"/>; only <see cref="Problem"/> counts when it is set.</summary>
+public sealed record PrintColumnsCheck(PrintLayoutProblem? Problem, SortedDictionary<int, (RecordedColumn Column, int Index)> Columns,
+    (RecordedColumn Column, int Index)? Next, List<RecordedColumn> Others, List<(RecordedColumn Column, int Index)> Written);
+
 /// <summary>Values of <c>PrintLayoutAudit.Source</c>.</summary>
 public static class PrintLayoutAuditSources
 {

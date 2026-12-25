@@ -235,6 +235,27 @@ public sealed class ImportTskCurationsRequest
     public bool Mirror { get; set; }
 }
 
+/// <summary>Body of <c>POST api/maintainer/print-layouts/import</c>.</summary>
+public sealed class ImportPrintLayoutsRequest
+{
+    public bool Mirror { get; set; }
+}
+
+/// <summary>Answer of <c>GET api/maintainer/print-layouts/import/preview</c>: what "Exakt wie Datei" would delete, before the maintainer confirms.</summary>
+public sealed class PrintLayoutImportPreviewResponse
+{
+    public int WouldDeleteEditions { get; set; }
+
+    /// <summary>Pages that would lose their data, those of deleted editions included.</summary>
+    public int WouldDeletePages { get; set; }
+
+    /// <summary>Lines of <c>assets/seed/print-layouts/editions.csv</c>; omitted when a file is missing.</summary>
+    public int? FileEditions { get; set; }
+
+    /// <summary>Lines of <c>assets/seed/print-layouts/pages.csv</c>.</summary>
+    public int? FilePages { get; set; }
+}
+
 /// <summary>Answer of <c>GET api/maintainer/tsk/import/preview</c>: what "Exakt wie Datei" would delete, before the maintainer confirms.</summary>
 public sealed class TskCurationImportPreviewResponse
 {

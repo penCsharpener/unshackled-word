@@ -118,45 +118,10 @@ public static class PrintPagePlanner
     public static PrintPagePlan Save(PrintBibleText text, PrintLayout layout, PrintRecorded recorded, int page, PrintPageContent content)
     {
         var data = layout.Data;
-        if (!InRange(data, page)) return Invalid(PageOutOfRange(data, page));
+        var check = CheckColumns(text, data, recorded.Columns, page, content.LineCount, content.Columns, content.NextPage);
+        if (check.Problem is { } problem) return Invalid(problem);
 
-        if (content.LineCount is { } lines && (lines < 1 || lines > data.LinesPerColumn))
-        {
-            return Invalid(PrintLayoutErrorCodes.LineCount, $"A page of this edition has 1 to {data.LinesPerColumn} lines.");
-        }
-
-        var columns = new SortedDictionary<int, (RecordedColumn Column, int Index)>();
-        foreach (var input in content.Columns ?? [])
-        {
-            if (input is null || input.Column < 1 || input.Column > data.ColumnsPerPage || columns.ContainsKey(input.Column))
-            {
-                return Invalid(PrintLayoutErrorCodes.Column, $"The columns of a page are 1 to {data.ColumnsPerPage}, each at most once.");
-            }
-
-            if (Word(text, input.HebRefId, input.Position) is not { } index) return UnknownWord(input.HebRefId, input.Position);
-
-            columns[input.Column] = (new RecordedColumn(page, input.Column, input.HebRefId, input.Position, text.Word(index)), index);
-        }
-
-        (RecordedColumn Column, int Index)? next = null;
-        if (content.NextPage is { } word)
-        {
-            if (page == data.LastPage) return Invalid(PageOutOfRange(data, page + 1));
-            if (Word(text, word.HebRefId, word.Position) is not { } index) return UnknownWord(word.HebRefId, word.Position);
-
-            next = (new RecordedColumn(page + 1, 1, word.HebRefId, word.Position, text.Word(index)), index);
-        }
-
-        if (page == data.FirstPage && columns.TryGetValue(1, out var first) && first.Index != 0)
-        {
-            return Invalid(PrintLayoutErrorCodes.FirstColumn, "The first column of the first page starts with the first word of Genesis 1:1.");
-        }
-
-        var written = columns.Values.ToList();
-        if (next is { } n) written.Add(n);
-
-        var others = recorded.Columns.Where(c => c.Page != page && !(next is not null && c.Page == page + 1 && c.Column == 1)).ToList();
-        if (CheckOrder(text, data, others, written) is { } disorder) return Invalid(disorder);
+        var (columns, next, others, written) = (check.Columns, check.Next, check.Others, check.Written);
 
         var after = others.Concat(written.Select(w => w.Column)).ToList();
         var oldRange = Range(text, data, Estimate(text, data, recorded.Columns), page);
@@ -165,24 +130,16 @@ public static class PrintPagePlanner
         var breaks = new Dictionary<(int, int), RecordedBreak>();
         foreach (var input in content.Breaks ?? [])
         {
-            if (input is null || Word(text, input.HebRefId, input.Position) is not { } index)
-            {
-                return UnknownWord(input?.HebRefId ?? 0, input?.Position ?? 0);
-            }
-
-            if (input.EmptyLinesBefore < 0 || input.EmptyLinesBefore > PrintLayoutRules.MaxEmptyLines)
-            {
-                return Invalid(PrintLayoutErrorCodes.EmptyLines, $"A paragraph has 0 to {PrintLayoutRules.MaxEmptyLines} empty lines before it.",
-                    input.HebRefId, input.Position);
-            }
+            var (index, refused) = CheckBreak(text, input);
+            if (refused is not null) return Invalid(refused);
 
             if (index < newRange.From || index >= newRange.To)
             {
                 return Invalid(PrintLayoutErrorCodes.BreakOutsidePage, "A paragraph does not lie between the first word of this page and of the next one.",
-                    input.HebRefId, input.Position);
+                    input!.HebRefId, input.Position);
             }
 
-            if (!breaks.TryAdd((input.HebRefId, input.Position), new RecordedBreak(input.HebRefId, input.Position, input.EmptyLinesBefore, text.Word(index))))
+            if (!breaks.TryAdd((input!.HebRefId, input.Position), new RecordedBreak(input.HebRefId, input.Position, input.EmptyLinesBefore, text.Word(index))))
             {
                 return Invalid(PrintLayoutErrorCodes.BreakDuplicate, "A word starts a paragraph only once.", input.HebRefId, input.Position);
             }
@@ -203,6 +160,74 @@ public static class PrintPagePlanner
 
         return new PrintPagePlan(PrintLayoutStatus.Ok, Before: before, After: changed,
             HasData: columns.Count > 0 || content.LineCount is not null || breaks.Count > 0);
+    }
+
+    /// <summary>
+    /// The rules of the line count and the column starts of one page against what is recorded elsewhere. Shared by <see cref="Save"/> and the
+    /// seed import (roadmap 0040.14), which has no use for the rest of the plan.
+    /// </summary>
+    public static PrintColumnsCheck CheckColumns(PrintBibleText text, PrintLayoutData data, IReadOnlyCollection<RecordedColumn> recorded, int page,
+        int? lineCount, IReadOnlyList<PrintPageColumnRequest>? inputs, PrintWordRequest? nextPage)
+    {
+        var columns = new SortedDictionary<int, (RecordedColumn Column, int Index)>();
+        (RecordedColumn Column, int Index)? next = null;
+        List<RecordedColumn> others = [];
+        List<(RecordedColumn Column, int Index)> written = [];
+
+        PrintColumnsCheck Result(PrintLayoutProblem? problem) => new(problem, columns, next, others, written);
+
+        if (!InRange(data, page)) return Result(PageOutOfRange(data, page));
+
+        if (lineCount is { } lines && (lines < 1 || lines > data.LinesPerColumn))
+        {
+            return Result(Problem(PrintLayoutErrorCodes.LineCount, $"A page of this edition has 1 to {data.LinesPerColumn} lines."));
+        }
+
+        foreach (var input in inputs ?? [])
+        {
+            if (input is null || input.Column < 1 || input.Column > data.ColumnsPerPage || columns.ContainsKey(input.Column))
+            {
+                return Result(Problem(PrintLayoutErrorCodes.Column, $"The columns of a page are 1 to {data.ColumnsPerPage}, each at most once."));
+            }
+
+            if (Word(text, input.HebRefId, input.Position) is not { } index) return Result(NoSuchWord(input.HebRefId, input.Position));
+
+            columns[input.Column] = (new RecordedColumn(page, input.Column, input.HebRefId, input.Position, text.Word(index)), index);
+        }
+
+        if (nextPage is { } word)
+        {
+            if (page == data.LastPage) return Result(PageOutOfRange(data, page + 1));
+            if (Word(text, word.HebRefId, word.Position) is not { } index) return Result(NoSuchWord(word.HebRefId, word.Position));
+
+            next = (new RecordedColumn(page + 1, 1, word.HebRefId, word.Position, text.Word(index)), index);
+        }
+
+        if (page == data.FirstPage && columns.TryGetValue(1, out var first) && first.Index != 0)
+        {
+            return Result(Problem(PrintLayoutErrorCodes.FirstColumn, "The first column of the first page starts with the first word of Genesis 1:1."));
+        }
+
+        written = columns.Values.ToList();
+        if (next is { } n) written.Add(n);
+
+        others = recorded.Where(c => c.Page != page && !(next is not null && c.Page == page + 1 && c.Column == 1)).ToList();
+
+        return Result(CheckOrder(text, data, others, written));
+    }
+
+    /// <summary>The word of a paragraph and its number of empty lines; the word index, or why it is refused.</summary>
+    public static (int Index, PrintLayoutProblem? Problem) CheckBreak(PrintBibleText text, PrintPageBreakRequest? input)
+    {
+        if (input is null || Word(text, input.HebRefId, input.Position) is not { } index)
+        {
+            return (0, NoSuchWord(input?.HebRefId ?? 0, input?.Position ?? 0));
+        }
+
+        return input.EmptyLinesBefore < 0 || input.EmptyLinesBefore > PrintLayoutRules.MaxEmptyLines
+            ? (index, Problem(PrintLayoutErrorCodes.EmptyLines, $"A paragraph has 0 to {PrintLayoutRules.MaxEmptyLines} empty lines before it.",
+                input.HebRefId, input.Position))
+            : (index, null);
     }
 
     /// <summary>Removes everything recorded for <paramref name="page"/>.</summary>
@@ -319,8 +344,11 @@ public static class PrintPagePlanner
     private static PrintPagePlan Invalid(PrintLayoutProblem problem) => new(PrintLayoutStatus.Invalid, problem);
 
     private static PrintPagePlan Invalid(string code, string message, int? hebRefId = null, int? position = null) =>
-        Invalid(new PrintLayoutProblem { Code = code, Message = message, HebRefId = hebRefId, Position = position });
+        Invalid(Problem(code, message, hebRefId, position));
 
-    private static PrintPagePlan UnknownWord(int hebRefId, int position) =>
-        Invalid(PrintLayoutErrorCodes.UnknownWord, $"There is no word {position} in verse {hebRefId}.", hebRefId, position);
+    private static PrintLayoutProblem Problem(string code, string message, int? hebRefId = null, int? position = null) =>
+        new() { Code = code, Message = message, HebRefId = hebRefId, Position = position };
+
+    private static PrintLayoutProblem NoSuchWord(int hebRefId, int position) =>
+        Problem(PrintLayoutErrorCodes.UnknownWord, $"There is no word {position} in verse {hebRefId}.", hebRefId, position);
 }

@@ -6,6 +6,7 @@ using UnshackledWord.Seeding.ElberfelderParser;
 using UnshackledWord.Seeding.AiMappingImport;
 using UnshackledWord.Seeding.Macula;
 using UnshackledWord.Seeding.Morphology;
+using UnshackledWord.Seeding.PrintLayouts;
 using UnshackledWord.Seeding.OpenScriptures;
 using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
@@ -45,6 +46,8 @@ public static class SeedCatalog
         Step("tsk", SetupGroups.Other, SetupSources.Assets, typeof(TskRunner), ["books"], ["Tsk"], wired: true, resumable: false),
         // assets/seed/tsk/curations.csv is a change file that may not exist (then there is nothing to apply); applied only while TskCurations is empty
         Step("tsk-curation", SetupGroups.Other, SetupSources.Assets, typeof(TskCurationSeedRunner), ["tsk", "elb1871-text"], ["TskCurations"], wired: true, resumable: false, note: SetupNotes.NothingToImport),
+        // the printed editions of the repo seed (roadmap 0040.14): where their pages begin; applied only while there is no edition, the files may be empty
+        Step("print-layouts-seed", SetupGroups.Other, SetupSources.Assets, typeof(PrintLayoutSeedRunner), ["elb1871-text"], ["PrintLayouts"], wired: true, resumable: false, note: SetupNotes.NothingToImport),
         Step("sr-gnt", SetupGroups.Other, SetupSources.Download, typeof(SrRunner), ["books"], ["SrGntWords"], sourceHost: GithubHost, wired: true, resumable: false),
         Step("sbl", SetupGroups.Other, SetupSources.Download, typeof(SblRunner), ["books"], ["SblText", "SblApparatus"], sourceHost: GithubHost, wired: true),
         // GreekEditions (the edition catalog) is filled by migration 0047, so it is not a table of this step: it would turn an empty database amber

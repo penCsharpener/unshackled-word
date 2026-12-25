@@ -78,7 +78,7 @@ public class SeedRunPlannerTests
     public void All_skips_green_steps()
     {
         var plan = Plan(States("books", "stts"), new SetupRunRequest { All = true });
-        plan.Keys.ShouldBe(["revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology", "step-lexicon", "step-relationship", "verse-similarity", "strongs-links", "lxx-text", "lxx-tags", "strongs-dictionary", "composition-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-forms", "grammar-glosses-seed", "strongs-composition", "step-strongs-text", "ai-mappings", "revision-seed", "stats-views"]);
+        plan.Keys.ShouldBe(["revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "print-layouts-seed", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology", "step-lexicon", "step-relationship", "verse-similarity", "strongs-links", "lxx-text", "lxx-tags", "strongs-dictionary", "composition-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-forms", "grammar-glosses-seed", "strongs-composition", "step-strongs-text", "ai-mappings", "revision-seed", "stats-views"]);
         plan.Kind.ShouldBe("all");
     }
 
@@ -116,7 +116,7 @@ public class SeedRunPlannerTests
     }
 
     private static readonly string[] AllButDerived =
-        ["books", "stts", "revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology",
+        ["books", "stts", "revision-levels", "elb1871-text", "elb1871-verses", "morphology", "tsk", "tsk-curation", "print-layouts-seed", "sr-gnt", "sbl", "step-text", "step-strongs", "step-morphology",
             "step-lexicon", "step-relationship", "lxx-text", "lxx-tags", "strongs-dictionary", "composition-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "step-strongs-text", "ai-mappings", "revision-seed"];
 
     [Fact]

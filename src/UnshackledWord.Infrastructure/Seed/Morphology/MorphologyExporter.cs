@@ -117,7 +117,8 @@ public sealed class MorphologyExporter
             Composition = existing?.Composition,
             StrongsGerman = existing?.StrongsGerman,
             GrammarFormAdditions = existing?.GrammarFormAdditions,
-            GrammarFormGlosses = existing?.GrammarFormGlosses
+            GrammarFormGlosses = existing?.GrammarFormGlosses,
+            PrintLayouts = existing?.PrintLayouts
         };
 
         await _manifestStore.WriteKeepingExportTimeAsync(layout.ManifestPath, manifest, token);

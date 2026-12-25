@@ -52,3 +52,20 @@ python3 -I docs/seed-manifest-check.py --fix
 ## After a merge conflict in the manifest
 
 Take either side, then run the check. The file hashes decide which side was right, not the dates; if the check reports only `seedVersion` or `baseText` mismatches, run `--fix`. If it reports file hash mismatches for seed files, one of the merged branches changed seed data without exporting: re-run the export.
+
+## Printed editions (`printLayouts`)
+
+`assets/seed/print-layouts/` records where the pages of printed Bibles begin (roadmap 0040.14), never their text. Only active editions; no user, no time, no suggestion.
+
+| File | Columns | Order |
+|---|---|---|
+| `editions.csv` | `key,name,firstPage,lastPage,columnsPerPage,linesPerColumn,columnWidthEm,versePerLine,bookStart,evenPagesLeft,openEstimatedPages,isbns` (ISBN-13s separated by spaces) | key |
+| `pages.csv` | `key,page,lineCount,column1HebRefId,column1Position,column1Word,column2HebRefId,column2Position,column2Word` (one line per recorded page) | key, page |
+| `breaks.csv` | `key,hebRefId,position,emptyLinesBefore,word` (paragraphs) | key, word |
+
+Export: maintainer job `POST api/maintainer/print-layouts/export`, also part of the "Alles" seed export. Import: `POST api/maintainer/print-layouts/import` (`mirror` = "Exakt wie Datei"), preview `GET …/import/preview`; the setup step `print-layouts-seed` (also SeedDb) applies the files only while there is no edition.
+
+- **Identity:** `key` is `PrintLayouts."SeedKey"`, a UUID. An edition with an unknown key is the local edition that holds one of its ISBNs, which takes over the key; without an ISBN only the key counts. It is left out (a conflict) if its ISBNs point to several local editions, to one that another line stands for, or to a proposed or rejected one. An ISBN held by another edition is not taken over.
+- **Local decisions:** a page saved here (`UpdatedByUserId`) or settings set here (`SettingsByUserId`) that differ from the file are kept and listed, also with `mirror`. A page cleared here comes back from the file, as a TSK curation does. The files carry no times, so unlike TSK a newer file does not replace a local change. What an import wrote is replaced by the next file.
+- **Deleting:** only with `mirror`: editions, pages and paragraphs the files lack. An edition with suggestions stays; proposed and rejected editions are never touched.
+- **Checks:** those of saving (settings, ISBNs, page range, line count, column order, words, empty lines). A bad page keeps its local state; bad lines are skipped and named. Quoted words are taken as they are.

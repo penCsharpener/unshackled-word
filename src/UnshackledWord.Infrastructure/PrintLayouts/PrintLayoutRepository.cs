@@ -174,10 +174,10 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         const string sql = """
                            INSERT INTO "unshackled-word"."PrintLayouts"
                                ("Name", "FirstPage", "LastPage", "ColumnsPerPage", "LinesPerColumn", "ColumnWidthEm", "VersePerLine", "BookStart",
-                                "EvenPagesLeft", "OpenEstimatedPages", "State", "CreatedByUserId")
+                                "EvenPagesLeft", "OpenEstimatedPages", "State", "CreatedByUserId", "SettingsByUserId")
                            VALUES
                                (@Name, @FirstPage, @LastPage, @ColumnsPerPage, @LinesPerColumn, @ColumnWidthEm, @VersePerLine, @BookStart,
-                                @EvenPagesLeft, @OpenEstimatedPages, @State, @UserId)
+                                @EvenPagesLeft, @OpenEstimatedPages, @State, @UserId, @UserId)
                            RETURNING "Id"
                            """;
 
@@ -222,6 +222,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                                 , "EvenPagesLeft" = @EvenPagesLeft
                                 , "OpenEstimatedPages" = @OpenEstimatedPages
                                 , "UpdatedAt" = now()
+                                , "SettingsByUserId" = @UserId::int4
                               WHERE 1=1
                                   AND l."Id" = @Id
                               """;
@@ -244,6 +245,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
 
         var parameters = new DynamicParameters(Fields(data));
         parameters.Add("Id", id);
+        parameters.Add("UserId", caller.UserId);
 
         var outside = await CountPagesOutsideAsync(connection, transaction, id, before.Data, data, token);
         if (outside > 0) return new PrintLayoutWrite(PrintLayoutWriteStatus.RecordedPagesOutside, PagesOutside: outside);
@@ -317,6 +319,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         return other is null ? null : new PrintLayoutIsbnConflict(row.Isbn13, other);
     }
 
+    /// <summary>In sorted order, so that two writers of the same ISBNs wait for each other instead of deadlocking.</summary>
     private static async Task InsertIsbnsAsync(IDbConnection connection, IDbTransaction transaction, int id, IReadOnlyList<string> isbns,
         bool rejected, CancellationToken token)
     {
@@ -324,6 +327,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                            INSERT INTO "unshackled-word"."PrintLayoutIsbns" ("Isbn13", "PrintLayoutId", "Rejected")
                            SELECT u."Isbn13", @Id, @Rejected
                            FROM unnest(@Isbns) AS u("Isbn13")
+                           ORDER BY u."Isbn13"
                            """;
 
         if (isbns.Count == 0) return;

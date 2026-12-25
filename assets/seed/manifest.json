@@ -1058,5 +1058,27 @@
       }
     ],
     "anchorFiles": []
+  },
+  "printLayouts": {
+    "seedVersion": "529dbd651d49da3e1414283c2739bc5082363291e108677e5716dfcc570e21de",
+    "rows": 0,
+    "files": [
+      {
+        "path": "print-layouts/editions.csv",
+        "rows": 0,
+        "sha256": "6b11c0b02e3516eb013f24f6c7ff6218c4813cdeb3723fe78be5f2ede2ac9506"
+      },
+      {
+        "path": "print-layouts/pages.csv",
+        "rows": 0,
+        "sha256": "7bd8d5956ff53a12a4f17deb1f2cebb5a7249d20cdf3fe82ac0ffe22be7c7b06"
+      },
+      {
+        "path": "print-layouts/breaks.csv",
+        "rows": 0,
+        "sha256": "be71ea6f8bbc4c18a1993e88cdc5109e8fdf439cdf4125404e22fa43e944367c"
+      }
+    ],
+    "anchorFiles": []
   }
 }

@@ -30,6 +30,15 @@ public sealed class SeedLayout
     public const string TskCurationsFile = "curations.csv";
     public const string TskCurationsPath = TskFolder + "/" + TskCurationsFile;
 
+    /// <summary>
+    /// Printed editions (roadmap 0040.14), below the seed root: <c>print-layouts/editions.csv</c>, <c>pages.csv</c> (line count and column starts)
+    /// and <c>breaks.csv</c> (paragraphs); where pages begin, never the text of an edition, no user.
+    /// </summary>
+    public const string PrintLayoutsFolder = "print-layouts";
+    public const string PrintLayoutEditionsPath = PrintLayoutsFolder + "/editions.csv";
+    public const string PrintLayoutPagesPath = PrintLayoutsFolder + "/pages.csv";
+    public const string PrintLayoutBreaksPath = PrintLayoutsFolder + "/breaks.csv";
+
     /// <summary>LXX tag seed (roadmap 0028.8), below the seed root: <c>lxx/tags.csv</c>, <c>lxx/links.csv</c> (confirmed tags and Hebrew links, no Greek text, no user).</summary>
     public const string LxxFolder = "lxx";
     public const string LxxTagsPath = LxxFolder + "/tags.csv";

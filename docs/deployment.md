@@ -439,6 +439,10 @@ The official repo ships a rolling seed for mappings and the Elb1871 revision. Af
 
 These are background jobs inside the API process; their state is lost if the API restarts. Self-hosters who keep their own data simply never import the repo seed over it.
 
+### Printed edition seed
+
+`assets/seed/print-layouts/*.csv` records where the pages of printed editions begin (no text of an edition, no user data). The setup step `print-layouts-seed` applies it only while there is no edition; later it moves only by the maintainer export and import. Migrations 0076–0078 must run first. Rules: [seed-manifest.md](seed-manifest.md#printed-editions-printlayouts).
+
 ### TSK curation seed
 
 `assets/seed/tsk/curations.csv` is the change file of the curated TSK cross references (highlight/hide, comments, word links, added links; no user data). The setup step `tsk-curation` applies it only to an empty `TskCurations`; later it moves only via the maintainer menus ("Wartung": own export button, also written by the "Alles" seed export/round trip and zip; "Importe" import, option "Exakt wie Datei" to also delete). Migrations 0044–0046 (stored TSK keys, curations and audit, proposals) must run before the API reports healthy; back up before updating.

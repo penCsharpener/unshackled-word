@@ -9,6 +9,7 @@ using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
 using UnshackledWord.Seeding.StatisticalRestorationGnt;
 using UnshackledWord.Seeding.StepBible;
+using UnshackledWord.Seeding.PrintLayouts;
 using UnshackledWord.Seeding.SttsSeed;
 using UnshackledWord.Seeding.Swete;
 using UnshackledWord.Seeding.Tsk;
@@ -44,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<TskStrategy>();
         services.AddScoped<TskTextReader>();
         services.AddScoped<TskCurationSeedRunner>();
+        services.AddScoped<PrintLayoutSeedRunner>();
         services.AddScoped<SrRunner>();
         services.AddScoped<SrTsvParserStrategy>();
         services.AddScoped<SrTxtParserStrategy>();

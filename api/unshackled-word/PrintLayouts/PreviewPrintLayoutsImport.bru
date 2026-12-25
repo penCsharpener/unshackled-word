@@ -1,0 +1,19 @@
+meta {
+  name: PreviewPrintLayoutsImport
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}maintainer/print-layouts/import/preview
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: dry run of the import with "Exakt wie Datei": { wouldDeleteEditions, wouldDeletePages, fileEditions, filePages }. Writes nothing.
+}
+
+settings {
+  encodeUrl: true
+}

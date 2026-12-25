@@ -60,6 +60,10 @@ A page that ends early has a `LineCount`. It applies to both columns: the end of
 
 `p1100`, `S. 1100` and `S 1100` are recognised if an edition is chosen. A recorded page opens with Enter. An estimated page is offered as "etwa ab Phil 3,2" and opens only on a click, unless the edition has `OpenEstimatedPages` set; then Enter opens it too, still labelled "geschätzt". Without an edition the search says where to choose one.
 
+## Seed
+
+Active editions are part of the CC0 seed (`assets/seed/print-layouts`). `PrintLayouts."SeedKey"` identifies an edition across installations; what was saved locally is never overwritten by an import. Files and rules: [seed-manifest.md](../../seed-manifest.md#printed-editions-printlayouts).
+
 ## Endpoints
 
 | Route | Access |

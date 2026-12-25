@@ -1,0 +1,25 @@
+meta {
+  name: ImportPrintLayoutsSeed
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}maintainer/print-layouts/import
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "mirror": false
+  }
+}
+
+docs {
+  Maintainer: imports assets/seed/print-layouts as a background job (operation printLayoutsImport). Local changes are kept and listed; mirror also deletes what the files lack. result.steps[0].counts editions*/pages* Inserted/Updated/Unchanged/Deleted, skipped, conflicts; lists skippedRows, conflicts.
+}
+
+settings {
+  encodeUrl: true
+}

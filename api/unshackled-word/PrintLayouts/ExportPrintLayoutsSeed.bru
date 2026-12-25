@@ -1,0 +1,19 @@
+meta {
+  name: ExportPrintLayoutsSeed
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{url}}maintainer/print-layouts/export
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: exports the active editions to assets/seed/print-layouts as a background job (operation printLayoutsExport). result.steps[0].counts editions/pages/breaks; poll maintainer/seed/status.
+}
+
+settings {
+  encodeUrl: true
+}
