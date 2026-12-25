@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { type ActiveVerseStore, useIsActiveVerse } from "@/lib/bible/activeVerse";
+import type { BookLineItem } from "@/lib/bible/bookLayout";
 import type { WordToken } from "@/lib/bible/types";
 import { hasWordDetail, type WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
@@ -55,6 +56,9 @@ export interface BookWordEvents {
   unhover: () => void;
 }
 
+/** The rest of a broken word: the same word once more, only for the pointer. */
+export const REST_OF_WORD = { "aria-hidden": true, tabIndex: -1 } as const;
+
 export interface BookWordButtonProps {
   tokens: BookTokenStore;
   words: WordSelectionStore;
@@ -63,6 +67,8 @@ export interface BookWordButtonProps {
   index: number;
   /** as laid out; the word is plain text until its chapter is loaded */
   text: string;
+  /** the word is broken over two lines (`BookLineItem`) */
+  part?: BookLineItem["part"];
   detailId: string;
   /** accessible name of a word; stable until the language changes */
   label: (word: string) => string;
@@ -79,6 +85,7 @@ export const BookWordButton = memo(function BookWordButton({
   events,
   index,
   text,
+  part,
   detailId,
   label,
 }: BookWordButtonProps) {
@@ -110,6 +117,7 @@ export const BookWordButton = memo(function BookWordButton({
       aria-expanded={hasDetail ? open : undefined}
       aria-controls={open ? detailId : undefined}
       aria-label={label(word.text)}
+      {...(part === "end" && REST_OF_WORD)}
       data-selected={page === "note" ? "" : undefined}
       data-tsk-link={link ? "" : undefined}
       onClick={(e) => events.click(e, word, index)}
@@ -129,7 +137,7 @@ export const BookWordButton = memo(function BookWordButton({
       {text}
     </Button>
   );
-  return action ? (
+  return action && part !== "start" ? (
     <>
       {button}
       <BookSelectionAction {...action} />

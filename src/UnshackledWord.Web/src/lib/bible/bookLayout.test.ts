@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { measureFromTable } from "@/test/fixtures/bookMeasure";
 // the Elb1871 text of the repo (CC0); in the web container it is mounted at /assets (compose.yml)
+import patterns from "@/assets/hyphenation/hyph-de-1996.tex?raw";
+import { measureFromTable } from "@/test/fixtures/bookMeasure";
 import elberfelder from "../../../../../assets/elberfelder1871-theword-export.txt?raw";
 import {
   activeWordOfPage,
@@ -12,8 +13,10 @@ import {
   DEFAULT_BOOK_GEOMETRY,
   layoutBook,
   MAX_GAP_SPACES,
+  MAX_HYPHENS,
   pageOfWord,
 } from "./bookLayout";
+import { createHyphenator, type Hyphenate } from "./hyphenation";
 
 /** The words as a fresh install splits them (`Elb1871WordParser`): per line by spaces, book by book. */
 function readBooks(): Map<string, BookWord[]> {
@@ -36,8 +39,12 @@ function readBooks(): Map<string, BookWord[]> {
 const books = readBooks();
 const space = measureFromTable(" ");
 
-const layout = (words: BookWord[], geometry: BookGeometry = DEFAULT_BOOK_GEOMETRY) =>
-  layoutBook({ title: "Buch", words, geometry, measure: measureFromTable });
+const hyphenate = createHyphenator(patterns);
+const layout = (
+  words: BookWord[],
+  geometry: BookGeometry = DEFAULT_BOOK_GEOMETRY,
+  hyphens?: Hyphenate,
+) => layoutBook({ title: "Buch", words, geometry, measure: measureFromTable, hyphenate: hyphens });
 
 const linesOf = (pages: BookPageLayout[]) =>
   pages.flatMap((page) => page.columns.flatMap((column) => column.lines));
@@ -48,8 +55,14 @@ function lineWidth(line: Extract<BookLine, { kind: "text" }>): number {
 }
 
 /** Every violated rule of a layout, as a list: an empty one is a good layout. */
-function problems(name: string, words: BookWord[], geometry: BookGeometry): string[] {
-  const pages = layout(words, geometry);
+function problems(
+  name: string,
+  words: BookWord[],
+  geometry: BookGeometry,
+  hyphens?: Hyphenate,
+): string[] {
+  const pages = layout(words, geometry, hyphens);
+  let open = "";
   const found: string[] = [];
   let next = 0;
   for (const page of pages) {
@@ -68,12 +81,29 @@ function problems(name: string, words: BookWord[], geometry: BookGeometry): stri
         }
         for (const item of line.items) {
           if (item.word === null) continue;
+          if (item.part === "start") {
+            open = item.text;
+            if (item !== line.items.at(-1))
+              found.push(`${name} ${page.number}: hyphen inside a line`);
+            continue;
+          }
+          if (item.part === "end") {
+            const whole = words[next]?.text;
+            const parts = [open.slice(0, -1) + item.text, open + item.text];
+            if (item !== line.items[0] || item.word !== next || !parts.includes(whole ?? "")) {
+              found.push(`${name} ${page.number}: ${open} ${item.text} is not ${whole}`);
+            }
+            open = "";
+            next = item.word + 1;
+            continue;
+          }
           if (item.word !== next || item.text !== words[next]?.text) {
             found.push(`${name} ${page.number}: word ${next} missing or out of order`);
           }
           next = item.word + 1;
         }
       }
+      if (open) found.push(`${name} ${page.number}: ${open} at the end of a column`);
       if (column.end !== next) found.push(`${name} ${page.number}: column end`);
     }
   }
@@ -102,6 +132,41 @@ describe("layoutBook", () => {
     } as const;
     const found = [...books].flatMap(([name, words]) => problems(name, words, geometry));
     expect(found.slice(0, 10)).toEqual([]);
+  }, 60_000);
+
+  it("breaks long words of all 66 books, never over a column, and leaves next to no ragged line", () => {
+    for (const change of [{}, { columnWidth: 16, chapterInMargin: true, linesPerColumn: 30 }]) {
+      const geometry = { ...DEFAULT_BOOK_GEOMETRY, ...change };
+      const found = [...books].flatMap(([name, words]) =>
+        problems(name, words, geometry, hyphenate),
+      );
+      expect(found.slice(0, 10)).toEqual([]);
+    }
+    const all = [...books.values()].flatMap((words) =>
+      linesOf(layout(words, { ...DEFAULT_BOOK_GEOMETRY, columnWidth: 16 }, hyphenate)),
+    );
+    let row = 0;
+    const rows = all.map((line) => {
+      row = line.kind === "text" && line.items.at(-1)?.part === "start" ? row + 1 : 0;
+      return row;
+    });
+    expect(Math.max(...rows.slice(0, 60_000))).toBe(MAX_HYPHENS);
+    const genesis = [...books.values()][0] as BookWord[];
+    const ragged = (hyphens?: Hyphenate) => {
+      const lines = linesOf(layout(genesis, DEFAULT_BOOK_GEOMETRY, hyphens));
+      return lines.filter((line, i) => {
+        const next = lines[i + 1];
+        return (
+          line.kind === "text" &&
+          next?.kind === "text" &&
+          next.chapter === undefined &&
+          line.wordSpacing === 0 &&
+          lineWidth(line) < DEFAULT_BOOK_GEOMETRY.columnWidth - 0.01
+        );
+      }).length;
+    };
+    expect(ragged()).toBeGreaterThan(50);
+    expect(ragged(hyphenate)).toBeLessThan(ragged() / 10);
   }, 60_000);
 
   it("breaks Philippians 2 as stored", () => {

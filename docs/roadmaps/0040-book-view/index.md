@@ -34,6 +34,8 @@ Fixed: an edition could be given fewer lines than a recorded page has, and that 
 
 0.25.23 (2026-12-25, requested by the maintainer): the form shows Genesis 1:1–10 at the typed column width with its number of lines, so that the width can be guessed instead of measured. The text comes from `passageText`; paragraphs are left out.
 
+0.25.24 (2026-12-25, requested by the maintainer): long German words are hyphenated in the book view, the page editor and the previews ([03](03-book-view.md#hyphenation)).
+
 ### Deviations
 
 - The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning.

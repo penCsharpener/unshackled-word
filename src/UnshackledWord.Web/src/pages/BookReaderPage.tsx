@@ -55,7 +55,7 @@ import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
 import { useAfterPaint } from "@/lib/useAfterPaint";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
-import { BookVerseNumber, BookWordButton } from "./chapter/BookWordButton";
+import { BookVerseNumber, BookWordButton, REST_OF_WORD } from "./chapter/BookWordButton";
 import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
 import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bookReading";
 import { ChapterMenu } from "./chapter/ChapterMenu";
@@ -762,7 +762,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const content = useMemo<BookPageContent>(() => {
     const own = (index: number) => index >= offset && index < offset + count;
     return {
-      renderWord: (index, text) =>
+      renderWord: (index, text, part) =>
         own(index) ? (
           <BookWordButton
             tokens={tokens}
@@ -771,6 +771,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             events={events}
             index={index - offset}
             text={text}
+            part={part}
             detailId={detailId}
             label={wordLabel}
           />
@@ -778,7 +779,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           <Button
             variant="inline"
             className="p-0!"
-            aria-label={wordLabel(text)}
+            aria-label={wordLabel(part ? (all?.[index]?.text ?? text) : text)}
+            {...(part === "end" && REST_OF_WORD)}
             onClick={() => openOther(index)}
           >
             {text}
@@ -809,6 +811,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         ) : null,
     };
   }, [
+    all,
     words,
     offset,
     count,

@@ -11,6 +11,7 @@ import {
 } from "@/lib/bible/bookLayout";
 import { measureBookText } from "@/lib/bible/bookMeasure";
 import { useBookEdition, useBookGeometry } from "@/lib/bible/bookSettings";
+import { hyphenateGerman } from "@/lib/bible/hyphenation";
 import { bookTextQuery } from "@/lib/bible/queries";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import {
@@ -105,6 +106,7 @@ export function useBookPages({ books, bookId, level, ready }: BookPagesOptions) 
         words,
         geometry,
         measure: measureBookText,
+        hyphenate: hyphenateGerman,
       });
     }
     if (!window || !data) return undefined;
@@ -117,6 +119,7 @@ export function useBookPages({ books, bookId, level, ready }: BookPagesOptions) 
       titles,
       geometry,
       measure: measureBookText,
+      hyphenate: hyphenateGerman,
       ...placeColumns(window, data, geometry.linesPerColumn, words),
     });
   }, [words, font.status, books, wantsEdition, window, data, geometry]);

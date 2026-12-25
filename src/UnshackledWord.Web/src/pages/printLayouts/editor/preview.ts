@@ -1,5 +1,6 @@
 import { type BookGeometry, type BookPageLayout, layoutColumns } from "@/lib/bible/bookLayout";
 import { measureBookText } from "@/lib/bible/bookMeasure";
+import { hyphenateGerman } from "@/lib/bible/hyphenation";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import { isLeftPage } from "@/lib/printLayouts/editionPages";
 import { type EffectiveStart, type PrintPageData, wordKeyOf } from "@/lib/printLayouts/page";
@@ -71,6 +72,7 @@ export function buildPreview(
     titles,
     geometry,
     measure: measureBookText,
+    hyphenate: hyphenateGerman,
     breaks,
     pages: [
       {

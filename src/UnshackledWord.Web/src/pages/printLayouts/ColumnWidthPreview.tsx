@@ -12,6 +12,7 @@ import {
   usedLines,
 } from "@/lib/bible/bookLayout";
 import { measureBookText } from "@/lib/bible/bookMeasure";
+import { hyphenateGerman } from "@/lib/bible/hyphenation";
 import { passageTextQuery } from "@/lib/bible/queries";
 import type { GetPassageTextResponse } from "@/lib/bible/types";
 import { PRINT_LAYOUT_LIMITS } from "@/lib/printLayouts/types";
@@ -72,6 +73,7 @@ export const ColumnWidthPreview = memo(function ColumnWidthPreview({
       titles: new Map(),
       geometry,
       measure: measureBookText,
+      hyphenate: hyphenateGerman,
       breaks: new Map(),
       pages: [
         {

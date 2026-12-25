@@ -71,14 +71,16 @@ const text: GetBookTextResponse = {
 const chapterWords = (chapter: number): GetWordsOfChapterResponse => ({
   bibleBookId: 50,
   chapter,
-  words: verses(chapter).flatMap((v) =>
-    v.words.map((word, i) => ({
-      id: chapter * 1000 + v.verse * 10 + i + 1,
-      verse: v.verse,
-      positionInVerse: i + 1,
-      wordInContext: word,
-    })),
-  ),
+  words: text.verses
+    .filter((v) => v.chapter === chapter)
+    .flatMap((v) =>
+      v.words.map((word, i) => ({
+        id: chapter * 1000 + v.verse * 10 + i + 1,
+        verse: v.verse,
+        positionInVerse: i + 1,
+        wordInContext: word,
+      })),
+    ),
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -179,6 +181,36 @@ describe("word selection in the book view", () => {
     await user.keyboard("{ArrowLeft}");
     await waitFor(() => expect(router.state.location.pathname).toBe("/bible/50/1"));
     expect(detail()).toHaveTextContent("Philipper 1,2");
+  });
+
+  it("treats a word broken over two lines as one word", async () => {
+    const long = "Totenauferstehung";
+    const original = text.verses.map((v) => v.words);
+    // the same word in every place: some lines have to break it
+    for (const v of text.verses) v.words = v.words.map(() => long);
+    try {
+      const user = userEvent.setup();
+      renderPage("/bible/50/2");
+      const rest = await waitFor(() => {
+        const found = [...document.querySelectorAll<HTMLElement>("[data-word-index][aria-hidden]")];
+        expect(found.length).toBeGreaterThan(0);
+        return found[0] as HTMLElement;
+      });
+      const parts = document.querySelectorAll<HTMLElement>(
+        `[data-word-key="${rest.dataset.wordKey}"]`,
+      );
+      expect(parts).toHaveLength(2);
+      expect(`${parts[0]?.textContent}${parts[1]?.textContent}`.replace("-", "")).toBe(long);
+      expect(rest).toHaveAttribute("tabindex", "-1");
+      expect(parts[0]).not.toHaveAttribute("aria-hidden");
+      await user.click(rest);
+      expect(detail()).toBeInTheDocument();
+      for (const part of parts) expect(part).toHaveAttribute("aria-expanded", "true");
+    } finally {
+      text.verses.forEach((v, i) => {
+        v.words = original[i] as string[];
+      });
+    }
   });
 
   it("makes a verse active by its margin number", async () => {

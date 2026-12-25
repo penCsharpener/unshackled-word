@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
+import { loadHyphenation } from "@/lib/bible/hyphenation";
 import type { PrintLayout } from "@/lib/printLayouts/types";
 import { testQueryClient } from "@/test/agentFixtures";
 import { json, me, stubApi } from "@/test/authHelpers";
@@ -147,6 +148,8 @@ const sent = (mock: ReturnType<typeof stubApi>, method: string) =>
 const field = (name: string | RegExp) => screen.getByRole("textbox", { name });
 
 beforeEach(async () => {
+  // the faked font loads nothing
+  await loadHyphenation();
   await i18n.changeLanguage("de");
   badge.renders = 0;
 });

@@ -78,3 +78,11 @@ The route stays `/bible/:bookId/:chapter`. When a turn leaves the chapter, the a
 | `uw.book.edition` | id of the edition, empty = free layout |
 
 New components, to approve before their row: `BookView` (area, stage, turning), `BookPage` (one page), `BookPageBar`, `ReaderViewMenu` ("Aa" in the header), `VerseListPane` (panel list).
+
+## Hyphenation
+
+- The browser's own hyphenation cannot be used: the lines are broken by the app, and browsers differ. `lib/bible/hyphenation.ts` runs Liang's algorithm with the TeX patterns `hyph-de-1996` (MIT; the maintainer chose the file in the repo over an npm package, 2026-12-25). To update, replace the file with the published one.
+- A word is broken only where the line would otherwise stay ragged or get gaps wider than 2.5 spaces, only from 6 letters on, and in at most 3 lines in a row.
+- A word is never broken over a column or page border.
+- Both parts are the same word: they are marked together, and only the first one is in the tab order.
+- Changing the patterns or these limits moves lines, and in the free layout pages, in every book.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import regularUrl from "@/assets/fonts/eb-garamond/EBGaramond-Regular.woff2?url";
 import semiboldUrl from "@/assets/fonts/eb-garamond/EBGaramond-SemiBold.woff2?url";
+import { loadHyphenation } from "./hyphenation";
 
 /** The font of the book view (`--font-book`, `@font-face` in `index.css`). */
 export const BOOK_FONT_FAMILY = "EB Garamond";
@@ -31,13 +32,18 @@ async function load(): Promise<void> {
   );
 }
 
-/** Resolves once both weights can be measured and drawn; never resolves with a fallback font. */
+/**
+ * Resolves once both weights can be measured and drawn and words can be hyphenated: everything the line breaking needs.
+ * Never resolves with a fallback font.
+ */
 export function loadBookFont(): Promise<void> {
-  pending ??= load().catch((error: unknown) => {
-    pending = undefined;
-    failed = true;
-    throw error;
-  });
+  pending ??= Promise.all([load(), loadHyphenation()])
+    .then(() => undefined)
+    .catch((error: unknown) => {
+      pending = undefined;
+      failed = true;
+      throw error;
+    });
   return pending;
 }
 

@@ -4,6 +4,7 @@
  */
 
 import { chapterId, chaptersOf } from "./chapterRanges";
+import type { Hyphenate } from "./hyphenation";
 
 export interface BookWord {
   chapter: number;
@@ -58,6 +59,10 @@ const TITLE_LINES = 4;
 export const PARAGRAPH_INDENT = 1;
 /** Justifying widens a gap to at most this many spaces (its own and 3.2 more); above it the line stays ragged. */
 export const MAX_GAP_SPACES = 4.2;
+/** A word is broken only where the line would otherwise get gaps wider than this many spaces, or stay ragged. */
+export const HYPHENATE_FROM_SPACES = 2.5;
+/** Lines in a row that may end with a hyphen. */
+export const MAX_HYPHENS = 3;
 
 export function pageSize(geometry: BookGeometry): { width: number; height: number } {
   const { columns, columnWidth, linesPerColumn } = geometry;
@@ -76,12 +81,16 @@ export interface BookLayoutInput {
   words: readonly BookWord[];
   geometry: BookGeometry;
   measure: MeasureText;
+  /** Absent: no word is broken. */
+  hyphenate?: Hyphenate;
 }
 
 /** A word of the line (`word` is its index in the input) or the asterisk between two verses (`word` null). */
 export interface BookLineItem {
   word: number | null;
   text: string;
+  /** Set for a word broken over two lines of a column: its beginning with the hyphen, or its rest. */
+  part?: "start" | "end";
 }
 
 export interface BookTitleLine {
@@ -160,6 +169,12 @@ function verseLines({ versePerLine, versePerLineChapters }: BookGeometry) {
     versePerLine || (!!word && chapters.has(chapterId(word.book ?? 0, word.chapter)));
 }
 
+/** Lines that must be free in a column for a line: a chapter number in the text takes two. */
+const neededLines = (line: BookLine, { chapterInMargin }: BookGeometry) =>
+  line.kind === "text" && line.chapter !== undefined && !chapterInMargin
+    ? Math.max(CHAPTER_LINES, line.height)
+    : line.height;
+
 interface Segment {
   words: readonly BookWord[];
   /** Word indexes `from` (inclusive) to `to` (exclusive). */
@@ -175,6 +190,9 @@ interface Segment {
   tracking: number;
   /** Empty lines before a word index that starts a paragraph. */
   breaks?: ReadonlyMap<number, number>;
+  hyphenate?: Hyphenate;
+  /** Free layout: the lines run on into the next column after this many; a word is never broken over that border. */
+  linesPerColumn?: number;
   /** The asterisk before the first word found no room before `from`. */
   star?: boolean;
 }
@@ -183,6 +201,7 @@ interface Segment {
 function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   const { words, from, to, titles, geometry, ownLines, measure, widthOf, tracking, breaks } =
     segment;
+  const { hyphenate, linesPerColumn = Number.POSITIVE_INFINITY } = segment;
   const { columnWidth, chapterInMargin, indentParagraphs } = geometry;
   const space = widthOf(" ") + tracking;
   const star = widthOf("*") + tracking;
@@ -196,7 +215,17 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   let paragraph = false;
   /** Lines of the chapter so far: a chapter of one line still needs the height of its number. */
   let chapterLines = 0;
+  /** Lines before the current one that end with a hyphen, without a line between them. */
+  let hyphens = 0;
+  /** Lines used in the current column. */
+  let used = 0;
 
+  const startOf = (next: BookLine) =>
+    used + neededLines(next, geometry) > linesPerColumn ? 0 : used;
+  const put = (next: BookLine) => {
+    used = startOf(next) + next.height;
+    lines.push(next);
+  };
   const open = () => {
     line = {
       kind: "text",
@@ -219,7 +248,8 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
     if (!lastOfParagraph && extra > 0 && space + extra <= MAX_GAP_SPACES * space) {
       done.wordSpacing = extra;
     }
-    lines.push(done);
+    put(done);
+    hyphens = done.items.at(-1)?.part === "start" ? hyphens + 1 : 0;
     chapterLines++;
     line = undefined;
   };
@@ -230,11 +260,26 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   };
   const fits = (width: number) =>
     !!line && line.width + space + width <= columnWidth - line.indent + 1e-9;
+  /** The longest beginning of a word that fits into the line, if the line needs it and goes on in this column. */
+  const split = (text: string) => {
+    if (!hyphenate || !line || hyphens >= MAX_HYPHENS || startOf(line) + 1 >= linesPerColumn)
+      return undefined;
+    const gaps = line.items.length - 1;
+    const free = columnWidth - line.indent - line.width;
+    if (gaps > 0 && space + free / gaps <= HYPHENATE_FROM_SPACES * space) return undefined;
+    for (const at of hyphenate(text).toReversed()) {
+      const head = text[at - 1] === "-" ? text.slice(0, at) : `${text.slice(0, at)}-`;
+      const width = widthOf(head) + tracking * head.length;
+      if (fits(width)) return { head, width, rest: text.slice(at) };
+    }
+    return undefined;
+  };
   const endChapter = () => {
     if (chapterInMargin) return;
     const last = lines[lines.length - 1];
     if (chapterLines === 1 && last?.kind === "text" && last.chapter !== undefined) {
       last.height = CHAPTER_LINES;
+      used += CHAPTER_LINES - 1;
     }
   };
   const startsChapter = (index: number) => {
@@ -263,12 +308,12 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
     }
     if (gap !== undefined) {
       close(true);
-      if (gap > 0) lines.push({ kind: "space", height: gap });
+      if (gap > 0) put({ kind: "space", height: gap });
       // the first line of a chapter is known by its number
       paragraph = indentParagraphs && !newChapter;
     }
     const title = titles.get(index);
-    if (title !== undefined) lines.push({ kind: "title", text: title, height: TITLE_LINES });
+    if (title !== undefined) put({ kind: "title", text: title, height: TITLE_LINES });
     if (newChapter) {
       chapterLines = 0;
       indented = chapterInMargin ? 0 : CHAPTER_LINES;
@@ -280,13 +325,26 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
       if (line) line.chapter = word.chapter;
     }
 
+    // verse 1 of a chapter is named by the chapter number
+    const named = newVerse && !(newChapter && word.verse === 1);
     const width = widthOf(word.text) + tracking * word.text.length;
-    if (line && line.items.length > 0 && (asterisk || !fits(width))) close(false);
+    if (line && line.items.length > 0 && (asterisk || !fits(width))) {
+      const broken = asterisk ? undefined : split(word.text);
+      if (broken) {
+        add({ word: index, text: broken.head, part: "start" }, broken.width);
+        if (named) line.verses.push(word.verse);
+        close(false);
+        open();
+        const rest = widthOf(broken.rest) + tracking * broken.rest.length;
+        add({ word: index, text: broken.rest, part: "end" }, rest);
+        continue;
+      }
+      close(false);
+    }
     if (!line) open();
     if (asterisk) add({ word: null, text: "*" }, star);
     add({ word: index, text: word.text }, width);
-    // verse 1 of a chapter is named by the chapter number
-    if (newVerse && !(newChapter && word.verse === 1)) line?.verses.push(word.verse);
+    if (named) line?.verses.push(word.verse);
   }
 
   // where the segment ends inside the text: does the paragraph go on?
@@ -305,7 +363,7 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
 
 /** Free layout: the columns are filled line by line. A Bible book starts on a new left page (one book per call). */
 export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
-  const { title, words, geometry, measure } = input;
+  const { title, words, geometry, measure, hyphenate } = input;
   const { columns: perPage, linesPerColumn } = geometry;
   const { lines: all } = breakLines({
     words,
@@ -317,6 +375,8 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     measure,
     widthOf: measurer(measure),
     tracking: 0,
+    hyphenate,
+    linesPerColumn,
   });
   const columns: BookColumn[] = [];
   let lines: BookLine[] = [];
@@ -331,12 +391,7 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     start = end;
   };
   for (const line of all) {
-    // a chapter number in the text needs two free lines
-    const needed =
-      line.kind === "text" && line.chapter !== undefined && !geometry.chapterInMargin
-        ? Math.max(CHAPTER_LINES, line.height)
-        : line.height;
-    if (used + needed > linesPerColumn) put();
+    if (used + neededLines(line, geometry) > linesPerColumn) put();
     lines.push(line);
     used += line.height;
     if (line.kind === "text") {
@@ -385,6 +440,8 @@ export interface FixedLayoutInput {
   titles: ReadonlyMap<number, string>;
   geometry: BookGeometry;
   measure: MeasureText;
+  /** Absent: no word is broken. */
+  hyphenate?: Hyphenate;
   breaks: ReadonlyMap<number, number>;
   pages: readonly FixedPage[];
 }
@@ -394,7 +451,7 @@ export interface FixedLayoutInput {
  * if that is not enough, the extra lines stay below the text area (docs/roadmaps/0040-book-view/04, "Fitting a column").
  */
 export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
-  const { words, titles, geometry, measure, breaks } = input;
+  const { words, titles, geometry, measure, hyphenate, breaks } = input;
   const widthOf = measurer(measure);
   const ownLines = verseLines(geometry);
   let star = false;
@@ -415,6 +472,7 @@ export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
           measure,
           widthOf,
           tracking: trackingOf(step),
+          hyphenate,
           breaks,
           star,
         });

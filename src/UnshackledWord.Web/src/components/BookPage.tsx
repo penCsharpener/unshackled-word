@@ -2,6 +2,7 @@ import { Fragment, memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type BookGeometry,
+  type BookLineItem,
   type BookPageLayout,
   type BookTextLine,
   PAGE_METRICS,
@@ -23,7 +24,8 @@ const properties = (values: Record<`--${string}`, number>) => (element: HTMLElem
  * otherwise every render of the view renders the pages; what changes on them is subscribed to by what they return.
  */
 export interface BookPageContent {
-  renderWord: (index: number, text: string) => ReactNode;
+  /** `part`: the word is broken over two lines, `text` is its beginning with the hyphen or its rest. */
+  renderWord: (index: number, text: string, part?: BookLineItem["part"]) => ReactNode;
   /** A verse number in the margin, or the chapter number that stands for verse 1; `index` is a word of the line. */
   renderNumber: (index: number, verse: number, label: number) => ReactNode;
   /** What else stands in the margin of a line holding the words `from` to `to` (both included): note markers. */
@@ -41,6 +43,8 @@ function TextLine({
 }) {
   const first = line.items.find((item) => item.word !== null)?.word ?? 0;
   const last = line.items.findLast((item) => item.word !== null)?.word ?? first;
+  // what hangs on a broken word stands beside its beginning
+  const own = line.items[0]?.part === "end" ? first + 1 : first;
   const chapter =
     line.chapter !== undefined &&
     (content ? content.renderNumber(first, 1, line.chapter) : line.chapter);
@@ -57,7 +61,7 @@ function TextLine({
       {line.chapter !== undefined && !outside && <span className="book-chapter">{chapter}</span>}
       {(line.verses.length > 0 || outside || content?.renderMargin) && (
         <span className="book-margin">
-          {content?.renderMargin?.(first, last)}
+          {own <= last && content?.renderMargin?.(own, last)}
           {outside && <span className="book-margin-chapter">{chapter}</span>}
           {line.verses.length > 0 && (
             <span className="book-verses">
@@ -79,7 +83,7 @@ function TextLine({
               {item.text}
             </span>
           ) : content ? (
-            content.renderWord(item.word, item.text)
+            content.renderWord(item.word, item.text, item.part)
           ) : (
             item.text
           )}

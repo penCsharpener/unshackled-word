@@ -276,6 +276,10 @@ export const de = {
         name: "EB Garamond (Schrift der Buchansicht)",
         text: "Die Schrift von Georg Duffner und Octavio Pardo steht unter der SIL Open Font License 1.1 und wird mit der Anwendung ausgeliefert. Lizenztext:",
       },
+      hyphenation: {
+        name: "Deutsche Trennmuster (Silbentrennung der Buchansicht)",
+        text: "Die Trennmuster der Deutschsprachigen Trennmustermannschaft (hyph-de-1996) stehen unter der MIT-Lizenz und werden mit der Anwendung ausgeliefert. Lizenztext:",
+      },
       strongsGerman: {
         name: "Deutsche Strong-Texte",
         text: "Die deutschen Fassungen der Lexikontexte und der Wörterbuch-Einträge sind Übersetzungen dieser Quellen und stehen deshalb nicht unter CC0, sondern unter CC BY 4.0 (STEPBible.org, Tyndale House) und CC BY-SA (Open Scriptures). Texte mit dem Hinweis „KI-Übersetzung, nicht geprüft“ sind ungeprüfte maschinelle Übersetzungen.",

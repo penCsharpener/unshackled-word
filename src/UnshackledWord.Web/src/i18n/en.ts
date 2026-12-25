@@ -274,6 +274,10 @@ export const en: Translation = {
         name: "EB Garamond (font of the book view)",
         text: "The font by Georg Duffner and Octavio Pardo is licensed under the SIL Open Font License 1.1 and ships with the app. Licence text:",
       },
+      hyphenation: {
+        name: "German hyphenation patterns (book view)",
+        text: "The patterns by the Deutschsprachige Trennmustermannschaft (hyph-de-1996) are under the MIT licence and ship with the app. Licence text:",
+      },
       strongsGerman: {
         name: "German Strong's texts",
         text: "The German versions of the lexicon texts and dictionary entries are translations of these sources and therefore not CC0 but CC BY 4.0 (STEPBible.org, Tyndale House) and CC BY-SA (Open Scriptures). Texts marked \u201cAI translation, not reviewed\u201d are unreviewed machine translations.",
