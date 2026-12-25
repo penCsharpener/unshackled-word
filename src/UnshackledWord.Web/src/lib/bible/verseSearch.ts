@@ -99,18 +99,25 @@ const noRetryOn400 = (count: number, error: unknown) =>
  * invalid query.
  */
 export function useVerseChapterMatches(q: string, bookId: number, chapter: number, level: number) {
-  return useQuery({
-    queryKey: verseSearchKeys.chapter(q, bookId, chapter, level),
-    queryFn: ({ signal }) =>
-      api.get<SearchVersesChapterResponse>(
-        `/elberfelder/search/verses/chapter/${bookId}/${chapter}?${new URLSearchParams({ q, level: String(level) })}`,
-        signal,
-      ),
-    enabled: isVerseSearchQuery(q),
-    staleTime: 5 * 60_000,
-    retry: noRetryOn400,
-  });
+  return useQuery(verseChapterMatchesQuery(q, bookId, chapter, level));
 }
+
+export const verseChapterMatchesQuery = (
+  q: string,
+  bookId: number,
+  chapter: number,
+  level: number,
+) => ({
+  queryKey: verseSearchKeys.chapter(q, bookId, chapter, level),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api.get<SearchVersesChapterResponse>(
+      `/elberfelder/search/verses/chapter/${bookId}/${chapter}?${new URLSearchParams({ q, level: String(level) })}`,
+      signal,
+    ),
+  enabled: isVerseSearchQuery(q),
+  staleTime: 5 * 60_000,
+  retry: noRetryOn400,
+});
 
 /** The previous and next chapter with a hit of a verse query at the reader level; idle for an empty or invalid query. */
 export function useVerseNeighbours(q: string, bookId: number, chapter: number, level: number) {

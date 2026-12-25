@@ -1,3 +1,4 @@
+import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import {
   type MouseEvent,
   type PointerEvent,
@@ -17,7 +18,9 @@ import type { BookPageContent } from "@/components/BookPage";
 import { BookView } from "@/components/BookView";
 import { Button } from "@/components/Button";
 import { HeaderSlot } from "@/components/HeaderSlot";
+import { NotesOverlay, noteTarget } from "@/components/NotesOverlay";
 import { ReaderViewMenu } from "@/components/ReaderViewMenu";
+import { SearchMarkBar } from "@/components/SearchMarkBar";
 import { VersionMenu } from "@/components/VersionMenu";
 import { trackRevisionLevel } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -34,19 +37,36 @@ import { measureBookText } from "@/lib/bible/bookMeasure";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
 import { useBookText } from "@/lib/bible/queries";
 import { READER_LAYOUTS, type StudyTool } from "@/lib/bible/readerLayout";
+import { setReaderView } from "@/lib/bible/readerView";
 import { revealWord, undoReveal, wordElement } from "@/lib/bible/revealWord";
 import type { BibleStructureBook, ChapterRef, WordToken } from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
+import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
+import type { Note, NoteTarget } from "@/lib/notes/api";
+import { chapterNotesQuery } from "@/lib/notes/queries";
+import type { WordPoint } from "@/lib/notes/selection";
+import { useShowOthersNotes } from "@/lib/notes/showOthers";
+import { useReadingTracking } from "@/lib/reading/settings";
+import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
-import { BookVerseNumber, BookWordButton, bookVerseKey } from "./chapter/BookWordButton";
+import { BookVerseNumber, BookWordButton } from "./chapter/BookWordButton";
+import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
+import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bookReading";
+import { ChapterMenu } from "./chapter/ChapterMenu";
+import { type EditorRequest, requestEditor } from "./chapter/editorHandoff";
 import { ReaderDock } from "./chapter/ReaderDock";
+import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
 import { useActiveVerse } from "./chapter/useActiveVerse";
+import { selectedTarget, useBookMarks } from "./chapter/useBookMarks";
 import { useBookWords } from "./chapter/useBookWords";
 import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
+import { useNoteSelection } from "./chapter/useNoteSelection";
+import { useNoteLink, useReaderNotes } from "./chapter/useReaderNotes";
+import { useSearchMarks } from "./chapter/useSearchMarks";
 import { useStudyViews } from "./chapter/useStudyViews";
 import { useReaderStores, useWordControls } from "./chapter/useWordControls";
 import { WordDetailPanel } from "./chapter/WordDetailPanel";
@@ -68,6 +88,16 @@ function findWord(words: readonly BookWord[], at: NonNullable<BookLocationState[
 }
 
 const NO_TOOLS: readonly StudyTool[] = [];
+const NO_NUMBERS: readonly number[] = [];
+const NO_NOTE_LIST: Note[] = [];
+const chapterOfKey = (key: number) => Math.floor(key / 1000);
+const notesByChapter = (results: UseQueryResult<Note[]>[]) => ({
+  data: results.map((r) => r.data),
+  status: results.map((r) => r.status),
+  retry: (at: number) => void results[at]?.refetch(),
+});
+/** The `location.key` of the last editor link that switched to the running text. */
+let editorLink: string | undefined;
 
 /** Controls, typed text, open dialogs and menus keep their Escape. */
 const escapeTaken = (event: KeyboardEvent) =>
@@ -111,6 +141,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const auth = useAuth();
   const canRevise = hasWriteRole(auth.user);
   const signedIn = auth.status === "authenticated";
+  const { tracking, setTracking } = useReadingTracking();
   const reader = useReaderLevel();
   const layout = useReaderLayout();
   const detailId = useId();
@@ -134,7 +165,13 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   );
 
   const state = (location.state ?? {}) as BookLocationState;
-  const linked = verseOfHash(location.hash);
+  // `?v=1-5,7` (deep link from a reference) marks those verses; without a hash the first one is opened
+  const passageVerses = useMemo(
+    () => parseVerseSelection(new URLSearchParams(location.search).get("v")),
+    [location.search],
+  );
+  const linked =
+    verseOfHash(location.hash) ?? (passageVerses.size > 0 ? Math.min(...passageVerses) : undefined);
   let anchor: number | "end" = 0;
   if (words) {
     if (state.bookAt) anchor = findWord(words, state.bookAt);
@@ -203,8 +240,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const activeAt = activeIndex === undefined ? undefined : words?.[activeIndex];
   const [shown, setShown] = useState<{ start: number; end: number }>();
   const onShow = useCallback((start: number, end: number) => setShown({ start, end }), []);
+  const noteSelection = useNoteSelection(
+    selection,
+    // a selection stays within its chapter
+    (from, to) => chapterOfKey(from.verse) === chapterOfKey(to.verse),
+  );
   const {
     tokens,
+    chapters,
+    versesOf,
+    starts,
     isError: wordsFailed,
     retry: retryWords,
   } = useBookWords({
@@ -214,6 +259,41 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     shown,
     anchor: activeIndex,
     store: selection,
+  });
+
+  /** The chapter the notes overlay and new notes belong to. */
+  const [chosenChapter, setChosenChapter] = useState(ref.chapter);
+  const selectionChapter = noteSelection.selection
+    ? chapterOfKey(noteSelection.selection.anchor.verse)
+    : undefined;
+  const noteChapter = selectionChapter ?? chosenChapter;
+  const { showOthers, setShowOthers } = useShowOthersNotes();
+  const noteChapters = useMemo(
+    () => [...new Set([...chapters, noteChapter, ref.chapter])].sort((a, b) => a - b),
+    [chapters, noteChapter, ref.chapter],
+  );
+  const noteQueries = useQueries({
+    queries: noteChapters.map((chapter) => ({
+      ...chapterNotesQuery(
+        { bookId: ref.bookId, chapter },
+        reader.level,
+        showOthers,
+        auth.user?.userId,
+      ),
+      enabled: auth.status !== "loading",
+    })),
+    combine: notesByChapter,
+  });
+  const notesAt = noteChapters.indexOf(noteChapter);
+  const noteActions = useReaderNotes({
+    chapter: { bookId: ref.bookId, chapter: noteChapter },
+    notes: noteQueries.data[notesAt],
+    clearSelection: () => noteSelection.setSelection(undefined),
+  });
+  useNoteLink(ref, noteQueries.data[noteChapters.indexOf(ref.chapter)], (id) => {
+    const note = noteQueries.data[noteChapters.indexOf(ref.chapter)]?.find((n) => n.id === id);
+    setChosenChapter(ref.chapter);
+    noteActions.openNote(id, note && noteTarget(note));
   });
 
   /** Verses of the chapter of the address, for the study data of the active verse. */
@@ -235,7 +315,6 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   /** A verse or word that is brought into view or focused once its page is shown. */
   const pendingReveal = useRef<number>(undefined);
   const pendingFocus = useRef<string>(undefined);
-  const touch = useRef(false);
   const showVerse = useStableCallbacks({
     show: (verse: number) => {
       const index = firstWordOf(ref.chapter, verse);
@@ -249,11 +328,50 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     sheet,
     activeVerse,
     showVerse,
-    isTouch: () => touch.current,
+    isTouch: noteSelection.isTouch,
     focusStepped: (key) => {
       pendingFocus.current = key;
     },
+    note: (verse) => {
+      setChosenChapter(openWordChapter());
+      noteActions.startVerseNote(verse, false);
+    },
+    editMapping: (word) => {
+      const index = tokens.indexOf(word.key);
+      openInFlow("map", words?.[index ?? -1]?.chapter ?? ref.chapter, word.verse);
+    },
   });
+  /** The chapter of the open word; without one that of the address, whose active verse the study sheet shows. */
+  function openWordChapter() {
+    const key = selection.selected()?.key;
+    const index = key === undefined ? undefined : tokens.indexOf(key);
+    return words?.[index ?? -1]?.chapter ?? ref.chapter;
+  }
+
+  // editors belong to the running text: it opens them at the same verse
+  const [leaving, setLeaving] = useState<{ chapter: number; verse: number }>();
+  function openInFlow(kind: EditorRequest["kind"], chapter: number, verse: number) {
+    requestEditor({ bookId: ref.bookId, chapter, verse, kind });
+    selection.close();
+    sheet.close();
+    setLeaving({ chapter, verse });
+    navigate(`${chapterPath({ bookId: ref.bookId, chapter })}#v${verse}`, {
+      replace: true,
+      preventScrollReset: true,
+    });
+  }
+  useEffect(() => {
+    if (leaving && leaving.chapter === ref.chapter && location.hash === `#v${leaving.verse}`) {
+      setReaderView("flow");
+    }
+  }, [leaving, ref.chapter, location.hash]);
+  // links that open an editor (`?map=`, `?revise=`), once per link: choosing the book again stays
+  useEffect(() => {
+    const query = new URLSearchParams(location.search);
+    if (!(query.has("map") || query.has("revise")) || editorLink === location.key) return;
+    editorLink = location.key;
+    setReaderView("flow");
+  }, [location.search, location.key]);
   const { detailActions, detailTakesFocus, focusWord } = controls;
   useEffect(() => {
     const key = pendingFocus.current;
@@ -288,12 +406,14 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       last = key;
     });
   }, [selection, follow]);
+  const clearNoteSelection = noteSelection.setSelection;
   const turn = useCallback(
     (index: number) => {
       selection.close();
+      clearNoteSelection(undefined);
       move(index);
     },
-    [selection, move],
+    [selection, move, clearNoteSelection],
   );
   // a followed link to another chapter starts afresh; turning and choosing keep the sheet
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every chapter change
@@ -301,6 +421,9 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     if (state.bookAt) return;
     selection.close();
     sheet.close();
+    setChosenChapter(ref.chapter);
+    noteActions.reset();
+    noteSelection.reset();
   }, [ref.bookId, ref.chapter]);
   const arrival = useRef(location.key);
   if (!state.bookAt) arrival.current = location.key;
@@ -330,32 +453,104 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     signedIn,
     canRevise,
     selectOriginal: controls.selectOriginal,
+    onNote: detailActions.note,
     hasColumn: false,
     inlineSwitch: false,
   });
 
+  const search = useSearchMarks(books, ref, reader.level, chapters);
+  const [marks] = useState(() => new BookMarkStore());
+
+  /** A word of the laid out book as a point of the note selection: its verse as `bookVerseKey`. */
+  const pointOf = (index: number): WordPoint | undefined => {
+    const word = words?.[index];
+    if (!word) return undefined;
+    const key = `${word.chapter}:${word.verse}`;
+    return {
+      verse: bookVerseKey(word.chapter, word.verse),
+      index: index - (starts.get(key) ?? index),
+    };
+  };
   const events = useStableCallbacks({
-    click: (event: MouseEvent<HTMLElement>, word: WordToken) =>
-      controls.toggleWord(wordKey(word), event),
-    pointerDown: (event: PointerEvent) => {
-      touch.current = event.pointerType === "touch";
-      selection.hover(undefined);
+    click: (event: MouseEvent<HTMLElement>, word: WordToken, index: number) => {
+      const point = pointOf(index);
+      if (!point || noteSelection.isSuppressed(point)) return;
+      if (noteSelection.clickSelect(event, point, noteActions.reanchor !== undefined)) return;
+      controls.toggleWord(wordKey(word), event);
     },
+    pointerDown: (event: PointerEvent, index: number) => {
+      selection.hover(undefined);
+      const point = pointOf(index);
+      if (point) noteSelection.pointerDown(event, point);
+    },
+    pointerMove: noteSelection.pointerMove,
+    pointerEnter: (event: PointerEvent, index: number) => {
+      const point = pointOf(index);
+      if (point) noteSelection.pointerEnter(event, point);
+    },
+    contextMenu: noteSelection.contextMenu,
     hover: controls.hoverWord,
     unhover: () => selection.hover(undefined),
   });
-  const { selectVerse } = useStableCallbacks({
+  const { selectVerse, openNote, actOnSelection, cancelSelection } = useStableCallbacks({
     selectVerse: (index: number, verse: number) => {
       const first = firstWordOf(words?.[index]?.chapter ?? ref.chapter, verse);
       if (first >= 0) turn(first);
     },
+    openNote: (entry: BookNoteEntry) => {
+      setChosenChapter(entry.chapter);
+      noteActions.openNote(entry.noteId, entry.passage);
+    },
+    actOnSelection: (target: NoteTarget) => {
+      setChosenChapter(noteChapter);
+      noteActions.actOnSelection(target);
+    },
+    cancelSelection: () => noteSelection.setSelection(undefined),
   });
+  useBookMarks({
+    marks,
+    starts,
+    tokens,
+    versesOf,
+    chapter: ref.chapter,
+    passageVerses,
+    searchMarks: search.byChapter,
+    pillWords: side.pillWords,
+    linkedWords: side.tskLinkedWords,
+    noteChapters,
+    notes: noteQueries.data,
+    chapterName: (chapter) => `${bookName(book, i18n.language)} ${chapter}`,
+    selection: noteSelection.selection,
+    reanchoring: noteActions.reanchor !== undefined,
+    onAct: actOnSelection,
+    onCancel: cancelSelection,
+  });
+
+  // reading progress of the chapters on screen; the margin numbers tick their verses
+  const [readingStore] = useState(() => new BookReadingStore());
+  const tracked = signedIn && tracking;
+  const chapterNumbers = useMemo(() => {
+    const map = new Map<number, number[]>();
+    for (const word of words ?? []) {
+      const list = map.get(word.chapter);
+      if (!list) map.set(word.chapter, [word.verse]);
+      else if (list[list.length - 1] !== word.verse) list.push(word.verse);
+    }
+    return map;
+  }, [words]);
+  const verseKeys = useMemo(
+    () => chapters.flatMap((c) => (chapterNumbers.get(c) ?? []).map((v) => bookVerseKey(c, v))),
+    [chapters, chapterNumbers],
+  );
+  const paint = useRangePaint(tracked ? readingStore : undefined, verseKeys, "data-verse-key");
+
   const content = useMemo<BookPageContent>(
     () => ({
       renderWord: (index, text) => (
         <BookWordButton
           tokens={tokens}
           words={selection}
+          marks={marks}
           events={events}
           index={index}
           text={text}
@@ -365,6 +560,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       renderNumber: (index, verse, label) => (
         <BookVerseNumber
           active={marked}
+          reading={readingStore}
           chapter={words?.[index]?.chapter ?? 0}
           verse={verse}
           label={label}
@@ -372,13 +568,45 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           onSelect={selectVerse}
         />
       ),
+      renderMargin: (from, to) => (
+        <BookNoteMarkers marks={marks} from={from} to={to} onOpen={openNote} />
+      ),
     }),
-    [words, tokens, selection, events, detailId, marked, selectVerse],
+    [
+      words,
+      tokens,
+      selection,
+      marks,
+      events,
+      detailId,
+      marked,
+      readingStore,
+      selectVerse,
+      openNote,
+    ],
   );
 
   const keys = useStableCallbacks({
     escape: (event: KeyboardEvent) => {
-      if (!escapeTaken(event)) controls.escapeKey(event);
+      if (escapeTaken(event)) return;
+      if (controls.escapeKey(event)) return;
+      if (event.key === "Escape") {
+        if (noteSelection.selection) noteSelection.setSelection(undefined);
+        else if (noteActions.reanchor) noteActions.setReanchor(undefined);
+        return;
+      }
+      // N: notes of the selected words, else of the chapter
+      if (event.key !== "n" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      const target =
+        noteSelection.selection &&
+        selectedTarget(noteSelection.selection, versesOf.get(noteChapter) ?? [])?.target;
+      setChosenChapter(target ? noteChapter : ref.chapter);
+      noteActions.setRequest(
+        target ? { passage: target } : { passage: { kind: "chapter" }, filter: "chapter" },
+      );
     },
     arrow: (step: -1 | 1) => {
       if (!selection.selected()) return false;
@@ -390,6 +618,19 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     window.addEventListener("keydown", keys.escape);
     return () => window.removeEventListener("keydown", keys.escape);
   }, [keys]);
+
+  const menu = useStableCallbacks({
+    note: () => {
+      setChosenChapter(ref.chapter);
+      noteActions.setRequest({ passage: { kind: "chapter" }, write: true, filter: "chapter" });
+    },
+    aiRedo: () => openInFlow("ai", ref.chapter, activeVerse.verse()),
+    revise: () => openInFlow("revise", ref.chapter, activeVerse.verse()),
+  });
+  const chapterTracking = useMemo(
+    () => (signedIn ? { value: tracking, onChange: setTracking } : undefined),
+    [signedIn, tracking, setTracking],
+  );
 
   const previous = adjacentChapter(books, ref, -1);
   const next = adjacentChapter(books, ref, 1);
@@ -438,6 +679,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           }}
         />
         <ReaderViewMenu />
+        <ChapterMenu
+          onNote={menu.note}
+          tracking={chapterTracking}
+          onAiRedo={canRevise ? menu.aiRedo : undefined}
+          onRevise={canRevise ? menu.revise : undefined}
+        />
       </HeaderSlot>
       <h1 className="sr-only">{`${bookName(book, i18n.language)} ${ref.chapter}`}</h1>
       <BookView
@@ -455,6 +702,18 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         arrival={arrival.current}
         onShow={onShow}
         onArrow={keys.arrow}
+        areaProps={paint}
+        strip={
+          search.bar || noteActions.reanchor ? (
+            <>
+              {search.bar && <SearchMarkBar {...search.bar} />}
+              <ReanchorNotice
+                notes={noteActions}
+                chapterLabel={`${bookName(book, i18n.language)} ${chosenChapter}`}
+              />
+            </>
+          ) : undefined
+        }
         overlay={
           <>
             {wordsFailed && (
@@ -468,8 +727,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
               placement={layout.flyout}
               chapterLabel={chapterLabel}
               actions={detailActions}
-              canEditMapping={false}
-              noNotes
+              canEditMapping={signedIn}
               takesFocus={detailTakesFocus}
               sheet={sheet}
               activeVerse={activeVerse}
@@ -483,6 +741,31 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         {status}
       </BookView>
       <WordHoverTip store={selection} />
+      {tracked &&
+        chapters.map((chapter) => (
+          <BookChapterReading
+            key={chapter}
+            bookId={ref.bookId}
+            chapter={chapter}
+            verses={chapterNumbers.get(chapter) ?? NO_NUMBERS}
+            store={readingStore}
+          />
+        ))}
+      <NotesOverlay
+        request={noteActions.request}
+        onClose={() => noteActions.setRequest(undefined)}
+        bookId={ref.bookId}
+        chapter={noteChapter}
+        chapterLabel={`${bookName(book, i18n.language)} ${noteChapter}`}
+        verses={versesOf.get(noteChapter)}
+        notes={noteQueries.data[notesAt] ?? NO_NOTE_LIST}
+        status={noteQueries.status[notesAt] ?? "pending"}
+        onRetry={() => noteQueries.retry(notesAt)}
+        signedIn={signedIn}
+        showOthers={showOthers}
+        onShowOthersChange={setShowOthers}
+        onReanchor={signedIn ? noteActions.startReanchor : undefined}
+      />
       {layout.dock && (
         <ReaderDock
           previousPath={previous ? chapterPath(previous) : undefined}

@@ -914,6 +914,7 @@ export const de = {
       positionLeft: "Seite {{page}}, links",
       positionRight: "Seite {{page}}, rechts",
       fontError: "Die Schrift der Buchansicht konnte nicht geladen werden.",
+      reviseActive: "Aktiven Vers überarbeiten",
     },
     chapter: {
       loading: "Kapitel wird geladen …",

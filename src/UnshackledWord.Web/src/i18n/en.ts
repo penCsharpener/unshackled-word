@@ -912,6 +912,7 @@ export const en: Translation = {
       positionLeft: "Page {{page}}, left",
       positionRight: "Page {{page}}, right",
       fontError: "The font of the book view could not be loaded.",
+      reviseActive: "Revise the active verse",
     },
     chapter: {
       loading: "Loading chapter …",

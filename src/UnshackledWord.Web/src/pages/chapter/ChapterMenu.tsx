@@ -8,6 +8,8 @@ export interface ChapterMenuProps {
   tracking?: { value: boolean; onChange: (value: boolean) => void };
   /** "KI neu" for the whole chapter; absent unless the user may revise. */
   onAiRedo?: () => void;
+  /** Revision of the active verse; the book view, whose verses have no actions of their own. */
+  onRevise?: () => void;
 }
 
 function DotsIcon() {
@@ -28,6 +30,7 @@ export const ChapterMenu = memo(function ChapterMenu({
   onNote,
   tracking,
   onAiRedo,
+  onRevise,
 }: ChapterMenuProps) {
   const { t } = useTranslation();
   const items: HeaderMenuItem[] = [{ key: "note", label: t("notes.addChapter"), onSelect: onNote }];
@@ -39,6 +42,9 @@ export const ChapterMenu = memo(function ChapterMenu({
       checked: tracking.value,
       onSelect: () => tracking.onChange(!tracking.value),
     });
+  }
+  if (onRevise) {
+    items.push({ key: "revise", label: t("bible.book.reviseActive"), onSelect: onRevise });
   }
   if (onAiRedo) items.push({ key: "ai", label: t("agent.chapter.aiRedo"), onSelect: onAiRedo });
   return (

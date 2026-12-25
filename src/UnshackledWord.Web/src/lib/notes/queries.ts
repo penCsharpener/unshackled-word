@@ -45,14 +45,24 @@ export function useChapterNotes(
 ) {
   const { status, user } = useAuth();
   return useQuery({
-    queryKey: notesKeys.chapter(ref?.bookId ?? 0, ref?.chapter ?? 0, user?.userId, level, others),
-    queryFn: ({ signal }) =>
-      notesApi.chapter(ref?.bookId ?? 0, ref?.chapter ?? 0, level, others, signal),
-    select: notesOf,
+    ...chapterNotesQuery(ref, level, others, user?.userId),
     // wait for the session, else the anonymous list is fetched and thrown away right after
     enabled: ref !== null && status !== "loading",
   });
 }
+
+/** `useChapterNotes` for several chapters at once (the book view); the caller sets `enabled`. */
+export const chapterNotesQuery = (
+  ref: { bookId: number; chapter: number } | null,
+  level: number,
+  others: boolean,
+  viewer: number | undefined,
+) => ({
+  queryKey: notesKeys.chapter(ref?.bookId ?? 0, ref?.chapter ?? 0, viewer, level, others),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    notesApi.chapter(ref?.bookId ?? 0, ref?.chapter ?? 0, level, others, signal),
+  select: notesOf,
+});
 
 /** One page of the signed-in user's own notes. */
 export function useMyNotes(query: MyNotesQuery) {

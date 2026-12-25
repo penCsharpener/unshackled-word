@@ -29,7 +29,11 @@ const between = (verses: readonly number[], a: number, b: number) =>
  * Tick verses by tap, drag or Shift + click. Spread the handlers on the element around the verses: the first verse decides
  * whether the drag marks or unmarks, the pointer decides how far. Near the window edge the page scrolls along.
  */
-export function useRangePaint(target: RangePaintTarget | undefined, verses: readonly number[]) {
+export function useRangePaint(
+  target: RangePaintTarget | undefined,
+  verses: readonly number[],
+  row = PAINT_ROW,
+) {
   const drag = useRef<{ from: number; to: number; read: boolean; x: number; y: number }>(undefined);
   const last = useRef<number>(undefined);
   const handledAt = useRef(Number.NEGATIVE_INFINITY);
@@ -51,7 +55,7 @@ export function useRangePaint(target: RangePaintTarget | undefined, verses: read
     const follow = () => {
       const d = drag.current;
       if (!d) return;
-      const verse = verseOf(document.elementFromPoint?.(d.x, d.y), PAINT_ROW);
+      const verse = verseOf(document.elementFromPoint?.(d.x, d.y), row);
       if (verse === undefined || verse === d.to) return;
       d.to = verse;
       target.preview(d.from, d.to, d.read);
@@ -115,5 +119,5 @@ export function useRangePaint(target: RangePaintTarget | undefined, verses: read
         target.mark([verse], !target.isRead(verse));
       },
     };
-  }, [target, verses]);
+  }, [target, verses, row]);
 }

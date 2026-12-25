@@ -12,6 +12,10 @@ import { type ActiveVerseStore, useIsActiveVerse } from "@/lib/bible/activeVerse
 import type { WordToken } from "@/lib/bible/types";
 import { hasWordDetail, type WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
+import { PAINT_HANDLE } from "@/lib/reading/useRangePaint";
+import { BookSelectionAction } from "./BookSelectionAction";
+import type { BookMarkStore } from "./bookMarks";
+import { type BookReadingStore, bookVerseKey, HIGHLIGHTED, READ, RESUME } from "./bookReading";
 import { wordClasses } from "./ReaderWord";
 
 /**
@@ -42,8 +46,11 @@ export class BookTokenStore {
 
 /** Handlers of the reader; stable functions. */
 export interface BookWordEvents {
-  click: (event: MouseEvent<HTMLElement>, word: WordToken) => void;
-  pointerDown: (event: PointerEvent) => void;
+  click: (event: MouseEvent<HTMLElement>, word: WordToken, index: number) => void;
+  pointerDown: (event: PointerEvent, index: number) => void;
+  pointerMove: (event: PointerEvent) => void;
+  pointerEnter: (event: PointerEvent, index: number) => void;
+  contextMenu: (event: MouseEvent) => void;
   hover: (event: MouseEvent | FocusEvent, key: string) => void;
   unhover: () => void;
 }
@@ -51,6 +58,7 @@ export interface BookWordEvents {
 export interface BookWordButtonProps {
   tokens: BookTokenStore;
   words: WordSelectionStore;
+  marks: BookMarkStore;
   events: BookWordEvents;
   index: number;
   /** as laid out; the word is plain text until its chapter is loaded */
@@ -65,6 +73,7 @@ export interface BookWordButtonProps {
 export const BookWordButton = memo(function BookWordButton({
   tokens,
   words,
+  marks,
   events,
   index,
   text,
@@ -79,10 +88,16 @@ export const BookWordButton = memo(function BookWordButton({
   const mark = useSyncExternalStore(words.subscribe, () =>
     key === undefined ? undefined : words.markOf(key),
   );
+  const page = useSyncExternalStore(marks.subscribe, () => marks.page(index));
+  const passage = useSyncExternalStore(marks.subscribe, () => marks.inPassage(index));
+  const link = useSyncExternalStore(marks.subscribe, () => marks.carriesLink(index));
+  const action = useSyncExternalStore(marks.subscribe, () => marks.action(index));
   if (!word || key === undefined) return text;
   const hasDetail = hasWordDetail(word);
   const open = mark === "open";
-  return (
+  // the passage lies under every other marking
+  const inPassage = passage && page === undefined && (mark === undefined || mark === "strongs");
+  const button = (
     <Button
       variant="inline"
       data-word-trigger=""
@@ -93,8 +108,13 @@ export const BookWordButton = memo(function BookWordButton({
       aria-expanded={hasDetail ? open : undefined}
       aria-controls={open ? detailId : undefined}
       aria-label={t("bible.wordDetail.trigger", { word: word.text })}
-      onClick={(e) => events.click(e, word)}
-      onPointerDown={events.pointerDown}
+      data-selected={page === "note" ? "" : undefined}
+      data-tsk-link={link ? "" : undefined}
+      onClick={(e) => events.click(e, word, index)}
+      onPointerDown={(e) => events.pointerDown(e, index)}
+      onPointerMove={events.pointerMove}
+      onPointerEnter={(e) => events.pointerEnter(e, index)}
+      onContextMenu={events.contextMenu}
       {...(hasDetail &&
         word.senses.length > 0 && {
           onMouseEnter: (e: MouseEvent) => events.hover(e, key),
@@ -102,19 +122,26 @@ export const BookWordButton = memo(function BookWordButton({
           onFocus: (e: FocusEvent) => events.hover(e, key),
           onBlur: events.unhover,
         })}
-      className={`p-0! ${wordClasses(undefined, mark)}`}
+      className={`p-0! ${wordClasses(page, mark, link)} ${inPassage ? "book-passage bg-mark-passage" : ""}`}
     >
       {text}
     </Button>
   );
+  return action ? (
+    <>
+      {button}
+      <BookSelectionAction {...action} />
+    </>
+  ) : (
+    button
+  );
 });
-
-/** Key of a verse of the book in the store of the marked margin number. */
-export const bookVerseKey = (chapter: number, verse: number) => chapter * 1000 + verse;
 
 export interface BookVerseNumberProps {
   /** the active verse of the book (`bookVerseKey`) */
   active: ActiveVerseStore;
+  /** reading progress; a verse it has is ticked by its number (`useRangePaint` around the pages) */
+  reading: BookReadingStore;
   chapter: number;
   verse: number;
   /** the verse number, or the chapter number that stands for verse 1 */
@@ -124,9 +151,13 @@ export interface BookVerseNumberProps {
   index: number;
 }
 
-/** A verse number in the margin: it makes its verse the active one. */
+/**
+ * A verse number in the margin, as in the running text: with reading progress it ticks its verse, without it makes its
+ * verse the active one.
+ */
 export const BookVerseNumber = memo(function BookVerseNumber({
   active,
+  reading,
   chapter,
   verse,
   label,
@@ -134,16 +165,34 @@ export const BookVerseNumber = memo(function BookVerseNumber({
   index,
 }: BookVerseNumberProps) {
   const { t } = useTranslation();
-  const current = useIsActiveVerse(active, bookVerseKey(chapter, verse));
+  const key = bookVerseKey(chapter, verse);
+  const current = useIsActiveVerse(active, key);
+  const state = useSyncExternalStore(
+    reading.subscribe,
+    useCallback(() => reading.state(key), [reading, key]),
+  );
+  const tracked = state !== undefined;
+  const read = tracked && (state & READ) !== 0;
   return (
     <Button
       variant="inline"
       data-verse={`${chapter}:${verse}`}
+      data-verse-key={key}
       aria-current={current ? "true" : undefined}
-      aria-label={t("bible.activeVerse.number", { verse })}
-      title={t("bible.activeVerse.select")}
-      className="p-0!"
-      onClick={() => onSelect(index, verse)}
+      {...(tracked
+        ? {
+            [PAINT_HANDLE]: key,
+            "aria-pressed": read,
+            "aria-label": t("reading.verse", { verse }),
+            "data-reading-preview": (state & HIGHLIGHTED) !== 0 ? "" : undefined,
+            "data-reading-resume": (state & RESUME) !== 0 ? "" : undefined,
+          }
+        : {
+            "aria-label": t("bible.activeVerse.number", { verse }),
+            title: t("bible.activeVerse.select"),
+            onClick: () => onSelect(index, verse),
+          })}
+      className="book-number p-0!"
     >
       {label}
     </Button>

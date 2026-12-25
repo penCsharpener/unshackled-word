@@ -84,5 +84,22 @@ export function useBookWords({ bookId, level, words, shown, anchor, store }: Boo
     store.setVerses(verses);
   }, [wanted, loaded, starts, words, tokens, store]);
 
-  return { tokens, isError: loaded.isError, retry: loaded.retry };
+  /** The word data of the loaded chapters on screen. */
+  const versesOf = useMemo(() => {
+    const map = new Map<number, VerseWords[]>();
+    wanted.forEach((chapter, at) => {
+      const verses = loaded.chapters[at];
+      if (verses) map.set(chapter, verses);
+    });
+    return map;
+  }, [wanted, loaded]);
+
+  return {
+    tokens,
+    chapters: wanted,
+    versesOf,
+    starts,
+    isError: loaded.isError,
+    retry: loaded.retry,
+  };
 }

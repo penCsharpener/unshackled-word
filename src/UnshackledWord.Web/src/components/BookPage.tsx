@@ -19,10 +19,13 @@ export interface BookPageContent {
   renderWord: (index: number, text: string) => ReactNode;
   /** A verse number in the margin, or the chapter number that stands for verse 1; `index` is a word of the line. */
   renderNumber: (index: number, verse: number, label: number) => ReactNode;
+  /** What else stands in the margin of a line holding the words `from` to `to` (both included): note markers. */
+  renderMargin?: (from: number, to: number) => ReactNode;
 }
 
 function TextLine({ line, content }: { line: BookTextLine; content?: BookPageContent }) {
   const first = line.items.find((item) => item.word !== null)?.word ?? 0;
+  const last = line.items.findLast((item) => item.word !== null)?.word ?? first;
   return (
     <div
       ref={properties({
@@ -37,14 +40,19 @@ function TextLine({ line, content }: { line: BookTextLine; content?: BookPageCon
           {content ? content.renderNumber(first, 1, line.chapter) : line.chapter}
         </span>
       )}
-      {line.verses.length > 0 && (
-        <span className="book-verses">
-          {line.verses.map((verse, index) => (
-            <Fragment key={verse}>
-              {index > 0 && " "}
-              {content ? content.renderNumber(first, verse, verse) : verse}
-            </Fragment>
-          ))}
+      {(line.verses.length > 0 || content?.renderMargin) && (
+        <span className="book-margin">
+          {content?.renderMargin?.(first, last)}
+          {line.verses.length > 0 && (
+            <span className="book-verses">
+              {line.verses.map((verse, index) => (
+                <Fragment key={verse}>
+                  {index > 0 && " "}
+                  {content ? content.renderNumber(first, verse, verse) : verse}
+                </Fragment>
+              ))}
+            </span>
+          )}
         </span>
       )}
       {line.items.map((item, index) => (

@@ -23,17 +23,17 @@ import { HeaderSlot } from "@/components/HeaderSlot";
 import { Icon } from "@/components/Icon";
 import { MappingEditor, type MappingSaveError } from "@/components/MappingEditor";
 import { NoteMarker } from "@/components/NoteMarker";
-import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
+import { NotesOverlay } from "@/components/NotesOverlay";
 import { OriginalVerse } from "@/components/OriginalVerse";
 import { ReaderColumns } from "@/components/ReaderColumns";
 import { ReaderViewMenu } from "@/components/ReaderViewMenu";
 import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
-import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
+import { SearchMarkBar } from "@/components/SearchMarkBar";
 import { VersionMenu } from "@/components/VersionMenu";
-import { track, trackRevisionLevel } from "@/lib/analytics";
-import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
+import { trackRevisionLevel } from "@/lib/analytics";
+import { ApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { adjacentChapter, bookName, chapterPath, parseChapterParams } from "@/lib/bible/books";
@@ -50,23 +50,16 @@ import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/li
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
 import { VERSE_NUMBER_GUTTER } from "@/lib/bible/verseNumberStyle";
-import {
-  isVerseSearchQuery,
-  useVerseChapterMatches,
-  useVerseNeighbours,
-} from "@/lib/bible/verseSearch";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import { hasWordDetail } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
-import { anchorFor, type Note, type NoteTarget, noteEndVerse, noteVerse } from "@/lib/notes/api";
-import { useChapterNotes, useUpdateNote } from "@/lib/notes/queries";
+import type { Note, NoteTarget } from "@/lib/notes/api";
+import { useChapterNotes } from "@/lib/notes/queries";
 import {
   isWordSelected,
-  noteMarkerWord,
   selectionRange,
   selectionTarget,
   type WordPoint,
-  type WordSelection,
 } from "@/lib/notes/selection";
 import { useShowOthersNotes } from "@/lib/notes/showOthers";
 import { useReadingTracking } from "@/lib/reading/settings";
@@ -75,32 +68,27 @@ import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { reviewMarkers, toMappingData } from "@/lib/revision/mapping";
 import { useRevisionMapping, useSaveRevisionMapping } from "@/lib/revision/queries";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
-import {
-  isGrammarQuery,
-  useGrammarChapterMatches,
-  useGrammarNeighbours,
-} from "@/lib/search/grammarSearch";
-import {
-  markedSearch,
-  setSearchMark,
-  setSearchOpen,
-  useSearchState,
-} from "@/lib/search/searchState";
-import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
-import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { BookReaderPage } from "./BookReaderPage";
 import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
+import { clearEditorRequest, pendingEditor } from "./chapter/editorHandoff";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
+import { groupNotes } from "./chapter/noteMarkers";
+import { hasPosition, isSearchHit, NO_SEARCH_MARKS } from "./chapter/pageMarks";
 import { ReaderDock } from "./chapter/ReaderDock";
 import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
+import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { TskLinkHint } from "./chapter/TskLinkHint";
 import { useActiveVerse } from "./chapter/useActiveVerse";
+import { useChapterOpenEvent } from "./chapter/useChapterOpenEvent";
 import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
+import { useNoteSelection } from "./chapter/useNoteSelection";
+import { useNoteLink, useReaderNotes } from "./chapter/useReaderNotes";
+import { useSearchMarks } from "./chapter/useSearchMarks";
 import { useStudyViews } from "./chapter/useStudyViews";
 import { useTskLinkMode } from "./chapter/useTskLinkMode";
 import { useReaderStores, useWordControls } from "./chapter/useWordControls";
@@ -116,21 +104,6 @@ import { WordHoverTip } from "./chapter/WordHoverTip";
 const NO_IDS: ReadonlySet<number> = new Set();
 
 const NO_VERSES: VerseWords[] = [];
-/** Touch: holding a word this long marks it as the first word of a note selection. */
-const LONG_PRESS_MS = 500;
-/** A touch that moves further than this (px) is a scroll, not a long press. */
-const LONG_PRESS_SLOP = 10;
-/** After a drag or a long press the click that follows must not open the word detail. */
-const CLICK_SUPPRESS_MS = 400;
-
-/** `shown`: positions in the shown verse, `base`: Elb1871 positions. */
-const hasPosition = (
-  positions: { shown: ReadonlySet<number>; base: ReadonlySet<number> } | undefined,
-  word: WordToken,
-) =>
-  positions !== undefined &&
-  ((word.position !== undefined && positions.shown.has(word.position)) ||
-    (word.basePosition !== undefined && positions.base.has(word.basePosition)));
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -150,6 +123,7 @@ export function ChapterPage() {
   const books = structure.data;
   const ref = parseChapterParams(params.bookId, params.chapter, books);
   const { t } = useTranslation();
+  useChapterOpenEvent(books, ref);
   if (view === "book" && books && ref) return <BookReaderPage books={books} chapterRef={ref} />;
   // the running text must not start on the way to the book: it would fetch and follow the link itself
   if (view === "book" && structure.isPending) {
@@ -179,6 +153,9 @@ function FlowChapterPage() {
   const { reading } = useChapterReading(ref, signedIn && tracking, verseNumbers);
   const paint = useRangePaint(reading?.store, verseNumbers);
   const { words, sheet, sheetTools } = useReaderStores();
+  // Word selection for notes (roadmap 0023.2f)
+  const noteSelection = useNoteSelection(words);
+  const { selection, setSelection, dragging } = noteSelection;
   useLayoutEffect(() => words.setVerses(verses.data ?? NO_VERSES), [words, verses.data]);
   /** Verse whose study data the side column shows; outside React too, so only the rows that change re-render. */
   const activeVerse = useActiveVerse(ref, verseNumbers, words);
@@ -198,7 +175,7 @@ function FlowChapterPage() {
       const element = document.getElementById(`v${verse}`);
       if (element) revealWord(element);
     },
-    isTouch: () => longPress.current.touch,
+    isTouch: noteSelection.isTouch,
     onSelectOriginal: () => setSelection(undefined),
     note: (verse) => startVerseNote(verse, false),
     editMapping: (word) => openEditor(word.verse, wordElement(word.key)),
@@ -264,56 +241,8 @@ function FlowChapterPage() {
     return { german, original };
   }, [mappingData, verseView, hoveredWord, hoveredOriginalId, revisedId]);
 
-  // Search marks (roadmap 0029.2f, 0029.10f): the overlay's query, while "Treffer im Text markieren" is on, marks its
-  // matches in the open chapter. The engine is the grammar search (original words by their StepGreekWords id, German
-  // words by their Elb1871 position) or the verse search (German words only: by Elb1871 position, or by the position
-  // in the shown variant for a revised verse). Variant words are matched through `basePosition`; a variant-only word
-  // is never marked by an Elb1871 position. From lg both overlay columns are shown.
-  const wideSearch = useMediaQuery("(min-width: 64rem)");
-  const search = useSearchState();
-  const { query: submittedSearch } = useSubmittedQuery(search.query);
-  const marked = ref
-    ? markedSearch({ ...search, query: submittedSearch }, isGrammarQuery, wideSearch)
-    : null;
-  const markQuery = marked?.query ?? "";
-  const grammarMark = marked?.engine === "grammar" ? markQuery : "";
-  const verseMark = marked?.engine === "verses" ? markQuery : "";
-  const verseMarkInvalid = verseMark !== "" && !isVerseSearchQuery(verseMark);
-  const markBook = ref?.bookId ?? 0;
-  const markChapter = ref?.chapter ?? 0;
-  const grammarMatches = useGrammarChapterMatches(grammarMark, markBook, markChapter);
-  const grammarNeighbours = useGrammarNeighbours(grammarMark, markBook, markChapter);
-  const verseMatches = useVerseChapterMatches(verseMark, markBook, markChapter, reader.level);
-  const verseNeighbours = useVerseNeighbours(verseMark, markBook, markChapter, reader.level);
-  const chapterMatches = verseMark !== "" ? verseMatches : grammarMatches;
-  const hitNeighbours = verseMark !== "" ? verseNeighbours : grammarNeighbours;
-  const searchMarks = useMemo(() => {
-    const german = new Map<number, ReadonlySet<number>>();
-    const revisedGerman = new Map<number, ReadonlySet<number>>();
-    const original = new Map<number, ReadonlySet<number>>();
-    if (grammarMark !== "") {
-      for (const verse of grammarMatches.data?.verses ?? []) {
-        german.set(verse.verse, new Set(verse.germanPositions));
-        original.set(verse.verse, new Set(verse.originalWordIds));
-      }
-    } else if (verseMark !== "") {
-      for (const verse of verseMatches.data?.verses ?? []) {
-        (verse.revised ? revisedGerman : german).set(verse.verse, new Set(verse.positions));
-      }
-    }
-    return { german, revisedGerman, original };
-  }, [grammarMark, verseMark, grammarMatches.data, verseMatches.data]);
-  const markStatus: SearchMarkStatus = verseMarkInvalid
-    ? "incomplete"
-    : chapterMatches.isError
-      ? chapterMatches.error instanceof ApiError && chapterMatches.error.status === 400
-        ? "incomplete"
-        : "error"
-      : chapterMatches.isPending
-        ? "loading"
-        : (chapterMatches.data?.total ?? 0) > 0
-          ? "hits"
-          : "none";
+  const search = useSearchMarks(books, ref, reader.level);
+  const searchMarks = search.byChapter.get(ref?.chapter ?? 0) ?? NO_SEARCH_MARKS;
 
   // Study data (TSK / Grundtext / Satzbau / LXX / similar verses): in the left column, or under each verse without one.
   const side = useChapterSidePanel({
@@ -344,57 +273,33 @@ function FlowChapterPage() {
   // also `N`). MDXEditor is only fetched once a note is shown or written (lazy chunks inside the overlay).
   const { showOthers, setShowOthers } = useShowOthersNotes();
   const notes = useChapterNotes(books ? ref : null, reader.level, showOthers);
-  /** Words notes sit on their last shown word; verse, range, drifted and unmapped notes at the verse number. */
-  const noteMarkers = useMemo(() => {
-    const byVerse = new Map<number | "chapter", Note[]>();
-    const byWord = new Map<string, Note[]>();
-    const ranges: { start: number; end: number; own: boolean }[] = [];
-    const shown = new Map((verses.data ?? []).map((v) => [v.verse, v]));
-    for (const note of notes.data ?? []) {
-      const verse = noteVerse(note);
-      const word = verse === undefined ? undefined : noteMarkerWord(note, shown.get(verse));
-      if (word !== undefined) {
-        byWord.set(word, [...(byWord.get(word) ?? []), note]);
-        continue;
-      }
-      const key = verse ?? "chapter";
-      byVerse.set(key, [...(byVerse.get(key) ?? []), note]);
-      const end = noteEndVerse(note);
-      if (verse !== undefined && end !== undefined && end > verse) {
-        ranges.push({ start: verse, end, own: note.isOwn });
-      }
-    }
-    return { byVerse, byWord, ranges };
-  }, [notes.data, verses.data]);
-  const [notesRequest, setNotesRequest] = useState<NotesOverlayRequest>();
+  const noteMarkers = useMemo(
+    () => groupNotes(notes.data ?? [], verses.data ?? NO_VERSES),
+    [notes.data, verses.data],
+  );
+  const noteActions = useReaderNotes({
+    chapter: ref,
+    notes: notes.data,
+    clearSelection: () => setSelection(undefined),
+  });
+  const {
+    request: notesRequest,
+    setRequest: setNotesRequest,
+    reanchor,
+    setReanchor,
+    openNote,
+    startVerseNote,
+  } = noteActions;
   // The "⋯" menu beside the heading gets stable props, so a word hover never re-renders it.
   const onChapterNote = useCallback(
     () => setNotesRequest({ passage: { kind: "chapter" }, write: true, filter: "chapter" }),
-    [],
+    [setNotesRequest],
   );
   const onChapterAi = useCallback(() => setAiRange({ fromVerse: 1 }), []);
   const chapterTracking = useMemo(
     () => (signedIn ? { value: tracking, onChange: setTracking } : undefined),
     [signedIn, tracking, setTracking],
   );
-  /** last verse note action, so a shift-click on a second verse's action makes it a range */
-  const lastVerseDraft = useRef<number>(undefined);
-  /** The overlay at a note: its passage is the marker's anchor (verse markers: the verse). */
-  function openNote(id: string, passage?: NoteTarget) {
-    const note = notes.data?.find((n) => n.id === id);
-    setNotesRequest({
-      passage: passage ?? (note ? noteTarget(note) : { kind: "chapter" }),
-      noteId: id,
-    });
-  }
-  /** The overlay in write mode for a new note at `target`. */
-  function startNote(target: NoteTarget) {
-    setNotesRequest({
-      passage: target,
-      write: true,
-      filter: target.kind === "chapter" ? "chapter" : "passage",
-    });
-  }
   const renderMarker = (
     list: Note[] | undefined,
     passage: NoteTarget | undefined,
@@ -417,73 +322,6 @@ function FlowChapterPage() {
       key === "chapter" ? { kind: "chapter" } : { kind: "verse", verse: key },
       label,
     );
-
-  function startVerseNote(verse: number, extend: boolean) {
-    // shift-click on a second verse's note action turns the last verse note action into a range
-    const from = lastVerseDraft.current;
-    lastVerseDraft.current = verse;
-    if (extend && from !== undefined && from !== verse) {
-      startNote({ kind: "verses", verse: Math.min(from, verse), endVerse: Math.max(from, verse) });
-      return;
-    }
-    startNote({ kind: "verse", verse });
-  }
-
-  // Word selection for notes (roadmap 0023.2f): mouse drag or click, shift-click; touch: long-press, then tap the last word.
-  const [selection, setSelection] = useState<WordSelection>();
-  const [dragging, setDragging] = useState(false);
-  /** Own drifted note being re-anchored: the next selection's action moves it there. */
-  const [reanchor, setReanchor] = useState<Note>();
-  const updateNote = useUpdateNote();
-  const dragFrom = useRef<WordPoint>(undefined);
-  const dragged = useRef(false);
-  const lastClicked = useRef<WordPoint>(undefined);
-  /** a drag swallows the next word click, a long press only the click on the pressed word */
-  const suppressClick = useRef<{ until: number; point?: WordPoint }>({ until: 0 });
-  const longPress = useRef<{
-    timer?: ReturnType<typeof setTimeout>;
-    x: number;
-    y: number;
-    /** the word whose long press marked it */
-    fired?: WordPoint;
-    /** the last press on a word was a touch */
-    touch: boolean;
-  }>({ x: 0, y: 0, touch: false });
-  useEffect(() => {
-    const press = longPress.current;
-    function onUp() {
-      clearTimeout(press.timer);
-      if (dragged.current || press.fired) {
-        suppressClick.current = { until: Date.now() + CLICK_SUPPRESS_MS, point: press.fired };
-      }
-      press.fired = undefined;
-      dragFrom.current = undefined;
-      dragged.current = false;
-      setDragging(false);
-    }
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    return () => {
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      clearTimeout(press.timer);
-    };
-  }, []);
-  // a press outside the words and the selection action clears the selection
-  useEffect(() => {
-    if (!selection) return;
-    function onDown(event: PointerEvent) {
-      if (
-        event.target instanceof Element &&
-        event.target.closest("[data-word-trigger], [data-note-selection]")
-      ) {
-        return;
-      }
-      setSelection(undefined);
-    }
-    window.addEventListener("pointerdown", onDown);
-    return () => window.removeEventListener("pointerdown", onDown);
-  }, [selection]);
 
   // Link mode of the TSK panel: the notes selection is off meanwhile, the words of the verse are drop targets. The TSK
   // shows its switch in a side column, and on the tab Verweise of the study sheet.
@@ -508,58 +346,19 @@ function FlowChapterPage() {
   const { on: linkMode, selection: linkSelection, verseLink, reset: resetLink } = link;
   useEffect(() => {
     if (linkMode) setSelection(undefined);
-  }, [linkMode]);
+  }, [linkMode, setSelection]);
   function wordPointerDown(event: ReactPointerEvent, point: WordPoint) {
     // the press opens the detail or starts a drag: the hover card is in the way
     words.hover(undefined);
     // link mode: no note selection (drag, long press), the words are drop targets
     if (linkMode) return;
-    longPress.current.touch = event.pointerType === "touch";
-    if (event.pointerType === "touch") {
-      const press = longPress.current;
-      clearTimeout(press.timer);
-      press.x = event.clientX;
-      press.y = event.clientY;
-      press.fired = undefined;
-      press.timer = setTimeout(() => {
-        press.fired = point;
-        words.close();
-        setSelection({ anchor: point, focus: point, pending: true });
-      }, LONG_PRESS_MS);
-      return;
-    }
-    if (event.button !== 0 || event.shiftKey) return;
-    dragFrom.current = point;
-    dragged.current = false;
-  }
-  function wordPointerMove(event: ReactPointerEvent) {
-    if (event.pointerType !== "touch") return;
-    const press = longPress.current;
-    const moved = Math.abs(event.clientX - press.x) + Math.abs(event.clientY - press.y);
-    if (moved > LONG_PRESS_SLOP) clearTimeout(press.timer);
+    noteSelection.pointerDown(event, point);
   }
   function wordPointerEnter(event: ReactPointerEvent, point: WordPoint) {
-    const from = dragFrom.current;
-    if (linkMode) return;
-    if (!from || event.pointerType === "touch" || (event.buttons & 1) === 0) return;
-    if (!dragged.current && from.verse === point.verse && from.index === point.index) return;
-    if (!dragged.current) {
-      dragged.current = true;
-      setDragging(true);
-      words.close();
-    }
-    window.getSelection()?.removeAllRanges();
-    setSelection({ anchor: from, focus: point });
+    if (!linkMode) noteSelection.pointerEnter(event, point);
   }
   function wordClick(event: ReactMouseEvent<HTMLElement>, point: WordPoint, word: WordToken) {
-    const suppress = suppressClick.current;
-    if (
-      Date.now() < suppress.until &&
-      (!suppress.point ||
-        (suppress.point.verse === point.verse && suppress.point.index === point.index))
-    ) {
-      return;
-    }
+    if (noteSelection.isSuppressed(point)) return;
     if (linkMode) {
       // tap / Enter with a selection places it on a word of its verse; without one the word detail opens
       if (linkSelection) {
@@ -569,22 +368,7 @@ function FlowChapterPage() {
       toggleWord(wordKey(word), event);
       return;
     }
-    if (selection?.pending) {
-      setSelection({ anchor: selection.anchor, focus: point });
-      return;
-    }
-    const from = lastClicked.current;
-    if (event.shiftKey && from) {
-      words.close();
-      setSelection({ anchor: from, focus: point });
-      return;
-    }
-    lastClicked.current = point;
-    if (reanchor) {
-      setSelection({ anchor: point, focus: point });
-      return;
-    }
-    setSelection(undefined);
+    if (noteSelection.clickSelect(event, point, reanchor !== undefined)) return;
     toggleWord(wordKey(word), event);
   }
 
@@ -593,36 +377,6 @@ function FlowChapterPage() {
     const target = selectionTarget(selection, verses.data);
     return target && { target, end: selectionRange(selection).end };
   }, [selection, verses.data]);
-  function actOnSelection(target: NoteTarget) {
-    if (!ref) return;
-    const note = reanchor;
-    if (note) {
-      updateNote.mutate(
-        {
-          id: note.id,
-          bodyMarkdown: note.bodyMarkdown,
-          anchor: anchorFor(ref.bookId, ref.chapter, target),
-        },
-        {
-          onSuccess: () => {
-            setReanchor(undefined);
-            setSelection(undefined);
-            openNote(note.id);
-          },
-        },
-      );
-      return;
-    }
-    setSelection(undefined);
-    startNote(target);
-  }
-  function startReanchor(note: Note) {
-    updateNote.reset();
-    setSelection(undefined);
-    setReanchor(note);
-    setNotesRequest(undefined);
-  }
-
   function openEditor(verse: number, trigger: HTMLElement | null) {
     saveMapping.reset();
     editTriggerRef.current = trigger;
@@ -703,14 +457,11 @@ function FlowChapterPage() {
   const wordEvents = useStableCallbacks({
     click: wordClick,
     pointerDown: wordPointerDown,
-    pointerMove: wordPointerMove,
+    pointerMove: noteSelection.pointerMove,
     pointerEnter: wordPointerEnter,
     hover: hoverWord,
     unhover: () => words.hover(undefined),
-    contextMenu: (event: ReactMouseEvent) => {
-      // a long press marks the word instead of opening the system menu
-      if (longPress.current.touch) event.preventDefault();
-    },
+    contextMenu: noteSelection.contextMenu,
     dragOver: link.dragOver,
     dragLeave: link.dragLeave,
     drop: link.drop,
@@ -798,6 +549,9 @@ function FlowChapterPage() {
     selected,
     reanchor,
     linkSelection,
+    setSelection,
+    setReanchor,
+    setNotesRequest,
   ]);
 
   const bookId = ref?.bookId;
@@ -809,22 +563,10 @@ function FlowChapterPage() {
     words.hoverOriginals([]);
     setEditingVerse(undefined);
     setReviseVerse(undefined);
-    setNotesRequest(undefined);
-    lastVerseDraft.current = undefined;
-    setSelection(undefined);
-    setReanchor(undefined);
-    lastClicked.current = undefined;
+    noteActions.reset();
+    noteSelection.reset();
     resetLink();
   }, [bookId, chapterNumber]);
-
-  const testament = books?.find((b) => b.id === bookId)?.testament;
-  const trackedChapter = useRef("");
-  useEffect(() => {
-    const key = `${bookId}:${chapterNumber}`;
-    if (!testament || trackedChapter.current === key) return;
-    trackedChapter.current = key;
-    track("chapter-open", { testament });
-  }, [bookId, chapterNumber, testament]);
 
   useEffect(() => {
     if (verses.isSuccess && next) {
@@ -843,19 +585,8 @@ function FlowChapterPage() {
     [location.search],
   );
 
-  // `?note=<id>` (link from "Meine Notizen") opens the notes overlay at that note once per chapter visit; the hash scrolls to its verse
-  const noteParam = new URLSearchParams(location.search).get("note");
-  const openedNoteKey = useRef<string | undefined>(undefined);
-  const noteLoaded = notes.isSuccess;
-  const noteKnown = noteParam !== null && (notes.data ?? []).some((n) => n.id === noteParam);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: openNote only sets local state
-  useEffect(() => {
-    if (!noteParam || !noteLoaded || !noteKnown) return;
-    const key = `${bookId}:${chapterNumber}:${noteParam}`;
-    if (openedNoteKey.current === key) return;
-    openedNoteKey.current = key;
-    openNote(noteParam);
-  }, [noteParam, noteLoaded, noteKnown, bookId, chapterNumber]);
+  // the hash scrolls to the verse of the note
+  useNoteLink(ref, notes.data, openNote);
 
   // `?map=<verse>` (data-quality jump) opens the mapping editor of that verse once per chapter visit
   const mapParam = new URLSearchParams(location.search).get("map");
@@ -888,6 +619,24 @@ function FlowChapterPage() {
     reviseLevel,
     reader.level,
   ]);
+
+  // an editor asked for in the book view opens here, at the same verse
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openEditor only resets local state
+  useEffect(() => {
+    const request =
+      verses.isSuccess && bookId !== undefined && chapterNumber !== undefined
+        ? pendingEditor(bookId, chapterNumber)
+        : undefined;
+    if (!request) return;
+    // after the effects of the mount, which close every editor
+    const timer = setTimeout(() => {
+      clearEditorRequest();
+      if (request.kind === "map") openEditor(request.verse, null);
+      else if (request.kind === "revise") setReviseVerse(request.verse);
+      else setAiRange({ fromVerse: 1 });
+    });
+    return () => clearTimeout(timer);
+  }, [verses.isSuccess, bookId, chapterNumber]);
 
   if (structure.isError) {
     return (
@@ -922,25 +671,10 @@ function FlowChapterPage() {
   const language = i18n.language;
   const reference = chapterName;
   const title = `${reference(ref)} – ${t("app.name")}`;
-  /** Previous / next chapter with a hit of the marked search, when the book is known. */
-  const hitChapter = (direction: "previous" | "next"): ChapterRef | undefined => {
-    const target = hitNeighbours.data?.[direction];
-    return target && books.some((b) => b.id === target.bibleBookId)
-      ? { bookId: target.bibleBookId, chapter: target.chapter }
-      : undefined;
-  };
   /** The word belongs to what is hovered in the eye panel or to a hovered reference with word links. */
   const isLinked = (verse: number, word: WordToken) =>
     (pillWords?.verse === verse && hasPosition(pillWords, word)) ||
     (hasWordDetail(word) && linked.german.has(word.revisionWordId ?? word.id));
-  const isSearchHit = (verse: number, word: WordToken) =>
-    (word.basePosition !== undefined &&
-      searchMarks.german.get(verse)?.has(word.basePosition) === true) ||
-    (word.revisionWordId !== undefined &&
-      word.position !== undefined &&
-      searchMarks.revisedGerman.get(verse)?.has(word.position) === true);
-  const previousHit = hitChapter("previous");
-  const nextHit = hitChapter("next");
   const revisedLabel = (level: number) =>
     t("bible.revision.revisedMark", {
       level: reader.levels.find((l) => l.level === level)?.name ?? level,
@@ -1017,23 +751,11 @@ function FlowChapterPage() {
           </header>
         }
         strip={
-          markQuery !== "" || showLinkHint ? (
+          search.bar || showLinkHint ? (
             <>
-              {markQuery !== "" && (
+              {search.bar && (
                 <div className="flex justify-center py-1">
-                  <SearchMarkBar
-                    query={markQuery}
-                    status={markStatus}
-                    count={chapterMatches.data?.total}
-                    previous={previousHit && reference(previousHit)}
-                    next={nextHit && reference(nextHit)}
-                    onNavigate={(direction) => {
-                      const target = direction === "previous" ? previousHit : nextHit;
-                      if (target) navigate(chapterPath(target));
-                    }}
-                    onOpen={() => setSearchOpen(true)}
-                    onOff={() => setSearchMark(false)}
-                  />
+                  <SearchMarkBar {...search.bar} />
                 </div>
               )}
               {showLinkHint && (
@@ -1111,26 +833,7 @@ function FlowChapterPage() {
             ))}
           </div>
         )}
-        {reanchor && (
-          <div
-            role="status"
-            className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-accent bg-surface p-2 font-sans text-sm"
-          >
-            <span>
-              {t("notes.reanchorPrompt", {
-                anchor: `${reference(ref)},${noteVerse(reanchor) ?? ""}`,
-              })}
-            </span>
-            {updateNote.isError && (
-              <span role="alert">
-                {describeApiError(updateNote.error, t("notes.reanchorError"))}
-              </span>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => setReanchor(undefined)}>
-              {t("notes.cancel")}
-            </Button>
-          </div>
-        )}
+        <ReanchorNotice notes={noteActions} chapterLabel={reference(ref)} />
         {reading && verseNumbers.length > 0 && (
           <ChapterReadingStatus
             reading={reading}
@@ -1217,7 +920,7 @@ function FlowChapterPage() {
                               ? "note"
                               : isLinked(v.verse, word)
                                 ? "linked"
-                                : isSearchHit(v.verse, word)
+                                : isSearchHit(searchMarks, v.verse, word)
                                   ? "search"
                                   : undefined;
                         const actionHere =
@@ -1248,7 +951,7 @@ function FlowChapterPage() {
                                 target={selected.target}
                                 reanchoring={reanchor !== undefined}
                                 pending={selection?.pending === true}
-                                onAct={actOnSelection}
+                                onAct={noteActions.actOnSelection}
                                 onCancel={() => setSelection(undefined)}
                               />
                             )}{" "}
@@ -1441,7 +1144,7 @@ function FlowChapterPage() {
         signedIn={signedIn}
         showOthers={showOthers}
         onShowOthersChange={setShowOthers}
-        onReanchor={signedIn ? startReanchor : undefined}
+        onReanchor={signedIn ? noteActions.startReanchor : undefined}
       />
       {layout.dock && (
         <ReaderDock

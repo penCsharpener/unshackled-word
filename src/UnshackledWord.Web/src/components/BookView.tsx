@@ -1,4 +1,12 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type DOMAttributes,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useBookInput } from "@/lib/bible/bookInput";
 import {
@@ -53,6 +61,10 @@ export interface BookViewProps {
   onShow?: (start: number, end: number) => void;
   /** `←` / `→`, before they turn or scroll; true = used otherwise. */
   onArrow?: (step: -1 | 1) => boolean;
+  /** Handlers of the area around the pages: ticking verses by their margin numbers. */
+  areaProps?: DOMAttributes<HTMLElement>;
+  /** Between the area and the page bar: the chip of the search marks and notices. */
+  strip?: ReactNode;
   children?: ReactNode;
 }
 
@@ -77,6 +89,8 @@ export function BookView({
   arrival,
   onShow,
   onArrow,
+  areaProps,
+  strip: notices,
   children,
 }: BookViewProps) {
   const { t } = useTranslation();
@@ -297,10 +311,17 @@ export function BookView({
   return (
     <div className="book-view">
       {/* a scrolling area needs the keyboard focus to be scrollable without a mouse */}
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: see above */}
-      <section ref={measure} aria-label={t("bible.book.region")} tabIndex={0} className="book-area">
+      <section
+        {...areaProps}
+        ref={measure}
+        aria-label={t("bible.book.region")}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: see above
+        tabIndex={0}
+        className="book-area"
+      >
         {sheet ?? <div className="m-auto">{children}</div>}
       </section>
+      {notices && <div className="book-notices">{notices}</div>}
       <BookPageBar label={label} canPrevious={canTurn(-1)} canNext={canTurn(1)} onTurn={step} />
       {overlay}
     </div>

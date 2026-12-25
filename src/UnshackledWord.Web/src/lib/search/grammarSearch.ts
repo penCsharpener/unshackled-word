@@ -362,18 +362,20 @@ const noRetryOn400 = (count: number, error: unknown) =>
 
 /** Matches of a grammar query in one chapter (reader marks, roadmap 0029.2f); idle for an empty query. */
 export function useGrammarChapterMatches(q: string, bookId: number, chapter: number) {
-  return useQuery({
-    queryKey: grammarSearchKeys.chapter(q, bookId, chapter),
-    queryFn: ({ signal }) =>
-      api.get<SearchGrammarChapterResponse>(
-        `/elberfelder/search/grammar/chapter/${bookId}/${chapter}?${new URLSearchParams({ q })}`,
-        signal,
-      ),
-    enabled: q !== "",
-    staleTime: 5 * 60_000,
-    retry: noRetryOn400,
-  });
+  return useQuery(grammarChapterMatchesQuery(q, bookId, chapter));
 }
+
+export const grammarChapterMatchesQuery = (q: string, bookId: number, chapter: number) => ({
+  queryKey: grammarSearchKeys.chapter(q, bookId, chapter),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    api.get<SearchGrammarChapterResponse>(
+      `/elberfelder/search/grammar/chapter/${bookId}/${chapter}?${new URLSearchParams({ q })}`,
+      signal,
+    ),
+  enabled: q !== "",
+  staleTime: 5 * 60_000,
+  retry: noRetryOn400,
+});
 
 /** The previous and next chapter with a match of a grammar query; idle for an empty query. */
 export function useGrammarNeighbours(q: string, bookId: number, chapter: number) {

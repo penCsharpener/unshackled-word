@@ -215,6 +215,6 @@ describe("word selection in the book view", () => {
     await user.click(screen.getByRole("button", { name: "Nächster Vers" }));
     await waitFor(() => expect(activeNumbers()).toEqual(["2:2"]));
     expect(screen.getByRole("dialog")).toHaveTextContent("Philipper 2,2");
-    expect(screen.queryByRole("button", { name: /Notiz/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Notiz zum Vers 2" })).toBeInTheDocument();
   });
 });
