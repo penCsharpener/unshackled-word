@@ -33,7 +33,7 @@ export interface ReaderSheetProps {
 const tabKey = (tab: SheetTab): string => (tab === "lxx" ? "original" : tab);
 
 /**
- * The study sheet of the reader below 64rem: tabs Wort, Verweise, Grundtext (with the LXX as a sub-tab where the book
+ * The study sheet of the reader below 80rem: tabs Wort, Verweise, Grundtext (with the LXX as a sub-tab where the book
  * has a Septuagint), Satzbau and Ähnlich for the active verse. State is in the `StudySheetStore`, so a tab change re-renders
  * only the sheet.
  */

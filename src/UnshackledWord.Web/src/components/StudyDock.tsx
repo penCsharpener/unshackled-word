@@ -25,7 +25,7 @@ const SLOT = "flex! min-h-11 min-w-11 flex-col items-center justify-center gap-0
 const CHAPTER = `${buttonClasses({ variant: "ghost", size: "sm" })} ${SLOT} basis-11 text-2xl! leading-none`;
 
 /**
- * Bar at the bottom of the reader below 64rem: `‹` previous chapter, one button per study tool, `›` next chapter. Every
+ * Bar at the bottom of the reader below 80rem: `‹` previous chapter, one button per study tool, `›` next chapter. Every
  * button is at least 44 px in both directions. The study sheet covers it. Height is the token `--dock-h`, which the floating
  * button, the toasts and the page end keep clear of. A tool that is switched on under the verses has a dot.
  */

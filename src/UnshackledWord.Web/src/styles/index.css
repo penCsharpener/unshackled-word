@@ -134,21 +134,9 @@
     minmax(0, var(--reader-text-w)) [main-end right-start] var(--reader-right-w) [right-end];
 }
 
-/* No side columns: the text is centred, from 64rem it stands left of a free margin for the word detail. */
+/* No side columns: the text is centred; the word detail opens in the study sheet. */
 .reader-columns[data-columns="single"] {
   --reader-gap: 0px;
-}
-
-@media (min-width: 64rem) {
-  .reader-columns[data-columns="single"] {
-    --reader-gap: calc(var(--spacing) * 8);
-    --reader-tracks: [left-start left-end main-start]
-      minmax(
-        0,
-        min(var(--reader-text-w), calc(100% - var(--reader-flyout-min-w) - var(--reader-gap)))
-      )
-      [main-end right-start] minmax(0, 1fr) [right-end];
-  }
 }
 
 /* Two columns: both take half of the page. */
@@ -417,19 +405,13 @@
   justify-self: end;
 }
 
-.word-flyout:is([data-flyout="over-right"], [data-flyout="margin-right"]) > .word-flyout-card {
+.word-flyout[data-flyout="over-right"] > .word-flyout-card {
   grid-column: right;
   justify-self: start;
 }
 
-/* No right margin beside two columns: the card ends at the edge of the page. */
+/* Beside one column only: the card stands at the edge of the page. */
 @media (width < 120rem) {
-  .reader-columns[data-columns="left"]
-    > .word-flyout:is([data-flyout="over-right"], [data-flyout="margin-right"])
-    > .word-flyout-card {
-    justify-self: end;
-  }
-
   .reader-columns[data-columns="right"]
     > .word-flyout[data-flyout="over-left"]
     > .word-flyout-card {

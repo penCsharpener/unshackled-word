@@ -136,7 +136,6 @@ afterEach(() => {
 
 describe("ChapterPage word detail in the fly-out", () => {
   it.each([
-    [70, "margin-right"],
     [90, "over-left"],
     [130, "over-right"],
   ])(
@@ -381,6 +380,14 @@ describe("ChapterPage original words in the left column", () => {
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("lxx");
   });
 
+  it("opens the bottom sheet between 64 and 80rem", async () => {
+    await openChapter(68.75);
+    await userEvent.click(word(MENSCH));
+    const detail = await detailOf("Mensch");
+    expect(detail).toHaveAttribute("data-view", "peek");
+    expect(detail.closest("[data-flyout]")).toBeNull();
+  });
+
   it("has neither column nor button below 80rem", async () => {
     await openChapter(70);
     expect(screen.queryByRole("tablist")).toBeNull();
@@ -435,7 +442,7 @@ describe("ChapterPage word detail on small screens", () => {
 });
 
 describe("ChapterPage original words under the verses", () => {
-  it("selects the mapped German word between 64 and 80rem", async () => {
+  it("selects the mapped German word between 64 and 80rem, with the sheet", async () => {
     localStorage.setItem(READER_INLINE_KEY, "original");
     await openChapter(70);
     await userEvent.click(await original(901));

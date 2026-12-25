@@ -8,8 +8,8 @@ describe("readerLayout", () => {
   it.each([
     [24, "sheet"],
     [63.9, "sheet"],
-    [64, "margin-right"],
-    [79.9, "margin-right"],
+    [64, "sheet"],
+    [79.9, "sheet"],
     [80, "over-left"],
     [119.9, "over-left"],
     [120, "over-right"],

@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { READER_LEFT_KEY, READER_RIGHT_KEY } from "@/lib/bible/readerSettings";
+import { READER_INLINE_KEY, READER_LEFT_KEY, READER_RIGHT_KEY } from "@/lib/bible/readerSettings";
 import type { BibleStructureBook, GetChapterOriginalsResponse } from "@/lib/bible/types";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
@@ -261,14 +261,13 @@ describe("ChapterPage study data of the active verse", () => {
     expect(screen.queryByRole("button", { name: /Rechte Spalte/ })).toBeNull();
   });
 
-  it("without side columns shows the references as links under every verse", async () => {
+  it("without side columns shows compact references under every verse", async () => {
+    localStorage.setItem(READER_INLINE_KEY, "tsk");
     await openChapter(70);
-    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
-    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Verweise" }));
     const first = await pane(1);
     expect(first.closest(".verse-row")).toHaveAttribute("id", "v1");
     expect((await pane(2)).closest(".verse-row")).toHaveAttribute("id", "v2");
-    expect(within(first).getAllByRole("link")).toHaveLength(1);
+    expect(within(first).getAllByRole("button")).toHaveLength(1);
     expect(document.querySelector(".reader-pane")).toBeNull();
     expect(texts()).toHaveLength(0);
   });

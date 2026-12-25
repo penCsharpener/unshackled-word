@@ -12,18 +12,18 @@
 - **Verse numbers** stand in the margin, left of a left column and right of a right column. Asterisks separate the verses in the text.
 - **Empty lines** are the only extra spacing. A new line or paragraph alone adds none.
 - **Section headings are never recorded.**
-- **One text font with an open licence (SIL OFL) ships with the app**, together with its licence file. Today `--font-scripture` is a list of system fonts, so two devices would break lines differently. Which font is decided in 0040.2f.
+- **The text font is EB Garamond** (SIL OFL, regular and semibold). It ships with the app together with its licence file. Today `--font-scripture` is a list of system fonts, so two devices would break lines differently.
+- **A page that is too high** at the smallest readable font (12 px, adjustable) scrolls vertically first and turns at its end. This affects phones and laptops with about 900 px height or less.
+- **Settings per edition, stored in the database** ([04](04-print-editions.md)): whether a Bible book starts on a new page or the text runs on, whether even pages are left or right, and whether the page search may open an estimated page directly.
 
-## Assumptions, to confirm before the row starts
+## Fixed behaviour
 
-| Assumption | Row |
-|---|---|
-| Without an edition every Bible book starts on a new left page and pages are numbered per book. With an edition the text runs on as in print | 0040.2f |
-| In an edition even pages are left and odd pages right | 0040.9f |
-| A side panel that is hidden with its header button gives its room to the book. In "Fließtext" it keeps its place, as today | 0040.5f |
-| If the page is too high at the smallest readable font (12 px, adjustable), it scrolls vertically first and turns at its end. This affects phones and laptops with about 900 px height or less | 0040.3f |
-| Mapping editor, revision editor and "KI neu" open in "Fließtext" at the same verse | 0040.4f |
-| Positions are recorded on Elb1871 words. Other versions follow through `basePositionInVerse`; a word without a base takes its share of the verse | 0040.9 |
+Not tied to an edition, because it also applies without one:
+
+- The free layout starts every Bible book on a new left page and numbers pages per book.
+- A side panel that is hidden with its header button gives its room to the book. In "Fließtext" it keeps its place, as today.
+- Mapping editor, revision editor and "KI neu" open in "Fließtext" at the same verse.
+- Positions are recorded on Elb1871 words. Other versions follow through `basePositionInVerse`; a word without a base takes its share of the verse.
 
 ## Findings
 

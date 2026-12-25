@@ -8,7 +8,7 @@ import { ReaderColumns } from "./ReaderColumns";
 import { WordFlyout, type WordFlyoutProps } from "./WordFlyout";
 
 const COLUMNS: ReaderColumnsState[] = ["single", "none", "left", "right", "both"];
-const PLACEMENTS: WordFlyoutProps["placement"][] = ["over-left", "over-right", "margin-right"];
+const PLACEMENTS: WordFlyoutProps["placement"][] = ["over-left", "over-right"];
 const combinations = COLUMNS.flatMap((columns) => PLACEMENTS.map((p) => [columns, p] as const));
 
 function columnsWith(columns: ReaderColumnsState, placement?: WordFlyoutProps["placement"]) {

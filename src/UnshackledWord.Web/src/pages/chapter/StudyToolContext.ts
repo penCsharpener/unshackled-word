@@ -6,6 +6,6 @@ import type { StudyTool } from "@/lib/bible/readerLayout";
  * provides it, so the sheet gets the chapter data without the page passing it down as props; only a sheet that shows a
  * tool re-renders with the page.
  */
-export type RenderStudyTool = (tool: StudyTool, verse: number, inPlace?: boolean) => ReactNode;
+export type RenderStudyTool = (tool: StudyTool, verse: number) => ReactNode;
 
 export const StudyToolContext = createContext<RenderStudyTool | undefined>(undefined);

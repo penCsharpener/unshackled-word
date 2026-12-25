@@ -16,7 +16,7 @@ PrintLayouts 1 ── n PrintLayoutIsbns
 
 | Table | Columns |
 |---|---|
-| `PrintLayouts` | `Id`, `Name varchar(120)`, `FirstPage`, `LastPage`, `ColumnsPerPage` (1, 2), `LinesPerColumn`, `ColumnWidthEm numeric(4,1)`, `VersePerLine bool`, `State` (`proposed`, `active`, `rejected`), `CreatedByUserId`, `UpdatedAt` |
+| `PrintLayouts` | `Id`, `Name varchar(120)`, `FirstPage`, `LastPage`, `ColumnsPerPage` (1, 2), `LinesPerColumn`, `ColumnWidthEm numeric(4,1)`, `VersePerLine bool`, `BookStart` (`continuous` default, `newPage`, `newLeftPage`), `EvenPagesLeft bool` (default true), `OpenEstimatedPages bool` (default false), `State` (`proposed`, `active`, `rejected`), `CreatedByUserId`, `UpdatedAt` |
 | `PrintLayoutIsbns` | `Isbn13 char(13)` as key, `PrintLayoutId`. An ISBN belongs to one edition; an edition has any number |
 | `PrintLayoutPages` | `PrintLayoutId`, `Page`, `LineCount NULL` (only for a page that ends early), `UpdatedAt`, `UpdatedByUserId` |
 | `PrintLayoutColumns` | `PrintLayoutId`, `Page`, `Column` (1, 2), `StartHebRefId`, `StartPosition`, `QuotedWord` |
@@ -36,7 +36,7 @@ PrintLayouts 1 ── n PrintLayoutIsbns
 2. After the last and before the first recorded column, the average number of characters per recorded column applies. The numbers are rescaled so that the text still starts on `FirstPage` and ends on `LastPage`.
 3. Without any recorded page, the whole text is divided evenly from `FirstPage` to `LastPage`.
 
-An edition with 1,300 pages gives 2,600 entries. The answer is cached until the edition changes. The page bar and the search say "geschätzt" or "erfasst".
+An edition with 1,300 pages gives 2,600 entries. The answer is cached until the edition changes. With `BookStart` other than `continuous`, the estimate starts each Bible book on a new (left) page and spreads the text over the remaining columns. The page bar and the search say "geschätzt" or "erfasst".
 
 ## Fitting a column
 
@@ -58,7 +58,7 @@ A page that ends early has a `LineCount`. It applies to both columns: the end of
 
 ## Page search
 
-`p1100`, `S. 1100` and `S 1100` are recognised if an edition is chosen. A recorded page opens with Enter. An estimated page is offered as "etwa ab Phil 3,2" and opens only on a click. Without an edition the search says where to choose one.
+`p1100`, `S. 1100` and `S 1100` are recognised if an edition is chosen. A recorded page opens with Enter. An estimated page is offered as "etwa ab Phil 3,2" and opens only on a click, unless the edition has `OpenEstimatedPages` set; then Enter opens it too, still labelled "geschätzt". Without an edition the search says where to choose one.
 
 ## Endpoints
 

@@ -345,15 +345,6 @@ export function ChapterPage() {
     () => (signedIn ? { value: tracking, onChange: setTracking } : undefined),
     [signedIn, tracking, setTracking],
   );
-  // from 64rem to 80rem there are neither tabs nor a dock: the tools under the verses are chosen in the menu
-  const { inlineTools, setInline } = side;
-  const chapterTools = useMemo(
-    () =>
-      hasLeftColumn || layout.dock
-        ? undefined
-        : { inline: inlineTools, onChange: setInline, lxxAvailable, syntaxAvailable },
-    [hasLeftColumn, layout.dock, inlineTools, setInline, lxxAvailable, syntaxAvailable],
-  );
   /** last verse note action, so a shift-click on a second verse's action makes it a range */
   const lastVerseDraft = useRef<number>(undefined);
   /** The overlay at a note: its passage is the marker's anchor (verse markers: the verse). */
@@ -463,7 +454,7 @@ export function ChapterPage() {
   }, [selection]);
 
   // Link mode of the TSK panel: the notes selection is off meanwhile, the words of the verse are drop targets. The TSK
-  // shows its switch in a side column, in the head above the verses (64–80rem) and on the tab Verweise of the study sheet.
+  // shows its switch in a side column, and on the tab Verweise of the study sheet.
   const subscribeSheetAndWords = useCallback(
     (listener: () => void) => {
       const offSheet = sheet.subscribe(listener);
@@ -480,8 +471,7 @@ export function ChapterPage() {
     const state = sheet.snapshot();
     return state.tab === "tsk" && (state.docked || words.selected() !== undefined);
   });
-  const tskLinkable =
-    showTsk || sheetShowsTsk || (!hasLeftColumn && !layout.dock && side.tskInline);
+  const tskLinkable = showTsk || sheetShowsTsk;
   const link = useTskLinkMode(signedIn && tskLinkable, ref, referencesByVerse);
   const { on: linkMode, selection: linkSelection, verseLink, reset: resetLink } = link;
   useEffect(() => {
@@ -736,11 +726,10 @@ export function ChapterPage() {
     useStableCallbacks({
       clearLinkSelection: link.clearSelection,
       nextTool: nextMode,
-      /** A tap on the compact references under a verse: that verse becomes the active one, below 64rem the sheet opens on the tool. */
+      /** A tap on the compact references under a verse: that verse becomes the active one, below 80rem the sheet opens on the tool. */
       openRefs: (tool: PaneTool, verse: number) => {
         words.close();
         activeVerse.select(verse);
-        if (!layout.dock) return;
         sheet.open(tool);
         requestAnimationFrame(() => {
           const row = document.getElementById(`v${verse}`);
@@ -1031,20 +1020,16 @@ export function ChapterPage() {
     />
   );
   /** What the study sheet shows for a tool: its head with the options and status, then the content for the verse. */
-  const renderSheetTool = (tool: StudyTool, verse: number, inPlace = false) => (
+  const renderSheetTool = (tool: StudyTool, verse: number) => (
     <>
-      {!inPlace && (
-        <>
-          <Switch
-            checked={side.inlineTools.includes(tool)}
-            onCheckedChange={(on) => side.setInline(tool, on)}
-            className="self-start"
-          >
-            {t("bible.inline.show")}
-          </Switch>
-          {toolHead(tool)}
-        </>
-      )}
+      <Switch
+        checked={side.inlineTools.includes(tool)}
+        onCheckedChange={(on) => side.setInline(tool, on)}
+        className="self-start"
+      >
+        {t("bible.inline.show")}
+      </Switch>
+      {toolHead(tool)}
       {isPaneTool(tool)
         ? pane(tool, true)
         : side.isReady(tool) && (
@@ -1073,7 +1058,7 @@ export function ChapterPage() {
     </>
   );
   const { rowTools, rightMode } = side;
-  const heads = side.inlineTools.filter((tool) => !layout.dock || side.statusOf(tool) === "error");
+  const heads = side.inlineTools.filter((tool) => side.statusOf(tool) === "error");
   const showLinkHint = linkMode && (linkSelection || link.pending || link.error || link.proposed);
 
   return (
@@ -1138,7 +1123,6 @@ export function ChapterPage() {
               onNote={onChapterNote}
               tracking={chapterTracking}
               onAiRedo={canRevise ? onChapterAi : undefined}
-              tools={chapterTools}
             />
           </header>
         }
@@ -1229,7 +1213,7 @@ export function ChapterPage() {
             }}
           />
         )}
-        {/* options and status of the tools under the verses: from 64rem here, below it only a failed one (the sheet has the rest) */}
+        {/* a failed tool under the verses, with its status (the sheet has the options) */}
         {!hasLeftColumn && heads.length > 0 && (
           <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
             {heads.map((tool) => (
@@ -1507,12 +1491,10 @@ export function ChapterPage() {
                         tool={tool}
                         verse={v.verse}
                         books={books}
-                        activeVerse={activeVerse}
                         references={tool === "tsk" ? referencesByVerse.get(v.verse) : undefined}
                         tsk={tskTools}
                         similar={tool === "similar" ? side.similarByVerse.get(v.verse) : undefined}
                         onOpen={openRefs}
-                        inPlace={!layout.dock}
                       />
                     ) : (
                       <VerseSide

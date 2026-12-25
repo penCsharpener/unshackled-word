@@ -105,14 +105,20 @@ describe("ChapterPage dock on small screens", () => {
     expect(within(bar).getAllByRole("link")[0]).toHaveClass("min-h-11", "min-w-11");
   });
 
-  it("is not there from 64rem on, where the fly-out and the menu switches stay", async () => {
-    await openChapter(64);
-    expect(screen.queryByRole("navigation", { name: "Studienwerkzeuge" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
-    expect(await screen.findByRole("menuitemcheckbox", { name: "Grundtext" })).toBeInTheDocument();
+  it.each([64, 68.75])("stands with the sheet up to 80rem (%srem)", async (rem) => {
+    await openChapter(rem);
+    expect(dock()).toHaveClass("study-dock");
+    expect(document.querySelector("[data-columns]")).toHaveAttribute("data-columns", "single");
+    // the text is centred: no rule moves it aside for the word detail
+    expect(css).not.toMatch(/@media \(min-width: 64rem\) \{\s*\.reader-columns/);
   });
 
-  it("replaces the tool switches of the chapter menu", async () => {
+  it("is not there from 80rem on", async () => {
+    await openChapter(80);
+    expect(screen.queryByRole("navigation", { name: "Studienwerkzeuge" })).toBeNull();
+  });
+
+  it("leaves no tool switches in the chapter menu", async () => {
     await openChapter(24);
     await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
     await screen.findByRole("menu");

@@ -14,7 +14,7 @@ export type HeaderMenuLink = { key: string; to: string; label: string; section?:
 
 /**
  * One menu entry that runs an action. `role` defaults to `menuitem`; `menuitemradio` and `menuitemcheckbox` carry
- * `checked`. The menu closes after the action unless `keepOpen` is set.
+ * `checked`. The menu closes after the action.
  */
 export type HeaderMenuAction = {
   key: string;
@@ -22,7 +22,6 @@ export type HeaderMenuAction = {
   onSelect: () => void;
   role?: "menuitem" | "menuitemradio" | "menuitemcheckbox";
   checked?: boolean;
-  keepOpen?: boolean;
   section?: string;
 };
 
@@ -200,7 +199,7 @@ export function HeaderMenu({
                   className={`justify-start! gap-2! text-left ${item.checked ? "bg-surface-muted font-medium" : ""}`}
                   onClick={() => {
                     item.onSelect();
-                    if (!item.keepOpen) close();
+                    close();
                   }}
                 >
                   {item.label}

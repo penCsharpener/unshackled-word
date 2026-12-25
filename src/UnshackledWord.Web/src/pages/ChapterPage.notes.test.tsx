@@ -253,7 +253,7 @@ describe("ChapterPage notes", () => {
   it("without side columns starts with no tool and shows the switched-on ones under each verse", async () => {
     // a stored desktop choice does not apply on a narrow screen
     localStorage.setItem(READER_LEFT_KEY, "tsk");
-    // 64rem to 80rem: no dock, so the menu holds the tool switches
+    // 64rem to 80rem: the dock and its sheet, as on a phone
     vi.stubGlobal(
       "matchMedia",
       (query: string) =>
@@ -267,34 +267,17 @@ describe("ChapterPage notes", () => {
     stubFetch(true, []);
     renderAt("/bible/43/3");
     await screen.findByText("Dieser");
-    const checked = async () => {
-      const menu = screen.queryByRole("menu");
-      if (!menu) await userEvent.click(screen.getByRole("button", { name: "Kapitelmenü" }));
-      return screen
-        .getAllByRole("menuitemcheckbox")
-        .filter((r) => r.textContent !== "Lesefortschritt")
-        .filter((r) => r.getAttribute("aria-checked") === "true")
-        .map((r) => r.textContent);
-    };
-    // no tool under the verses at first; the switches are the tools of a New Testament chapter in the order of the rows
-    expect(await checked()).toEqual([]);
-    expect(
-      screen
-        .getAllByRole("menuitemcheckbox")
-        .map((r) => r.textContent)
-        .filter((name) => name !== "Lesefortschritt"),
-    ).toEqual(["Grundtext", "Satzbau", "Verweise", "Ähnlich"]);
     expect(screen.queryByRole("complementary", { name: "Randspalte" })).toBeNull();
-    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ähnlich" }));
-    // the menu stays open for the next switch; the heading and status of the tool are shown in flow
-    expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
+    const bar = screen.getByRole("navigation", { name: "Studienwerkzeuge" });
+    await userEvent.click(within(bar).getByRole("button", { name: "Ähnlich" }));
+    const sheet = await screen.findByRole("dialog", { name: "Werkzeuge" });
+    const under = within(sheet).getByRole("switch", { name: "Unter jedem Vers zeigen" });
+    expect(under).not.toBeChecked();
+    await userEvent.click(under);
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("tsk");
     expect(localStorage.getItem(READER_INLINE_KEY)).toBe("similar");
-    expect(await checked()).toEqual(["Ähnlich"]);
-    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ähnlich" }));
+    await userEvent.click(under);
     expect(localStorage.getItem(READER_INLINE_KEY)).toBe("");
-    expect(screen.queryByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeNull();
   });
 
   it("opens the editor for a verse note when signed in", async () => {
