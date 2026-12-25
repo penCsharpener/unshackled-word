@@ -2352,6 +2352,10 @@ main:has(> .book-layout) {
   /* sideways swipes turn the page, they are not the browser's */
   touch-action: pan-y pinch-zoom;
 }
+/* inside the area: at the window edge a ring outside it would be cut off */
+.book-area:focus-visible {
+  outline-offset: -2px;
+}
 @media (width < 48rem) {
   .book-area {
     padding: 0;

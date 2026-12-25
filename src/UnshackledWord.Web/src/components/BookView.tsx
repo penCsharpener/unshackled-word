@@ -248,6 +248,10 @@ export function BookView({
       if (!target && !leaves) return;
       turning.current = direction;
       setTurned(direction);
+      // a focused word leaves with its page (removed or inert): the area keeps the place in the tab order
+      if (strip.current?.contains(document.activeElement)) {
+        area.current?.focus({ preventScroll: true });
+      }
       if (target) move(target);
       else onLeave(direction);
     },

@@ -191,6 +191,16 @@ describe("BookView", () => {
     expect(label()).toBe("Seite 1, links");
   });
 
+  it("keeps the focus in the book when the page with the focused element is turned away", () => {
+    const { container } = render(<Book />);
+    // stands for a word of the page
+    const word = container.querySelector(".book-line") as HTMLElement;
+    word.tabIndex = 0;
+    word.focus();
+    key("PageDown");
+    expect(region()).toHaveFocus();
+  });
+
   it("ends at the book, and hands over to the next one", () => {
     left.mockClear();
     const { unmount } = render(<Book start={words.length - 1} />);

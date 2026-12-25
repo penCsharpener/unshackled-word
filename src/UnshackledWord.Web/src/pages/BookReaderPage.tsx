@@ -55,6 +55,7 @@ import { useShowOthersNotes } from "@/lib/notes/showOthers";
 import { useReadingTracking } from "@/lib/reading/settings";
 import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
+import { useAfterPaint } from "@/lib/useAfterPaint";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { BookVerseNumber, BookWordButton } from "./chapter/BookWordButton";
 import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
@@ -267,7 +268,10 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const activeIndex = typeof anchor === "number" ? anchor : undefined;
   const activeAt = activeIndex === undefined ? undefined : words?.[activeIndex];
   const [shown, setShown] = useState<{ start: number; end: number }>();
-  const onShow = useCallback((start: number, end: number) => setShown({ start, end }), []);
+  // panels, word data and marks follow the turned page: it is painted first
+  const onShow = useAfterPaint(
+    useCallback((start: number, end: number) => setShown({ start, end }), []),
+  );
   const noteSelection = useNoteSelection(
     selection,
     // a selection stays within its chapter
@@ -657,6 +661,18 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   );
   const paint = useRangePaint(tracked ? readingStore : undefined, verseKeys, "data-verse-key");
 
+  // one translator for all words: a subscription per word made turning slow
+  const wordLabel = useMemo(() => {
+    const labels = new Map<string, string>();
+    return (word: string) => {
+      let label = labels.get(word);
+      if (label === undefined) {
+        label = t("bible.wordDetail.trigger", { word });
+        labels.set(word, label);
+      }
+      return label;
+    };
+  }, [t]);
   const content = useMemo<BookPageContent>(
     () => ({
       renderWord: (index, text) => (
@@ -668,6 +684,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           index={index}
           text={text}
           detailId={detailId}
+          label={wordLabel}
         />
       ),
       renderNumber: (index, verse, label) => (
@@ -692,6 +709,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       marks,
       events,
       detailId,
+      wordLabel,
       marked,
       readingStore,
       selectVerse,

@@ -64,6 +64,8 @@ export interface BookWordButtonProps {
   /** as laid out; the word is plain text until its chapter is loaded */
   text: string;
   detailId: string;
+  /** accessible name of a word; stable until the language changes */
+  label: (word: string) => string;
 }
 
 /**
@@ -78,8 +80,8 @@ export const BookWordButton = memo(function BookWordButton({
   index,
   text,
   detailId,
+  label,
 }: BookWordButtonProps) {
-  const { t } = useTranslation();
   const word = useSyncExternalStore(
     tokens.subscribe,
     useCallback(() => tokens.get(index), [tokens, index]),
@@ -107,7 +109,7 @@ export const BookWordButton = memo(function BookWordButton({
       aria-haspopup={hasDetail ? "dialog" : undefined}
       aria-expanded={hasDetail ? open : undefined}
       aria-controls={open ? detailId : undefined}
-      aria-label={t("bible.wordDetail.trigger", { word: word.text })}
+      aria-label={label(word.text)}
       data-selected={page === "note" ? "" : undefined}
       data-tsk-link={link ? "" : undefined}
       onClick={(e) => events.click(e, word, index)}
