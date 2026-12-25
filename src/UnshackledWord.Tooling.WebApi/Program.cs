@@ -36,6 +36,7 @@ public partial class Program
 
         builder.Services.AddOpenApi();
         builder.Services.AddCors();
+        builder.Services.AddBookTextCompression();
 
         var app = builder.Build();
 
@@ -77,6 +78,7 @@ public partial class Program
                 .AllowAnyMethod().AllowAnyHeader().AllowCredentials());
         }
 
+        app.UseBookTextCompression();
         app.UseAuthentication();
         if (rateLimiting.Enabled)
         {

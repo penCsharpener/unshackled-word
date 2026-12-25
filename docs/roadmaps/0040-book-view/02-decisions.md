@@ -27,7 +27,7 @@ Not tied to an edition, because it also applies without one:
 
 ## Findings
 
-- **The client must know a whole Bible book.** A page can only be computed if everything before it is known. Psalms is the largest book: 2,527 verses, 38,535 words, 261 KB as JSON and 87 KB compressed. `chapterWords` is far larger per word, so the book text gets its own small endpoint.
+- **The client must know a whole Bible book.** A page can only be computed if everything before it is known. Psalms is the largest book: 2,525 verses, 38,535 words; the endpoint answers 468 KB JSON, 111 KB compressed. `chapterWords` is far larger per word, so the book text gets its own small endpoint.
 - **The longest words have 31 characters** ("Geschlechtsregisterverzeichnis,"). A column needs at least about 16 em, otherwise such a word does not fit without being split.
 - **`readerLayout.ts` already decides all columns.** Dropping the 64rem layout is one entry in that table plus its CSS and tests.
 - **Word ids change on a rebase.** Notes and TSK links therefore store `HebRefId`, `PositionInVerse` and the quoted word. Editions do the same.

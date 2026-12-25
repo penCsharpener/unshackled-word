@@ -17,3 +17,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 In progress. The decisions in [02](02-decisions.md) are confirmed.
 
 - 0040.1f done (0.25.0): between 1024 and 1280 px the reader behaves as on a phone.
+- 0040.2 done (0.25.1): the text of a whole Bible book in one answer, checked against `chapterWords` for all 66 books. Revised verses are covered by unit tests only, because the dev database has none.
