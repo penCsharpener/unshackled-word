@@ -3,6 +3,7 @@ using UnshackledWord.Domain.Models.Dbo.Step;
 using UnshackledWord.Domain.Models.Extensions;
 using UnshackledWord.Seeding.Abstractions;
 using UnshackledWord.Seeding.Macula;
+using UnshackledWord.Seeding.Speakers;
 using Microsoft.Extensions.Logging;
 using UnshackledWord.Seeding.StepBible.Models;
 
@@ -17,6 +18,7 @@ public sealed class StepDataBibleTextImporter : IRunner
     private readonly IStepHebrewWordsRepository _stepHebrewWordsRepository;
     private readonly StepImportResult _importResult;
     private readonly MaculaAlignmentService? _maculaAlignment;
+    private readonly SpeakerSourceImporter? _speakerSource;
     private readonly ILogger<StepDataBibleTextImporter> _logger;
 
     public StepDataBibleTextImporter(StepGithubDownloader githubDownloader,
@@ -26,9 +28,11 @@ public sealed class StepDataBibleTextImporter : IRunner
         IStepHebrewWordsRepository stepHebrewWordsRepository,
         StepImportResult importResult,
         ILogger<StepDataBibleTextImporter> logger,
-        MaculaAlignmentService? maculaAlignment = null)
+        MaculaAlignmentService? maculaAlignment = null,
+        SpeakerSourceImporter? speakerSource = null)
     {
         _maculaAlignment = maculaAlignment;
+        _speakerSource = speakerSource;
         _githubDownloader = githubDownloader;
         _greekFileStrategy = greekFileStrategy;
         _hebrewFileStrategy = hebrewFileStrategy;
@@ -70,6 +74,22 @@ public sealed class StepDataBibleTextImporter : IRunner
         _importResult.InsertedHebrewWords = await _stepHebrewWordsRepository.BulkInsertAsync(hebrewWords, token);
 
         await RealignMaculaIfNeededAsync(_importResult, _maculaAlignment, token);
+        await RebuildSpeakersIfNeededAsync(_importResult, _speakerSource, token);
+    }
+
+    /// <summary>
+    /// The speaker cache points at STEP words by position (roadmap 0041.3): new STEP rows mean a new alignment, from the cached files. Skipped when this run
+    /// inserted no STEP word or the speaker source was never imported. Returns whether the rebuild ran.
+    /// </summary>
+    public static async Task<bool> RebuildSpeakersIfNeededAsync(StepImportResult importResult, SpeakerSourceImporter? speakerSource, CancellationToken token = default)
+    {
+        if (!importResult.WordsInserted || speakerSource is null || !await speakerSource.HasImportAsync(token))
+        {
+            return false;
+        }
+
+        await speakerSource.Run(token);
+        return true;
     }
 
     /// <summary>

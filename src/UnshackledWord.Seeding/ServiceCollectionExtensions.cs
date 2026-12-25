@@ -70,6 +70,13 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LxxTagSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Composition.CompositionSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Speakers.SpeakerSeedRunner>();
+        services.TryAddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerSourceRepository, UnshackledWord.Infrastructure.Speakers.SpeakerSourceRepository>();
+        services.AddHttpClient<UnshackledWord.Seeding.Speakers.SpeakerDownloader>(client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(10);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
+        });
+        services.AddScoped<UnshackledWord.Seeding.Speakers.SpeakerSourceImporter>();
         services.AddScoped<UnshackledWord.Seeding.StrongsGerman.StrongsGermanSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.GrammarForms.GrammarFormAdditionsSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Derived.GrammarFormsRebuildRunner>();

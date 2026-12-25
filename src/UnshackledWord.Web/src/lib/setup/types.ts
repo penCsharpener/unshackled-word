@@ -36,6 +36,7 @@ export const SETUP_STEP_KEYS = [
   "strongs-dictionary",
   "composition-seed",
   "speakers",
+  "speaker-source",
   "strongs-german-seed",
   "revision-seed",
   "macula",

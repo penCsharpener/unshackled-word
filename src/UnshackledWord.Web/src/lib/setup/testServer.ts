@@ -237,6 +237,17 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
       { name: "Speakers", rows: 1236 },
       { name: "SpeakerSourceNames", rows: 1283 },
     ],
+    { rerunnable: true },
+  ),
+  spec(
+    "speaker-source",
+    "other",
+    "download",
+    ["step-text", "speakers"],
+    [
+      { name: "SpeakerSourceWords", rows: 300000 },
+      { name: "SpeakerImports", rows: 2 },
+    ],
   ),
   spec(
     "strongs-german-seed",

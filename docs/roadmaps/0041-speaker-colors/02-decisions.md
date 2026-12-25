@@ -41,6 +41,23 @@
 - Half of the chapters have at most 2 speakers, 90 % at most 5, the maximum is 13.
 - With 8 colours besides red, speakers of more than one chapter keep their colour in **93 %** of their chapters, and only 286 words in the whole Bible find no free colour. God and Peter never change theirs.
 
+## Measured against the database (0041.3, 2026-12-25)
+
+These figures replace the estimates above where they differ. Unit: STEP words (Hebrew words, not morphemes).
+
+| | OT | NT |
+|---|---|---|
+| Source words aligned with STEP | 303,701 of 304,652 (99.69 %) | 137,946 of 138,012 (99.95 %) |
+| `Origin` span | 142,793 | 53,521 |
+| `Origin` verse (filled from Glyssen) | 1,114 | 398 |
+| `Origin` open | 1,946 | 370 |
+
+- No book is below 98 %. Without removing the Hebrew section marks (ס, פ) that STEP appends to words, Lamentations reached only 94 %.
+- 2,316 words stay open (about 270 verses), for the AI.
+- The 25 spans with an unusable boundary are used: the other boundary and the quotation depth give the missing one. John 14:9–21 therefore comes from the spans, not from Glyssen.
+- The word list also has spans of `narrator-*` (the narrator quotes, but sometimes a speech of Jesus such as John 13:12–20). They name no speaker; Glyssen fills them where it names one.
+- 15,161 words carry an alternative speaker.
+
 ## Findings the plan rests on
 
 - **Do not join on MACULA ids.** The dataset was built on another MACULA version: from Gen 4:22 on, for example, the numbers in a verse are shifted by one, and 8,425 ids do not exist in our files. The dataset brings its own word list with text, so `MaculaStepAligner` aligns that list directly with STEP. The 900 MB of the optional `macula` step are then not needed.

@@ -2956,6 +2956,7 @@ export const de = {
       "strongs-dictionary": "Strong-Wörterbücher",
       "composition-seed": "Wortbildung (Seed)",
       speakers: "Sprecher",
+      "speaker-source": "Wer spricht (Quelldaten)",
       "strongs-german-seed": "Deutsche Strong-Texte (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",

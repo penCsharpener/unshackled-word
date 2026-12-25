@@ -15,4 +15,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-25)
 
-Done: 0041.1f click dummy (waiting for approval by the maintainer), 0041.2 speaker list (0.26.0): 1,236 speakers for 1,283 source names. The German names still need to be read by the maintainer. Before the implementation the source data was measured with throwaway scripts against the MACULA files in `temp/SeedData/Macula`, not against the database.
+Done: 0041.1f click dummy (waiting for approval by the maintainer), 0041.2 speaker list (0.26.0): 1,236 speakers for 1,283 source names. The German names still need to be read by the maintainer. 0041.3 source data (0.26.1): step `speaker-source`, 99.69 % (OT) and 99.95 % (NT) of the source words aligned with STEP, measured against a database ([02](02-decisions.md#measured-against-the-database-00413-2026-12-25)).

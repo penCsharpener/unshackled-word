@@ -2923,6 +2923,7 @@ export const en: Translation = {
       "strongs-dictionary": "Strong's dictionaries",
       "composition-seed": "Word composition (seed)",
       speakers: "Speakers",
+      "speaker-source": "Who speaks (source data)",
       "strongs-german-seed": "German Strong's texts (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",

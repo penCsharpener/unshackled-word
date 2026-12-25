@@ -19,9 +19,18 @@ Each step is a pure class with tests; only the importer touches the database.
 4. **Fill** quoted words (depth 2 or more) without a speaker when Glyssen names exactly one speaker for the verse. Lines with the quote types `Potential`, `Rare`, `Indirect`, `Hypothetical` and `Quotation` and the characters `narrator-*` and `Needs Review` do not count. Such words get `Origin = 'verse'`.
 5. **Report** to `temp/speakers/report.tsv` per book: words, aligned, with speaker, filled, still open.
 
+Details fixed in 0041.3:
+
+- A span boundary without a clear id (`n`, `nNOCLEARID`) is derived from the other boundary: the border of the quotation (depth 2 or more), within the verses of the speech.
+- Spans of `narrator-*` name no speaker and are no error; their words follow the depth rule.
+- The Hebrew section marks that STEP appends to a word are removed before the comparison.
+- A speaker cell may hold several names joined with "/": the first is the speaker, the others are alternatives. An unknown name is listed in the report.
+- A verse in which Glyssen has an unknown name is not filled.
+- An unchanged result writes nothing.
+
 A re-import truncates and reloads the cache. It also runs after every STEP import, like the MACULA alignment.
 
-## Tables (next free migration, today `0081_Speakers.sql`)
+## Tables (`0081_Speakers.sql`, the cache in `0082_SpeakerSource.sql`)
 
 ```sql
 CREATE TABLE IF NOT EXISTS "unshackled-word"."Speakers"
@@ -50,10 +59,11 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."SpeakerSourceWords"
 (
     "LxxRefId"      int4       NOT NULL,
     "Position"      int4       NOT NULL,
+    "Occurrence"    int2       NOT NULL,         -- 0, except where STEP has two words at one position
     "SpeakerId"     int4       NULL,             -- NULL = quoted, but the speaker is open
     "AltSpeakerIds" int4[]     NULL,
     "Origin"        varchar(5) NOT NULL,         -- span | verse | open
-    CONSTRAINT "SpeakerSourceWords_PK" PRIMARY KEY ("LxxRefId", "Position"),
+    CONSTRAINT "SpeakerSourceWords_PK" PRIMARY KEY ("LxxRefId", "Position", "Occurrence"),
     CONSTRAINT "SpeakerSourceWords_Speakers_FK" FOREIGN KEY ("SpeakerId") REFERENCES "unshackled-word"."Speakers" ("Id"),
     CONSTRAINT "SpeakerSourceWords_Origin_CK" CHECK ("Origin" IN ('span', 'verse', 'open'))
 );
@@ -78,6 +88,8 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."SpeakerWordTags"
 ```
 
 Also `SpeakerImports` (commit per source, like `MaculaImports`), and with the editor `SpeakerTagAudit` (append-only) and `SpeakerTagProposals` (suggestions of users, the pattern of `TskCurationProposals`).
+
+`LxxRefId` and `Position` do not identify every STEP word: 75 Hebrew positions hold two words (two Hebrew verses in one English verse, and Deuteronomy 30:16). `Occurrence` counts them in id order. **`SpeakerWordTags` (0041.6) has the same problem** and must include the occurrence or the word hash in its key.
 
 **What a word shows:** its confirmed tag, else the source. Proposed tags are visible to maintainers only. A tag whose `WordHash` no longer matches the STEP word is not applied and is listed in the review.
 

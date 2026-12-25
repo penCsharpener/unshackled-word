@@ -9,6 +9,7 @@ namespace UnshackledWord.Infrastructure.Tests;
 /// Roadmap 0041.2 against a real Postgres: the upsert keeps ids, a second import changes nothing, removed names are only reported. Every test runs in one
 /// rolled-back transaction with keys no seed uses. Skipped without <c>UNSHACKLEDWORD_TEST_POSTGRES</c>.
 /// </summary>
+[Collection("speaker-database")]
 public class SpeakerSeedDatabaseTests
 {
     private const string EnvVar = "UNSHACKLEDWORD_TEST_POSTGRES";
@@ -21,6 +22,7 @@ public class SpeakerSeedDatabaseTests
         using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerSourceWords" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerSourceNames" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."Speakers" """, transaction: transaction);
 

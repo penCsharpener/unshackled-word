@@ -24,6 +24,7 @@ public sealed class DatabaseSeedSettings
     public StepBibleData StepBibleData { get; set; } = default!;
     public SweteSettings Swete { get; set; } = default!;
     public MaculaSettings Macula { get; set; } = new();
+    public SpeakerSourceSettings Speakers { get; set; } = new();
     public StrongsDictionarySettings StrongsDictionary { get; set; } = new();
 
     /// <summary>
@@ -145,4 +146,28 @@ public sealed class MaculaSettings
 
     public string HebrewTsvPath { get; set; } = "WLC/tsv/macula-hebrew.tsv";
     public string HebrewNodesPath { get; set; } = "WLC/nodes";
+}
+
+/// <summary>
+/// Downloads of roadmap 0041.3: speaker spans and word list of Clear-Bible speaker-quotations (CC BY 4.0) and Glyssen's <c>CharacterVerse.txt</c> (MIT),
+/// both from a pinned commit, cached in <c>temp/SeedData/Speakers</c>, never part of the repo.
+/// </summary>
+public sealed class SpeakerSourceSettings
+{
+    public string RawBaseUrl { get; set; } = "https://raw.githubusercontent.com";
+
+    public string QuotationsRepo { get; set; } = "Clear-Bible/speaker-quotations";
+
+    /// <summary>Full commit hash of speaker-quotations. Changing it downloads and imports again.</summary>
+    public string QuotationsCommit { get; set; } = string.Empty;
+
+    public string SpansPath { get; set; } = "tsv/Clear-Aligned-Projections.tsv";
+    public string WordsPath { get; set; } = "tsv/alignment-quotations-clear.tsv";
+
+    public string GlyssenRepo { get; set; } = "sillsdev/Glyssen";
+
+    /// <summary>Full commit hash of Glyssen. Changing it downloads and imports again.</summary>
+    public string GlyssenCommit { get; set; } = string.Empty;
+
+    public string GlyssenPath { get; set; } = "GlyssenCharacters/Resources/CharacterVerse.txt";
 }
