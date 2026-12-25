@@ -91,6 +91,8 @@ public static class ServiceCollectionExtensions
         // MACULA syntax reader (roadmap 0033.5)
         services.AddScoped<UnshackledWord.Application.Features.Macula.ISyntaxChapterRepository, UnshackledWord.Infrastructure.Macula.SyntaxChapterRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Macula.ISyntaxChapterReadService, UnshackledWord.Application.Features.Macula.SyntaxChapterReadService>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerChapterRepository, UnshackledWord.Infrastructure.Speakers.SpeakerChapterRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerChapterReadService, UnshackledWord.Application.Features.Speakers.SpeakerChapterReadService>();
 
         // Word composition of Strong's entries (roadmap 0034)
         services.AddScoped<UnshackledWord.Application.Features.Composition.IStrongsCompositionRepository, UnshackledWord.Infrastructure.Composition.StrongsCompositionRepository>();

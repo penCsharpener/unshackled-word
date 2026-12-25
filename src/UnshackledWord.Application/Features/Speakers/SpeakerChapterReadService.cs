@@ -1,0 +1,157 @@
+using UnshackledWord.Application.Features.Revision;
+using UnshackledWord.Application.Repositories;
+using UnshackledWord.Domain.Models.Study;
+using UnshackledWord.Domain.WebApi.Speakers;
+
+namespace UnshackledWord.Application.Features.Speakers;
+
+public interface ISpeakerChapterReadService
+{
+    /// <summary>Null when the book is not one of the 66 books of the Old and New Testament.</summary>
+    Task<GetSpeakerChapterResponse?> GetChapterAsync(int bibleBookId, int chapter, int level, CancellationToken token = default);
+}
+
+/// <summary>Who speaks in one Elberfelder chapter, for the German words of a level and for the original words (roadmap 0041.4).</summary>
+public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
+{
+    public const string SourceOrigin = "source";
+    public const string FilledOrigin = "filled";
+
+    private readonly ISpeakerChapterRepository _repository;
+    private readonly IVerseMappingRepository _originals;
+
+    public SpeakerChapterReadService(ISpeakerChapterRepository repository, IVerseMappingRepository originals)
+    {
+        _repository = repository;
+        _originals = originals;
+    }
+
+    public async Task<GetSpeakerChapterResponse?> GetChapterAsync(int bibleBookId, int chapter, int level, CancellationToken token = default)
+    {
+        if (bibleBookId is < 1 or > 66)
+        {
+            return null;
+        }
+
+        var hebrew = RevisionSql.IsHebrew(bibleBookId);
+        var germanRows = await _repository.GetGermanRowsAsync(bibleBookId, chapter, level, token);
+        // the same query as chapterOriginals, so verses and positions are those of the original panel
+        var originals = await _originals.GetChapterOriginalWordsAsync(hebrew, bibleBookId, chapter, token);
+
+        var stepIds = originals.Select(o => o.Id).Concat(germanRows.Where(r => r.StepWordId is not null).Select(r => r.StepWordId!.Value)).Distinct().ToArray();
+        var steps = (await _repository.GetStepValuesAsync(hebrew, stepIds, token)).ToDictionary(r => r.StepWordId);
+        // 0041.6: the confirmed own tags (SpeakerWordTags) replace the values of their STEP words here, with origin "own"
+        var values = steps.Values.ToDictionary(r => r.StepWordId, ToValue);
+
+        var (from, to) = RevisionSql.ChapterRange(bibleBookId, chapter);
+        var german = ToRanges(GermanWords(germanRows, steps, values).Where(w => w.HebRefId >= from && w.HebRefId <= to));
+        var original = ToRanges(OriginalWords(originals, values));
+
+        var response = new GetSpeakerChapterResponse { BibleBookId = bibleBookId, Chapter = chapter, German = german, Original = original };
+        var ids = german.Concat(original).Select(r => r.SpeakerId)
+            .Concat(german.Concat(original).SelectMany(r => r.Alternatives ?? []))
+            .Distinct()
+            .ToList();
+        if (ids.Count > 0)
+        {
+            var speakers = (await _repository.GetSpeakersAsync(ids, token)).ToDictionary(s => s.Id);
+            response.Speakers = ids.Where(speakers.ContainsKey).Select(id => speakers[id])
+                .Select(s => new SpeakerResponse { Id = s.Id, Key = s.Key, NameDe = s.NameDe, NameEn = s.NameEn, ColorRank = s.ColorRank })
+                .ToList();
+        }
+
+        return response;
+    }
+
+    private static SpeakerValue? ToValue(SpeakerStepValueRow row) => row.Origin is null
+        ? null
+        : new SpeakerValue(row.SpeakerId, row.AltSpeakerIds ?? [], row.Origin == SpeakerOrigins.Verse ? FilledOrigin : SourceOrigin);
+
+    private static IEnumerable<(int HebRefId, int Position, SpeakerValue? Value)> GermanWords(IReadOnlyList<SpeakerGermanRow> rows,
+        IReadOnlyDictionary<int, SpeakerStepValueRow> steps, IReadOnlyDictionary<int, SpeakerValue?> values)
+    {
+        var verses = rows.GroupBy(r => r.HebRefId)
+            .OrderBy(v => v.Key)
+            .Select(v => new SpeakerGermanVerse(v.Key, v.GroupBy(r => r.Position).OrderBy(w => w.Key).Select(w => ToGermanWord(w.Key, w.ToList(), steps, values)).ToList()))
+            .ToList();
+        var resolved = SpeakerTextResolver.Resolve(verses);
+        return verses.SelectMany(v => v.Words.Select(w => (v.HebRefId, w.Position, resolved.GetValueOrDefault(new SpeakerWordKey(v.HebRefId, w.Position)))));
+    }
+
+    private static SpeakerGermanWord ToGermanWord(int position, IReadOnlyList<SpeakerGermanRow> edges,
+        IReadOnlyDictionary<int, SpeakerStepValueRow> steps, IReadOnlyDictionary<int, SpeakerValue?> values)
+    {
+        var parent = edges.FirstOrDefault(e => e.IsAddedWord && e.ParentHebRefId is not null && e.ParentPosition is not null);
+        var originals = OriginalsOf(edges.Where(e => !e.IsAddedWord), steps, values);
+        if (originals.Count == 0 && parent is null)
+        {
+            // an added word without parent may still name the original word it was added for
+            originals = OriginalsOf(edges, steps, values);
+        }
+
+        return new SpeakerGermanWord(position, originals, parent is null ? null : new SpeakerWordKey(parent.ParentHebRefId!.Value, parent.ParentPosition!.Value));
+    }
+
+    /// <summary>The values of the original words the edges name, in the order of the original.</summary>
+    private static List<SpeakerValue?> OriginalsOf(IEnumerable<SpeakerGermanRow> edges,
+        IReadOnlyDictionary<int, SpeakerStepValueRow> steps, IReadOnlyDictionary<int, SpeakerValue?> values) =>
+        edges
+            .Where(e => e.StepWordId is { } id && steps.ContainsKey(id))
+            .Select(e => steps[e.StepWordId!.Value])
+            .DistinctBy(s => s.StepWordId)
+            .OrderBy(s => s.LxxRefId).ThenBy(s => s.Position).ThenBy(s => s.StepWordId)
+            .Select(s => values[s.StepWordId])
+            .ToList();
+
+    /// <summary>
+    /// One entry per verse and position, the address the client has. Where STEP has two words at one position (two Hebrew verses in one English
+    /// verse), they get a speaker only if both have the same one.
+    /// </summary>
+    private static IEnumerable<(int HebRefId, int Position, SpeakerValue? Value)> OriginalWords(IReadOnlyList<ChapterOriginalWordRow> originals,
+        IReadOnlyDictionary<int, SpeakerValue?> values) =>
+        originals.GroupBy(o => (o.HebRefId, o.Position))
+            .OrderBy(g => g.Key.HebRefId).ThenBy(g => g.Key.Position)
+            .Select(g =>
+            {
+                var found = g.Select(o => values.GetValueOrDefault(o.Id)).ToList();
+                var agreed = found.All(v => v?.SpeakerId == found[0]?.SpeakerId) ? found[0] : null;
+                return (g.Key.HebRefId, g.Key.Position, agreed);
+            });
+
+    /// <summary>Joins consecutive words of a verse with the same speaker, alternatives and origin. The words come in text order.</summary>
+    private static List<SpeakerRangeResponse> ToRanges(IEnumerable<(int HebRefId, int Position, SpeakerValue? Value)> words)
+    {
+        var ranges = new List<SpeakerRangeResponse>();
+        SpeakerRangeResponse? open = null;
+        var openRefId = 0;
+        foreach (var (hebRefId, position, value) in words)
+        {
+            if (value?.SpeakerId is not { } speaker)
+            {
+                open = null;
+                continue;
+            }
+
+            if (open is not null && openRefId == hebRefId && open.SpeakerId == speaker && open.Origin == value.Origin
+                && (open.Alternatives ?? []).SequenceEqual(value.AlternativeIds))
+            {
+                open.To = position;
+                continue;
+            }
+
+            open = new SpeakerRangeResponse
+            {
+                Verse = hebRefId % 1000,
+                From = position,
+                To = position,
+                SpeakerId = speaker,
+                Alternatives = value.AlternativeIds.Count == 0 ? null : value.AlternativeIds.ToList(),
+                Origin = value.Origin,
+            };
+            openRefId = hebRefId;
+            ranges.Add(open);
+        }
+
+        return ranges;
+    }
+}

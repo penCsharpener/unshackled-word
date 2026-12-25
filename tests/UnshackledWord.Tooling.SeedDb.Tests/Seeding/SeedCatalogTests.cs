@@ -24,12 +24,12 @@ public class SeedCatalogTests
     }
 
     [Fact]
-    public void The_derived_group_has_library_runners_and_only_speakers_composition_and_stats_views_are_rerunnable()
+    public void The_derived_group_has_library_runners_and_only_speaker_steps_composition_and_stats_views_are_rerunnable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Derived).ToList();
         steps.Select(s => s.Key).ShouldBe(["verse-similarity", "strongs-links", "grammar-forms", "strongs-composition", "stats-views"]);
         steps.ShouldAllBe(s => s.Runner != null && s.Runner.Namespace == "UnshackledWord.Seeding.Derived");
-        SeedCatalog.Steps.Where(s => s.Rerunnable).Select(s => s.Key).ShouldBe(["speakers", "strongs-composition", "stats-views"]);
+        SeedCatalog.Steps.Where(s => s.Rerunnable).Select(s => s.Key).ShouldBe(["speakers", "speaker-source", "strongs-composition", "stats-views"]);
         SeedCatalog.Find("stats-views")!.Tables.Select(t => t.Name).ShouldBe(["DqWordFacts", "StatsStrongsRenderings", "StatsStrongs", "StatsGermanLemma", "StatsGermanForms", "StatsVocabRenderings"]);
     }
 

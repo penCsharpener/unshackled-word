@@ -1,0 +1,25 @@
+meta {
+  name: GetSpeakerChapter
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}speakers/chapter/:bookId/:chapter
+  body: none
+  auth: none
+}
+
+params:query {
+  ~level: 200
+}
+
+params:path {
+  bookId: 40
+  chapter: 22
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

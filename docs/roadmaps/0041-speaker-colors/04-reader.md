@@ -52,12 +52,28 @@ Resolved on the server (`SpeakerTextResolver`, pure), for the chosen level with 
 
 Rule 2 is needed at the borders of a speech. In Matthew 22:15–46, without it 6 of 527 words lose their speaker ("**Des** Kaisers", "wessen Sohn ist **er?**", "**Du sollst den** Herrn"); with it every word is right (checked for the click dummy with speakers set by hand).
 
+Details fixed in 0041.4:
+
+- An added word without a parent takes the speaker of the original word it names (mapping rows with `IsAddedWord` and no `ParentPos`, for example "**Die** Rinder", "bist du **her?**").
+- "Mapped words" in rule 3 include added words that got a speaker or the narrator from their parent.
+- A verse without any mapped word has no speaker. At the first or last verse of a book the one neighbour decides alone.
+- The adjacent verse may belong to the neighbour chapter; its nearest mapped word counts.
+
 ## Endpoint
 
 `GET api/speakers/chapter/{bibleBookId}/{chapter}?level=` (public, weak ETag):
 
 - `speakers`: `id`, `key`, `nameDe`, `nameEn`, `colorRank`, ordered by first appearance;
 - `german` and `original`: ranges `verse, from, to, speakerId`, plus `alternatives` and `origin` (`source`, `filled`, `own`) where they apply.
+
+Details fixed in 0041.4:
+
+- `speakers` also holds speakers that are only named as alternative (after the others): the legend and the colours count only speakers that have a range.
+- `origin` is on every range; `alternatives` (speaker ids) only where the source names one.
+- `from`/`to` are `positionInVerse` of `chapterWords` and `position` of `chapterOriginals`. Where STEP has two words at one position, the position has a speaker only if both have the same one.
+- Book outside 1–66: 404; chapter or level out of range: 400. Without speaker data the three lists are empty.
+- The response is not compressed by the API (under 10 KB for the largest chapters checked).
+- The proposed tags come with 0041.6/0041.8, not with 0041.4.
 
 Maintainers also get the proposed tags (`private, no-store`).
 
