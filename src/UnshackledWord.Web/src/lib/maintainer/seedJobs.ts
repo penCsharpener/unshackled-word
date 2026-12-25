@@ -12,6 +12,8 @@ export type SeedOperation =
   | "notesImport"
   | "tskExport"
   | "tskImport"
+  | "printLayoutsExport"
+  | "printLayoutsImport"
   | "lxxSeedExport"
   | "lxxSeedImport"
   | "compositionSeedExport"
@@ -97,6 +99,7 @@ export interface SeedJob {
     | SeedKind
     | "notes"
     | "tsk"
+    | "printLayouts"
     | "lxx"
     | "composition"
     | "strongs-german"

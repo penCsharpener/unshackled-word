@@ -26,6 +26,7 @@ import { strongsGermanApi, useStartStrongsGermanSeedJob } from "@/lib/strongsGer
 import { GrammarFormsSection } from "./GrammarFormsSection";
 import { LxxSeedJobsSection } from "./LxxSeedJobsSection";
 import { NotesJobsSection } from "./NotesJobsSection";
+import { PrintLayoutSeedJobsSection } from "./PrintLayoutSeedJobsSection";
 import { SeedJobResultView } from "./SeedJobResultView";
 import { TskCurationJobsSection } from "./TskCurationJobsSection";
 
@@ -415,6 +416,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <TskCurationJobsSection blocked={blocked} />
+        </li>
+        <li>
+          <PrintLayoutSeedJobsSection blocked={blocked} />
         </li>
         <li>
           <LxxSeedJobsSection blocked={blocked} />

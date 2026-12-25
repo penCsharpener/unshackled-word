@@ -49,6 +49,18 @@ const COUNT_ORDER = [
   "keptLocalProposal",
   "skippedProposal",
   "unknownKeys",
+  "editions",
+  "pages",
+  "breaks",
+  "editionsInserted",
+  "editionsUpdated",
+  "editionsUnchanged",
+  "editionsDeleted",
+  "pagesInserted",
+  "pagesUpdated",
+  "pagesUnchanged",
+  "pagesDeleted",
+  "conflicts",
 ];
 
 /** A capped list of entries; the total says how many more there are (all of them are in the report file). */

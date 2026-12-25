@@ -2224,6 +2224,7 @@ export const en: Translation = {
         vocab: "Vocabulary",
         notes: "Notes",
         tsk: "TSK curation",
+        printLayouts: "Printed editions",
         lxx: "LXX tags",
         composition: "Word formation",
         "strongs-german": "German Strong's texts",
@@ -2415,6 +2416,8 @@ export const en: Translation = {
         lxxPrefill: "LXX prefill",
         grammarForms: "Grammar forms",
         tskImport: "Import TSK curation",
+        printLayoutsExport: "Export printed editions",
+        printLayoutsImport: "Import printed editions",
         lxxSeedExport: "Export LXX tags",
         lxxSeedImport: "Import LXX tags",
         compositionSeedExport: "Export word formation",
@@ -2427,6 +2430,8 @@ export const en: Translation = {
         grammarGlossesSeedImport: "Import form glosses",
       },
       hints: {
+        printLayoutsExport:
+          "Writes every active printed edition with its recorded pages to assets/seed/print-layouts, without user data and without suggestions.",
         export:
           "Writes the seed of the chosen kind from the database to assets/seed (and assets/Elb1871Mappings) and shows which files changed.",
         import:
@@ -2464,6 +2469,18 @@ export const en: Translation = {
         "no-file": "There is no export file in temp/notes.",
       },
       counts: {
+        editions: "Editions",
+        pages: "Pages",
+        breaks: "Paragraphs",
+        editionsInserted: "Editions added",
+        editionsUpdated: "Editions changed",
+        editionsUnchanged: "Editions unchanged",
+        editionsDeleted: "Editions deleted",
+        pagesInserted: "Pages added",
+        pagesUpdated: "Pages changed",
+        pagesUnchanged: "Pages unchanged",
+        pagesDeleted: "Pages deleted",
+        conflicts: "Conflicts",
         variants: "Variants",
         verses: "Verses",
         rows: "Rows",
@@ -2505,6 +2522,7 @@ export const en: Translation = {
         unknownKeys: "keys not in the lexicon",
       },
       lists: {
+        conflicts: "Changed here and kept",
         orphans: "Orphaned",
         replaced: "Replaced",
         kept: "Changed locally, kept",
@@ -2616,6 +2634,28 @@ export const en: Translation = {
     },
   },
   imports: {
+    printLayouts: {
+      title: "Printed editions",
+      what: "Imports the page layouts from assets/seed/print-layouts (editions.csv, pages.csv, breaks.csv): editions with ISBN, recorded pages, column starts, paragraphs and line counts. They are exported under “Maintenance”.",
+      rules:
+        "Missing editions and pages are added, what an earlier import wrote is replaced by the file. What was changed on this installation and differs from the file is kept and listed. Editions and pages only in the database are kept, suggestions are never touched.",
+      mirror: "Exactly like the file",
+      mirrorHint:
+        "Deletes editions and pages that are only in the database. Their number is shown before the start.",
+      import: "Import printed editions",
+      confirmTitle: "Import exactly like the file?",
+      editions_one: "{{count}} edition will be deleted.",
+      editions_other: "{{count}} editions will be deleted.",
+      pages_one: "{{count}} page will lose its data.",
+      pages_other: "{{count}} pages will lose their data.",
+      file: "In the files: {{editions}} editions, {{pages}} pages.",
+      noFile: "The seed files of the printed editions are missing: the import changes nothing.",
+      confirmRun: "Import",
+      cancel: "Cancel",
+      startFailed: "The job could not be started.",
+      noAssets:
+        "The assets folder is not reachable from here. Export and import need it mounted writable.",
+    },
     nav: "Import/export data",
     title: "Seed imports",
     intro:
@@ -2865,6 +2905,7 @@ export const en: Translation = {
       morphology: "Elb1871 morphology",
       tsk: "TSK cross references",
       "tsk-curation": "TSK curation",
+      "print-layouts-seed": "Printed editions (seed)",
       "sr-gnt": "SR GNT",
       sbl: "SBLGNT with apparatus",
       "ai-mappings": "AI mappings",
@@ -3762,6 +3803,21 @@ export const en: Translation = {
     },
   },
   search: {
+    page: {
+      heading: "Page of a printed edition",
+      noEdition:
+        "To search for a page, choose a printed edition first: in the reader open the “Aa” menu, switch to “Book” and pick the edition under “Page layout”.",
+      outside: "“{{name}}” has no page {{page}}: the edition has the pages {{first}} to {{last}}.",
+      unplaced: "No beginning is known for page {{page}} of “{{name}}”.",
+      error: "The page could not be loaded.",
+      recorded: "recorded",
+      estimated: "estimated",
+      open: "Open page {{page}}: from {{reference}}",
+      openEstimated: "Open page {{page}}: from about {{reference}}",
+      enter: "Enter opens the page.",
+      clickOnly: "This edition opens estimated pages on a click only, not with Enter.",
+      switches: "It opens in the book view.",
+    },
     open: "Search (F)",
     title: "Search the Bible",
     label: "Search terms",

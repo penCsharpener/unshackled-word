@@ -2250,6 +2250,7 @@ export const de = {
         vocab: "Vokabeln",
         notes: "Notizen",
         tsk: "TSK-Kuratierung",
+        printLayouts: "Druckausgaben",
         lxx: "LXX-Tags",
         composition: "Wortbildung",
         "strongs-german": "Deutsche Strong-Texte",
@@ -2442,6 +2443,8 @@ export const de = {
         lxxPrefill: "LXX vorbelegen",
         grammarForms: "Grammatikformen",
         tskImport: "TSK-Kuratierung importieren",
+        printLayoutsExport: "Druckausgaben exportieren",
+        printLayoutsImport: "Druckausgaben importieren",
         lxxSeedExport: "LXX-Tags exportieren",
         lxxSeedImport: "LXX-Tags importieren",
         compositionSeedExport: "Wortbildung exportieren",
@@ -2454,6 +2457,8 @@ export const de = {
         grammarGlossesSeedImport: "Formen-Glossen importieren",
       },
       hints: {
+        printLayoutsExport:
+          "Schreibt alle freigegebenen Druckausgaben mit ihren erfassten Seiten nach assets/seed/print-layouts, ohne Nutzerdaten und ohne Vorschläge.",
         export:
           "Schreibt den Seed der gewählten Art aus der Datenbank nach assets/seed (und assets/Elb1871Mappings) und zeigt, welche Dateien sich geändert haben.",
         import:
@@ -2491,6 +2496,18 @@ export const de = {
         "no-file": "In temp/notes liegt keine Exportdatei.",
       },
       counts: {
+        editions: "Ausgaben",
+        pages: "Seiten",
+        breaks: "Absätze",
+        editionsInserted: "Ausgaben neu",
+        editionsUpdated: "Ausgaben geändert",
+        editionsUnchanged: "Ausgaben unverändert",
+        editionsDeleted: "Ausgaben gelöscht",
+        pagesInserted: "Seiten neu",
+        pagesUpdated: "Seiten geändert",
+        pagesUnchanged: "Seiten unverändert",
+        pagesDeleted: "Seiten gelöscht",
+        conflicts: "Konflikte",
         variants: "Varianten",
         verses: "Verse",
         rows: "Zeilen",
@@ -2532,6 +2549,7 @@ export const de = {
         unknownKeys: "Schlüssel nicht im Lexikon",
       },
       lists: {
+        conflicts: "Hier geändert und behalten",
         orphans: "Nicht zuordenbar",
         replaced: "Ersetzt",
         kept: "Lokal geändert, behalten",
@@ -2644,6 +2662,28 @@ export const de = {
     },
   },
   imports: {
+    printLayouts: {
+      title: "Druckausgaben",
+      what: "Spielt die Seitenaufteilungen aus assets/seed/print-layouts (editions.csv, pages.csv, breaks.csv) ein: Ausgaben mit ISBN, erfasste Seiten, Spaltenanfänge, Absätze und Zeilenzahlen. Exportiert werden sie unter „Wartung“.",
+      rules:
+        "Fehlende Ausgaben und Seiten kommen neu dazu, was ein früherer Import geschrieben hat, wird durch die Datei ersetzt. Was auf dieser Installation geändert wurde und von der Datei abweicht, bleibt und wird aufgelistet. Ausgaben und Seiten nur in der Datenbank bleiben erhalten, Vorschläge werden nicht angetastet.",
+      mirror: "Exakt wie Datei",
+      mirrorHint:
+        "Löscht Ausgaben und Seiten, die nur in der Datenbank stehen. Vor dem Start wird die Anzahl angezeigt.",
+      import: "Druckausgaben importieren",
+      confirmTitle: "Exakt wie Datei importieren?",
+      editions_one: "{{count}} Ausgabe wird gelöscht.",
+      editions_other: "{{count}} Ausgaben werden gelöscht.",
+      pages_one: "{{count}} Seite verliert ihre Daten.",
+      pages_other: "{{count}} Seiten verlieren ihre Daten.",
+      file: "In den Dateien: {{editions}} Ausgaben, {{pages}} Seiten.",
+      noFile: "Die Seed-Dateien der Druckausgaben fehlen: Der Import ändert nichts.",
+      confirmRun: "Importieren",
+      cancel: "Abbrechen",
+      startFailed: "Der Auftrag konnte nicht gestartet werden.",
+      noAssets:
+        "Der Ordner assets ist von hier aus nicht erreichbar. Export und Import brauchen ihn beschreibbar eingebunden.",
+    },
     nav: "Import/Export Daten",
     title: "Seed-Importe",
     intro:
@@ -2898,6 +2938,7 @@ export const de = {
       morphology: "Elb1871-Morphologie",
       tsk: "TSK-Querverweise",
       "tsk-curation": "TSK-Kuratierung",
+      "print-layouts-seed": "Druckausgaben (Seed)",
       "sr-gnt": "SR-GNT",
       sbl: "SBLGNT mit Apparat",
       "ai-mappings": "KI-Zuordnungen",
@@ -3807,6 +3848,22 @@ export const de = {
     },
   },
   search: {
+    page: {
+      heading: "Seite einer Druckausgabe",
+      noEdition:
+        "Für die Seitensuche zuerst eine Druckausgabe wählen: im Leser im Menü „Aa“ auf „Buch“ stellen und unter „Seitenaufteilung“ die Ausgabe aussuchen.",
+      outside:
+        "Seite {{page}} gibt es in „{{name}}“ nicht: Die Ausgabe hat die Seiten {{first}} bis {{last}}.",
+      unplaced: "Für Seite {{page}} von „{{name}}“ ist kein Anfang bekannt.",
+      error: "Die Seite konnte nicht geladen werden.",
+      recorded: "erfasst",
+      estimated: "geschätzt",
+      open: "Seite {{page}} öffnen: ab {{reference}}",
+      openEstimated: "Seite {{page}} öffnen: etwa ab {{reference}}",
+      enter: "Enter öffnet die Seite.",
+      clickOnly: "Geschätzte Seiten öffnet diese Ausgabe nur auf Klick, nicht mit Enter.",
+      switches: "Sie öffnet in der Buchansicht.",
+    },
     open: "Suche (F)",
     title: "Suche in der Bibel",
     label: "Suchbegriffe",

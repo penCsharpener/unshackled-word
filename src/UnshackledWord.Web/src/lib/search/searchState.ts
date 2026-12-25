@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { parsePageQuery } from "./pageQuery";
 import { SEARCH_MIN_CHARS } from "./useSubmittedQuery";
 
 /** Tab of the search overlay below `lg` (from `lg` both columns are shown). */
@@ -112,7 +113,8 @@ export function markedSearch(
 ): MarkedSearch | null {
   if (!search.mark) return null;
   const query = normalize(search.query);
-  if (query.length < SEARCH_MIN_CHARS) return null;
+  // a page query names a printed page: there are no words to mark
+  if (query.length < SEARCH_MIN_CHARS || parsePageQuery(query) !== undefined) return null;
   const grammar = isGrammar(query) || (!bothColumns && search.tab === "originals");
   return { engine: grammar ? "grammar" : "verses", query };
 }

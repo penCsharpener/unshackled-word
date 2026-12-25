@@ -153,6 +153,14 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     [{ name: "TskCurations", rows: 5 }],
     { resumable: false, note: "nothingToImport" },
   ),
+  spec(
+    "print-layouts-seed",
+    "other",
+    "assets",
+    ["elb1871-text"],
+    [{ name: "PrintLayouts", rows: 1 }],
+    { resumable: false, note: "nothingToImport" },
+  ),
   spec("sr-gnt", "other", "download", ["books"], [{ name: "SrGntWords", rows: 137361 }], {
     sourceHost: "github.com",
     resumable: false,

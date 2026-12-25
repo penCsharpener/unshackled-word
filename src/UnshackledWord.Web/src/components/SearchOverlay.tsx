@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -11,8 +12,9 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { ApiError, describeApiError } from "@/lib/api";
-import { bookAbbreviation, bookName } from "@/lib/bible/books";
+import { bookAbbreviation, bookName, chapterPath } from "@/lib/bible/books";
 import { structureQuery } from "@/lib/bible/queries";
+import { setReaderView, useReaderView } from "@/lib/bible/readerView";
 import {
   firstReferencePath,
   replaceTypedBook,
@@ -40,6 +42,7 @@ import {
   useVerseSearch,
   VERSE_SEARCH_PAGE_SIZE,
 } from "@/lib/bible/verseSearch";
+import { type PageSearch, printedPageState, usePageSearch } from "@/lib/printLayouts/usePageSearch";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
 import {
   applySuggestion,
@@ -74,6 +77,7 @@ import {
   useGrammarSearch,
   useGrammarVocabulary,
 } from "@/lib/search/grammarSearch";
+import { parsePageQuery } from "@/lib/search/pageQuery";
 import {
   setSearchMark,
   setSearchQuery,
@@ -843,6 +847,66 @@ function languageNote(languages: string[], t: (key: string) => string): string |
 }
 
 /**
+ * The answer to a page query (`p1100`, roadmap 0040.13f): the page of the chosen printed edition with the passage it
+ * begins with. It takes the place of both result columns.
+ */
+function PageResult({
+  page,
+  result,
+  books,
+  language,
+  onOpen,
+}: {
+  page: number;
+  result: PageSearch;
+  books: BibleStructureBook[];
+  language: string;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const view = useReaderView();
+  if (result.kind === "noEdition") return <EmptyState>{t("search.page.noEdition")}</EmptyState>;
+  if (result.kind === "loading") return <EmptyState>{t("search.loading")}</EmptyState>;
+  if (result.kind === "error") {
+    return (
+      <div role="alert" className="grid justify-items-start gap-2 text-sm">
+        <p>{t("search.page.error")}</p>
+        <Button variant="secondary" size="sm" onClick={result.retry}>
+          {t("search.retry")}
+        </Button>
+      </div>
+    );
+  }
+  const { name, firstPage, lastPage } = result.edition;
+  if (result.kind !== "found") {
+    return (
+      <p role="status" className="text-sm">
+        {t(`search.page.${result.kind}`, { page, name, first: firstPage, last: lastPage })}
+      </p>
+    );
+  }
+  const book = books.find((b) => b.id === result.bookId);
+  const reference = `${book ? bookAbbreviation(book, language) : result.bookId} ${result.chapter},${result.verse}`;
+  return (
+    <div role="status" className="grid justify-items-start gap-2 text-sm">
+      <p className="text-fg-muted">
+        {name} · {t(result.estimated ? "search.page.estimated" : "search.page.recorded")}
+      </p>
+      <Button variant="secondary" onClick={onOpen}>
+        {t(result.estimated ? "search.page.openEstimated" : "search.page.open", {
+          page,
+          reference,
+        })}
+      </Button>
+      <p className="text-fg-muted">
+        {t(result.canEnter ? "search.page.enter" : "search.page.clickOnly")}
+        {view === "flow" ? ` ${t("search.page.switches")}` : ""}
+      </p>
+    </div>
+  );
+}
+
+/**
  * Autocomplete of the search field (roadmap 0029.3f/0029.4/0029.5f): vocabulary keys and values for the token under the
  * caret (instant), lemma suggestions for a word token (debounced lookup, accepting inserts the Strong's number) and
  * counts for the values of the slot (debounced facets; values without occurrences are dimmed).
@@ -948,7 +1012,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const [listWanted, setListWanted] = useState(false);
   const [focused, setFocused] = useState(false);
   const pendingCaret = useRef<number | null>(null);
-  const suggest = useSearchSuggestions(open && listWanted && focused, input, caret, vocabulary);
+  const suggest = useSearchSuggestions(
+    open && listWanted && focused && parsePageQuery(input) === undefined,
+    input,
+    caret,
+    vocabulary,
+  );
   const suggestionKey = `${input}|${caret}`;
   const [pickedSuggestion, setPickedSuggestion] = useState({ key: "", index: -1 });
   // Inside a filter or a grammar query the first entry is preselected (Enter accepts it); for a plain word Tab
@@ -993,12 +1062,16 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const books = structure.data ?? [];
   const reader = useReaderLevel();
   const grammar = isGrammarQuery(query);
-  const parse = useReferenceParse(open && !grammar ? query : "");
+  // a page query is neither a reference nor words of the text
+  const pageNumber = parsePageQuery(query);
+  const pageSearch = usePageSearch(open ? pageNumber : undefined);
+  const textQuery = !grammar && pageNumber === undefined;
+  const parse = useReferenceParse(open && textQuery ? query : "");
   const reference = viewOfParse(parse.data);
   // Full-text search is skipped for a reference. A query with a digit may be one, so it waits for the parse
   // answer (a failed parse counts as "no reference"); plain words search at once.
   const waitsForParse = parse.isPending && /\d/.test(query);
-  const searchQuery = open && !grammar && !waitsForParse && !reference.skipsFullText ? query : "";
+  const searchQuery = open && textQuery && !waitsForParse && !reference.skipsFullText ? query : "";
   const grammarSearch = useGrammarSearch(open && grammar ? query : "", bookId);
   const search = useVerseSearch(
     searchQuery,
@@ -1017,9 +1090,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
   const first = pages[0];
   const verseHits = pages.flatMap((page) => page.hits);
   // The keyboard drives the visible list: the grammar hits for a grammar query, else the verse hits.
-  const hits = grammar
-    ? (grammarSearch.data?.pages ?? []).flatMap((page) => page.hits).map(toVerseHit)
-    : verseHits;
+  const hits =
+    pageNumber !== undefined
+      ? []
+      : grammar
+        ? (grammarSearch.data?.pages ?? []).flatMap((page) => page.hits).map(toVerseHit)
+        : verseHits;
   const searching = searchQuery !== "";
   const invalid = searching && !isVerseSearchQuery(searchQuery);
   const showReference =
@@ -1057,6 +1133,25 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
     }
   }, [query, parse.isPending, referencePath, navigate, onClose]);
 
+  // the page exists in the book view only: opening it also switches to that view
+  const openPage = useCallback(() => {
+    if (pageSearch.kind !== "found" || pageNumber === undefined) return;
+    setReaderView("book");
+    navigate(chapterPath({ bookId: pageSearch.bookId, chapter: pageSearch.chapter }), {
+      state: printedPageState(pageNumber),
+    });
+    onClose();
+  }, [pageSearch, pageNumber, navigate, onClose]);
+  // Enter on a page query waits for the answer, as on a reference; an estimated page may refuse it.
+  const pendingPage = useRef("");
+  useEffect(() => {
+    if (!open) pendingPage.current = "";
+    if (pendingPage.current === "" || pendingPage.current !== query) return;
+    if (pageSearch.kind === "loading") return;
+    pendingPage.current = "";
+    if (pageSearch.kind === "found" && pageSearch.canEnter) openPage();
+  }, [open, query, pageSearch, openPage]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" && hits.length > 0) {
       event.preventDefault();
@@ -1066,7 +1161,12 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
       setCursor({ key: resultKey, index: Math.max(activeIndex - 1, -1) });
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if (activeIndex >= 0) openHit(activeIndex);
+      if (parsePageQuery(input) !== undefined) {
+        if (query !== normalized(input) || pageSearch.kind === "loading") {
+          pendingPage.current = normalized(input);
+          submit();
+        } else if (pageSearch.kind === "found" && pageSearch.canEnter) openPage();
+      } else if (activeIndex >= 0) openHit(activeIndex);
       else if (referencePath && query !== "" && normalized(input) === query) {
         navigate(referencePath);
         onClose();
@@ -1264,6 +1364,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
             required={false}
             value={input}
             onChange={(value) => {
+              pendingPage.current = "";
               setInput(value);
               setCaret(inputRef.current?.selectionStart ?? value.length);
               setListWanted(true);
@@ -1333,7 +1434,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
               ?
             </Button>
           </div>
-          <fieldset className="flex gap-2 lg:hidden">
+          <fieldset className={`flex gap-2 lg:hidden ${pageNumber === undefined ? "" : "hidden"}`}>
             <legend className="sr-only">{t("search.tabs.label")}</legend>
             {(["verses", "originals"] as const).map((id) => (
               <Button
@@ -1361,10 +1462,25 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
           />
         ) : null}
       </div>
-      <div className="grid min-h-0 flex-1 grid-rows-1 lg:grid-cols-2 lg:divide-x lg:divide-border">
-        {versesColumn}
-        {originalsColumn}
-      </div>
+      {pageNumber === undefined ? (
+        <div className="grid min-h-0 flex-1 grid-rows-1 lg:grid-cols-2 lg:divide-x lg:divide-border">
+          {versesColumn}
+          {originalsColumn}
+        </div>
+      ) : (
+        <section
+          aria-label={t("search.page.heading")}
+          className="min-h-0 flex-1 overflow-y-auto p-4"
+        >
+          <PageResult
+            page={pageNumber}
+            result={pageSearch}
+            books={books}
+            language={language}
+            onOpen={openPage}
+          />
+        </section>
+      )}
     </Dialog>
   );
 }

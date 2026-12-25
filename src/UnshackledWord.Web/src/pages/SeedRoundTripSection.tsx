@@ -8,6 +8,7 @@ import { Select } from "@/components/Select";
 import { ApiError, describeApiError } from "@/lib/api";
 import type { SeedKind } from "@/lib/maintainer/api";
 import { useStartLxxSeedJob } from "@/lib/maintainer/lxxSeedJobs";
+import { printLayoutSeedError, useStartPrintLayoutJob } from "@/lib/maintainer/printLayoutSeedJobs";
 import {
   type SeedImportRow,
   type SeedOperation,
@@ -74,9 +75,14 @@ export function SeedRoundTripSection() {
   const start = useStartSeedJob();
   const tskStart = useStartTskJob();
   const lxxStart = useStartLxxSeedJob();
+  const printStart = useStartPrintLayoutJob();
   const job = status.data?.job;
   const running =
-    job?.status === "running" || start.isPending || tskStart.isPending || lxxStart.isPending;
+    job?.status === "running" ||
+    start.isPending ||
+    tskStart.isPending ||
+    lxxStart.isPending ||
+    printStart.isPending;
   const assetsProblem = status.data?.assetsProblem;
   const blocked = running || Boolean(assetsProblem);
 
@@ -90,6 +96,7 @@ export function SeedRoundTripSection() {
   }, [job?.status, queryClient]);
 
   function run(operation: SeedOperation, confirmBackup = false) {
+    printStart.reset();
     start.mutate({ operation, kind: operation === "rebase" ? "all" : kind, confirmBackup });
   }
 
@@ -99,11 +106,13 @@ export function SeedRoundTripSection() {
   }
 
   const startError = start.error ?? tskStart.error ?? lxxStart.error;
-  const startMessage = !startError
-    ? ""
-    : startError instanceof ApiError && startError.status === 409
-      ? t("maintainer.seedJobs.busy")
-      : describeApiError(startError, t("maintainer.seedJobs.startFailed"));
+  const startMessage = printStart.error
+    ? printLayoutSeedError(printStart.error, t, t("maintainer.seedJobs.startFailed"))
+    : !startError
+      ? ""
+      : startError instanceof ApiError && startError.status === 409
+        ? t("maintainer.seedJobs.busy")
+        : describeApiError(startError, t("maintainer.seedJobs.startFailed"));
 
   return (
     <div className="flex flex-col gap-3">
@@ -156,6 +165,14 @@ export function SeedRoundTripSection() {
           onClick={() => lxxStart.mutate({ operation: "export" })}
         >
           {t("maintainer.seedJobs.operations.lxxSeedExport")}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={blocked}
+          title={t("maintainer.seedJobs.hints.printLayoutsExport")}
+          onClick={() => printStart.mutate({ operation: "export" })}
+        >
+          {t("maintainer.seedJobs.operations.printLayoutsExport")}
         </Button>
       </div>
       <FormError message={startMessage} />

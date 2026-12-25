@@ -27,6 +27,7 @@ export const SETUP_STEP_KEYS = [
   "morphology",
   "tsk",
   "tsk-curation",
+  "print-layouts-seed",
   "sr-gnt",
   "sbl",
   "ai-mappings",

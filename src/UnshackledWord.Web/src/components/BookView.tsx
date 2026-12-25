@@ -41,6 +41,8 @@ import { BookPageBar } from "./BookPageBar";
 export interface BookPlace {
   page: number;
   last: boolean;
+  /** Asked for by its number: the active word is one of this page, also with two pages shown. */
+  exact?: boolean;
 }
 
 export interface BookViewProps {
@@ -264,10 +266,10 @@ export function BookView({
     onShown.current?.(start, end);
   }, [shown, pages]);
 
-  const move = useCallback((target: BookPosition) => {
+  const move = useCallback((target: BookPosition, onPage = false) => {
     const { pages, words, stage, onMove } = latest.current;
     if (!pages || !words) return;
-    const { start, end } = visibleWords(pages, target, stage);
+    const { start, end } = visibleWords(pages, target, onPage && stage === "two" ? "page" : stage);
     onMove(activeWordIn(words, start, end));
   }, []);
 
@@ -296,7 +298,12 @@ export function BookView({
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per arrival
   useEffect(() => {
     const { pages, anchor } = latest.current;
-    if (arrived && pages) move(positionOf(pages, anchor));
+    if (arrived && pages) {
+      const exact = typeof anchor === "object" && anchor.exact;
+      // a page asked for by its number begins at its top, wherever the area was scrolled to
+      if (exact && area.current) area.current.scrollTop = 0;
+      move(positionOf(pages, anchor), exact);
+    }
   }, [arrived, pages]);
 
   const canTurn = (direction: -1 | 1) =>
