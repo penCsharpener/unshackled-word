@@ -129,4 +129,24 @@ public class MaculaStepAlignerTests
         MaculaBookCodes.TryGetId(MaculaBookCodes.GetCode(43), out var id).ShouldBeTrue();
         id.ShouldBe(43);
     }
+
+    [Theory]
+    [InlineData("לָמַֽס׃ ס", "לָמַֽס׃")]
+    [InlineData("פ", "פ")]
+    [InlineData("אֵ֥ת", "אֵ֥ת")]
+    public void Section_marks_after_a_hebrew_word_are_ignored(string step, string expected) =>
+        MaculaStepAligner.WithoutSectionMarks(step).ShouldBe(expected);
+
+    [Fact]
+    public void The_last_word_of_lamentations_1_1_aligns_although_STEP_appends_a_samek()
+    {
+        var words = MaculaStepAligner.GroupWords(
+        [
+            new("o250010010131", 1, 1, 13, "הָיְתָ֖ה"),
+            new("o250010010141", 1, 1, 14, "לָ"),
+            new("o250010010142", 1, 1, 14, "מַֽס"),
+        ]);
+
+        MaculaStepAligner.AlignVerse(words, [new(265114, 1, 1, "הָיְתָ֖ה"), new(265115, 1, 1, "לָמַֽס׃ ס")], hebrew: true).StepWordIds.ShouldBe([265114, 265115]);
+    }
 }

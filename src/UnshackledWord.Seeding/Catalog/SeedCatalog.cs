@@ -83,8 +83,8 @@ public static class SeedCatalog
         Step("grammar-glosses-seed", SetupGroups.Other, SetupSources.Assets, typeof(GrammarFormGlossesSeedRunner), ["books"], ["LemmaFormGlosses"], wired: true, note: SetupNotes.NothingToImport),
         // word composition pre-fill from the Strong's dictionaries and Abbott-Smith (roadmap 0034.7): replaces only confirmed text-parse rows, never a higher source; also the strongs-dict Greek/Hebrew pairs
         Step("strongs-composition", SetupGroups.Derived, SetupSources.Assets, typeof(StrongsCompositionRunner), ["step-lexicon", "strongs-dictionary", "composition-seed"], ["StrongsCompositionChecks", "StrongsCompositionLinks"], wired: true, rerunnable: true),
-        // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for
-        Step("macula", SetupGroups.Other, SetupSources.Download, typeof(MaculaImporter), ["books"], ["MaculaGreekTokens", "MaculaHebrewTokens"], sourceHost: GithubHost, wired: true, resumable: false, optional: true),
+        // MACULA syntax trees (roadmap 0033.3): about 104 MB of TSVs, so optional: group/all runs and the SeedDb CLI leave it out unless asked for; re-runnable so a corrected alignment applies (no reload on an unchanged commit)
+        Step("macula", SetupGroups.Other, SetupSources.Download, typeof(MaculaImporter), ["books"], ["MaculaGreekTokens", "MaculaHebrewTokens"], sourceHost: GithubHost, wired: true, resumable: false, rerunnable: true, optional: true),
         Step("step-strongs-text", SetupGroups.Step, SetupSources.Download, typeof(StepStrongsImport), ["step-text", "elb1871-text"], ["StepStrongsToText"], sourceHost: StepHost, wired: true),
         Step("ai-mappings", SetupGroups.Other, SetupSources.Assets, typeof(AiMappingImportRunner), ["elb1871-text", "step-text"], ["Elb1871GreekMapping", "Elb1871HebrewMapping"], wired: true, resumable: false),
         // an empty assets/seed/revision (levels only) has nothing to import; on filled tables the runner is the rolling update

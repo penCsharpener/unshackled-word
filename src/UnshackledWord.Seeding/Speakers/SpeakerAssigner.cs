@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using UnshackledWord.Application.Features.Speakers;
 using UnshackledWord.Seeding.Macula;
 
@@ -33,15 +32,9 @@ public sealed record SpeakerBookReport(int BibleBookId, int SourceWords, int Ali
 /// (<see cref="MaculaStepAligner"/>), the repair of the source (<see cref="SpeakerDialogueRule"/>), neighbours for STEP words without counterpart,
 /// gap filling from Glyssen.
 /// </summary>
-public static partial class SpeakerAssigner
+public static class SpeakerAssigner
 {
     internal static readonly HashSet<string> IgnoredQuoteTypes = new(["Potential", "Rare", "Indirect", "Hypothetical", "Quotation"], StringComparer.Ordinal);
-
-    [GeneratedRegex(@"(\s+[ספ׆])+\s*$")]
-    private static partial Regex SectionMarks();
-
-    /// <summary>STEP appends the Hebrew section marks (a lone samek, pe or nun) to the last word of a paragraph; their letters would spoil the comparison.</summary>
-    public static string WithoutSectionMarks(string stepText) => SectionMarks().Replace(stepText, string.Empty);
 
     /// <summary>
     /// Puts the speakers of the spans on the words and joins morphemes, per book in text order. The first span that covers a word keeps it
@@ -172,7 +165,7 @@ public static partial class SpeakerAssigner
 
         var sources = new SpeakerWord?[stepWords.Count];
         var stepByVerse = stepWords.GroupBy(w => (w.Chapter, w.Verse))
-            .ToDictionary(g => g.Key, g => g.Select(w => new Application.Features.Macula.StepAlignWord(w.Id, w.Chapter, w.Verse, WithoutSectionMarks(w.Text))).ToList());
+            .ToDictionary(g => g.Key, g => g.Select(w => new Application.Features.Macula.StepAlignWord(w.Id, w.Chapter, w.Verse, w.Text)).ToList());
         var aligned = 0;
         foreach (var verse in words.GroupBy(w => (w.Verse.Chapter, w.Verse.Verse)))
         {

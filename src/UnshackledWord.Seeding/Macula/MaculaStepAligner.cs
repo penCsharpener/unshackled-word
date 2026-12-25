@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using UnshackledWord.Application.Features.Macula;
 
 namespace UnshackledWord.Seeding.Macula;
@@ -14,10 +15,17 @@ public sealed record MaculaVerseAlignment(IReadOnlyList<int?> StepWordIds);
 /// Aligns the MACULA words of a verse with the STEP words of the same verse (roadmap 0033.4, 03-import-and-model.md "Alignment"). Pure.
 /// Both sides are normalized (Greek: NFD without combining marks, lower case, final sigma folded, letters only; Hebrew: the 22 consonants, final forms folded)
 /// and matched with a longest-common-subsequence diff, so a word one text has and the other lacks (a TR-only word, a different spelling) stays unmatched
-/// without shifting its neighbours. Hebrew morphemes are joined per <c>!N</c> word first. Words that normalize to nothing never match.
+/// without shifting its neighbours. Hebrew morphemes are joined per <c>!N</c> word first. Words that normalize to nothing never match. The section marks STEP
+/// appends to Hebrew words are left out of the comparison (<see cref="WithoutSectionMarks"/>); the speaker import (roadmap 0041.3) aligns through here too.
 /// </summary>
-public static class MaculaStepAligner
+public static partial class MaculaStepAligner
 {
+    [GeneratedRegex(@"(\s+[ספ׆])+\s*$")]
+    private static partial Regex SectionMarks();
+
+    /// <summary>STEP appends the Hebrew section marks (a lone samek, pe or nun) to the last word of a paragraph; their letters would spoil the comparison.</summary>
+    public static string WithoutSectionMarks(string stepText) => SectionMarks().Replace(stepText, string.Empty);
+
     /// <summary>Greek: NFD, no combining marks, lower case, final sigma to sigma, letters only.</summary>
     public static string NormalizeGreek(string text)
     {
@@ -98,7 +106,7 @@ public static class MaculaStepAligner
     public static MaculaVerseAlignment AlignVerse(IReadOnlyList<MaculaWord> maculaWords, IReadOnlyList<StepAlignWord> stepWords, bool hebrew)
     {
         var left = maculaWords.Select(w => Normalize(w.Text, hebrew)).ToArray();
-        var right = stepWords.Select(w => Normalize(w.Text, hebrew)).ToArray();
+        var right = stepWords.Select(w => Normalize(hebrew ? WithoutSectionMarks(w.Text) : w.Text, hebrew)).ToArray();
         var matched = Match(left, right);
         var result = new int?[left.Length];
         for (var i = 0; i < left.Length; i++)

@@ -30,7 +30,7 @@ public sealed record MaculaAlignmentReport(string Language, IReadOnlyList<Macula
 /// <summary>
 /// Computes <c>StepWordId</c> of the MACULA tokens (roadmap 0033.4): per book it reads the tokens and the STEP words, aligns verse by verse with
 /// <see cref="MaculaStepAligner"/> and writes only the rows whose value changes, so a repeated run on unchanged data writes nothing. Called by the MACULA
-/// import after the raw load, after every STEP word import and by the SeedDb verb <c>syntax-check</c>. One book at a time is in memory.
+/// import (after the raw load, or alone when the tokens are up to date), after every STEP word import and by the SeedDb verb <c>syntax-check</c>. One book at a time is in memory.
 /// </summary>
 public sealed class MaculaAlignmentService
 {
