@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
@@ -15,12 +15,14 @@ import { printPageApi, printPageKey } from "@/lib/printLayouts/page";
 import { usePrintLayout } from "@/lib/printLayouts/queries";
 import type { PrintLayout } from "@/lib/printLayouts/types";
 import { retryUnlessRateLimited } from "@/lib/queryClient";
+import { isTypingTarget, overlayOpen } from "@/lib/search/useSearchHotkey";
+import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { PrintPageEditor, printPagePath } from "./printLayouts/PrintPageEditor";
 
 const number = (param: string | undefined) =>
   param && /^\d{1,9}$/.test(param) ? Number(param) : undefined;
 
-/** The number the user reads in their book: opens that page. Mounted anew per page. */
+/** The number the user reads in their book: opens that page; `-` and `+` turn to the one before and after. Mounted anew per page. */
 function PageNumber({ layout, page }: { layout: PrintLayout; page: number }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -39,16 +41,38 @@ function PageNumber({ layout, page }: { layout: PrintLayout; page: number }) {
     event.preventDefault();
     open(number(draft.trim()));
   };
+  const exists = (to: number) => to >= layout.firstPage && to <= layout.lastPage;
+  const keys = useStableCallbacks({
+    down: (event: KeyboardEvent) => {
+      const to = event.key === "+" ? page + 1 : event.key === "-" ? page - 1 : undefined;
+      if (to === undefined || !exists(to) || event.repeat) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (isTypingTarget(event.target) || overlayOpen()) return;
+      event.preventDefault();
+      // whoever turns the page with a key goes on with the keys: the focus moves into the text
+      navigate(printPagePath(layout.id, to), { state: { focusText: true } });
+    },
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", keys.down);
+    return () => window.removeEventListener("keydown", keys.down);
+  }, [keys]);
   const step = (to: number, label: string, icon: "previous" | "next") => (
     <Button
       variant="ghost"
       size="sm"
       aria-label={label}
       title={label}
-      disabled={to < layout.firstPage || to > layout.lastPage}
+      aria-keyshortcuts={icon === "next" ? "Plus" : "-"}
+      disabled={!exists(to)}
       onClick={() => open(to)}
     >
       <Icon name={icon} size="md" />
+      <span aria-hidden="true" className="pointer-coarse:hidden">
+        <kbd className="rounded-sm border border-border px-1 text-xs font-normal text-fg-muted">
+          {icon === "next" ? "+" : "-"}
+        </kbd>
+      </span>
     </Button>
   );
   return (

@@ -10,7 +10,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
-function popoverOpen(): boolean {
+/** A dialog or a popover is open: single-key shortcuts of the page behind it rest. */
+export function overlayOpen(): boolean {
+  if (document.querySelector("dialog[open]")) return true;
   try {
     return document.querySelector(":popover-open") !== null;
   } catch {
@@ -34,7 +36,7 @@ export function useSearchHotkey(enabled: boolean, onOpen: () => void) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (isTypingTarget(event.target)) return;
       if (event.target instanceof Element && event.target.closest("[data-mapping-editor]")) return;
-      if (document.querySelector("dialog[open]") || popoverOpen()) return;
+      if (overlayOpen()) return;
       event.preventDefault();
       open.current();
     }

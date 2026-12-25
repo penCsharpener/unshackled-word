@@ -507,6 +507,37 @@ describe("record a page", () => {
     chosen(/Neuer Absatz/);
   });
 
+  it("turns the page with + and -", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    show();
+    await ready(2);
+    await user.keyboard("+");
+    await ready(3);
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-word"));
+    await user.keyboard("-");
+    await ready(2);
+
+    // typed into a field it stays there
+    await user.type(screen.getByLabelText("Zeilen dieser Seite"), "-");
+    expect(screen.getByLabelText("Zeilen dieser Seite")).toHaveValue("-");
+    expect(router.state.location.pathname).toBe("/edit/print-layouts/3/2");
+
+    // unsaved clicks are asked about, like with the buttons
+    await user.click(word("B49v6w3"));
+    await user.keyboard("+");
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    expect(router.state.location.pathname).toBe("/edit/print-layouts/3/2");
+  });
+
+  it("does not turn beyond the last page", async () => {
+    const user = userEvent.setup();
+    show("/edit/print-layouts/3/6");
+    await ready(6);
+    await user.keyboard("+");
+    expect(router.state.location.pathname).toBe("/edit/print-layouts/3/6");
+  });
+
   it("keeps the digit of a tool on the last page, which has no next one", async () => {
     const user = userEvent.setup();
     show("/edit/print-layouts/3/6");

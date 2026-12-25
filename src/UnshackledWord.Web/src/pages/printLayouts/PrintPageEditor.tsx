@@ -39,7 +39,7 @@ import {
 } from "@/lib/printLayouts/page";
 import { refreshPrintViews, useMyPrintProposals } from "@/lib/printLayouts/review";
 import type { PrintLayout } from "@/lib/printLayouts/types";
-import { isTypingTarget } from "@/lib/search/useSearchHotkey";
+import { isTypingTarget, overlayOpen } from "@/lib/search/useSearchHotkey";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { type EditorMark, EditorText } from "./editor/EditorText";
 import { type PageFailure, pageFailure } from "./editor/messages";
@@ -481,7 +481,7 @@ export function PrintPageEditor({
         const value = tools.find((v) => TOOL_KEYS[v] === event.key);
         // a digit in a field or a list of choices belongs to it
         if (value === undefined || busy || isTypingTarget(event.target)) return;
-        if (document.querySelector("dialog[open], :popover-open")) return;
+        if (overlayOpen()) return;
         event.preventDefault();
         choose(value);
         return;

@@ -42,6 +42,8 @@ Fixed: an edition could be given fewer lines than a recorded page has, and that 
 
 0.25.27 (2026-12-25, requested by the maintainer): the preview of a page numbers its lines ([04](04-print-editions.md)).
 
+0.25.28 (2026-12-25, requested by the maintainer): `+` and `-` open the next and the previous page in the page editor ([04](04-print-editions.md)).
+
 ### Deviations
 
 - The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning.
