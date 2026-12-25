@@ -81,8 +81,16 @@ export function useChapterWords(ref: ChapterRef | null, level = BASE_LEVEL) {
 
 /** The words of a whole Bible book, in reading order. */
 const toBookWords = (response: GetBookTextResponse): BookWord[] =>
-  response.verses.flatMap(({ chapter, verse, words }) =>
-    words.map((text) => ({ chapter, verse, text })),
+  response.verses.flatMap(({ hebRefId, chapter, verse, words, basePositions }) =>
+    words.map((text, i) => ({
+      chapter,
+      verse,
+      text,
+      book: response.bibleBookId,
+      hebRefId,
+      // unrevised verses have their words at their own positions
+      position: basePositions ? (basePositions[i] ?? undefined) : i + 1,
+    })),
   );
 
 export const bookTextQuery = (bookId: number, level = BASE_LEVEL) =>

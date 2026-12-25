@@ -1,21 +1,71 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
-import { BOOK_GEOMETRY_KEY, BOOK_STAGE_KEY, resetBookSettings } from "@/lib/bible/bookSettings";
+import { AuthProvider } from "@/lib/auth/AuthContext";
+import {
+  BOOK_EDITION_KEY,
+  BOOK_GEOMETRY_KEY,
+  BOOK_STAGE_KEY,
+  resetBookSettings,
+} from "@/lib/bible/bookSettings";
 import { setReaderView } from "@/lib/bible/readerView";
+import type { PrintLayout } from "@/lib/printLayouts/types";
 import { ReaderViewMenu, SETTLE_MS } from "./ReaderViewMenu";
+
+const edition: PrintLayout = {
+  id: 7,
+  name: "Taschenausgabe",
+  firstPage: 1,
+  lastPage: 900,
+  columnsPerPage: 1,
+  linesPerColumn: 42,
+  columnWidthEm: 26.5,
+  versePerLine: true,
+  bookStart: "continuous",
+  evenPagesLeft: true,
+  openEstimatedPages: false,
+  state: "active",
+  isbns: [],
+  recordedPages: 0,
+  updatedAt: "2026-12-25T10:00:00Z",
+};
+let editions: PrintLayout[] = [];
 
 beforeEach(async () => {
   await i18n.changeLanguage("de");
+  editions = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes("/auth/me")
+        ? new Response("", { status: 401 })
+        : new Response(JSON.stringify({ printLayouts: editions })),
+    ),
+  );
 });
+
+/** The settings ask who is signed in: the editions depend on it. */
+function menu() {
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider>
+        <MemoryRouter>
+          <ReaderViewMenu />
+        </MemoryRouter>
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+}
 
 afterEach(() => {
   vi.useRealTimers();
   setReaderView("flow");
   resetBookSettings();
   localStorage.clear();
+  vi.unstubAllGlobals();
 });
 
 const geometry = () => JSON.parse(localStorage.getItem(BOOK_GEOMETRY_KEY) ?? "null");
@@ -28,21 +78,13 @@ const settle = () => act(() => vi.advanceTimersByTime(SETTLE_MS));
 
 function openBook() {
   setReaderView("book");
-  render(
-    <MemoryRouter>
-      <ReaderViewMenu />
-    </MemoryRouter>,
-  );
+  menu();
   open();
 }
 
 describe("ReaderViewMenu", () => {
   it("offers page settings only in the book view", () => {
-    render(
-      <MemoryRouter>
-        <ReaderViewMenu />
-      </MemoryRouter>,
-    );
+    menu();
     open();
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(screen.queryByLabelText("Zeilen je Spalte (30–70)")).not.toBeInTheDocument();
@@ -115,16 +157,13 @@ describe("ReaderViewMenu", () => {
   it("is used by keyboard: fields keep their keys, the entries move by arrows", async () => {
     const user = userEvent.setup();
     setReaderView("book");
-    render(
-      <MemoryRouter>
-        <ReaderViewMenu />
-      </MemoryRouter>,
-    );
+    menu();
     screen.getByRole("button", { name: "Ansicht" }).focus();
     await user.keyboard("{Enter}");
     expect(screen.getByRole("menuitemradio", { name: "Buch" })).toHaveFocus();
     await user.keyboard("{ArrowUp}");
     expect(screen.getByRole("menuitemradio", { name: "Fließtext" })).toHaveFocus();
+    await user.tab();
     await user.tab();
     await user.tab();
     await user.tab();
@@ -135,5 +174,46 @@ describe("ReaderViewMenu", () => {
     expect(lines()).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "Ansicht" })).toHaveFocus();
+  });
+
+  it("offers the printed editions, whose page replaces the reader's own settings", async () => {
+    editions = [
+      edition,
+      { ...edition, id: 8, name: "Vorschlag", state: "proposed" },
+      { ...edition, id: 9, name: "Abgelehnt", state: "rejected" },
+    ];
+    localStorage.setItem(BOOK_GEOMETRY_KEY, JSON.stringify({ columns: 2, linesPerColumn: 61 }));
+    localStorage.setItem(BOOK_STAGE_KEY, JSON.stringify({ maxPages: 1, minFont: 14 }));
+    const user = userEvent.setup();
+    openBook();
+    const choice = screen.getByLabelText("Seitenaufteilung:");
+    await screen.findByRole("option", { name: "Taschenausgabe" });
+    expect([...(choice as HTMLSelectElement).options].map((o) => o.text)).toEqual([
+      "Frei",
+      "Taschenausgabe",
+      "Vorschlag (vorgeschlagen)",
+    ]);
+    expect(lines()).toHaveValue(61);
+    await user.selectOptions(choice, "7");
+    expect(localStorage.getItem(BOOK_EDITION_KEY)).toBe("7");
+    expect(screen.getByText(/Die Druckausgabe gibt Spalten/)).toBeInTheDocument();
+    expect(lines()).toHaveValue(42);
+    expect(width()).toHaveValue(26.5);
+    expect(lines()).toBeDisabled();
+    expect(width()).toBeDisabled();
+    expect(screen.getByLabelText("Spalten je Seite:")).toBeDisabled();
+    expect(screen.getByLabelText("Spalten je Seite:")).toHaveValue("1");
+    expect(screen.getByRole("switch", { name: "Jeder Vers auf neuer Zeile" })).toBeDisabled();
+    // what belongs to the window stays the reader's
+    expect(screen.getByLabelText("Seiten höchstens:")).toBeEnabled();
+    expect(screen.getByLabelText("Kleinste Schrift in px (10–20)")).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Zurücksetzen" }));
+    expect(stage()).toBeNull();
+    expect(geometry().linesPerColumn).toBe(61);
+    expect(localStorage.getItem(BOOK_EDITION_KEY)).toBe("7");
+    await user.selectOptions(screen.getByLabelText("Seitenaufteilung:"), "");
+    expect(localStorage.getItem(BOOK_EDITION_KEY)).toBeNull();
+    expect(lines()).toHaveValue(61);
+    expect(lines()).toBeEnabled();
   });
 });

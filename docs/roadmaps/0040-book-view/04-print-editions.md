@@ -74,4 +74,4 @@ Active editions are part of the CC0 seed (`assets/seed/print-layouts`). `PrintLa
 | `PUT api/printLayouts/{id}/pages/{page}` | maintainer: saved; others: suggestion |
 | `GET api/maintainer/print-layout-proposals`, `POST .../{id}/accept`, `POST .../{id}/reject` | maintainer |
 
-New components, to approve before their row: `PrintPageEditor`, `PrintLayoutForm`. The review page reuses `ChangeReviewList` if it fits.
+New components, approved by the maintainer on 2026-12-25: `PrintPageEditor`, `PrintLayoutForm`. The review page reuses `ChangeReviewList` if it fits.

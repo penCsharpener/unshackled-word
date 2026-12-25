@@ -15,6 +15,7 @@ import {
   type BookPageLayout,
   type BookWord,
   PAGE_METRICS,
+  pageSide,
 } from "@/lib/bible/bookLayout";
 import {
   type BookPosition,
@@ -27,6 +28,7 @@ import {
   MIN_BOOK_FONT,
   pickBookStage,
   positionOfWord,
+  spreadShift,
   spreadStart,
   stepBook,
   visibleWords,
@@ -35,26 +37,39 @@ import { visibleBottom } from "@/lib/bible/revealWord";
 import { BookPage, type BookPageContent } from "./BookPage";
 import { BookPageBar } from "./BookPageBar";
 
+/** A page of a printed edition that is turned to before its words are known. */
+export interface BookPlace {
+  page: number;
+  last: boolean;
+}
+
 export interface BookViewProps {
-  /** The open Bible book: a new one is a new open book, never a slide. */
+  /**
+   * The open book: a new one is never a slide. The Bible book in the free layout; one value for a printed edition, whose
+   * pages keep their numbers across Bible books.
+   */
   bookId: number;
   geometry: BookGeometry;
   /** Most pages at once. */
   maxPages?: 1 | 2;
   /** Smallest font in px; below it less of the book is shown. */
   minFont?: number;
-  /** The laid out Bible book and its words; absent while loading or after an error (then `children` say so). */
+  /** The laid out pages (of a Bible book, or a part of a printed edition) and their words; absent while loading or after an error (then `children` say so). */
   pages?: BookPageLayout[];
   words?: readonly BookWord[];
-  /** Index of the active word, which stays visible; "end" shows the last part of the book. */
-  anchor: number | "end";
+  /**
+   * Index of the active word, which stays visible; "end" shows the last part of the laid out pages, a place a numbered
+   * page (its last column with `last`). Both are reported back by `onMove` as soon as the pages are laid out.
+   */
+  anchor: number | "end" | BookPlace;
   /** Passage on a page, printed in its head. */
   rangeOf: (page: BookPageLayout) => string;
+  /** There is more before the first and after the last laid out page. */
   hasPreviousBook: boolean;
   hasNextBook: boolean;
   /** The reader turned: the new active word. */
   onMove: (word: number) => void;
-  /** The reader turned over an end of the Bible book. */
+  /** The reader turned over an end of the laid out pages. */
   onLeave: (step: -1 | 1) => void;
   /** Words and numbers of the pages; absent: plain text. */
   content?: BookPageContent;
@@ -71,6 +86,23 @@ export interface BookViewProps {
   /** Between the area and the page bar: the chip of the search marks and notices. */
   strip?: ReactNode;
   children?: ReactNode;
+}
+
+function positionOf(pages: readonly BookPageLayout[], anchor: BookViewProps["anchor"]) {
+  if (typeof anchor === "number") return positionOfWord(pages, anchor);
+  if (anchor === "end") return lastPosition(pages);
+  const page = pages.findIndex((p) => p.number === anchor.page);
+  if (page < 0) return lastPosition(pages);
+  const columns = pages[page]?.columns ?? [];
+  const holds = (c: { start: number; end: number }) => c.end > c.start;
+  const column = anchor.last ? columns.findLastIndex(holds) : columns.findIndex(holds);
+  return { page, column: Math.max(0, column) };
+}
+
+/** Page number of the left page of the spread holding a page: names the open spread. */
+function spreadNumber(pages: readonly BookPageLayout[], page: number) {
+  const left = spreadStart(page, spreadShift(pages));
+  return pages[left]?.number ?? (pages[0]?.number ?? 1) - 1;
 }
 
 /**
@@ -112,11 +144,7 @@ export function BookView({
   const spread = useRef<string>(undefined);
 
   const ready = !!pages?.length && !!words;
-  const position: BookPosition | undefined = ready
-    ? anchor === "end"
-      ? lastPosition(pages)
-      : positionOfWord(pages, anchor)
-    : undefined;
+  const position: BookPosition | undefined = ready ? positionOf(pages, anchor) : undefined;
 
   const latest = useRef({ pages, words, position, stage, anchor, onMove, onLeave, geometry });
   latest.current = { pages, words, position, stage, anchor, onMove, onLeave, geometry };
@@ -128,12 +156,13 @@ export function BookView({
     const now = size.current;
     if (!position || !now || !strip.current) return;
     const shownWidth = bookWindow(now.stage, geometry, now.width, now.font);
-    const x = bookOffset(now.stage, position, geometry, shownWidth, now.font);
+    const shift = spreadShift(latest.current.pages ?? []);
+    const x = bookOffset(now.stage, position, geometry, shownWidth, now.font, shift);
     strip.current.style.setProperty("--book-x", `${x}px`);
     strip.current.parentElement?.style.setProperty("--book-window", `${shownWidth}px`);
     // the columns of which only the edge is seen are out of reach
     for (const [index, page] of Array.from(strip.current.children).entries()) {
-      const shown = spreadStart(position.page) + index === position.page;
+      const shown = spreadStart(position.page, shift) + index === position.page;
       for (const [column, element] of page.querySelectorAll(".book-column").entries()) {
         element.toggleAttribute(
           "inert",
@@ -152,7 +181,7 @@ export function BookView({
     const element = area.current;
     const now = size.current;
     const sheet = strip.current?.parentElement;
-    if (!pages || !position || anchor === "end" || !element || !now || !sheet) return;
+    if (!pages || !position || typeof anchor !== "number" || !element || !now || !sheet) return;
     const top = sheet.offsetTop + lineTop(pages, position, anchor) * now.font;
     const bottom = top + PAGE_METRICS.lineHeight * now.font;
     // the study sheet covers the bottom of the area
@@ -208,7 +237,7 @@ export function BookView({
     if (!position || !strip.current || !area.current) return;
     const turn = turning.current;
     turning.current = undefined;
-    const open = `${bookId}-${spreadStart(position.page)}`;
+    const open = `${bookId}-${spreadNumber(latest.current.pages ?? [], position.page)}`;
     // within the open book the pages slide; a new spread has its own entrance
     strip.current.toggleAttribute("data-slide", !!turn && spread.current === open);
     spread.current = open;
@@ -259,13 +288,13 @@ export function BookView({
   );
   useBookInput(area, step, onArrow);
 
-  // the last part of the previous book is only known after its layout: then the address follows it
-  const arrivedAtEnd = anchor === "end" && ready;
+  // what lies on a page before or after the laid out ones is only known after its layout: then the address follows it
+  const arrived = typeof anchor !== "number" && ready;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per arrival
   useEffect(() => {
-    const { pages } = latest.current;
-    if (arrivedAtEnd && pages) move(lastPosition(pages));
-  }, [arrivedAtEnd, pages]);
+    const { pages, anchor } = latest.current;
+    if (arrived && pages) move(positionOf(pages, anchor));
+  }, [arrived, pages]);
 
   const canTurn = (direction: -1 | 1) =>
     !!position &&
@@ -275,27 +304,41 @@ export function BookView({
   let label = "";
   let sheet: ReactNode;
   if (ready && position) {
-    const first = spreadStart(position.page);
+    const first = spreadStart(position.page, spreadShift(pages));
     const current = pages[position.page] as BookPageLayout;
+    const both = [pages[first], pages[first + 1]];
+    const onShow = stage === "two" ? both.filter((page) => page !== undefined) : [current];
     if (stage === "two") {
-      const right = pages[first + 1];
-      const from = (pages[first] as BookPageLayout).number;
-      label = right
-        ? t("bible.book.spread", { from, to: right.number })
-        : t("bible.book.single", { page: from });
+      const [left, right] = onShow;
+      label =
+        left && right
+          ? t("bible.book.spread", { from: left.number, to: right.number })
+          : t("bible.book.single", { page: left?.number });
     } else {
-      label = t(current.number % 2 === 1 ? "bible.book.positionLeft" : "bible.book.positionRight", {
-        page: current.number,
-      });
+      label = t(
+        pageSide(current) === "left" ? "bible.book.positionLeft" : "bible.book.positionRight",
+        { page: current.number },
+      );
       if (stage === "column" && geometry.columns === 2) {
         label = t("bible.book.column", { position: label, column: position.column + 1 });
       }
     }
+    // printed editions: recorded or computed, always said
+    if (current.estimated !== undefined) {
+      const estimated = onShow.filter((page) => page.estimated);
+      if (estimated.length === 0) label = t("bible.book.recorded", { position: label });
+      else if (estimated.length === onShow.length) {
+        label = t("bible.book.estimated", { position: label });
+      } else {
+        label = t("bible.book.partlyEstimated", { position: label, page: estimated[0]?.number });
+      }
+    }
+    const number = spreadNumber(pages, position.page);
     sheet = (
-      <div key={`${bookId}-${first}`} className="book-sheet" data-turned={turned}>
+      <div key={`${bookId}-${number}`} className="book-sheet" data-turned={turned}>
         <div ref={strip} className="book-strip">
-          {[first, first + 1].map((index) => {
-            const page = pages[index];
+          {both.map((page, offset) => {
+            const index = first + offset;
             return (
               <div
                 key={index}
@@ -304,6 +347,7 @@ export function BookView({
               >
                 <BookPage
                   page={page}
+                  side={offset === 0 ? "left" : "right"}
                   geometry={geometry}
                   range={page ? rangeOf(page) : ""}
                   content={content}

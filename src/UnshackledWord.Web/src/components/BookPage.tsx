@@ -1,7 +1,14 @@
 import { Fragment, memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { BookGeometry, BookPageLayout, BookTextLine } from "@/lib/bible/bookLayout";
-import { pageSize } from "@/lib/bible/bookLayout";
+import {
+  type BookGeometry,
+  type BookPageLayout,
+  type BookTextLine,
+  PAGE_METRICS,
+  pageSide,
+  pageSize,
+  usedLines,
+} from "@/lib/bible/bookLayout";
 
 /** Puts CSS custom properties on an element (no inline styles); `index.css` turns them into lengths. */
 const properties = (values: Record<`--${string}`, number>) => (element: HTMLElement | null) => {
@@ -74,8 +81,10 @@ function TextLine({ line, content }: { line: BookTextLine; content?: BookPageCon
 }
 
 export interface BookPageProps {
-  /** Absent: the empty right page of a book with an odd page count. */
+  /** Absent: the empty page beside a single first or last page. */
   page?: BookPageLayout;
+  /** Side of an absent page. */
+  side?: "left" | "right";
   geometry: BookGeometry;
   /** Passage on the page, printed in its head. */
   range: string;
@@ -84,16 +93,27 @@ export interface BookPageProps {
 }
 
 /** One printed page: head with page number (outer side) and passage, then the columns. Odd pages are left pages. */
-export const BookPage = memo(function BookPage({ page, geometry, range, content }: BookPageProps) {
+export const BookPage = memo(function BookPage({
+  page,
+  side = "right",
+  geometry,
+  range,
+  content,
+}: BookPageProps) {
   const { t } = useTranslation();
   const size = pageSize(geometry);
+  // a printed column that does not fit makes its page higher: nothing is cut off
+  const lines = Math.max(
+    geometry.linesPerColumn,
+    ...(page?.columns.map((column) => usedLines(column.lines)) ?? []),
+  );
   const dimensions = properties({
     "--book-page-w": size.width,
-    "--book-page-h": size.height,
+    "--book-page-h": size.height + (lines - geometry.linesPerColumn) * PAGE_METRICS.lineHeight,
     "--book-column-w": geometry.columnWidth,
   });
-  if (!page) return <div ref={dimensions} className="book-page" data-side="right" />;
-  const left = page.number % 2 === 1;
+  if (!page) return <div ref={dimensions} className="book-page" data-side={side} />;
+  const left = pageSide(page) === "left";
   const number = <span className="font-semibold">{page.number}</span>;
   return (
     <section
@@ -109,9 +129,10 @@ export const BookPage = memo(function BookPage({ page, geometry, range, content 
       </p>
       {page.columns.map((column, index) => (
         <div
-          key={column.start}
+          // biome-ignore lint/suspicious/noArrayIndexKey: a page has its columns in place
+          key={index}
           lang="de"
-          ref={properties({ "--book-column": index })}
+          ref={properties({ "--book-column": index, "--book-tracking": column.tracking ?? 0 })}
           className="book-column"
           // verse numbers stand in the outer margin
           data-margin={
@@ -119,7 +140,14 @@ export const BookPage = memo(function BookPage({ page, geometry, range, content 
           }
         >
           {column.lines.map((line, row) =>
-            line.kind === "title" ? (
+            line.kind === "space" ? (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
+                key={row}
+                ref={properties({ "--book-lines": line.height })}
+                className="book-gap"
+              />
+            ) : line.kind === "title" ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
               <h2 key={row} className="book-title">
                 <span>{line.text}</span>

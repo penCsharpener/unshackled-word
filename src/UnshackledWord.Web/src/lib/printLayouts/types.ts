@@ -67,6 +67,24 @@ export interface PrintLayoutProblem {
   pages?: number;
 }
 
+/** `GET printLayouts/{id}/columns` (roadmap 0040.9): the start of every column, by page and column. */
+export interface PrintColumns {
+  printLayoutId: number;
+  columns: {
+    page: number;
+    column: number;
+    hebRefId: number;
+    position: number;
+    estimated: boolean;
+    /** A recorded column a maintainer should look at; it may contradict its neighbours. */
+    check?: boolean;
+  }[];
+  unplaced?: number;
+  breaks?: { hebRefId: number; position: number; emptyLinesBefore?: number }[];
+  /** Pages that end early. */
+  lineCounts?: { page: number; lineCount: number }[];
+}
+
 /** Pages an edition has in total, recorded or not. */
 export const pageCount = (layout: Pick<PrintLayout, "firstPage" | "lastPage">) =>
   layout.lastPage - layout.firstPage + 1;

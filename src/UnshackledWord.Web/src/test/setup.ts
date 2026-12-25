@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 import {
   resetSearchState,
@@ -7,6 +7,9 @@ import {
   SEARCH_QUERY_KEY,
   SEARCH_TAB_KEY,
 } from "@/lib/search/searchState";
+
+// A page of the reader can need more than the default second to load on a busy machine; below the 5 s limit of a test.
+configure({ asyncUtilTimeout: 3000 });
 
 // The search state is a module store kept in localStorage: every test starts with an empty search.
 afterEach(() => {

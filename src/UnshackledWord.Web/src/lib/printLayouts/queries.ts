@@ -5,12 +5,28 @@ import { retryUnlessRateLimited } from "@/lib/queryClient";
 import { printLayoutApi, printLayoutKeys } from "./api";
 
 /** The editions the caller may see; waits for the session, so the answer is the signed-in one. */
-export function usePrintLayouts() {
+export function usePrintLayouts(wanted = true) {
   const { status, user } = useAuth();
   return useQuery({
     queryKey: printLayoutKeys.list(user?.userId ?? null),
     queryFn: ({ signal }) => printLayoutApi.list(signal),
-    enabled: status !== "loading",
+    enabled: wanted && status !== "loading",
+  });
+}
+
+/** A missing edition stays missing: do not ask twice. */
+const retryUnlessMissing = (count: number, error: Error) =>
+  !(error instanceof ApiError && error.status === 404) && retryUnlessRateLimited(count, error);
+
+/** The column starts of an edition; `id` undefined loads nothing. */
+export function usePrintColumns(id: number | undefined) {
+  const { status, user } = useAuth();
+  return useQuery({
+    queryKey: printLayoutKeys.columns(id ?? 0, user?.userId ?? null),
+    queryFn: ({ signal }) => printLayoutApi.columns(id as number, signal),
+    enabled: status !== "loading" && id !== undefined,
+    staleTime: 5 * 60_000,
+    retry: retryUnlessMissing,
   });
 }
 
@@ -21,8 +37,6 @@ export function usePrintLayout(id: number | undefined) {
     queryKey: printLayoutKeys.detail(id ?? 0, user?.userId ?? null),
     queryFn: ({ signal }) => printLayoutApi.get(id as number, signal),
     enabled: status !== "loading" && id !== undefined,
-    // a missing edition stays missing: do not ask twice
-    retry: (count, error) =>
-      !(error instanceof ApiError && error.status === 404) && retryUnlessRateLimited(count, error),
+    retry: retryUnlessMissing,
   });
 }

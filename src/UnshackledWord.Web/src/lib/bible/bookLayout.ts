@@ -7,6 +7,11 @@ export interface BookWord {
   chapter: number;
   verse: number;
   text: string;
+  /** Bible book, Elb1871 verse (`HebRefId`) and position in it: where printed editions record their columns. */
+  book?: number;
+  hebRefId?: number;
+  /** Absent for a word of a revision that has no base in Elb1871. */
+  position?: number;
 }
 
 export interface BookGeometry {
@@ -58,10 +63,6 @@ export interface BookLayoutInput {
   words: readonly BookWord[];
   geometry: BookGeometry;
   measure: MeasureText;
-  /** Phase B (printed editions): word indexes that start a column. Not applied yet. */
-  columnStarts?: readonly number[];
-  /** Phase B: empty lines before a word index. Not applied yet. */
-  paragraphs?: ReadonlyMap<number, number>;
 }
 
 /** A word of the line (`word` is its index in the input) or the asterisk between two verses (`word` null). */
@@ -74,6 +75,12 @@ export interface BookTitleLine {
   kind: "title";
   text: string;
   /** In lines. */
+  height: number;
+}
+
+/** Empty lines before a paragraph of a printed edition. */
+export interface BookSpaceLine {
+  kind: "space";
   height: number;
 }
 
@@ -90,18 +97,26 @@ export interface BookTextLine {
   items: BookLineItem[];
 }
 
-export type BookLine = BookTitleLine | BookTextLine;
+export type BookLine = BookTitleLine | BookSpaceLine | BookTextLine;
 
 export interface BookColumn {
   lines: BookLine[];
   /** Word indexes `start` (inclusive) to `end` (exclusive). */
   start: number;
   end: number;
+  /** Letter spacing in em (negative) with which a printed column was made to fit; absent: normal. */
+  tracking?: number;
+  /** Lines of a printed column below its text area: it did not fit even at the tightest spacing. */
+  overflow?: number;
 }
 
 export interface BookPageLayout {
-  /** From 1 per Bible book; odd pages are left pages. */
+  /** From 1 per Bible book in the free layout, else the printed page number. */
   number: number;
+  /** Set for printed editions; else odd pages are left pages (`pageSide`). */
+  side?: "left" | "right";
+  /** Printed editions: true if the place of any column of the page is computed, false if all are recorded. */
+  estimated?: boolean;
   columns: BookColumn[];
 }
 
@@ -109,12 +124,13 @@ interface OpenLine extends BookTextLine {
   width: number;
 }
 
-function breakLines({ title, words, geometry, measure }: BookLayoutInput): BookLine[] {
-  const { columnWidth, versePerLine } = geometry;
-  const space = measure(" ");
-  const star = measure("*");
+export const pageSide = (page: Pick<BookPageLayout, "number" | "side">): "left" | "right" =>
+  page.side ?? (page.number % 2 === 1 ? "left" : "right");
+
+/** Measured widths, one measurement per distinct text. */
+function measurer(measure: MeasureText) {
   const widths = new Map<string, number>();
-  const widthOf = (text: string) => {
+  return (text: string) => {
     let width = widths.get(text);
     if (width === undefined) {
       width = measure(text);
@@ -122,9 +138,34 @@ function breakLines({ title, words, geometry, measure }: BookLayoutInput): BookL
     }
     return width;
   };
+}
 
-  const lines: BookLine[] =
-    words.length > 0 ? [{ kind: "title", text: title, height: TITLE_LINES }] : [];
+interface Segment {
+  words: readonly BookWord[];
+  /** Word indexes `from` (inclusive) to `to` (exclusive). */
+  from: number;
+  to: number;
+  /** Name of a Bible book by the index of its first word. */
+  titles: ReadonlyMap<number, string>;
+  geometry: BookGeometry;
+  measure: MeasureText;
+  widthOf: (text: string) => number;
+  /** Letter spacing in em, added to every character. */
+  tracking: number;
+  /** Empty lines before a word index that starts a paragraph. */
+  breaks?: ReadonlyMap<number, number>;
+  /** The asterisk before the first word found no room before `from`. */
+  star?: boolean;
+}
+
+/** The words `from` to `to` as lines; `star`: the asterisk before the word `to` still has to be set. */
+function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
+  const { words, from, to, titles, geometry, measure, widthOf, tracking, breaks } = segment;
+  const { columnWidth, versePerLine } = geometry;
+  const space = widthOf(" ") + tracking;
+  const star = widthOf("*") + tracking;
+
+  const lines: BookLine[] = [];
   let line: OpenLine | undefined;
   /** Indented lines still to come beside the chapter number, and their indent. */
   let indented = 0;
@@ -164,17 +205,43 @@ function breakLines({ title, words, geometry, measure }: BookLayoutInput): BookL
   };
   const fits = (width: number) =>
     !!line && line.width + space + width <= columnWidth - line.indent + 1e-9;
-
-  words.forEach((word, index) => {
+  const endChapter = () => {
+    const last = lines[lines.length - 1];
+    if (chapterLines === 1 && last?.kind === "text" && last.chapter !== undefined) {
+      last.height = CHAPTER_LINES;
+    }
+  };
+  const startsChapter = (index: number) => {
     const before = words[index - 1];
-    const newChapter = before?.chapter !== word.chapter;
-    const newVerse = newChapter || before?.verse !== word.verse;
-    let asterisk = false;
+    return before?.chapter !== words[index]?.chapter || before?.book !== words[index]?.book;
+  };
+  const startsVerse = (index: number) =>
+    startsChapter(index) || words[index - 1]?.verse !== words[index]?.verse;
+
+  for (let index = from; index < to; index++) {
+    const word = words[index] as BookWord;
+    const newChapter = startsChapter(index);
+    const newVerse = startsVerse(index);
+    const gap = breaks?.get(index);
+    let asterisk = index === from && !!segment.star;
 
     if (newChapter) {
       close(true);
-      const last = lines[lines.length - 1];
-      if (chapterLines === 1 && last) last.height = CHAPTER_LINES;
+      endChapter();
+    } else if (newVerse && versePerLine) {
+      close(true);
+    } else if (newVerse && index > from) {
+      // the asterisk stays at the end of the line; without room it starts the next one
+      if (fits(star)) add({ word: null, text: "*" }, star);
+      else asterisk = true;
+    }
+    if (gap !== undefined) {
+      close(true);
+      if (gap > 0) lines.push({ kind: "space", height: gap });
+    }
+    const title = titles.get(index);
+    if (title !== undefined) lines.push({ kind: "title", text: title, height: TITLE_LINES });
+    if (newChapter) {
       chapterLines = 0;
       indented = CHAPTER_LINES;
       indent = Math.max(
@@ -183,31 +250,44 @@ function breakLines({ title, words, geometry, measure }: BookLayoutInput): BookL
       );
       open();
       if (line) line.chapter = word.chapter;
-    } else if (newVerse && versePerLine) {
-      close(true);
-    } else if (newVerse) {
-      // the asterisk stays at the end of the line; without room it starts the next one
-      if (fits(star)) add({ word: null, text: "*" }, star);
-      else asterisk = true;
     }
 
-    const width = widthOf(word.text);
+    const width = widthOf(word.text) + tracking * word.text.length;
     if (line && line.items.length > 0 && (asterisk || !fits(width))) close(false);
     if (!line) open();
     if (asterisk) add({ word: null, text: "*" }, star);
     add({ word: index, text: word.text }, width);
     // verse 1 of a chapter is named by the chapter number
     if (newVerse && !(newChapter && word.verse === 1)) line?.verses.push(word.verse);
-  });
-  close(true);
-  const last = lines[lines.length - 1];
-  if (chapterLines === 1 && last) last.height = CHAPTER_LINES;
-  return lines;
+  }
+
+  // where the segment ends inside the text: does the paragraph go on?
+  const next = words[to];
+  const newVerse = !!next && !startsChapter(to) && startsVerse(to);
+  let pending = false;
+  if (newVerse && !versePerLine) {
+    if (fits(star)) add({ word: null, text: "*" }, star);
+    else pending = true;
+  }
+  close(!next || startsChapter(to) || (newVerse && versePerLine) || !!breaks?.has(to));
+  endChapter();
+  return { lines, star: pending };
 }
 
 /** Free layout: the columns are filled line by line. A Bible book starts on a new left page (one book per call). */
 export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
-  const { columns: perPage, linesPerColumn } = input.geometry;
+  const { title, words, geometry, measure } = input;
+  const { columns: perPage, linesPerColumn } = geometry;
+  const { lines: all } = breakLines({
+    words,
+    from: 0,
+    to: words.length,
+    titles: new Map([[0, title]]),
+    geometry,
+    measure,
+    widthOf: measurer(measure),
+    tracking: 0,
+  });
   const columns: BookColumn[] = [];
   let lines: BookLine[] = [];
   let used = 0;
@@ -220,7 +300,7 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     used = 0;
     start = end;
   };
-  for (const line of breakLines(input)) {
+  for (const line of all) {
     // a chapter number needs two free lines
     const needed =
       line.kind === "text" && line.chapter !== undefined
@@ -242,6 +322,81 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     pages.push({ number: pages.length + 1, columns: columns.slice(i, i + perPage) });
   }
   return pages;
+}
+
+/** Steps and limit of the tighter letter spacing of a printed column, in em. */
+export const TRACKING_STEP = 0.004;
+/** `steps` of them as a letter spacing; rounded, as it is written to CSS. */
+const trackingOf = (steps: number) =>
+  steps === 0 ? 0 : -Math.round(steps * TRACKING_STEP * 1000) / 1000;
+const TRACKING_STEPS = 9;
+
+export const usedLines = (lines: readonly BookLine[]) =>
+  lines.reduce((sum, line) => sum + line.height, 0);
+
+export interface FixedColumn {
+  /** Word indexes `start` (inclusive) to `end` (exclusive). */
+  start: number;
+  end: number;
+  /** Lines the printed column has. */
+  lines: number;
+}
+
+export interface FixedPage {
+  number: number;
+  side: "left" | "right";
+  estimated: boolean;
+  columns: readonly FixedColumn[];
+}
+
+export interface FixedLayoutInput {
+  words: readonly BookWord[];
+  /** Name of a Bible book by the index of its first word. */
+  titles: ReadonlyMap<number, string>;
+  geometry: BookGeometry;
+  measure: MeasureText;
+  breaks: ReadonlyMap<number, number>;
+  pages: readonly FixedPage[];
+}
+
+/**
+ * Printed edition: every column holds exactly its words. One that is too long for its lines is set tighter, step by step;
+ * if that is not enough, the extra lines stay below the text area (docs/roadmaps/0040-book-view/04, "Fitting a column").
+ */
+export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
+  const { words, titles, geometry, measure, breaks } = input;
+  const widthOf = measurer(measure);
+  let star = false;
+  return input.pages.map(({ columns, ...page }) => ({
+    ...page,
+    columns: columns.map(({ start, end, lines: capacity }) => {
+      let step = 0;
+      let broken: ReturnType<typeof breakLines>;
+      let over: number;
+      do {
+        broken = breakLines({
+          words,
+          from: start,
+          to: end,
+          titles,
+          geometry,
+          measure,
+          widthOf,
+          tracking: trackingOf(step),
+          breaks,
+          star,
+        });
+        over = usedLines(broken.lines) - capacity;
+      } while (over > 0 && step++ < TRACKING_STEPS);
+      // an empty column passes the asterisk on
+      if (end > start) star = broken.star;
+      const column: BookColumn = { lines: broken.lines, start, end };
+      const tracking = Math.min(step, TRACKING_STEPS);
+      if (tracking > 0) column.tracking = trackingOf(tracking);
+      if (over > 0) column.overflow = over;
+      return column;
+    }),
+  }));
 }
 
 /** Index of the page holding a word; the last page for an index past the end. */

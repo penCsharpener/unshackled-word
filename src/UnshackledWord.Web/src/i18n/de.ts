@@ -903,6 +903,11 @@ export const de = {
       books: "Altes und Neues Testament",
     },
     view: {
+      edition: "Seitenaufteilung",
+      editionFree: "Frei",
+      editionProposed: "{{name}} (vorgeschlagen)",
+      editionFixed: "Die Druckausgabe gibt Spalten, Zeilen, Spaltenbreite und Verszeilen vor.",
+      editionsFailed: "Die Druckausgaben konnten nicht geladen werden.",
       menu: "Ansicht",
       flow: "Fließtext",
       book: "Buch",
@@ -918,6 +923,12 @@ export const de = {
       reset: "Zurücksetzen",
     },
     book: {
+      recorded: "{{position}} · erfasst",
+      estimated: "{{position}} · geschätzt",
+      partlyEstimated: "{{position}} · geschätzt: Seite {{page}}",
+      editionGone:
+        "Die gewählte Druckausgabe ist nicht mehr verfügbar. Es gilt die freie Seitenaufteilung.",
+      editionGoneOk: "Verstanden",
       region: "Buchseite",
       verses: "Verse auf der Seite",
       page: "Seite {{page}}: {{range}}",

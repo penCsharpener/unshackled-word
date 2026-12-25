@@ -1,5 +1,10 @@
 import { ApiError, api } from "@/lib/api";
-import type { PrintLayout, PrintLayoutProblem, SavePrintLayoutRequest } from "./types";
+import type {
+  PrintColumns,
+  PrintLayout,
+  PrintLayoutProblem,
+  SavePrintLayoutRequest,
+} from "./types";
 
 const BASE = "/printLayouts";
 
@@ -8,12 +13,15 @@ export const printLayoutKeys = {
   all: ["printLayouts"] as const,
   list: (userId: number | null) => ["printLayouts", "list", userId] as const,
   detail: (id: number, userId: number | null) => ["printLayouts", "detail", id, userId] as const,
+  columns: (id: number, userId: number | null) => ["printLayouts", "columns", id, userId] as const,
 };
 
 export const printLayoutApi = {
   list: async (signal?: AbortSignal) =>
     (await api.get<{ printLayouts: PrintLayout[] }>(BASE, signal)).printLayouts,
   get: (id: number, signal?: AbortSignal) => api.get<PrintLayout>(`${BASE}/${id}`, signal),
+  columns: (id: number, signal?: AbortSignal) =>
+    api.get<PrintColumns>(`${BASE}/${id}/columns`, signal),
   create: (body: SavePrintLayoutRequest) => api.post<PrintLayout>(BASE, body),
   update: (id: number, body: SavePrintLayoutRequest) =>
     api.put<PrintLayout>(`${BASE}/${id}`, { id, ...body }),

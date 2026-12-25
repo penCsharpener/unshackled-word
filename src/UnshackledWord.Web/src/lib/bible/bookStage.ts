@@ -2,7 +2,13 @@
  * Which part of the open book the book view shows and how turning moves through it (roadmap 0040). Pure: no React, no
  * DOM. The line breaking (`bookLayout.ts`) does not depend on any of this.
  */
-import { type BookGeometry, type BookPageLayout, PAGE_METRICS, pageSize } from "./bookLayout";
+import {
+  type BookGeometry,
+  type BookPageLayout,
+  PAGE_METRICS,
+  pageSide,
+  pageSize,
+} from "./bookLayout";
 
 /** Two pages beside each other, one page with the edge of its neighbour, or one column. */
 export type BookStage = "two" | "page" | "column";
@@ -84,10 +90,21 @@ export function lastPosition(pages: readonly BookPageLayout[]): BookPosition {
   return { page, column: Math.max(0, (pages[page]?.columns.length ?? 1) - 1) };
 }
 
-/** The left page of the open book, as an index: a spread starts with an odd page number. */
-export const spreadStart = (page: number) => page - (page % 2);
+/** 1 if the first page is a right one (a printed edition may begin so), else 0. */
+export const spreadShift = (pages: readonly BookPageLayout[]): 0 | 1 =>
+  pages[0] && pageSide(pages[0]) === "right" ? 1 : 0;
 
-/** The part before or after; null when turning leaves the Bible book. */
+/** The left page of the open book, as an index; -1 if the first page is a right one and stands alone. */
+export const spreadStart = (page: number, shift = 0) => page - ((page + shift) % 2);
+
+/** A column of a printed edition may hold no word: turning passes over it. */
+const holdsWords = (pages: readonly BookPageLayout[], page: number, column?: number) => {
+  const columns = pages[page]?.columns ?? [];
+  const some = column === undefined ? columns : columns.slice(column, column + 1);
+  return some.some((c) => c.end > c.start);
+};
+
+/** The part before or after; null when turning leaves the laid out pages. */
 export function stepBook(
   pages: readonly BookPageLayout[],
   position: BookPosition,
@@ -95,15 +112,28 @@ export function stepBook(
   step: -1 | 1,
 ): BookPosition | null {
   if (stage === "column") {
-    const column = position.column + step;
-    if (column >= 0 && column < (pages[position.page]?.columns.length ?? 0)) {
-      return { page: position.page, column };
+    let { page, column } = position;
+    for (;;) {
+      column += step;
+      if (column < 0 || column >= (pages[page]?.columns.length ?? 0)) {
+        page += step;
+        const next = pages[page];
+        if (!next) return null;
+        column = step < 0 ? next.columns.length - 1 : 0;
+      }
+      if (holdsWords(pages, page, column)) return { page, column };
     }
   }
-  const page = stage === "two" ? spreadStart(position.page) + 2 * step : position.page + step;
-  const next = pages[page];
-  if (!next) return null;
-  return { page, column: stage === "column" && step < 0 ? next.columns.length - 1 : 0 };
+  const shift = spreadShift(pages);
+  const size = stage === "two" ? 2 : 1;
+  let page = stage === "two" ? spreadStart(position.page, shift) : position.page;
+  for (;;) {
+    page += size * step;
+    if (page + size - 1 < 0 || page >= pages.length) return null;
+    if (holdsWords(pages, page) || (size === 2 && holdsWords(pages, page + 1))) {
+      return { page: Math.max(0, page), column: 0 };
+    }
+  }
 }
 
 /** Word indexes `start` (inclusive) to `end` (exclusive) of the part shown at a position. */
@@ -112,8 +142,9 @@ export function visibleWords(
   position: BookPosition,
   stage: BookStage,
 ): { start: number; end: number } {
-  const from = stage === "two" ? spreadStart(position.page) : position.page;
-  const to = stage === "two" && pages[from + 1] ? from + 1 : from;
+  const left = stage === "two" ? spreadStart(position.page, spreadShift(pages)) : position.page;
+  const from = Math.max(0, left);
+  const to = stage === "two" && pages[left + 1] ? left + 1 : from;
   const first = pages[from]?.columns;
   const last = pages[to]?.columns;
   const column = stage === "column" ? position.column : undefined;
@@ -133,9 +164,10 @@ export function bookOffset(
   geometry: BookGeometry,
   width: number,
   fontSize: number,
+  shift = 0,
 ): number {
   const page = pageSize(geometry).width * fontSize;
-  const onRight = position.page % 2 === 1;
+  const onRight = (position.page + shift) % 2 === 1;
   if (stage === "two") return (width - 2 * page) / 2;
   if (stage === "page") return onRight ? width - 2 * page : 0;
   const { margin, columnGap } = PAGE_METRICS;

@@ -901,6 +901,11 @@ export const en: Translation = {
       books: "Old and New Testament",
     },
     view: {
+      edition: "Page layout",
+      editionFree: "Free",
+      editionProposed: "{{name}} (proposed)",
+      editionFixed: "The printed edition sets columns, lines, column width and verse lines.",
+      editionsFailed: "The printed editions could not be loaded.",
       menu: "View",
       flow: "Running text",
       book: "Book",
@@ -916,6 +921,12 @@ export const en: Translation = {
       reset: "Reset",
     },
     book: {
+      recorded: "{{position}} · recorded",
+      estimated: "{{position}} · estimated",
+      partlyEstimated: "{{position}} · estimated: page {{page}}",
+      editionGone:
+        "The chosen printed edition is no longer available. The free page layout applies.",
+      editionGoneOk: "Got it",
       region: "Book page",
       verses: "Verses on the page",
       page: "Page {{page}}: {{range}}",

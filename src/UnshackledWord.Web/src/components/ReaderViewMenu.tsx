@@ -4,12 +4,16 @@ import { pageSize } from "@/lib/bible/bookLayout";
 import {
   BOOK_LIMITS,
   resetBookSettings,
+  resetBookStage,
+  setBookEdition,
   setBookGeometry,
   setBookStage,
+  useBookEdition,
   useBookGeometry,
   useBookStageSettings,
 } from "@/lib/bible/bookSettings";
 import { setReaderView, useReaderView } from "@/lib/bible/readerView";
+import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import { Button } from "./Button";
 import { HeaderMenu } from "./HeaderMenu";
 import { Select } from "./Select";
@@ -36,6 +40,7 @@ function NumberSetting({
   min,
   max,
   step,
+  disabled,
   onCommit,
 }: {
   label: string;
@@ -43,6 +48,7 @@ function NumberSetting({
   min: number;
   max: number;
   step: number;
+  disabled?: boolean;
   onCommit: (value: number) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -85,6 +91,7 @@ function NumberSetting({
         max={max}
         step={step}
         value={draft}
+        disabled={disabled}
         invalid={invalid}
         onChange={(text) => {
           setDraft(text);
@@ -112,7 +119,21 @@ function NumberSetting({
 /** Page and window of the book view (roadmap 0040). */
 function BookSettings() {
   const { t, i18n } = useTranslation();
-  const geometry = useBookGeometry();
+  const own = useBookGeometry();
+  const chosen = useBookEdition();
+  const list = usePrintLayouts();
+  const editions = list.data?.filter((l) => l.state !== "rejected") ?? [];
+  /** A printed edition brings its own page: the reader's page settings do not apply. */
+  const edition = editions.find((l) => l.id === chosen);
+  const geometry = edition
+    ? {
+        columns: edition.columnsPerPage === 1 ? (1 as const) : (2 as const),
+        linesPerColumn: edition.linesPerColumn,
+        columnWidth: edition.columnWidthEm,
+        versePerLine: edition.versePerLine,
+      }
+    : own;
+  const fixed = edition !== undefined;
   const stage = useBookStageSettings();
   /** A reset also throws away what stands in the fields. */
   const [resets, setResets] = useState(0);
@@ -132,13 +153,34 @@ function BookSettings() {
     >
       <Select
         className="justify-between"
+        label={t("bible.view.edition")}
+        value={edition ? String(edition.id) : ""}
+        options={[
+          { value: "", label: t("bible.view.editionFree") },
+          ...editions.map((l) => ({
+            value: String(l.id),
+            label:
+              l.state === "proposed" ? t("bible.view.editionProposed", { name: l.name }) : l.name,
+          })),
+        ]}
+        onChange={(value) => setBookEdition(value ? Number(value) : undefined)}
+      />
+      {list.isError && (
+        <p role="alert" className="text-accent">
+          {t("bible.view.editionsFailed")}
+        </p>
+      )}
+      <Select
+        className="justify-between"
         label={t("bible.view.maxPages")}
         value={String(stage.maxPages)}
         options={COUNTS}
         onChange={(value) => setBookStage({ maxPages: value === "1" ? 1 : 2 })}
       />
+      {fixed && <p className="text-fg-muted">{t("bible.view.editionFixed")}</p>}
       <Select
         className="justify-between"
+        disabled={fixed}
         label={t("bible.view.columns")}
         value={String(geometry.columns)}
         options={COUNTS}
@@ -149,6 +191,7 @@ function BookSettings() {
         value={geometry.linesPerColumn}
         {...linesPerColumn}
         step={1}
+        disabled={fixed}
         onCommit={(value) => setBookGeometry({ linesPerColumn: value })}
       />
       <NumberSetting
@@ -156,10 +199,12 @@ function BookSettings() {
         value={geometry.columnWidth}
         {...columnWidth}
         step={0.5}
+        disabled={fixed}
         onCommit={(value) => setBookGeometry({ columnWidth: value })}
       />
       <Switch
         checked={geometry.versePerLine}
+        disabled={fixed}
         onCheckedChange={(versePerLine) => setBookGeometry({ versePerLine })}
       >
         {t("bible.view.versePerLine")}
@@ -176,7 +221,9 @@ function BookSettings() {
         variant="secondary"
         size="sm"
         onClick={() => {
-          resetBookSettings();
+          // with an edition only what can be seen is reset: the free page stays as it was
+          if (fixed) resetBookStage();
+          else resetBookSettings();
           setResets((n) => n + 1);
         }}
       >

@@ -1,6 +1,6 @@
 /**
  * The reader's own page and window settings of the book view (roadmap 0040), per browser: `uw.book.geometry` (the free
- * layout) and `uw.book.stage` (what is shown of it). `uw.book.edition` (a printed edition, row 0040.9f) belongs here too.
+ * layout), `uw.book.stage` (what is shown of it) and `uw.book.edition` (the id of a printed edition; absent = free).
  * A stored value that is damaged or out of range counts as not set: its default applies.
  */
 import { useSyncExternalStore } from "react";
@@ -9,6 +9,7 @@ import { MIN_BOOK_FONT } from "./bookStage";
 
 export const BOOK_GEOMETRY_KEY = "uw.book.geometry";
 export const BOOK_STAGE_KEY = "uw.book.stage";
+export const BOOK_EDITION_KEY = "uw.book.edition";
 
 export interface BookStageSettings {
   /** Most pages at once. */
@@ -68,6 +69,10 @@ export function parseBookStage(raw: string | null): BookStageSettings {
   };
 }
 
+export function parseBookEdition(raw: string | null): number | undefined {
+  return raw && /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : undefined;
+}
+
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -107,9 +112,13 @@ function stored<T>(key: string, parse: (raw: string | null) => T) {
 
 const geometry = stored(BOOK_GEOMETRY_KEY, parseBookGeometry);
 const stage = stored(BOOK_STAGE_KEY, parseBookStage);
+const edition = stored<number | undefined>(BOOK_EDITION_KEY, parseBookEdition);
 
 export const useBookGeometry = geometry.use;
 export const useBookStageSettings = stage.use;
+/** The chosen printed edition; undefined = free layout. */
+export const useBookEdition = edition.use;
+export const setBookEdition = edition.set;
 
 /** Another number of columns brings its own column width. */
 export function setBookGeometry(change: Partial<BookGeometry>): void {
@@ -127,5 +136,9 @@ export function setBookStage(change: Partial<BookStageSettings>): void {
 
 export function resetBookSettings(): void {
   geometry.set(undefined);
+  resetBookStage();
+}
+
+export function resetBookStage(): void {
   stage.set(undefined);
 }

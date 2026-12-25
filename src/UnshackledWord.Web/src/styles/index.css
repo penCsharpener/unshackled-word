@@ -2440,12 +2440,18 @@ main:has(> .book-layout) {
   top: 2.8em;
   left: calc((2.9 + var(--book-column) * (var(--book-column-w) + 2.9)) * 1em);
   width: calc(var(--book-column-w) * 1em);
+  /* a printed column that would be too long is set tighter (`layoutColumns`) */
+  letter-spacing: calc(var(--book-tracking, 0) * 1em);
+}
+.book-gap {
+  height: calc(var(--book-lines) * 1.25em);
 }
 /* words and numbers are buttons: they are set like the text around them, or the lines would break elsewhere */
 .book-page button {
   font-kerning: inherit;
   text-rendering: inherit;
   text-transform: inherit;
+  letter-spacing: inherit;
   word-spacing: inherit;
   line-height: inherit;
 }
@@ -2466,6 +2472,7 @@ main:has(> .book-layout) {
   font-size: 2.35em;
   font-weight: 600;
   line-height: 1.06;
+  letter-spacing: normal;
   word-spacing: 0;
 }
 /* verse numbers next to the text, note markers outside of them; absolute, so nothing here moves a word */
@@ -2480,6 +2487,7 @@ main:has(> .book-layout) {
   font-size: 0.62em;
   font-weight: 600;
   line-height: 2.02;
+  letter-spacing: normal;
   word-spacing: 0;
 }
 .book-column[data-margin="left"] .book-margin {
@@ -2566,6 +2574,7 @@ main:has(> .book-layout) {
   align-items: center;
   justify-content: center;
   font-weight: 600;
+  letter-spacing: normal;
   white-space: nowrap;
 }
 .book-title > span {
