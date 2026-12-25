@@ -28,6 +28,13 @@ Details fixed in 0041.3:
 - A verse in which Glyssen has an unknown name is not filled.
 - An unchanged result writes nothing.
 
+### Repair of the source
+
+Why: [02](02-decisions.md#two-systematic-errors-of-the-source-found-in-00414-2026-12-25). Two more rules between assigning (3) and filling (4), in 0041.3b:
+
+- **Dialogue verses** (two or more speakers in Glyssen, `Alternate` and the ignored quote types not counted): the speaker column of the span is not used. The speaker is taken from the referent of the speech verb (`SPEAKER REFERENT (CLEAR)` and its label) when it leads to exactly one of the candidates of the verse and the result is consistent within the verse. Otherwise the words are `open`, with the candidates as alternatives, and go to the AI run.
+- **The character counts, not the casting hint:** where a span has the "Default Character" of Glyssen, the "Character ID" of the same line replaces it. The angel of Yahweh is the angel of Yahweh.
+
 A re-import truncates and reloads the cache. It also runs after every STEP import, like the MACULA alignment.
 
 ## Tables (`0081_Speakers.sql`, the cache in `0082_SpeakerSource.sql`)

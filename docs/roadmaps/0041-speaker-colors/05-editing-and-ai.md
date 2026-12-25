@@ -48,7 +48,7 @@ Own executor and prompt `assets/agent-prompts/speaker-tag-v1.md`, with the exist
 
 | Selection | Content | Size |
 |---|---|---|
-| `gaps` (default) | quoted words without a speaker | about 250 verses |
+| `gaps` (default) | quoted words without a speaker, including the dialogue verses that 0041.3b leaves open | about 270 verses plus those of 0041.3b |
 | `uncertain` | words with alternatives in the source | 23,991 words and morphemes, prophets |
 | `range` | a chosen passage, everything decided anew | as chosen |
 

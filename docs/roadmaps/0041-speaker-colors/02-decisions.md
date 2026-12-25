@@ -58,6 +58,13 @@ These figures replace the estimates above where they differ. Unit: STEP words (H
 - The word list also has spans of `narrator-*` (the narrator quotes, but sometimes a speech of Jesus such as John 13:12–20). They name no speaker; Glyssen fills them where it names one.
 - 15,161 words carry an alternative speaker.
 
+## Two systematic errors of the source (found in 0041.4, 2026-12-25)
+
+- **Speakers of a dialogue are swapped.** Glyssen lists the speakers of a verse, often alphabetically and not in the order of the speeches. The dataset gives the speeches of the verse to these names in turn, or all to the first. In John 8:39 "Abraham ist unser Vater" is therefore given to Jesus, in Genesis 3:13 Eve and God are swapped. This affects verses with two or more certain speakers: 728 verses with 1,093 of 7,306 spans, 187 of the verses in the NT.
+- **"Jesus" in the Old Testament.** Where the text has the angel of Yahweh or the figure in Ezekiel 8, Glyssen's column "Default Character" names Jesus, as a casting hint for audio recordings. The dataset takes it as the speaker (30 verses).
+
+Rules for both: [03](03-import-and-model.md#repair-of-the-source). Principle: **no colour is better than a wrong colour.**
+
 ## Findings the plan rests on
 
 - **Do not join on MACULA ids.** The dataset was built on another MACULA version: from Gen 4:22 on, for example, the numbers in a verse are shifted by one, and 8,425 ids do not exist in our files. The dataset brings its own word list with text, so `MaculaStepAligner` aligns that list directly with STEP. The 900 MB of the optional `macula` step are then not needed.
