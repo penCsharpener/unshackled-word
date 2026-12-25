@@ -30,12 +30,23 @@ Details fixed in 0041.3:
 
 ### Repair of the source
 
-Why: [02](02-decisions.md#two-systematic-errors-of-the-source-found-in-00414-2026-12-25). Two more rules between assigning (3) and filling (4), in 0041.3b:
+Why: [02](02-decisions.md#two-systematic-errors-of-the-source-found-in-00414-2026-12-25). Done in 0041.3b, between assigning (3) and filling (4), by the pure `SpeakerDialogueRule`. It works on whole speeches (the STEP words of one span) and their verses in the English counting of Glyssen.
 
-- **Dialogue verses** (two or more speakers in Glyssen, `Alternate` and the ignored quote types not counted): the speaker column of the span is not used. The speaker is taken from the referent of the speech verb (`SPEAKER REFERENT (CLEAR)` and its label) when it leads to exactly one of the candidates of the verse and the result is consistent within the verse. Otherwise the words are `open`, with the candidates as alternatives, and go to the AI run.
-- **The character counts, not the casting hint:** where a span has the "Default Character" of Glyssen, the "Character ID" of the same line replaces it. The angel of Yahweh is the angel of Yahweh.
+- **The character counts, not the casting hint:** where a span names the "Default Character" of a Glyssen line, and no line of the verse names it directly, the "Character ID" of that line replaces it. The angel of Yahweh is the angel of Yahweh. Jesus is taken out of every Old Testament row (Glyssen's Character ID is "Jesus" in Isaiah 63).
+- **Candidates** of a verse are the speakers of its Glyssen lines, without `Alternate`, the ignored quote types, `narrator-*` and `Needs Review`. A speech is a **dialogue speech** when one of its verses has two or more.
+- **Only one candidate common to all verses** of a dialogue speech: it speaks. A long speech is not opened because one of its verses has a second speaker.
+- **Else the referent** of the speech verb (`SPEAKER REFERENT LABEL (CLEAR)`) decides when it names exactly one candidate. Label and source names are compared by their first words without brackets, appositions, articles, possessives and plural endings ("Jews (the Jewish people)" = "Jews, the"; "Yahweh" = God). "man", "king", "priest" and the like do not match a longer name.
+- **A referent naming several candidates** ("Jewish chief priests,Jewish elders"), among them the one of the span, is a joint speech: that one with the others as alternatives.
+- **Consistency:** when all speeches of a dialogue verse would get the same speaker, those taken from the referent are opened (1 Samuel 17:37). Beside a speech of the verse that stays open, a referent is only taken when the span names the same speaker.
+- **Elimination:** a speech without referent keeps the speaker of its span when the only other speech of the verse was decided by the referent for the other of two candidates (Matthew 22:21).
+- **Doubtful verses:** with one certain candidate only, a speech is opened when Glyssen notes `Needs Review` for the verse and the referent names none of the speakers of the span (Genesis 18:5 and 18:9).
+- **Opened** words have `Origin` `open`, no speaker and the candidates as alternatives. Step 4 does not fill them. They go to the AI run.
 
-A re-import truncates and reloads the cache. It also runs after every STEP import, like the MACULA alignment.
+Further signals were not added: subject of the speech verb is the referent itself, and the speakers of the neighbouring verses would be a guess.
+
+**Rebuild on existing installations:** the step `speaker-source` is re-runnable and compares the computed rows with the stored ones, not only the commits, so running it once after the update writes the repaired rows. It also runs after every STEP import, like the MACULA alignment.
+
+**Hand-checked speeches** (`tests/UnshackledWord.Tooling.SeedDb.Tests/Speakers/Fixtures/dialogue-speeches.csv`): 240 speeches, our own judgement (verse, word positions, speaker keys). `SpeakerDialogueFixtureTests` runs the rules over the cached download and fails on a wrong speaker; it is skipped where `temp/SeedData/Speakers` is missing.
 
 ## Tables (`0081_Speakers.sql`, the cache in `0082_SpeakerSource.sql`)
 

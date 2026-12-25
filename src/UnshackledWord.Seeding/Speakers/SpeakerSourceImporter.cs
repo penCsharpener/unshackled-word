@@ -57,11 +57,14 @@ public sealed class SpeakerSourceImporter : IRunner
             spans = SpeakerSourceReader.ReadSpans(reader);
         }
 
-        Dictionary<SpeakerVerse, int> singleSpeakers;
+        List<GlyssenLine> glyssen;
         using (var reader = new StreamReader(files.GlyssenPath, Encoding.UTF8))
         {
-            singleSpeakers = SpeakerAssigner.SingleSpeakers(SpeakerSourceReader.ReadGlyssen(reader), speakerIds, errors);
+            glyssen = SpeakerSourceReader.ReadGlyssen(reader);
         }
+
+        var singleSpeakers = SpeakerAssigner.SingleSpeakers(glyssen, speakerIds, errors);
+        var dialogue = new SpeakerDialogueRule(glyssen, speakerIds);
 
         var (ranges, spanErrors) = SpeakerSpanResolver.Resolve(listWords, spans);
         errors.UnionWith(spanErrors);
@@ -73,7 +76,7 @@ public sealed class SpeakerSourceImporter : IRunner
         {
             token.ThrowIfCancellationRequested();
             var stepWords = await _repository.GetStepWordsAsync(bookId, token);
-            var (bookRows, report) = SpeakerAssigner.AssignBook(bookId, books.GetValueOrDefault(bookId) ?? [], stepWords, singleSpeakers);
+            var (bookRows, report) = SpeakerAssigner.AssignBook(bookId, books.GetValueOrDefault(bookId) ?? [], stepWords, singleSpeakers, dialogue);
             rows.AddRange(bookRows);
             reports.Add(report);
         }
@@ -96,8 +99,9 @@ public sealed class SpeakerSourceImporter : IRunner
 
         var ot = SpeakerReport.Total(reports.Where(r => r.BibleBookId < 40));
         var nt = SpeakerReport.Total(reports.Where(r => r.BibleBookId >= 40));
-        _logger.LogInformation("Speaker source in {Seconds:0.0} s: {Rows} words ({Change}), aligned OT {Ot:0.00} %, NT {Nt:0.00} %, {Errors} errors, report {Path}",
-            watch.Elapsed.TotalSeconds, rows.Count, changed ? "written" : "unchanged", ot.Rate, nt.Rate, errors.Count, path);
+        _logger.LogInformation("Speaker source in {Seconds:0.0} s: {Rows} words ({Change}), aligned OT {Ot:0.00} %, NT {Nt:0.00} %, spans kept/corrected/opened OT {OtKept}/{OtCorrected}/{OtOpened}, NT {NtKept}/{NtCorrected}/{NtOpened}, {Errors} errors, report {Path}",
+            watch.Elapsed.TotalSeconds, rows.Count, changed ? "written" : "unchanged", ot.Rate, nt.Rate,
+            ot.SpansKept, ot.SpansCorrected, ot.SpansOpened, nt.SpansKept, nt.SpansCorrected, nt.SpansOpened, errors.Count, path);
         foreach (var error in errors.Take(20))
         {
             _logger.LogError("Speaker source: {Error}", error);

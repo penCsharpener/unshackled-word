@@ -10,6 +10,7 @@ public class SpeakerAssignerTests
 
     private static readonly Dictionary<string, int> Ids = new() { ["Jesus"] = Jesus, ["God"] = God };
     private static readonly SpeakerVerse Verse = new(43, 1, 1);
+    private static readonly SpeakerDialogueRule NoRepair = new([], Ids);
 
     private static SpeakerWord Word(string text, int depth, SpeakerMark? mark = null) => new(Verse, text, depth, mark);
 
@@ -18,7 +19,7 @@ public class SpeakerAssignerTests
     private static SpeakerStepWord Step(int position, string text) => new(100 + position, 43001001, position, 0, 1, 1, text);
 
     private static List<SpeakerSourceRow> Assign(SpeakerWord[] words, SpeakerStepWord[] step, Dictionary<SpeakerVerse, int>? glyssen = null) =>
-        SpeakerAssigner.AssignBook(43, words, step, glyssen ?? []).Rows;
+        SpeakerAssigner.AssignBook(43, words, step, glyssen ?? [], NoRepair).Rows;
 
     private static (int Position, int? Speaker, string Origin)[] Values(List<SpeakerSourceRow> rows) =>
         rows.Select(r => (r.Position, r.SpeakerId, r.Origin)).ToArray();
@@ -54,7 +55,7 @@ public class SpeakerAssignerTests
     [Fact]
     public void The_report_counts_source_words_and_step_words()
     {
-        var report = SpeakerAssigner.AssignBook(43, [Word("α", 2, By(Jesus)), Word("χ", 2)], [Step(1, "α")], new Dictionary<SpeakerVerse, int>()).Report;
+        var report = SpeakerAssigner.AssignBook(43, [Word("α", 2, By(Jesus)), Word("χ", 2)], [Step(1, "α")], new Dictionary<SpeakerVerse, int>(), NoRepair).Report;
 
         report.ShouldBe(new SpeakerBookReport(43, 2, 1, 1, 0, 0));
     }
@@ -113,12 +114,13 @@ public class SpeakerAssignerTests
     [Fact]
     public void The_report_file_holds_books_testament_totals_and_errors()
     {
-        var text = SpeakerReport.Format([new(1, 10, 9, 5, 1, 2), new(43, 4, 4, 1, 0, 0)], ["oops"]);
+        var text = SpeakerReport.Format([new(1, 10, 9, 5, 1, 2) { SpansKept = 3, SpansCorrected = 1, SpansOpened = 2 }, new(43, 4, 4, 1, 0, 0)], ["oops"]);
 
         text.Split('\n').ShouldBe(
         [
-            "Book\tSourceWords\tAligned\tAlignedPercent\tWithSpeaker\tFilledFromGlyssen\tOpen",
-            "GEN\t10\t9\t90.00\t5\t1\t2", "JHN\t4\t4\t100.00\t1\t0\t0", "OT\t10\t9\t90.00\t5\t1\t2", "NT\t4\t4\t100.00\t1\t0\t0", "# oops", "",
+            "Book\tSourceWords\tAligned\tAlignedPercent\tWithSpeaker\tFilledFromGlyssen\tOpen\tSpansKept\tSpansCorrected\tSpansOpened",
+            "GEN\t10\t9\t90.00\t5\t1\t2\t3\t1\t2", "JHN\t4\t4\t100.00\t1\t0\t0\t0\t0\t0", "OT\t10\t9\t90.00\t5\t1\t2\t3\t1\t2",
+            "NT\t4\t4\t100.00\t1\t0\t0\t0\t0\t0", "# oops", "",
         ]);
     }
 }

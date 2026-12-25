@@ -4,25 +4,38 @@ using UnshackledWord.Seeding.Macula;
 
 namespace UnshackledWord.Seeding.Speakers;
 
-/// <summary>The speaker a span names; null speaker = the span names nobody known.</summary>
-public sealed record SpeakerMark(int SpeakerId, IReadOnlyList<int> AltSpeakerIds);
+/// <summary>
+/// One speech: the speaker a span names (<see cref="SpeakerId"/> and <see cref="AltSpeakerIds"/> as its columns say) and the span itself, which
+/// <see cref="SpeakerDialogueRule"/> reads again after the alignment. Every span gets its own instance.
+/// </summary>
+public sealed record SpeakerMark(int SpeakerId, IReadOnlyList<int> AltSpeakerIds, SpeakerSpan? Span = null);
 
 /// <summary>One word of the source (Hebrew: its morphemes joined): the speaker of its span, if any, and whether it is quoted.</summary>
 public sealed record SpeakerWord(SpeakerVerse Verse, string Text, int Depth, SpeakerMark? Mark);
 
-/// <summary>Counts of one book: source words and how many found a STEP word; STEP words by origin of their speaker.</summary>
+/// <summary>
+/// Counts of one book: source words and how many found a STEP word; STEP words by origin of their speaker; speeches (spans) by what the repair rules did
+/// with the speaker of the span.
+/// </summary>
 public sealed record SpeakerBookReport(int BibleBookId, int SourceWords, int Aligned, int WithSpeaker, int Filled, int Open)
 {
+    public int SpansKept { get; init; }
+
+    public int SpansCorrected { get; init; }
+
+    public int SpansOpened { get; init; }
+
     public double Rate => SourceWords == 0 ? 0 : 100.0 * Aligned / SourceWords;
 }
 
 /// <summary>
 /// The rules of roadmap 0041.3 (03-import-and-model.md), pure: speakers of the spans on the source words, alignment with the STEP words
-/// (<see cref="MaculaStepAligner"/>), neighbours for STEP words without counterpart, gap filling from Glyssen.
+/// (<see cref="MaculaStepAligner"/>), the repair of the source (<see cref="SpeakerDialogueRule"/>), neighbours for STEP words without counterpart,
+/// gap filling from Glyssen.
 /// </summary>
 public static partial class SpeakerAssigner
 {
-    private static readonly HashSet<string> IgnoredQuoteTypes = new(["Potential", "Rare", "Indirect", "Hypothetical", "Quotation"], StringComparer.Ordinal);
+    internal static readonly HashSet<string> IgnoredQuoteTypes = new(["Potential", "Rare", "Indirect", "Hypothetical", "Quotation"], StringComparer.Ordinal);
 
     [GeneratedRegex(@"(\s+[ספ׆])+\s*$")]
     private static partial Regex SectionMarks();
@@ -101,7 +114,7 @@ public static partial class SpeakerAssigner
             }
         }
 
-        return ids.Count == 0 ? null : new SpeakerMark(ids[0], ids.Skip(1).Order().ToArray());
+        return ids.Count == 0 ? null : new SpeakerMark(ids[0], ids.Skip(1).Order().ToArray(), span);
     }
 
     /// <summary>
@@ -148,7 +161,7 @@ public static partial class SpeakerAssigner
     /// Glyssen is looked up by the STEP reference (English counting).
     /// </summary>
     public static (List<SpeakerSourceRow> Rows, SpeakerBookReport Report) AssignBook(int bookId, IReadOnlyList<SpeakerWord> words,
-        IReadOnlyList<SpeakerStepWord> stepWords, IReadOnlyDictionary<SpeakerVerse, int> singleSpeakers)
+        IReadOnlyList<SpeakerStepWord> stepWords, IReadOnlyDictionary<SpeakerVerse, int> singleSpeakers, SpeakerDialogueRule dialogue)
     {
         var hebrew = bookId < 40;
         var indexById = new Dictionary<int, int>(stepWords.Count);
@@ -178,6 +191,28 @@ public static partial class SpeakerAssigner
 
         var values = sources.Select((s, i) => s is null ? null : ValueOf(stepWords[i], s)).ToArray();
 
+        // the repair works on whole speeches: the STEP words of one span, with their verses in the English counting that Glyssen uses
+        var speeches = sources.Select((s, i) => (s?.Mark, Index: i))
+            .Where(w => w.Mark?.Span is not null)
+            .GroupBy(w => w.Mark!, w => w.Index, ReferenceEqualityComparer.Instance)
+            .Select(g => (Mark: (SpeakerMark)g.Key!, Words: g.ToList()))
+            .ToList();
+        var decisions = dialogue.Decide(speeches.Select(s => new SpeakerSpeech(
+            s.Words.Select(i => VerseOf(bookId, stepWords[i].LxxRefId)).Distinct().ToList(), s.Mark)).ToList());
+        for (var s = 0; s < speeches.Count; s++)
+        {
+            var decision = decisions[s];
+            foreach (var i in speeches[s].Words)
+            {
+                values[i] = values[i]! with
+                {
+                    SpeakerId = decision.SpeakerId,
+                    AltSpeakerIds = decision.AltSpeakerIds,
+                    Origin = decision.SpeakerId is null ? SpeakerOrigins.Open : SpeakerOrigins.Span,
+                };
+            }
+        }
+
         // a STEP word without counterpart takes the speaker of the aligned words around it when both have the same one
         var previous = -1;
         for (var i = 0; i < stepWords.Count; i++)
@@ -198,6 +233,7 @@ public static partial class SpeakerAssigner
             previous = i;
         }
 
+        var jesus = hebrew ? dialogue.JesusId : null;
         var rows = new List<SpeakerSourceRow>();
         foreach (var value in values)
         {
@@ -206,18 +242,37 @@ public static partial class SpeakerAssigner
                 continue;
             }
 
-            var verse = new SpeakerVerse(bookId, value.LxxRefId / 1000 % 1000, value.LxxRefId % 1000);
-            rows.Add(value.Origin == SpeakerOrigins.Open && singleSpeakers.TryGetValue(verse, out var speaker)
+            // an opened speech carries its candidates and stays open: one of them speaking alone in a verse does not say that it is theirs
+            var row = value is { Origin: SpeakerOrigins.Open, AltSpeakerIds.Count: 0 } && singleSpeakers.TryGetValue(VerseOf(bookId, value.LxxRefId), out var speaker)
                 ? value with { SpeakerId = speaker, Origin = SpeakerOrigins.Verse }
-                : value);
+                : value;
+            rows.Add(jesus is { } id ? Without(row, id) : row);
         }
 
         var report = new SpeakerBookReport(bookId, words.Count, aligned,
             rows.Count(r => r.Origin == SpeakerOrigins.Span),
             rows.Count(r => r.Origin == SpeakerOrigins.Verse),
-            rows.Count(r => r.Origin == SpeakerOrigins.Open));
+            rows.Count(r => r.Origin == SpeakerOrigins.Open))
+        {
+            SpansKept = decisions.Count(d => d.Outcome == SpeakerSpeechOutcome.Kept),
+            SpansCorrected = decisions.Count(d => d.Outcome == SpeakerSpeechOutcome.Corrected),
+            SpansOpened = decisions.Count(d => d.Outcome == SpeakerSpeechOutcome.Opened),
+        };
         return (rows, report);
     }
+
+    /// <summary>Jesus is never a speaker of the Old Testament, whatever Glyssen casts; the words stay open where nobody else is named.</summary>
+    private static SpeakerSourceRow Without(SpeakerSourceRow row, int speakerId) =>
+        row.SpeakerId != speakerId && !row.AltSpeakerIds.Contains(speakerId)
+            ? row
+            : row with
+            {
+                SpeakerId = row.SpeakerId == speakerId ? null : row.SpeakerId,
+                AltSpeakerIds = row.AltSpeakerIds.Where(id => id != speakerId).ToArray(),
+                Origin = row.SpeakerId == speakerId ? SpeakerOrigins.Open : row.Origin,
+            };
+
+    private static SpeakerVerse VerseOf(int bookId, int lxxRefId) => new(bookId, lxxRefId / 1000 % 1000, lxxRefId % 1000);
 
     private static SpeakerSourceRow? ValueOf(SpeakerStepWord step, SpeakerWord source)
     {

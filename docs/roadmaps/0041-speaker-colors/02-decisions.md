@@ -8,6 +8,7 @@
 | Scope | Whole Bible in the first version |
 | Colours | Per chapter. Jesus is always red. The others are ranked by the number of words they speak, so that frequent speakers keep their colour; a colour is free for rarer speakers where its owner does not appear |
 | Editing | Users suggest, maintainers merge |
+| Design (2026-12-26) | The nine colours, the place of the legend and the components `SpeakerLegend`, `SpeakerName`, `SpeakerEditor`, `SpeakerVerse` and `SpeakerPicker` are approved as in [04](04-reader.md) and [05](05-editing-and-ai.md) |
 
 ## Assumptions (change them here if they are wrong)
 
@@ -64,6 +65,35 @@ These figures replace the estimates above where they differ. Unit: STEP words (H
 - **"Jesus" in the Old Testament.** Where the text has the angel of Yahweh or the figure in Ezekiel 8, Glyssen's column "Default Character" names Jesus, as a casting hint for audio recordings. The dataset takes it as the speaker (30 verses).
 
 Rules for both: [03](03-import-and-model.md#repair-of-the-source). Principle: **no colour is better than a wrong colour.**
+
+## After the repair (0041.3b, 2026-12-26)
+
+Rules: [03](03-import-and-model.md#repair-of-the-source). Measured against a database; "before" is 0041.3.
+
+| | OT before | OT after | NT before | NT after |
+|---|---|---|---|---|
+| STEP words with a speaker | 143,907 | 138,743 | 53,919 | 52,733 |
+| Open words | 1,946 | 7,108 | 370 | 1,536 |
+| Verses with open words | 212 | 606 | 55 | 162 |
+
+| Speeches (spans) | OT | NT |
+|---|---|---|
+| Speaker of the span kept | 4,909 | 1,453 |
+| Corrected | 150 | 195 |
+| Opened | 442 | 121 |
+
+- No Old Testament row names Jesus. Matthew 22:15–46 equals the speakers of the click dummy in all 527 words.
+- **Hand-checked speeches** (speeches in dialogue verses drawn at random with fixed seeds, half OT and half NT, judged without looking at the source's speaker):
+
+| Sample | Speeches | Right | Wrong | Open |
+|---|---|---|---|---|
+| Development half | 72 | 41 | 0 | 31 |
+| Untouched half, first measurement | 72 | 40 | 1 (1.4 %, 2 Kings 3:8) | 31 |
+| Same half, after the rules were made stricter | 72 | 33 | 0 | 39 |
+| Second sample, drawn after that change | 72 | 37 | 0 | 35 |
+
+- The first untouched half missed the goal of at most 1 % wrong, so the rule was made stricter ("beside an unresolved speech the referent needs the agreement of the span"). That half is no longer independent; the second sample is the measurement. Two smaller rules (doubtful verses, elimination) came after it was drawn, from reading chapters and Matthew 22; on it they changed one speech from open to right.
+- The judgement is the AI's that built the step; no person has checked the list yet. About half of the dialogue speeches stay open. That is the price of "no colour is better than a wrong colour"; the AI run (0041.8) is to close them.
 
 ## Findings the plan rests on
 

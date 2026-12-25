@@ -14,6 +14,7 @@ public sealed record SpeakerListWord(string Id, string ClearId, SpeakerVerse Ver
 /// <summary>
 /// One speaker span: the speaker cells as written (several names joined with "/"), the clear ids of the first and last word, the verses those words are
 /// searched in (<see cref="StartVerse"/>, <see cref="EndVerse"/>: the projection) and the verses of the whole speech (<see cref="FirstVerse"/>, <see cref="LastVerse"/>).
+/// <see cref="ReferentLabel"/> is the English gloss of who the speech verb refers to ("Jews (the Jewish people)", "woman", several joined with ","; empty when unknown).
 /// </summary>
 public sealed record SpeakerSpan(
     string Key,
@@ -24,10 +25,11 @@ public sealed record SpeakerSpan(
     SpeakerVerse StartVerse,
     SpeakerVerse EndVerse,
     SpeakerVerse FirstVerse,
-    SpeakerVerse LastVerse);
+    SpeakerVerse LastVerse,
+    string ReferentLabel = "");
 
 /// <summary>One line of Glyssen's <c>CharacterVerse.txt</c>, one verse of it.</summary>
-public sealed record GlyssenLine(SpeakerVerse Verse, string Character, string QuoteType);
+public sealed record GlyssenLine(SpeakerVerse Verse, string Character, string QuoteType, string DefaultCharacter = "");
 
 /// <summary>Reads the three files of roadmap 0041.3. Pure. The quote markers of the word list and the comment lines of Glyssen are skipped.</summary>
 public static class SpeakerSourceReader
@@ -77,9 +79,9 @@ public static class SpeakerSourceReader
             return index >= 0 ? index : throw new InvalidDataException($"The speaker spans file has no column '{name}'.");
         }
 
-        var (key, startVs, endVs, speaker, alt, projectionStart, projectionEnd, start, end) = (
+        var (key, startVs, endVs, speaker, alt, projectionStart, projectionEnd, start, end, referent) = (
             Column("KEY"), Column("START VS"), Column("END VS"), Column("SPEAKER (FCBH)"), Column("ALT SPEAKER (FCBH)"),
-            Column("PROJECTION START"), Column("PROJECTION END"), Column("CLEAR START"), Column("CLEAR END"));
+            Column("PROJECTION START"), Column("PROJECTION END"), Column("CLEAR START"), Column("CLEAR END"), Column("SPEAKER REFERENT LABEL (CLEAR)"));
         var spans = new List<SpeakerSpan>(8_000);
         while (reader.ReadLine() is { } line)
         {
@@ -90,7 +92,7 @@ public static class SpeakerSourceReader
 
             var c = line.Split('\t');
             spans.Add(new SpeakerSpan(c[key], c[speaker], c[alt], c[start].Trim(), c[end].Trim(),
-                ParseVerse(c[projectionStart]), ParseVerse(c[projectionEnd]), ParseVerse(c[startVs]), ParseVerse(c[endVs])));
+                ParseVerse(c[projectionStart]), ParseVerse(c[projectionEnd]), ParseVerse(c[startVs]), ParseVerse(c[endVs]), c[referent].Trim()));
         }
 
         return spans;
@@ -114,7 +116,7 @@ public static class SpeakerSourceReader
             var last = int.Parse(range[^1], System.Globalization.CultureInfo.InvariantCulture);
             for (var verse = first; verse <= last; verse++)
             {
-                lines.Add(new GlyssenLine(new SpeakerVerse(book, chapter, verse), c[3].Trim(), c[6].Trim()));
+                lines.Add(new GlyssenLine(new SpeakerVerse(book, chapter, verse), c[3].Trim(), c[6].Trim(), c.Length > 7 ? c[7].Trim() : string.Empty));
             }
         }
 
