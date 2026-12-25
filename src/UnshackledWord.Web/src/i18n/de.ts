@@ -2499,6 +2499,7 @@ export const de = {
         editions: "Ausgaben",
         pages: "Seiten",
         breaks: "Absätze",
+        removedHere: "Hier entfernt, nicht wieder angelegt",
         editionsInserted: "Ausgaben neu",
         editionsUpdated: "Ausgaben geändert",
         editionsUnchanged: "Ausgaben unverändert",
@@ -2550,6 +2551,7 @@ export const de = {
       },
       lists: {
         conflicts: "Hier geändert und behalten",
+        removedHere: "Hier geleert oder gelöscht, nicht wieder angelegt",
         orphans: "Nicht zuordenbar",
         replaced: "Ersetzt",
         kept: "Lokal geändert, behalten",
@@ -2666,7 +2668,7 @@ export const de = {
       title: "Druckausgaben",
       what: "Spielt die Seitenaufteilungen aus assets/seed/print-layouts (editions.csv, pages.csv, breaks.csv) ein: Ausgaben mit ISBN, erfasste Seiten, Spaltenanfänge, Absätze und Zeilenzahlen. Exportiert werden sie unter „Wartung“.",
       rules:
-        "Fehlende Ausgaben und Seiten kommen neu dazu, was ein früherer Import geschrieben hat, wird durch die Datei ersetzt. Was auf dieser Installation geändert wurde und von der Datei abweicht, bleibt und wird aufgelistet. Ausgaben und Seiten nur in der Datenbank bleiben erhalten, Vorschläge werden nicht angetastet.",
+        "Fehlende Ausgaben und Seiten kommen neu dazu, was ein früherer Import geschrieben hat, wird durch die Datei ersetzt. Was auf dieser Installation geändert wurde und von der Datei abweicht, bleibt und wird aufgelistet. Seiten, die hier geleert, und Ausgaben, die hier gelöscht wurden, legt der Import nicht wieder an und listet sie auf. Ausgaben und Seiten nur in der Datenbank bleiben erhalten, Vorschläge werden nicht angetastet.",
       mirror: "Exakt wie Datei",
       mirrorHint:
         "Löscht Ausgaben und Seiten, die nur in der Datenbank stehen. Vor dem Start wird die Anzahl angezeigt.",

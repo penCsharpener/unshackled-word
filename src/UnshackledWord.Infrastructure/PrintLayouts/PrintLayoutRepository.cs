@@ -269,9 +269,27 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                                AND l."Id" = @Id
                            """;
 
+        // Only active editions are part of the seed; an import must not create this one again.
+        const string remember = """
+                                INSERT INTO "unshackled-word"."PrintLayoutDeletedEditions" ("SeedKey", "Isbns")
+                                SELECT l."SeedKey", @Isbns
+                                FROM "unshackled-word"."PrintLayouts" l
+                                WHERE 1=1
+                                    AND l."Id" = @Id
+                                ON CONFLICT ("SeedKey") DO UPDATE
+                                    SET "Isbns" = EXCLUDED."Isbns"
+                                      , "DeletedAt" = EXCLUDED."DeletedAt"
+                                """;
+
         var before = await GetAsync(connection, transaction, id, token, forUpdate: true);
         if (before is null) return new PrintLayoutWrite(PrintLayoutWriteStatus.NotFound);
         if (!caller.CanChange(before)) return new PrintLayoutWrite(PrintLayoutWriteStatus.Forbidden);
+
+        if (before.Data.State == PrintLayoutStates.Active)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(remember, new { Id = id, Isbns = before.Data.Isbns.ToArray() }, transaction,
+                cancellationToken: token));
+        }
 
         await connection.ExecuteAsync(new CommandDefinition(sql, new { Id = id }, transaction, cancellationToken: token));
         await LogAsync(adminLog, transaction, caller, AdminLogActions.PrintLayoutDeleted, id, before, null, token);

@@ -61,6 +61,7 @@ const COUNT_ORDER = [
   "pagesUnchanged",
   "pagesDeleted",
   "conflicts",
+  "removedHere",
 ];
 
 /** A capped list of entries; the total says how many more there are (all of them are in the report file). */

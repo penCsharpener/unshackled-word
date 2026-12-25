@@ -52,10 +52,12 @@ const job: SeedJob = {
           pagesDeleted: 0,
           skipped: 1,
           conflicts: 1,
+          removedHere: 1,
         },
         lists: {
           skippedRows: { total: 1, items: ["Pocket page 9: unknown word"] },
           conflicts: { total: 1, items: ["Pocket page 3: changed here, the file differs; kept"] },
+          removedHere: { total: 1, items: ["Pocket page 5: cleared here; left empty"] },
         },
         reportFiles: [],
       },
@@ -96,6 +98,11 @@ describe("SeedImportsPage printed editions card (0040.14f)", () => {
     expect(screen.getByText("Seiten neu")).toBeInTheDocument();
     expect(screen.getByText("Übersprungen (1)")).toBeInTheDocument();
     expect(screen.getByText("Hier geändert und behalten (1)")).toBeInTheDocument();
+    expect(screen.getByText("Hier entfernt, nicht wieder angelegt")).toBeInTheDocument();
+    expect(
+      screen.getByText("Hier geleert oder gelöscht, nicht wieder angelegt (1)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Pocket page 5: cleared here; left empty")).toBeInTheDocument();
     expect(posted(fetchMock)).toEqual([
       ["/api/maintainer/print-layouts/import", { mirror: false }],
     ]);

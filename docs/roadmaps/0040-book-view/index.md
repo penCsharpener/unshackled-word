@@ -39,7 +39,7 @@ Fixed: an edition could be given fewer lines than a recorded page has, and that 
 - The editor always works on the unrevised Elb1871, because the positions belong to it.
 - With an edition, notes, ticks, search marks and panels belong to the Bible book of the address; a click on a word of another book on the same page switches to that book.
 - At most 200 open page suggestions and 10 proposed editions per user.
-- A page cleared here, or an edition deleted here, comes back with the next import while the seed file has it (as in TSK), although other local changes win over the file.
+- A page cleared here, or an edition deleted here, stays gone in an import and is listed in the report (decided 2026-12-25, unlike TSK; [rules](../../seed-manifest.md#printed-editions-printlayouts)). Removals from before 0.25.21 are not known.
 
 ### Open points
 

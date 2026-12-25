@@ -2472,6 +2472,7 @@ export const en: Translation = {
         editions: "Editions",
         pages: "Pages",
         breaks: "Paragraphs",
+        removedHere: "Removed here, not added again",
         editionsInserted: "Editions added",
         editionsUpdated: "Editions changed",
         editionsUnchanged: "Editions unchanged",
@@ -2523,6 +2524,7 @@ export const en: Translation = {
       },
       lists: {
         conflicts: "Changed here and kept",
+        removedHere: "Cleared or deleted here, not added again",
         orphans: "Orphaned",
         replaced: "Replaced",
         kept: "Changed locally, kept",
@@ -2638,7 +2640,7 @@ export const en: Translation = {
       title: "Printed editions",
       what: "Imports the page layouts from assets/seed/print-layouts (editions.csv, pages.csv, breaks.csv): editions with ISBN, recorded pages, column starts, paragraphs and line counts. They are exported under “Maintenance”.",
       rules:
-        "Missing editions and pages are added, what an earlier import wrote is replaced by the file. What was changed on this installation and differs from the file is kept and listed. Editions and pages only in the database are kept, suggestions are never touched.",
+        "Missing editions and pages are added, what an earlier import wrote is replaced by the file. What was changed on this installation and differs from the file is kept and listed. Pages cleared here and editions deleted here are not added again, and are listed. Editions and pages only in the database are kept, suggestions are never touched.",
       mirror: "Exactly like the file",
       mirrorHint:
         "Deletes editions and pages that are only in the database. Their number is shown before the start.",

@@ -64,6 +64,19 @@ public class PrintLayoutSeedDatabaseTests
             write.Refusal.ShouldBeNull(write.Refusal?.Problem?.Message);
         }
 
+        public async Task ClearAsync(int id, int page)
+        {
+            var write = await PrintLayoutRepository.ApplyPageAsync(C, T, id, page, (layout, recorded) => PrintPagePlanner.Clear(Text, layout, recorded, page),
+                Maintainer.UserId!.Value, PrintLayoutAuditSources.Edit, Ct);
+            write.Changed.ShouldBeTrue();
+        }
+
+        public Task DeleteAsync(int id) => PrintLayoutRepository.DeleteAsync(C, T, _log, id, Maintainer, Ct);
+
+        /// <summary>The word indexes of the paragraphs.</summary>
+        public async Task<List<int>> BreaksAsync(int id) =>
+            (await PrintLayoutRepository.GetBreaksAsync(C, T, id, Ct)).Select(b => Text.Find(b.HebRefId, b.Position).Index).ToList();
+
         public Task<SeedStepReport> ExportAsync() => Service.ExportAsync(C, T, Layout, null, Ct);
 
         public Task<SeedStepReport> ImportAsync(bool mirror = false) => Service.ImportAsync(C, T, Layout, mirror, null, Ct);
@@ -273,6 +286,82 @@ public class PrintLayoutSeedDatabaseTests
 
         report.Lists[PrintLayoutSeed.ConflictList].Items.Single().ShouldContain("would not fit");
         (await PrintLayoutRepository.GetAsync(x.C, x.T, id, x.Ct))!.Data.LinesPerColumn.ShouldBe(50);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Import_ShouldLeaveAClearedPageEmpty_UntilItIsRecordedAgain(bool mirror) => WithTransactionAsync(async x =>
+    {
+        await x.EmptyAsync();
+        var source = await x.CreateAsync();
+        foreach (var page in new[] { 1, 2, 3, 4 })
+        {
+            // a paragraph near the start and one on the last word of the page
+            await x.SaveAsync(source, page, breaks: [x.Index((page - 1) * 2) + 1, x.Index(page * 2) - 1]);
+        }
+
+        await x.ExportAsync();
+        await x.EmptyAsync();
+        await x.ImportAsync();
+        var id = (await x.ListAsync())[0].Id;
+        await x.ClearAsync(id, 3);
+        (await x.BreaksAsync(id)).ShouldBe([1, 9, 11, 19, 31, 39]);
+        // a neighbour's paragraph at the border comes from the file again
+        await x.C.ExecuteAsync("""DELETE FROM "unshackled-word"."PrintLayoutBreaks" WHERE "PrintLayoutId" = @id AND "HebRefId" = @HebRefId AND "Position" = @Position""",
+            new { id, HebRefId = x.Text.HebRefId(19), Position = x.Text.Position(19) }, x.T);
+
+        var report = await x.ImportAsync(mirror);
+        var again = await x.ImportAsync(mirror);
+
+        report.Lists[PrintLayoutSeed.RemovedHere].Items.Single().ShouldContain("page 3");
+        report.Counts[PrintLayoutSeed.RemovedHere].ShouldBe(1);
+        report.Counts[PrintLayoutSeed.Conflicts].ShouldBe(0);
+        report.Counts[PrintLayoutSeed.PagesUpdated].ShouldBe(1);
+        (again.Counts[PrintLayoutSeed.PagesInserted], again.Counts[PrintLayoutSeed.PagesUpdated], again.Counts[PrintLayoutSeed.PagesUnchanged]).ShouldBe((0, 0, 3));
+        (await PrintLayoutRepository.GetPagesAsync(x.C, x.T, id, x.Ct)).Select(p => p.Page).ShouldBe([1, 2, 4]);
+        (await PrintLayoutRepository.GetColumnsAsync(x.C, x.T, id, x.Ct)).ShouldNotContain(c => c.Page == 3);
+        (await x.BreaksAsync(id)).ShouldBe([1, 9, 11, 19, 31, 39]);
+
+        await x.SaveAsync(id, 3);
+
+        (await x.CountAsync("PrintLayoutClearedPages")).ShouldBe(0);
+        (await x.ImportAsync(mirror)).Counts[PrintLayoutSeed.RemovedHere].ShouldBe(0);
+    });
+
+    [Fact]
+    public Task Import_ShouldNotCreateADeletedEditionAgain_ByKeyOrIsbn() => WithTransactionAsync(async x =>
+    {
+        await x.EmptyAsync();
+        await x.CreateAsync("Mit ISBN", [Isbn1]);
+        await x.CreateAsync("Ohne ISBN", []);
+        await x.ExportAsync();
+        foreach (var layout in await x.ListAsync()) await x.DeleteAsync(layout.Id);
+        // the same print under another key
+        await x.EditFileAsync(Files[0], text => string.Join('\n', text.Split('\n').Select(l => l.Contains(Isbn1) ? Guid.NewGuid().ToString("D") + l[36..] : l)));
+
+        var report = await x.ImportAsync(mirror: true);
+
+        report.Counts[PrintLayoutSeed.EditionsInserted].ShouldBe(0);
+        report.Lists[PrintLayoutSeed.RemovedHere].Items.Count.ShouldBe(2);
+        report.Lists[PrintLayoutSeed.RemovedHere].Items.ShouldAllBe(s => s.Contains("deleted here"));
+        (await x.ListAsync()).ShouldBeEmpty();
+
+        // created here again: the file's pages belong to it
+        await x.CreateAsync("Mit ISBN", [Isbn1]);
+        var back = await x.ImportAsync();
+
+        back.Counts[PrintLayoutSeed.EditionsUnchanged].ShouldBe(1);
+        back.Counts[PrintLayoutSeed.RemovedHere].ShouldBe(1);
+    });
+
+    [Fact]
+    public Task DeletingASuggestedEdition_ShouldNotBeRemembered() => WithTransactionAsync(async x =>
+    {
+        var before = await x.CountAsync("PrintLayoutDeletedEditions");
+        await x.DeleteAsync(await x.CreateAsync("Vorschlag", [Isbn2], x.User, "proposed"));
+
+        (await x.CountAsync("PrintLayoutDeletedEditions")).ShouldBe(before);
     });
 
     [Fact]

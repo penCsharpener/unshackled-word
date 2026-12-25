@@ -151,6 +151,20 @@ public sealed partial class PrintLayoutRepository
                                         , "UpdatedByUserId" = EXCLUDED."UpdatedByUserId"
                                   """;
 
+        // A page cleared here stays empty in a seed import until it is recorded again.
+        const string rememberCleared = """
+                                       INSERT INTO "unshackled-word"."PrintLayoutClearedPages" ("PrintLayoutId", "Page")
+                                       VALUES (@Id, @Page)
+                                       ON CONFLICT ("PrintLayoutId", "Page") DO NOTHING
+                                       """;
+
+        const string forgetCleared = """
+                                     DELETE FROM "unshackled-word"."PrintLayoutClearedPages" p
+                                     WHERE 1=1
+                                         AND p."PrintLayoutId" = @Id
+                                         AND p."Page" = @Page
+                                     """;
+
         // The next page keeps its line count.
         const string touchPage = """
                                  INSERT INTO "unshackled-word"."PrintLayoutPages" ("PrintLayoutId", "Page", "UpdatedAt", "UpdatedByUserId")
@@ -196,15 +210,18 @@ public sealed partial class PrintLayoutRepository
         if (plan.HasData)
         {
             await ExecuteAsync(upsertPage, new { Id = id, Page = page, after.LineCount, At = at, UserId = userId });
+            await ExecuteAsync(forgetCleared, new { Id = id, Page = page });
         }
         else
         {
             await ExecuteAsync(deletePage, new { Id = id, Page = page });
+            await ExecuteAsync(rememberCleared, new { Id = id, Page = page });
         }
 
         if (nextChanged)
         {
             await ExecuteAsync(touchPage, new { Id = id, Page = page + 1, At = at, UserId = userId });
+            await ExecuteAsync(forgetCleared, new { Id = id, Page = page + 1 });
         }
     }
 

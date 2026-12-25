@@ -46,6 +46,9 @@ public static class PrintLayoutSeed
 
     public const string ConflictList = "conflicts";
 
+    /// <summary>Count and list: pages cleared and editions deleted here, which the import leaves away.</summary>
+    public const string RemovedHere = "removedHere";
+
     private const int MaxQuotedWord = 100;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -162,8 +165,10 @@ public static class PrintLayoutSeed
             .WithCount(PagesDeleted, run.PagesDeleted)
             .WithCount(Skipped, run.SkippedRows.Count)
             .WithCount(Conflicts, run.ConflictRows.Count)
+            .WithCount(RemovedHere, run.RemovedRows.Count)
             .AddList(SkippedList, run.SkippedRows, s => s)
-            .AddList(ConflictList, run.ConflictRows, s => s);
+            .AddList(ConflictList, run.ConflictRows, s => s)
+            .AddList(RemovedHere, run.RemovedRows, s => s);
 
         progress?.Report(string.Join(", ", report.Counts.Select(kv => $"{kv.Key}={kv.Value}")));
 
@@ -217,6 +222,7 @@ public static class PrintLayoutSeed
         public int EditionsInserted, EditionsUpdated, EditionsUnchanged, EditionsDeleted, PagesInserted, PagesUpdated, PagesUnchanged, PagesDeleted;
         public readonly List<string> SkippedRows = [];
         public readonly List<string> ConflictRows = [];
+        public readonly List<string> RemovedRows = [];
 
         public async Task ImportAsync(PrintLayoutSeedFiles files)
         {
@@ -238,6 +244,7 @@ public static class PrintLayoutSeed
             // Keys first, so that an ISBN never takes an edition away from the line that names its key. Local editions of skipped lines are
             // claimed too: a bad line must not delete anything.
             var claimed = locals.Where(l => seenKeys.Contains(l.Key)).Select(l => l.Layout.Id).ToHashSet();
+            var deleted = await DeletedHereAsync();
             var matched = new List<(FileEdition File, Local? Local)>();
             foreach (var edition in editions)
             {
@@ -255,6 +262,11 @@ public static class PrintLayoutSeed
                     }
 
                     local = holders.FirstOrDefault();
+                    if (local is null && deleted.Any(d => d.Key == edition.Key || d.Isbns.Intersect(edition.Data.Isbns).Any()))
+                    {
+                        RemovedRows.Add($"'{edition.Data.Name}': deleted here; not created again");
+                        continue;
+                    }
                 }
 
                 if (local is not null)
@@ -379,7 +391,9 @@ public static class PrintLayoutSeed
             IReadOnlyList<RecordedColumn> columns = local is null ? [] : await PrintLayoutRepository.GetColumnsAsync(connection, transaction, id, token);
             IReadOnlyList<RecordedBreak> breaks = local is null ? [] : await PrintLayoutRepository.GetBreaksAsync(connection, transaction, id, token);
             IReadOnlyList<RecordedPage> rows = local is null ? [] : await PrintLayoutRepository.GetPagesAsync(connection, transaction, id, token);
+            var cleared = local is null ? [] : await ClearedPagesAsync(id);
             var decided = local is null ? [] : await LocalPagesAsync(id);
+            decided.UnionWith(cleared);
 
             var filePages = new HashSet<int>();
             var unreadablePage = false;
@@ -471,8 +485,11 @@ public static class PrintLayoutSeed
 
             SkippedRows.AddRange(refused.OrderBy(r => r.Key).Select(r => $"{name} page {r.Key}: {r.Value}"));
 
-            // Paragraphs belong to the page their word is on, with the columns as they will be.
-            var pageOf = PageFinder(data, target);
+            // Paragraphs belong to the page their word is on, with the columns as they will be. A page cleared here has none: those of the
+            // file tell its paragraphs from the ones of its neighbours.
+            var pageOf = PageFinder(data, target.Concat(candidates
+                .Where(l => cleared.Contains(Number(l.Page)!.Value))
+                .SelectMany(l => Page(data, target, Number(l.Page)!.Value, l).State.Columns)).ToList());
 
             var fileBreaks = new Dictionary<(int, int), RecordedBreak>();
             var unreadableBreak = false;
@@ -508,12 +525,19 @@ public static class PrintLayoutSeed
             var after = before.ToDictionary(s => s.Key, s => s.Value with { Columns = [.. s.Value.Columns], Breaks = [.. s.Value.Breaks] });
             var fileBreaksByPage = fileBreaks.Values.ToLookup(b => pageOf(b.HebRefId, b.Position));
             var conflicts = new HashSet<int>();
+            var leftEmpty = new HashSet<int>();
 
             PageState Of(int page) => after.GetValueOrDefault(page) ?? new PageState(false, null, [], []);
 
             foreach (var line in candidates)
             {
                 var page = Number(line.Page)!.Value;
+                if (cleared.Contains(page))
+                {
+                    leftEmpty.Add(page);
+                    continue;
+                }
+
                 if (decided.Contains(page))
                 {
                     var (state, problem) = Page(data, [], page, line);
@@ -544,6 +568,12 @@ public static class PrintLayoutSeed
             foreach (var item in fileBreaks.Values)
             {
                 var page = pageOf(item.HebRefId, item.Position);
+                if (cleared.Contains(page))
+                {
+                    leftEmpty.Add(page);
+                    continue;
+                }
+
                 var there = before.GetValueOrDefault(page)?.Breaks.FirstOrDefault(b => b.HebRefId == item.HebRefId && b.Position == item.Position);
                 if (decided.Contains(page))
                 {
@@ -562,6 +592,7 @@ public static class PrintLayoutSeed
                 state.Breaks.Sort((a, b) => (a.HebRefId, a.Position).CompareTo((b.HebRefId, b.Position)));
             }
 
+            RemovedRows.AddRange(leftEmpty.Order().Select(p => $"{name} page {p}: cleared here; left empty"));
             ConflictRows.AddRange(conflicts.Order().Select(p => $"{name} page {p}: changed here, the file differs; kept"));
 
             var written = new List<int>();
@@ -571,7 +602,7 @@ public static class PrintLayoutSeed
                 var now = Of(page);
                 if (old.Same(now))
                 {
-                    if (filePages.Contains(page) && !conflicts.Contains(page) && !refused.ContainsKey(page)) PagesUnchanged++;
+                    if (filePages.Contains(page) && !cleared.Contains(page) && !conflicts.Contains(page) && !refused.ContainsKey(page)) PagesUnchanged++;
                     continue;
                 }
 
@@ -688,6 +719,16 @@ public static class PrintLayoutSeed
             (await connection.QueryAsync<int>(new CommandDefinition(
                 """SELECT p."Page" FROM "unshackled-word"."PrintLayoutPages" p WHERE p."PrintLayoutId" = @Id AND p."UpdatedByUserId" IS NOT NULL""",
                 new { Id = id }, transaction, cancellationToken: token))).ToHashSet();
+
+        private async Task<HashSet<int>> ClearedPagesAsync(int id) =>
+            (await connection.QueryAsync<int>(new CommandDefinition(
+                """SELECT p."Page" FROM "unshackled-word"."PrintLayoutClearedPages" p WHERE p."PrintLayoutId" = @Id""",
+                new { Id = id }, transaction, cancellationToken: token))).ToHashSet();
+
+        private async Task<List<(Guid Key, string[] Isbns)>> DeletedHereAsync() =>
+            (await connection.QueryAsync<(Guid Key, string[] Isbns)>(new CommandDefinition(
+                """SELECT d."SeedKey", d."Isbns" FROM "unshackled-word"."PrintLayoutDeletedEditions" d""",
+                null, transaction, cancellationToken: token))).AsList();
 
         private async Task<Dictionary<int, PageState>> StatesAsync(PrintLayout layout)
         {
