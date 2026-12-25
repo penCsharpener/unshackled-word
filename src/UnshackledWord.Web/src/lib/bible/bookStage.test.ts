@@ -169,3 +169,17 @@ describe("createWheelGate", () => {
     expect(gate(100, false, 1500)).toBe(1);
   });
 });
+
+describe("the reader's window settings", () => {
+  it("keeps one page with at most one page, even on a 4K screen", () => {
+    expect(pickBookStage(2644, 1942, geometry, 12, 2)).toBe("two");
+    expect(pickBookStage(2644, 1942, geometry, 12, 1)).toBe("page");
+    expect(bookFontSize(2644, 1942, geometry, "page", 12)).toBeCloseTo(1942 / 67, 5);
+  });
+
+  it("goes by the smallest font, also for a part that scrolls", () => {
+    expect(pickBookStage(700, 1100, geometry, 12)).toBe("page");
+    expect(pickBookStage(700, 1100, geometry, 16)).toBe("column");
+    expect(bookFontSize(2000, 500, geometry, "page", 20)).toBe(20);
+  });
+});

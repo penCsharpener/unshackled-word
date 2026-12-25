@@ -28,13 +28,9 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
 import { ActiveVerseStore, verseOfHash } from "@/lib/bible/activeVerse";
 import { useBookFont } from "@/lib/bible/bookFont";
-import {
-  type BookPageLayout,
-  type BookWord,
-  DEFAULT_BOOK_GEOMETRY,
-  layoutBook,
-} from "@/lib/bible/bookLayout";
+import { type BookPageLayout, type BookWord, layoutBook } from "@/lib/bible/bookLayout";
 import { measureBookText } from "@/lib/bible/bookMeasure";
+import { useBookGeometry, useBookStageSettings } from "@/lib/bible/bookSettings";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
 import { lxxHebrewWordIds } from "@/lib/bible/lxx";
 import { useBookText } from "@/lib/bible/queries";
@@ -183,7 +179,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const book = sorted[at] as BibleStructureBook;
   const previousBook = sorted[at - 1];
   const nextBook = sorted[at + 1];
-  const geometry = DEFAULT_BOOK_GEOMETRY;
+  const geometry = useBookGeometry();
+  const { maxPages, minFont } = useBookStageSettings();
 
   const words = text.data;
   // the printed book is German, whatever the language of the interface
@@ -192,7 +189,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       words && font.status === "ready"
         ? layoutBook({ title: book.nameDe, words, geometry, measure: measureBookText })
         : undefined,
-    [words, font.status, book.nameDe],
+    [words, font.status, book.nameDe, geometry],
   );
 
   const state = (location.state ?? {}) as BookLocationState;
@@ -902,6 +899,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         <BookView
           bookId={book.id}
           geometry={geometry}
+          maxPages={maxPages}
+          minFont={minFont}
           pages={pages}
           words={words}
           anchor={anchor}

@@ -27,3 +27,4 @@ In progress. The decisions in [02](02-decisions.md) are confirmed.
 - 0040.4f done (0.25.8): notes, reading ticks, search marks and link passages in the book view; editors switch to "Fließtext" and stay there. Touch selection, range ticking by drag and a real signed-in account were not tried.
 - 0040.5f done (0.25.9): panels beside the book for all five tools, marking in both directions. Measured widths match [03](03-book-view.md); at 1280 and 1600 px the book is 29 px narrower than in the draft.
 - 0040.12 done (0.25.10): suggestions for pages and editions, accept and reject with a reason. At most 200 open page suggestions and 10 proposed editions per user. The admin log page needs labels for seven new actions (0040.8f).
+- 0040.6f done (0.25.11): settings in the "Aa" menu, stored per browser. Open: on a phone, one column at its default width of 34 em is shown at about 9.7 px, because a column cannot get any smaller; a narrower column width helps.

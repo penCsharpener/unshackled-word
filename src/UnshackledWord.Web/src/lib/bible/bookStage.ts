@@ -7,9 +7,9 @@ import { type BookGeometry, type BookPageLayout, PAGE_METRICS, pageSize } from "
 /** Two pages beside each other, one page with the edge of its neighbour, or one column. */
 export type BookStage = "two" | "page" | "column";
 
-/** The smallest readable size in px; a part that is then too high scrolls. */
+/** The smallest readable size in px unless the reader sets another one; a part that is then too high scrolls. */
 export const MIN_BOOK_FONT = 12;
-/** A part that has to scroll is not enlarged beyond this size. */
+/** A part that has to scroll is not enlarged beyond this size (or beyond a larger smallest size). */
 const SCROLL_MAX_FONT = 16;
 /** Visible of the neighbouring page and of the neighbouring column, in em. */
 const PAGE_PEEK = 1.6;
@@ -21,9 +21,11 @@ export function pickBookStage(
   height: number,
   geometry: BookGeometry,
   minFont = MIN_BOOK_FONT,
+  maxPages: 1 | 2 = 2,
 ): BookStage {
   const page = pageSize(geometry);
-  if (width / (2 * page.width) >= minFont && height / page.height >= minFont) return "two";
+  const both = width / (2 * page.width) >= minFont && height / page.height >= minFont;
+  if (maxPages === 2 && both) return "two";
   return width / (page.width + PAGE_PEEK) >= minFont ? "page" : "column";
 }
 
@@ -60,7 +62,7 @@ export function bookFontSize(
 ): number {
   const byWidth = width / stageWidth(geometry, stage);
   const byHeight = height / pageSize(geometry).height;
-  return Math.min(byWidth, byHeight >= minFont ? byHeight : SCROLL_MAX_FONT);
+  return Math.min(byWidth, byHeight >= minFont ? byHeight : Math.max(SCROLL_MAX_FONT, minFont));
 }
 
 /** Indexes of a page and of one of its columns. */

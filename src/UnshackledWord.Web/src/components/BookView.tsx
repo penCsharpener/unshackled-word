@@ -24,6 +24,7 @@ import {
   bookWindow,
   lastPosition,
   lineTop,
+  MIN_BOOK_FONT,
   pickBookStage,
   positionOfWord,
   spreadStart,
@@ -38,6 +39,10 @@ export interface BookViewProps {
   /** The open Bible book: a new one is a new open book, never a slide. */
   bookId: number;
   geometry: BookGeometry;
+  /** Most pages at once. */
+  maxPages?: 1 | 2;
+  /** Smallest font in px; below it less of the book is shown. */
+  minFont?: number;
   /** The laid out Bible book and its words; absent while loading or after an error (then `children` say so). */
   pages?: BookPageLayout[];
   words?: readonly BookWord[];
@@ -76,6 +81,8 @@ export interface BookViewProps {
 export function BookView({
   bookId,
   geometry,
+  maxPages = 2,
+  minFont = MIN_BOOK_FONT,
   pages,
   words,
   anchor,
@@ -174,8 +181,8 @@ export function BookView({
           element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) ||
           0;
         if (width <= 0 || height <= 0) return;
-        const next = pickBookStage(width, height, geometry);
-        const font = bookFontSize(width, height, geometry, next);
+        const next = pickBookStage(width, height, geometry, minFont, maxPages);
+        const font = bookFontSize(width, height, geometry, next, minFont);
         const before = size.current;
         size.current = { width, font, stage: next };
         element.style.setProperty("--book-font-size", `${font}px`);
@@ -191,7 +198,7 @@ export function BookView({
       observer.current = new ResizeObserver(resize);
       observer.current.observe(element);
     },
-    [geometry, place, reveal],
+    [geometry, maxPages, minFont, place, reveal],
   );
 
   const shown = position && `${stage}:${position.page}:${position.column}`;

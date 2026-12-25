@@ -2357,6 +2357,23 @@ main:has(> .book-layout) {
     padding: 0;
   }
 }
+/*
+ * The settings of the book view (`ReaderViewMenu`): unlayered, so that on a phone they beat the menu's utilities and lie
+ * across the screen wherever the trigger stands.
+ */
+.book-settings {
+  width: calc(var(--spacing) * 72);
+}
+@media (width < 48rem) {
+  .book-settings {
+    position: fixed;
+    top: var(--app-header-h);
+    right: calc(var(--spacing) * 2);
+    left: calc(var(--spacing) * 2);
+    width: auto;
+    margin-top: 0;
+  }
+}
 /* the open book: left and right page without a gap, moved by `BookView` (`--book-x`) */
 .book-sheet {
   position: relative;
@@ -2482,7 +2499,8 @@ main:has(> .book-layout) {
 .book-page .book-notes button {
   position: relative;
   display: inline-flex;
-  min-width: 1rem;
+  /* at a small font the margin is narrow: two numbers must still fit into it (the target below stays) */
+  min-width: min(1rem, 1.7em);
   justify-content: center;
 }
 .book-page .book-verses button::after,

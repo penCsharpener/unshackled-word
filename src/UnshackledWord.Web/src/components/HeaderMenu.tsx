@@ -53,6 +53,13 @@ type HeaderMenuProps = {
   align?: "start" | "end";
   triggerVariant?: "primary" | "secondary" | "ghost";
   triggerClassName?: string;
+  /**
+   * The popover is a non-modal dialog with the menu entries as a menu inside it: for a `footer` with form fields, which a
+   * menu must not hold.
+   */
+  dialog?: boolean;
+  /** Extra classes of the popover, e.g. its width. */
+  panelClassName?: string;
 };
 
 /**
@@ -72,6 +79,8 @@ export function HeaderMenu({
   align = "end",
   triggerVariant = "ghost",
   triggerClassName,
+  dialog = false,
+  panelClassName = "",
 }: HeaderMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -111,7 +120,9 @@ export function HeaderMenu({
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
     if (!keys.includes(event.key)) return;
     const entries = menuEntries(panelRef.current);
-    if (entries.length === 0) return;
+    // a field in the footer keeps its arrow keys, Home and End
+    const inEntries = entries.includes(event.target as HTMLElement);
+    if (entries.length === 0 || !(inEntries || event.target === panelRef.current)) return;
     event.preventDefault();
     const at = entries.indexOf(document.activeElement as HTMLElement);
     const target =
@@ -135,7 +146,7 @@ export function HeaderMenu({
         className={triggerClassName}
         aria-label={label}
         title={triggerTitle ?? label}
-        aria-haspopup="menu"
+        aria-haspopup={dialog ? "dialog" : "menu"}
         aria-expanded={open}
         onClick={(event) => {
           // detail 0: opened from the keyboard, so the focus moves into the menu
@@ -152,15 +163,17 @@ export function HeaderMenu({
         {trigger}
       </Button>
       {open && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is "menu" or "dialog", both take a name
+        // biome-ignore lint/a11y/noStaticElementInteractions: see above; the handler moves the focus between the entries
         <div
           ref={panelRef}
-          role="menu"
+          role={dialog ? "dialog" : "menu"}
           aria-label={label}
           tabIndex={-1}
           onKeyDown={onPanelKey}
           className={`header-menu-panel absolute top-full z-40 mt-2 flex min-w-48 flex-col gap-1 rounded-md border border-border bg-surface p-2 text-sm shadow-lg ${
             align === "start" ? "left-0" : "right-0"
-          }`}
+          } ${panelClassName}`}
         >
           {toolbarContent && (
             // biome-ignore lint/a11y/useSemanticElements: a group of menu items inside role="menu", not a form fieldset
@@ -169,44 +182,55 @@ export function HeaderMenu({
             </div>
           )}
           {heading && <p className="truncate px-2 py-1 text-fg-muted">{heading}</p>}
-          {items.map((item, index) => (
-            <Fragment key={item.key}>
-              {item.section && item.section !== items[index - 1]?.section && (
-                <p
-                  role="presentation"
-                  className="mt-1 border-t border-border px-2 pt-2 pb-1 text-xs text-fg-muted"
-                >
-                  {item.section}
-                </p>
-              )}
-              {"to" in item ? (
-                <NavLink
-                  role="menuitem"
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `rounded-md px-2 py-1 hover:bg-surface-muted ${isActive ? "bg-surface-muted font-medium" : ""}`
-                  }
-                  onClick={close}
-                >
-                  {item.label}
-                </NavLink>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  role={item.role ?? "menuitem"}
-                  aria-checked={item.role && item.role !== "menuitem" ? !!item.checked : undefined}
-                  className={`justify-start! gap-2! text-left ${item.checked ? "bg-surface-muted font-medium" : ""}`}
-                  onClick={() => {
-                    item.onSelect();
-                    close();
-                  }}
-                >
-                  {item.label}
-                </Button>
-              )}
-            </Fragment>
-          ))}
+          {(() => {
+            const entries = items.map((item, index) => (
+              <Fragment key={item.key}>
+                {item.section && item.section !== items[index - 1]?.section && (
+                  <p
+                    role="presentation"
+                    className="mt-1 border-t border-border px-2 pt-2 pb-1 text-xs text-fg-muted"
+                  >
+                    {item.section}
+                  </p>
+                )}
+                {"to" in item ? (
+                  <NavLink
+                    role="menuitem"
+                    to={item.to}
+                    className={({ isActive }) =>
+                      `rounded-md px-2 py-1 hover:bg-surface-muted ${isActive ? "bg-surface-muted font-medium" : ""}`
+                    }
+                    onClick={close}
+                  >
+                    {item.label}
+                  </NavLink>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    role={item.role ?? "menuitem"}
+                    aria-checked={
+                      item.role && item.role !== "menuitem" ? !!item.checked : undefined
+                    }
+                    className={`justify-start! gap-2! text-left ${item.checked ? "bg-surface-muted font-medium" : ""}`}
+                    onClick={() => {
+                      item.onSelect();
+                      close();
+                    }}
+                  >
+                    {item.label}
+                  </Button>
+                )}
+              </Fragment>
+            ));
+            return dialog ? (
+              <div role="menu" aria-label={label} className="flex flex-col gap-1">
+                {entries}
+              </div>
+            ) : (
+              entries
+            );
+          })()}
           {footer?.(close)}
         </div>
       )}
