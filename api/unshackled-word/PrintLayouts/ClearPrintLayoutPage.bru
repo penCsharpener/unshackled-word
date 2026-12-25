@@ -1,0 +1,24 @@
+meta {
+  name: ClearPrintLayoutPage
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{url}}printLayouts/1/pages/2?updatedAt=2026-12-25T10:00:00.000000%2B00:00
+  body: none
+  auth: inherit
+}
+
+params:query {
+  updatedAt: 2026-12-25T10:00:00.000000%2B00:00
+}
+
+docs {
+  Maintainer. Removes column starts, paragraphs and line count of the page; the start of the next page stays. updatedAt as GET returned it
+  (URL encoded). Answers the estimated page. 409 stale.
+}
+
+settings {
+  encodeUrl: false
+}

@@ -4,6 +4,7 @@ using Npgsql;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.PrintLayouts;
 using UnshackledWord.Application.Features.UserAdmin;
+using UnshackledWord.Domain.WebApi.PrintLayouts;
 using UnshackledWord.Infrastructure.PrintLayouts;
 using UnshackledWord.Infrastructure.Repositories;
 
@@ -191,6 +192,113 @@ public class PrintLayoutDatabaseTests
         var words = (await PrintBibleTextReader.ReadAsync(x.C, x.T, x.Ct)).Where(w => w.HebRefId >= 99_000_000);
 
         words.ShouldBe([new PrintTextWord(99001001, 1, "Eins"), new PrintTextWord(99001001, 2, "zwei,"), new PrintTextWord(99001002, 1, "drei")]);
+    });
+
+    /// <summary>40 words in two verses that no import uses.</summary>
+    private static readonly PrintBibleText PageText = PrintBibleText.Create(
+        Enumerable.Range(0, 40).Select(i => new PrintTextWord(i < 20 ? 99001001 : 99001002, i % 20 + 1, "w" + i)));
+
+    private static PrintPageColumnRequest Column(int column, int hebRefId, int position) => new() { Column = column, HebRefId = hebRefId, Position = position };
+
+    private static Task<PrintPageWrite> SavePageAsync(Ctx x, int id, int page, PrintPageContent content) =>
+        PrintLayoutRepository.ApplyPageAsync(x.C, x.T, id, page, (layout, recorded) => PrintPagePlanner.Save(PageText, layout, recorded, page, content),
+            x.Maintainer.UserId!.Value, PrintLayoutAuditSources.Edit, x.Ct);
+
+    private static async Task<PrintPageResponse> ReadPageAsync(Ctx x, int id, int page)
+    {
+        var recorded = new PrintRecorded(
+            await PrintLayoutRepository.GetColumnsAsync(x.C, x.T, id, x.Ct),
+            await PrintLayoutRepository.GetBreaksAsync(x.C, x.T, id, x.Ct),
+            await PrintLayoutRepository.GetPagesAsync(x.C, x.T, id, x.Ct));
+
+        return PrintPagePlanner.Describe(PageText, (await PrintLayoutRepository.GetAsync(x.C, x.T, id, x.Ct))!, recorded, page);
+    }
+
+    private static Task<int> AuditCountAsync(Ctx x, int id) =>
+        x.C.ExecuteScalarAsync<int>("""SELECT count(*)::int4 FROM "unshackled-word"."PrintLayoutAudit" WHERE "PrintLayoutId" = @id""", new { id }, x.T);
+
+    private static PrintPageContent FullPage() => new()
+    {
+        Columns = [Column(1, 99001001, 11), Column(2, 99001001, 16)],
+        Breaks = [new() { HebRefId = 99001001, Position = 13 }, new() { HebRefId = 99001001, Position = 19, EmptyLinesBefore = 2 }],
+        LineCount = 38,
+        NextPage = new() { HebRefId = 99001002, Position = 4 },
+    };
+
+    private static PrintLayoutData PageData(int lastPage = 4, int columns = 2) =>
+        Data("active") with { LastPage = lastPage, ColumnsPerPage = columns, BookStart = "continuous" };
+
+    [Fact]
+    public Task SavedPage_ShouldBeReadAsRecorded_WithOneAuditRow() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        var before = (await PrintLayoutRepository.GetAsync(x.C, x.T, id, x.Ct))!.UpdatedAt;
+
+        var write = await SavePageAsync(x, id, 2, FullPage());
+        var page = await ReadPageAsync(x, id, 2);
+        var again = await SavePageAsync(x, id, 2, FullPage());
+
+        write.Refusal.ShouldBeNull();
+        write.Changed.ShouldBeTrue();
+        again.Changed.ShouldBeFalse();
+        page.LineCount.ShouldBe(38);
+        page.Columns.Select(c => (c.Position, c.Estimated)).ShouldBe([(11, false), (16, false)]);
+        (page.NextPage!.HebRefId, page.NextPage.Position).ShouldBe((99001002, 4));
+        page.Breaks.Select(b => (b.Position, b.EmptyLinesBefore)).ShouldBe([(13, 0), (19, 2)]);
+        (await AuditCountAsync(x, id)).ShouldBe(1);
+        (await ReadPageAsync(x, id, 2)).UpdatedAt.ShouldBe(page.UpdatedAt);
+        // the next page got a row of its own, the edition a new time stamp
+        (await ReadPageAsync(x, id, 3)).UpdatedAt.ShouldBe(page.UpdatedAt);
+        var layout = (await PrintLayoutRepository.GetAsync(x.C, x.T, id, x.Ct))!;
+        layout.RecordedPages.ShouldBe(2);
+        layout.UpdatedAt.ShouldNotBe(before);
+        (await x.C.ExecuteScalarAsync<string>(
+            """SELECT "Source" || ' ' || ("Before"->>'lineCount' IS NULL)::text || ' ' || ("After"->>'lineCount') FROM "unshackled-word"."PrintLayoutAudit" WHERE "PrintLayoutId" = @id""",
+            new { id }, x.T)).ShouldBe("edit true 38");
+    });
+
+    [Fact]
+    public Task RefusedPage_ShouldWriteNothing() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+
+        var write = await SavePageAsync(x, id, 2, new PrintPageContent { Columns = [Column(1, 99001001, 16), Column(2, 99001001, 11)] });
+
+        write.Refusal!.Problem!.Code.ShouldBe("columnOrder");
+        (await PrintLayoutRepository.GetColumnsAsync(x.C, x.T, id, x.Ct)).ShouldBeEmpty();
+        (await AuditCountAsync(x, id)).ShouldBe(0);
+    });
+
+    [Fact]
+    public Task ClearedPage_ShouldLoseItsData_ButNotTheNextStart() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        await SavePageAsync(x, id, 2, FullPage());
+
+        var write = await PrintLayoutRepository.ApplyPageAsync(x.C, x.T, id, 2, (l, r) => PrintPagePlanner.Clear(PageText, l, r, 2),
+            x.Maintainer.UserId!.Value, PrintLayoutAuditSources.Edit, x.Ct);
+
+        write.Changed.ShouldBeTrue();
+        (await PrintLayoutRepository.GetColumnsAsync(x.C, x.T, id, x.Ct)).Select(c => (c.Page, c.Column)).ShouldBe([(3, 1)]);
+        (await PrintLayoutRepository.GetBreaksAsync(x.C, x.T, id, x.Ct)).ShouldBeEmpty();
+        (await PrintLayoutRepository.GetPagesAsync(x.C, x.T, id, x.Ct)).Select(p => p.Page).ShouldBe([3]);
+        (await AuditCountAsync(x, id)).ShouldBe(2);
+    });
+
+    [Theory]
+    [InlineData(1, 2, 2)]
+    [InlineData(4, 1, 1)]
+    [InlineData(2, 2, 1)]
+    public Task Shrinking_AwayFromRecordedPages_ShouldBeRefused(int lastPage, int columns, int pages) => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        await SavePageAsync(x, id, 2, FullPage());
+
+        var write = await x.UpdateAsync(id, x.Maintainer, PageData(lastPage, columns));
+
+        write.Status.ShouldBe(PrintLayoutWriteStatus.RecordedPagesOutside);
+        write.PagesOutside.ShouldBe(pages);
+        (await x.UpdateAsync(id, x.Maintainer, PageData(3))).Status.ShouldBe(PrintLayoutWriteStatus.Ok);
     });
 
     [Fact]

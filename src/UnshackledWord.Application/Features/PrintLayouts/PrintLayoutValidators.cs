@@ -19,6 +19,17 @@ public static class PrintLayoutErrorCodes
     public const string IsbnInUse = "isbnInUse";
     public const string NotFound = "notFound";
     public const string NotAllowed = "notAllowed";
+    public const string PageOutOfRange = "pageOutOfRange";
+    public const string Column = "column";
+    public const string UnknownWord = "unknownWord";
+    public const string ColumnOrder = "columnOrder";
+    public const string FirstColumn = "firstColumn";
+    public const string BreakDuplicate = "breakDuplicate";
+    public const string BreakOutsidePage = "breakOutsidePage";
+    public const string EmptyLines = "emptyLines";
+    public const string LineCount = "lineCount";
+    public const string Stale = "stale";
+    public const string RecordedPagesOutside = "recordedPagesOutside";
 }
 
 /// <summary>

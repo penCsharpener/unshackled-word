@@ -88,6 +88,27 @@ public sealed class PrintLayoutProblem
     public int? PrintLayoutId { get; init; }
 
     public string? PrintLayoutName { get; init; }
+
+    /// <summary>The word at fault (<c>unknownWord</c>, <c>breakDuplicate</c>, <c>breakOutsidePage</c>, <c>columnOrder</c>).</summary>
+    public int? HebRefId { get; init; }
+
+    public int? Position { get; init; }
+
+    /// <summary>
+    /// <c>columnOrder</c>: page and column of the start that does not fit; <see cref="OtherPage"/> and <see cref="OtherColumn"/> name the
+    /// recorded start it contradicts (omitted if it is the beginning or the end of the text).
+    /// </summary>
+    public int? Page { get; init; }
+
+    public int? Column { get; init; }
+    public int? OtherPage { get; init; }
+    public int? OtherColumn { get; init; }
+
+    /// <summary><c>recordedPagesOutside</c>: how many recorded pages the change would leave outside the edition.</summary>
+    public int? Pages { get; init; }
+
+    /// <summary><c>stale</c>: the page as it is now.</summary>
+    public PrintPageResponse? Current { get; init; }
 }
 
 /// <summary>Answer of <c>GET api/printLayouts/{id}/columns</c> (roadmap 0040.9): the start of every column, by page and column.</summary>
@@ -101,6 +122,28 @@ public sealed class PrintLayoutColumnsResponse
     /// therefore not listed; omitted if there is none.
     /// </summary>
     public int? Unplaced { get; init; }
+
+    /// <summary>Recorded paragraphs of all pages in reading order; omitted if there is none.</summary>
+    public IReadOnlyList<PrintBreakResponse>? Breaks { get; init; }
+
+    /// <summary>The pages that end early; omitted if there is none.</summary>
+    public IReadOnlyList<PrintLineCountResponse>? LineCounts { get; init; }
+}
+
+/// <summary>A new paragraph before a word (roadmap 0040.11).</summary>
+public sealed class PrintBreakResponse
+{
+    public int HebRefId { get; init; }
+    public int Position { get; init; }
+
+    /// <summary>1 to 6; omitted for none.</summary>
+    public int? EmptyLinesBefore { get; init; }
+}
+
+public sealed class PrintLineCountResponse
+{
+    public int Page { get; init; }
+    public int LineCount { get; init; }
 }
 
 /// <summary>The first word of one column.</summary>

@@ -28,4 +28,5 @@ public static class PrintLayoutRules
     public const decimal MinColumnWidthEm = 16m;
     public const decimal MaxColumnWidthEm = 44m;
     public const int MaxIsbns = 50;
+    public const int MaxEmptyLines = 6;
 }

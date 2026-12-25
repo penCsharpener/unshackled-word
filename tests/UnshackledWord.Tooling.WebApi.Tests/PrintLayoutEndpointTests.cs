@@ -13,6 +13,9 @@ using CreateEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Crea
 using DeleteEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Delete.Endpoint;
 using ColumnsEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Columns.Endpoint;
 using GetEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Get.Endpoint;
+using ClearPageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Pages.Clear.Endpoint;
+using GetPageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Pages.Get.Endpoint;
+using SavePageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Pages.Save.Endpoint;
 using ListEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.List.Endpoint;
 using UpdateEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Update.Endpoint;
 
@@ -34,12 +37,12 @@ public class PrintLayoutEndpointTests
     [Fact]
     public void Writes_ShouldRequireLogin_AndReadsNot()
     {
-        foreach (var type in new[] { typeof(CreateEndpoint), typeof(UpdateEndpoint), typeof(DeleteEndpoint) })
+        foreach (var type in new[] { typeof(CreateEndpoint), typeof(UpdateEndpoint), typeof(DeleteEndpoint), typeof(SavePageEndpoint), typeof(ClearPageEndpoint) })
         {
             type.GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldNotBeEmpty(type.FullName);
         }
 
-        foreach (var type in new[] { typeof(ListEndpoint), typeof(GetEndpoint), typeof(ColumnsEndpoint) })
+        foreach (var type in new[] { typeof(ListEndpoint), typeof(GetEndpoint), typeof(ColumnsEndpoint), typeof(GetPageEndpoint) })
         {
             type.GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldBeEmpty(type.FullName);
         }
@@ -79,6 +82,24 @@ public class PrintLayoutEndpointTests
         await endpoint.HandleAsync(Request("9783161484100"), CancellationToken.None);
 
         endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status201Created);
+    }
+
+    [Theory]
+    [InlineData(false, StatusCodes.Status403Forbidden)]
+    [InlineData(true, StatusCodes.Status409Conflict)]
+    public async Task SavePage_Refused_ShouldAnswerItsStatus(bool maintainer, int status)
+    {
+        _repository.GetAsync(3, Arg.Any<CancellationToken>()).Returns(new PrintLayout(3,
+            new PrintLayoutData("A", 1, 2, 1, 40, 20m, false, "continuous", true, false, [], "active"), 7, 0, default));
+        _repository.ApplyPageAsync(default, default, default!, default, default!, default)
+            .ReturnsForAnyArgs(new PrintPageWrite(new PrintPagePlan(PrintLayoutStatus.Conflict, new PrintLayoutProblem { Code = "stale" })));
+        var service = new PrintPageService(_repository, Substitute.For<IPrintBibleTextReader>(), new PrintLayoutColumnsCache(TimeProvider.System));
+        var endpoint = Factory.Create<SavePageEndpoint>(
+            ctx => ctx.User = maintainer ? User(1, AppRoles.Maintainer) : User(1), service);
+
+        await endpoint.HandleAsync(new SavePrintPageRequest { Id = 3, Page = 2 }, CancellationToken.None);
+
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(status);
     }
 
     private async Task<ColumnsEndpoint> ColumnsAsync(int id, string state = "active", string? ifNoneMatch = null)

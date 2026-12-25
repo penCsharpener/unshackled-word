@@ -42,9 +42,12 @@ public enum PrintLayoutWriteStatus
     NotFound,
     Forbidden,
     IsbnInUse,
+    RecordedPagesOutside,
 }
 
-public sealed record PrintLayoutWrite(PrintLayoutWriteStatus Status, PrintLayout? Layout = null, PrintLayoutIsbnConflict? Conflict = null);
+/// <param name="PagesOutside">Recorded pages the refused change would leave outside (<see cref="PrintLayoutWriteStatus.RecordedPagesOutside"/>).</param>
+public sealed record PrintLayoutWrite(PrintLayoutWriteStatus Status, PrintLayout? Layout = null, PrintLayoutIsbnConflict? Conflict = null,
+    int PagesOutside = 0);
 
 /// <summary>
 /// Tables <c>PrintLayouts</c> and <c>PrintLayoutIsbns</c> (roadmap 0040.8). Every write is one transaction that checks <see cref="PrintLayoutCaller.CanChange"/>
@@ -60,6 +63,19 @@ public interface IPrintLayoutRepository
 
     /// <summary>The recorded column starts, by page and column.</summary>
     Task<IReadOnlyList<RecordedColumn>> GetColumnsAsync(int id, CancellationToken token = default);
+
+    /// <summary>The recorded paragraphs, in reading order.</summary>
+    Task<IReadOnlyList<RecordedBreak>> GetBreaksAsync(int id, CancellationToken token = default);
+
+    /// <summary>The recorded pages, by page.</summary>
+    Task<IReadOnlyList<RecordedPage>> GetPagesAsync(int id, CancellationToken token = default);
+
+    /// <summary>
+    /// Changes one page in one transaction with the edition locked, so <paramref name="plan"/> sees what it replaces. Writes the audit row
+    /// and bumps <c>PrintLayouts.UpdatedAt</c>, unless the plan refuses or changes nothing.
+    /// </summary>
+    Task<PrintPageWrite> ApplyPageAsync(int id, int page, Func<PrintLayout, PrintRecorded, PrintPagePlan> plan, int userId, string source,
+        CancellationToken token = default);
 
     /// <summary><see cref="PrintLayoutData.State"/> is stored as given; <paramref name="caller"/> must be signed in.</summary>
     Task<PrintLayoutWrite> CreateAsync(PrintLayoutCaller caller, PrintLayoutData data, CancellationToken token = default);

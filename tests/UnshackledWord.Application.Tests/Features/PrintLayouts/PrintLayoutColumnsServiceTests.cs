@@ -35,6 +35,8 @@ public class PrintLayoutColumnsServiceTests
         _cache = new PrintLayoutColumnsCache(_clock);
         _service = new PrintLayoutColumnsService(_repository, _reader, _cache);
         _repository.GetColumnsAsync(default, default).ReturnsForAnyArgs([]);
+        _repository.GetBreaksAsync(default, default).ReturnsForAnyArgs([]);
+        _repository.GetPagesAsync(default, default).ReturnsForAnyArgs([]);
         Stored("active", _clock.Now);
     }
 
@@ -91,6 +93,20 @@ public class PrintLayoutColumnsServiceTests
         _reader.Reads.ShouldBe(3);
         changed.Answer!.Response.Columns[1].Position.ShouldBe(6);
         await ColumnsWereRead(2);
+    }
+
+    [Fact]
+    public async Task Answer_ShouldCarryParagraphsAndShortPages()
+    {
+        _repository.GetBreaksAsync(default, default).ReturnsForAnyArgs(
+            [new RecordedBreak(1_001_001, 4, 0, "abc"), new RecordedBreak(1_001_001, 9, 2, "abc")]);
+        _repository.GetPagesAsync(default, default).ReturnsForAnyArgs(
+            [new RecordedPage(1, null, default), new RecordedPage(2, 38, default), new RecordedPage(9, 12, default)]);
+
+        var response = (await GetAsync()).Answer!.Response;
+
+        response.Breaks!.Select(b => (b.Position, b.EmptyLinesBefore)).ShouldBe([(4, null), (9, 2)]);
+        response.LineCounts!.Select(l => (l.Page, l.LineCount)).ShouldBe([(2, 38)]);
     }
 
     [Fact]

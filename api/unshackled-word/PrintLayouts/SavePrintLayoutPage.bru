@@ -1,0 +1,36 @@
+meta {
+  name: SavePrintLayoutPage
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}printLayouts/1/pages/2
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "columns": [
+      { "column": 1, "hebRefId": 1001010, "position": 1 },
+      { "column": 2, "hebRefId": 1001021, "position": 1 }
+    ],
+    "breaks": [
+      { "hebRefId": 1001014, "position": 1, "emptyLinesBefore": 0 },
+      { "hebRefId": 1001024, "position": 1, "emptyLinesBefore": 2 }
+    ],
+    "lineCount": 38,
+    "nextPage": { "hebRefId": 1002001, "position": 1 }
+  }
+}
+
+docs {
+  Maintainer. Replaces the page. Add "updatedAt" exactly as GET returned it (omit it if GET had none). nextPage only if set.
+  Errors: 400 pageOutOfRange, column, unknownWord, columnOrder, firstColumn, lineCount, emptyLines, breakDuplicate, breakOutsidePage;
+  403 notAllowed; 404 notFound; 409 stale (with "current").
+}
+
+settings {
+  encodeUrl: true
+}

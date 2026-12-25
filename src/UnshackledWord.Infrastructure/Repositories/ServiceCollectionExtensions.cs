@@ -157,6 +157,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.IPrintBibleTextReader, UnshackledWord.Infrastructure.PrintLayouts.PrintBibleTextReader>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutColumnsService>();
+        services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintPageService>();
 
         // Reading progress (roadmap 0038)
         services.AddScoped<UnshackledWord.Application.Features.Reading.IReadingRepository, UnshackledWord.Infrastructure.Reading.ReadingRepository>();

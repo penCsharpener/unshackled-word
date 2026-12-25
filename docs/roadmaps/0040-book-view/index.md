@@ -23,3 +23,4 @@ In progress. The decisions in [02](02-decisions.md) are confirmed.
 - 0040.8 done (0.25.4): tables and API for editions with ISBN check. Creating, changing and deleting is covered by tests, not yet tried signed in. The admin log page still needs labels for the three new actions (0040.8f).
 - 0040.4f, first half done (0.25.5): word selection and detail, active verse, `#v5`, dock and study sheet in the book view, shared with the running text through hooks in `pages/chapter/`.
 - 0040.9 done (0.25.6): start of every column, recorded or estimated. Recorded columns that contradict each other are kept and marked for checking.
+- 0040.10 and 0040.11 done (0.25.7): saving and clearing a page with column starts, paragraphs and line count, for maintainers. Checked against a filled throwaway database.

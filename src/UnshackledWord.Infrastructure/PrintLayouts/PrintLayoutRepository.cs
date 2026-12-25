@@ -9,10 +9,10 @@ using UnshackledWord.Application.Features.UserAdmin;
 namespace UnshackledWord.Infrastructure.PrintLayouts;
 
 /// <summary>
-/// Dapper access to <c>PrintLayouts</c> and <c>PrintLayoutIsbns</c> (roadmap 0040.8, migration 0076). The instance methods open a connection and a
+/// Dapper access to <c>PrintLayouts</c>, <c>PrintLayoutIsbns</c> (roadmap 0040.8, migration 0076) and the recorded pages (0040.10, 0040.11). The instance methods open a connection and a
 /// transaction; the static ones run on a given connection and transaction so the database tests can roll back.
 /// </summary>
-public sealed class PrintLayoutRepository : IPrintLayoutRepository
+public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
 {
     private const string Select = """
                                   SELECT l."Id"
@@ -236,6 +236,9 @@ public sealed class PrintLayoutRepository : IPrintLayoutRepository
 
         var parameters = new DynamicParameters(Fields(data));
         parameters.Add("Id", id);
+
+        var outside = await CountPagesOutsideAsync(connection, transaction, id, before.Data, data, token);
+        if (outside > 0) return new PrintLayoutWrite(PrintLayoutWriteStatus.RecordedPagesOutside, PagesOutside: outside);
 
         await connection.ExecuteAsync(new CommandDefinition(update, parameters, transaction, cancellationToken: token));
         await connection.ExecuteAsync(new CommandDefinition(deleteIsbns, new { Id = id }, transaction, cancellationToken: token));

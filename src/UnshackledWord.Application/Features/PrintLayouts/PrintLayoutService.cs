@@ -124,6 +124,12 @@ public sealed class PrintLayoutService
         PrintLayoutWriteStatus.Ok => new PrintLayoutOutcome(PrintLayoutStatus.Ok, ToResponse(write.Layout!, caller)),
         PrintLayoutWriteStatus.NotFound => NotFound(),
         PrintLayoutWriteStatus.Forbidden => Forbidden(),
+        PrintLayoutWriteStatus.RecordedPagesOutside => new PrintLayoutOutcome(PrintLayoutStatus.Conflict, Problem: new PrintLayoutProblem
+        {
+            Code = PrintLayoutErrorCodes.RecordedPagesOutside,
+            Message = $"{write.PagesOutside} recorded page(s) would fall outside the edition. Clear them first.",
+            Pages = write.PagesOutside,
+        }),
         _ => IsbnInUse(write.Conflict!, caller),
     };
 

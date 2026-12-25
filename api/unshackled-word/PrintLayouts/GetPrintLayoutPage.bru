@@ -1,0 +1,20 @@
+meta {
+  name: GetPrintLayoutPage
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}printLayouts/1/pages/2
+  body: none
+  auth: inherit
+}
+
+docs {
+  One page for the editor: column starts (recorded or estimated, quotedWord), paragraphs up to the next page, lineCount, nextPage, updatedAt.
+  400 pageOutOfRange, 404 if unknown or not visible.
+}
+
+settings {
+  encodeUrl: true
+}
