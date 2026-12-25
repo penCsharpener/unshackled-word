@@ -62,6 +62,8 @@ export default defineConfig(({ mode }) => {
         },
       },
       watch: { usePolling: true },
+      // the book layout test reads the Elb1871 text of the repo (mounted at /assets in the web container)
+      ...(mode === "test" && { fs: { allow: [".", "../../assets"] } }),
     },
     test: {
       environment: "jsdom",

@@ -153,6 +153,7 @@ services:
       - ./src/UnshackledWord.Web:/app
       - unshackled_web_node_modules:/app/node_modules
       - ./Components.md:/Components.md:ro
+      - ./assets/elberfelder1871-theword-export.txt:/assets/elberfelder1871-theword-export.txt:ro   # book layout test (roadmap 0040)
       - ./fonts:/app/public/fonts:ro   # optional SBL fonts in ./fonts/sbl (not distributed, see fonts/README.md)
 
 volumes:

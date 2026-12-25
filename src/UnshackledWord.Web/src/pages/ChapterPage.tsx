@@ -27,6 +27,7 @@ import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay, type NotesOverlayRequest, noteTarget } from "@/components/NotesOverlay";
 import { OriginalVerse } from "@/components/OriginalVerse";
 import { ReaderColumns } from "@/components/ReaderColumns";
+import { ReaderViewMenu } from "@/components/ReaderViewMenu";
 import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
@@ -45,6 +46,7 @@ import {
   useNoBibleText,
 } from "@/lib/bible/queries";
 import { isPaneTool, type PaneTool, type StudyTool } from "@/lib/bible/readerLayout";
+import { useReaderView } from "@/lib/bible/readerView";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
 import { StudySheetStore, useRequestedTools } from "@/lib/bible/studySheet";
 import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/lib/bible/types";
@@ -90,6 +92,7 @@ import {
 import { useSubmittedQuery } from "@/lib/search/useSubmittedQuery";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
+import { BookReaderPage } from "./BookReaderPage";
 import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
@@ -143,7 +146,17 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** The reader of one chapter: as running text, or as the book view (`uw.reader.view`). */
 export function ChapterPage() {
+  const params = useParams();
+  const view = useReaderView();
+  const books = useBibleStructure().data;
+  const ref = parseChapterParams(params.bookId, params.chapter, books);
+  if (view === "book" && books && ref) return <BookReaderPage books={books} chapterRef={ref} />;
+  return <FlowChapterPage />;
+}
+
+function FlowChapterPage() {
   const { t, i18n } = useTranslation();
   const params = useParams();
   const navigate = useNavigate();
@@ -1079,6 +1092,7 @@ export function ChapterPage() {
             trackRevisionLevel(level);
           }}
         />
+        <ReaderViewMenu />
       </HeaderSlot>
       {(hasLeftColumn || layout.right.length > 0) && (
         <HeaderSlot slot="tools">

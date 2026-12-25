@@ -21,7 +21,7 @@ A pure module without React or DOM. Input: words, geometry, word widths, optiona
 
 - Widths are measured once per word on a canvas at 200 px and stored in em. The font size on screen never enters the calculation.
 - Every line is its own element with `white-space: nowrap`. The browser therefore cannot break a line again.
-- Lines are justified by word spacing. If the gaps would become wider than 3.2 spaces, the line stays ragged.
+- Lines are justified by word spacing. If more than 3.2 spaces would have to be added to a gap, the line stays ragged.
 - A chapter starts on a new line with a number two lines high and needs two free lines. A Bible book starts with its name, four lines high.
 - Several verses starting in one line share one entry in the margin ("4 5").
 - With "Jeder Vers auf neuer Zeile" there are no asterisks.

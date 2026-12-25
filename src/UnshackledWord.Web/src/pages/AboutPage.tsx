@@ -15,6 +15,7 @@ const SOURCES = [
   { key: "strongs", href: "https://github.com/openscriptures/strongs" },
   { key: "stepLexicon", href: "https://www.stepbible.org" },
   { key: "strongsGerman", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
+  { key: "ebGaramond", href: "/licenses/EBGaramond-OFL.txt" },
 ] as const;
 
 export function AboutPage() {

@@ -271,6 +271,10 @@ export const de = {
         name: "STEP-Lexikon (STEPBible.org, Tyndale House)",
         text: "Die englischen Lexikontexte auf den Strong-Seiten stammen aus den STEP-Bible-Daten, Lizenz CC BY 4.0. Sie werden beim Einrichten geladen und nicht weitergegeben.",
       },
+      ebGaramond: {
+        name: "EB Garamond (Schrift der Buchansicht)",
+        text: "Die Schrift von Georg Duffner und Octavio Pardo steht unter der SIL Open Font License 1.1 und wird mit der Anwendung ausgeliefert. Lizenztext:",
+      },
       strongsGerman: {
         name: "Deutsche Strong-Texte",
         text: "Die deutschen Fassungen der Lexikontexte und der Wörterbuch-Einträge sind Übersetzungen dieser Quellen und stehen deshalb nicht unter CC0, sondern unter CC BY 4.0 (STEPBible.org, Tyndale House) und CC BY-SA (Open Scriptures). Texte mit dem Hinweis „KI-Übersetzung, nicht geprüft“ sind ungeprüfte maschinelle Übersetzungen.",
@@ -896,6 +900,17 @@ export const de = {
       noBook: "Buch wählen",
       chapters: "Kapitel von {{book}}",
       books: "Altes und Neues Testament",
+    },
+    view: { menu: "Ansicht", flow: "Fließtext", book: "Buch" },
+    book: {
+      region: "Buchseite",
+      page: "Seite {{page}}: {{range}}",
+      pageBar: "Blättern",
+      previous: "Zurückblättern",
+      next: "Weiterblättern",
+      positionLeft: "Seite {{page}}, links",
+      positionRight: "Seite {{page}}, rechts",
+      fontError: "Die Schrift der Buchansicht konnte nicht geladen werden.",
     },
     chapter: {
       loading: "Kapitel wird geladen …",

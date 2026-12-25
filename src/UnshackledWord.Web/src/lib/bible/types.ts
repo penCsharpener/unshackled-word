@@ -1136,3 +1136,16 @@ export interface GetPassageTextResponse {
   /** More than 10 spans or 40 verses were asked for; the rest is left out. */
   truncated: boolean;
 }
+
+/** `GET elberfelder/bookText/{bibleBookId}` (roadmap 0040): the text of a whole Bible book. */
+export interface GetBookTextResponse {
+  bibleBookId: number;
+  verses: {
+    hebRefId: number;
+    chapter: number;
+    verse: number;
+    words: string[];
+    /** Revised verses only: per word the Elb1871 position it is based on. */
+    basePositions?: (number | null)[];
+  }[];
+}

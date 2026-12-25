@@ -5,6 +5,7 @@ import type {
   DeleteAddedTskCurationRequest,
   DeleteTskWordLinkRequest,
   GetBibleStructureResponse,
+  GetBookTextResponse,
   GetChapterCrossReferencesResponse,
   GetChapterOriginalsResponse,
   GetChapterTextResponse,
@@ -63,6 +64,8 @@ export const bibleApi = {
       `/elberfelder/chapterText/bookId/${bookId}/chapterId/${chapter}${levelQuery(level)}`,
       signal,
     ),
+  bookText: (bookId: number, level = BASE_LEVEL, signal?: AbortSignal) =>
+    api.get<GetBookTextResponse>(`/elberfelder/bookText/${bookId}${levelQuery(level)}`, signal),
   chapterWords: (bookId: number, chapter: number, level = BASE_LEVEL, signal?: AbortSignal) =>
     api.get<GetWordsOfChapterResponse>(
       `/elberfelder/chapterWords/bookId/${bookId}/chapterId/${chapter}${levelQuery(level)}`,

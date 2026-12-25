@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { BASE_LEVEL, bibleApi } from "./api";
-import type { ChapterRef } from "./types";
+import type { BookWord } from "./bookLayout";
+import type { ChapterRef, GetBookTextResponse } from "./types";
 import { groupWordsByVerse } from "./words";
 
 export const bibleKeys = {
@@ -11,6 +12,7 @@ export const bibleKeys = {
     ["bible", "chapterText", bookId, chapter, level] as const,
   chapterWords: (bookId: number, chapter: number, level = BASE_LEVEL) =>
     ["bible", "chapterWords", bookId, chapter, level] as const,
+  bookText: (bookId: number, level = BASE_LEVEL) => ["bible", "bookText", bookId, level] as const,
   verseCrossReferenceTexts: (bookId: number, chapter: number, verse: number, level = BASE_LEVEL) =>
     ["bible", "crossReferenceTexts", bookId, chapter, verse, level] as const,
   /** Prefix of every level of one chapter. */
@@ -20,6 +22,7 @@ export const bibleKeys = {
   chapters: [
     ["bible", "chapterText"],
     ["bible", "chapterWords"],
+    ["bible", "bookText"],
   ] as const,
 };
 
@@ -74,6 +77,24 @@ export function useChapterWords(ref: ChapterRef | null, level = BASE_LEVEL) {
     ...chapterWordsQuery(ref?.bookId ?? 0, ref?.chapter ?? 0, level),
     enabled: ref !== null,
   });
+}
+
+/** The words of a whole Bible book, in reading order. */
+const toBookWords = (response: GetBookTextResponse): BookWord[] =>
+  response.verses.flatMap(({ chapter, verse, words }) =>
+    words.map((text) => ({ chapter, verse, text })),
+  );
+
+export const bookTextQuery = (bookId: number, level = BASE_LEVEL) =>
+  queryOptions({
+    queryKey: bibleKeys.bookText(bookId, level),
+    queryFn: ({ signal }) => bibleApi.bookText(bookId, level, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    select: toBookWords,
+  });
+
+export function useBookText(bookId: number | null, level = BASE_LEVEL) {
+  return useQuery({ ...bookTextQuery(bookId ?? 0, level), enabled: bookId !== null });
 }
 
 /** Text of reference spans (`66002001-66002005,66002007`), as asked for by a reference card or preview. */

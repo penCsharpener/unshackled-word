@@ -269,6 +269,10 @@ export const en: Translation = {
         name: "STEP lexicon (STEPBible.org, Tyndale House)",
         text: "The English lexicon texts on the Strong's pages come from the STEP Bible data, licence CC BY 4.0. They are downloaded during setup and not redistributed.",
       },
+      ebGaramond: {
+        name: "EB Garamond (font of the book view)",
+        text: "The font by Georg Duffner and Octavio Pardo is licensed under the SIL Open Font License 1.1 and ships with the app. Licence text:",
+      },
       strongsGerman: {
         name: "German Strong's texts",
         text: "The German versions of the lexicon texts and dictionary entries are translations of these sources and therefore not CC0 but CC BY 4.0 (STEPBible.org, Tyndale House) and CC BY-SA (Open Scriptures). Texts marked \u201cAI translation, not reviewed\u201d are unreviewed machine translations.",
@@ -894,6 +898,17 @@ export const en: Translation = {
       noBook: "Choose a book",
       chapters: "Chapters of {{book}}",
       books: "Old and New Testament",
+    },
+    view: { menu: "View", flow: "Running text", book: "Book" },
+    book: {
+      region: "Book page",
+      page: "Page {{page}}: {{range}}",
+      pageBar: "Turn pages",
+      previous: "Previous page",
+      next: "Next page",
+      positionLeft: "Page {{page}}, left",
+      positionRight: "Page {{page}}, right",
+      fontError: "The font of the book view could not be loaded.",
     },
     chapter: {
       loading: "Loading chapter …",

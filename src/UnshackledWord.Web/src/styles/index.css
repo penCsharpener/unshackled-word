@@ -15,6 +15,25 @@
     url("/fonts/sbl/SBL_BibLit.ttf") format("truetype");
 }
 
+/*
+ * Text font of the book view (roadmap 0040, SIL OFL: public/licenses/EBGaramond-OFL.txt). Lines are broken by its
+ * measured widths, so it is shipped with the app instead of taken from the system.
+ */
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/eb-garamond/EBGaramond-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/eb-garamond/EBGaramond-SemiBold.woff2") format("woff2");
+}
+
 /* Design tokens. Components use only these semantic names (bg-surface, text-fg, ...), never raw colors. */
 :root {
   /* Mobile: one menu row. */
@@ -750,6 +769,7 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
+  --font-book: "EB Garamond";
   --font-original:
     "SBL BibLit", "Noto Serif Hebrew", "Noto Serif", "Iowan Old Style", "Palatino Linotype",
     "Times New Roman", serif;
@@ -2217,4 +2237,151 @@ body .note-md-content a {
 /* Search field with its own clear button (SearchOverlay): no second, native clear button in Chromium. */
 .search-field::-webkit-search-cancel-button {
   appearance: none;
+}
+
+/*
+ * Book view (roadmap 0040). All lengths of a page are em of the text font; the numbers come from `bookLayout.ts`
+ * (PAGE_METRICS) and `BookPage` (custom properties). `BookView` writes `--book-font-size`.
+ */
+div:has(> main > .book-view) {
+  height: 100dvh;
+}
+div:has(> main > .book-view) > footer {
+  display: none;
+}
+main:has(> .book-view) {
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+}
+.book-view {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--uw-surface-muted);
+}
+.book-area {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden auto;
+  padding: calc(var(--spacing) * 3);
+}
+.book-sheet {
+  margin: auto;
+}
+.book-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+  border-top: 1px solid var(--uw-border);
+  background: var(--uw-surface);
+  padding: var(--spacing);
+  font-size: var(--text-sm);
+}
+.book-page {
+  position: relative;
+  width: calc(var(--book-page-w) * 1em);
+  height: calc(var(--book-page-h) * 1em);
+  border: 1px solid var(--uw-border);
+  background: var(--uw-surface);
+  font-family: var(--font-book);
+  font-size: var(--book-font-size, var(--text-base));
+  font-kerning: normal;
+  line-height: 1.25;
+  text-rendering: geometricPrecision;
+}
+/* the shade of the gutter, on the inner side */
+.book-page[data-side="left"] {
+  box-shadow: inset -1.2em 0 1.4em -1.2em color-mix(in oklab, var(--uw-fg), transparent 72%);
+}
+.book-page[data-side="right"] {
+  box-shadow: inset 1.2em 0 1.4em -1.2em color-mix(in oklab, var(--uw-fg), transparent 72%);
+}
+.book-head {
+  position: absolute;
+  top: 0.8em;
+  right: 2.9em;
+  left: 2.9em;
+  display: flex;
+  justify-content: space-between;
+  color: var(--uw-fg-muted);
+}
+.book-range {
+  font-size: 0.85em;
+}
+.book-column {
+  position: absolute;
+  top: 2.8em;
+  left: calc((2.9 + var(--book-column) * (var(--book-column-w) + 2.9)) * 1em);
+  width: calc(var(--book-column-w) * 1em);
+}
+.book-line {
+  position: relative;
+  height: calc(var(--book-lines) * 1.25em);
+  padding-left: calc(var(--book-indent) * 1em);
+  white-space: nowrap;
+  word-spacing: calc(var(--book-word-spacing) * 1em);
+}
+.book-chapter {
+  position: absolute;
+  top: -0.04em;
+  left: 0;
+  color: var(--uw-accent);
+  font-size: 2.35em;
+  font-weight: 600;
+  line-height: 1.06;
+  word-spacing: 0;
+}
+.book-verses {
+  position: absolute;
+  top: 0;
+  color: var(--uw-accent);
+  font-family: var(--font-sans);
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 2.02;
+  word-spacing: 0;
+}
+.book-column[data-margin="left"] .book-verses {
+  right: 100%;
+  margin-right: 0.55em;
+}
+.book-column[data-margin="right"] .book-verses {
+  left: 100%;
+  margin-left: 0.55em;
+}
+.book-title {
+  display: flex;
+  height: 5em;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.book-title > span {
+  font-size: 1.7em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-sheet[data-turned="1"] {
+    animation: book-turn-next 0.2s ease-out;
+  }
+  .book-sheet[data-turned="-1"] {
+    animation: book-turn-previous 0.2s ease-out;
+  }
+}
+@keyframes book-turn-next {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--spacing) * 8));
+  }
+}
+@keyframes book-turn-previous {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--spacing) * -8));
+  }
 }
