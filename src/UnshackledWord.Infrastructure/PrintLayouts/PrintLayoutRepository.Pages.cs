@@ -220,7 +220,7 @@ public sealed partial class PrintLayoutRepository
                                WHERE 1=1
                                    AND p."PrintLayoutId" = @Id
                                    AND p."Page" BETWEEN @OldFirst AND @OldLast
-                                   AND p."Page" NOT BETWEEN @First AND @Last
+                                   AND (p."Page" NOT BETWEEN @First AND @Last OR (p."LineCount" > @Lines AND p."LineCount" <= @OldLines))
                                UNION
                                SELECT c."Page"
                                FROM "unshackled-word"."PrintLayoutColumns" c
@@ -241,6 +241,8 @@ public sealed partial class PrintLayoutRepository
             First = after.FirstPage,
             Last = after.LastPage,
             Columns = after.ColumnsPerPage,
+            OldLines = before.LinesPerColumn,
+            Lines = after.LinesPerColumn,
         }, transaction, cancellationToken: token));
     }
 

@@ -2648,7 +2648,7 @@ export const en: Translation = {
       editions_other: "{{count}} editions will be deleted.",
       pages_one: "{{count}} page will lose its data.",
       pages_other: "{{count}} pages will lose their data.",
-      file: "In the files: {{editions}} editions, {{pages}} pages.",
+      file: "In the files: editions {{editions}}, pages {{pages}}.",
       noFile: "The seed files of the printed editions are missing: the import changes nothing.",
       confirmRun: "Import",
       cancel: "Cancel",
@@ -5651,9 +5651,9 @@ export const en: Translation = {
       isbnInUse: "ISBN {{isbn}} already belongs to the edition “{{name}}”.",
       isbnInUse_hidden: "ISBN {{isbn}} already belongs to another edition.",
       recordedPagesOutside_one:
-        "{{count}} recorded page would fall outside the edition. Clear it first.",
+        "{{count}} recorded page does not fit the new details (pages, columns or lines). Clear it first.",
       recordedPagesOutside_other:
-        "{{count}} recorded pages would fall outside the edition. Clear them first.",
+        "{{count}} recorded pages do not fit the new details (pages, columns or lines). Clear them first.",
       notAllowed: "Only maintainers, and the author while it is proposed, may do this.",
       notFound: "This printed edition does not exist (any more).",
       tooManyProposedLayouts:

@@ -2676,7 +2676,7 @@ export const de = {
       editions_other: "{{count}} Ausgaben werden gelöscht.",
       pages_one: "{{count}} Seite verliert ihre Daten.",
       pages_other: "{{count}} Seiten verlieren ihre Daten.",
-      file: "In den Dateien: {{editions}} Ausgaben, {{pages}} Seiten.",
+      file: "In den Dateien: Ausgaben {{editions}}, Seiten {{pages}}.",
       noFile: "Die Seed-Dateien der Druckausgaben fehlen: Der Import ändert nichts.",
       confirmRun: "Importieren",
       cancel: "Abbrechen",
@@ -5716,9 +5716,9 @@ export const de = {
       isbnInUse: "Die ISBN {{isbn}} gehört schon zur Ausgabe „{{name}}“.",
       isbnInUse_hidden: "Die ISBN {{isbn}} gehört schon zu einer anderen Ausgabe.",
       recordedPagesOutside_one:
-        "{{count}} erfasste Seite läge außerhalb der Ausgabe. Leere sie zuerst.",
+        "{{count}} erfasste Seite passt nicht zu den neuen Angaben (Seiten, Spalten oder Zeilen). Leere sie zuerst.",
       recordedPagesOutside_other:
-        "{{count}} erfasste Seiten lägen außerhalb der Ausgabe. Leere sie zuerst.",
+        "{{count}} erfasste Seiten passen nicht zu den neuen Angaben (Seiten, Spalten oder Zeilen). Leere sie zuerst.",
       notAllowed:
         "Das dürfen nur Maintainer und, solange sie vorgeschlagen ist, wer die Ausgabe angelegt hat.",
       notFound: "Diese Druckausgabe gibt es nicht (mehr).",

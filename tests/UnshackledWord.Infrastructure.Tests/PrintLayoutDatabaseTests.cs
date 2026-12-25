@@ -303,6 +303,19 @@ public class PrintLayoutDatabaseTests
     });
 
     [Fact]
+    public Task FewerLines_ThanARecordedPageHas_ShouldBeRefused() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        await SavePageAsync(x, id, 2, FullPage());
+
+        var write = await x.UpdateAsync(id, x.Maintainer, PageData() with { LinesPerColumn = 37 });
+
+        write.Status.ShouldBe(PrintLayoutWriteStatus.RecordedPagesOutside);
+        write.PagesOutside.ShouldBe(1);
+        (await x.UpdateAsync(id, x.Maintainer, PageData() with { LinesPerColumn = 38 })).Status.ShouldBe(PrintLayoutWriteStatus.Ok);
+    });
+
+    [Fact]
     public async Task InstanceMethods_ShouldCommit_AndRefuseATakenIsbn()
     {
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);

@@ -114,7 +114,7 @@ describe("SeedImportsPage printed editions card (0040.14f)", () => {
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("1 Ausgabe wird gelöscht.")).toBeInTheDocument();
     expect(within(dialog).getByText("12 Seiten verlieren ihre Daten.")).toBeInTheDocument();
-    expect(within(dialog).getByText("In den Dateien: 2 Ausgaben, 40 Seiten.")).toBeInTheDocument();
+    expect(within(dialog).getByText("In den Dateien: Ausgaben 2, Seiten 40.")).toBeInTheDocument();
     expect(posted(fetchMock)).toEqual([]);
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Importieren" }));

@@ -119,6 +119,21 @@ public class PrintPageServiceTests
         (await _service.GetAsync(1, 2, Anonymous, Ct)).Response!.Pending.ShouldBeNull();
     }
 
+    [Fact]
+    public async Task Get_ShouldCallTheOwnSuggestionStale_WhenAParagraphWasAddedOnThePage()
+    {
+        // like the review list: accepting page 1 recorded where page 2 begins, somebody added a paragraph since
+        _repository.GetPagesAsync(default, default).ReturnsForAnyArgs([new RecordedPage(2, null, At)]);
+        _repository.GetColumnsAsync(default, default).ReturnsForAnyArgs([new RecordedColumn(2, 1, 1_001_001, 6, "abc")]);
+        var content = new PrintPageContent { Columns = [new PrintPageColumnRequest { Column = 1, HebRefId = 1_001_001, Position = 6 }] };
+        _repository.GetPendingProposalAsync(1, 2, 7, Arg.Any<CancellationToken>()).Returns(Proposal(content, null));
+
+        (await _service.GetAsync(1, 2, Author, Ct)).Response!.Pending!.Stale.ShouldBeFalse();
+
+        _repository.GetBreaksAsync(default, default).ReturnsForAnyArgs([new RecordedBreak(1_001_001, 9, 0, "abc")]);
+        (await _service.GetAsync(1, 2, Author, Ct)).Response!.Pending!.Stale.ShouldBeTrue();
+    }
+
     private static PrintPageProposal Proposal(PrintPageContent content, DateTimeOffset? at) =>
         new(5, 1, 2, new PrintProposedPage(content, null), at, 7, At, "pending", null, null, "A", "active", "Author");
 

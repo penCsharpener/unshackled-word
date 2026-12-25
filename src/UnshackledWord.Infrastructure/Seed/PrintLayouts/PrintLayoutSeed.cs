@@ -409,16 +409,17 @@ public static class PrintLayoutSeed
             {
                 var wanted = data with { Isbns = isbns };
                 settingsDiffer = !SameSettings(wanted, local.Layout.Data);
-                var stays = rows.Select(r => r.Page).Concat(columns.Select(c => c.Page)).Where(p => decided.Contains(p) || (!mirror && !filePages.Contains(p)));
+                bool Stays(int page) => decided.Contains(page) || (!mirror && !filePages.Contains(page));
+                var stays = rows.Select(r => r.Page).Concat(columns.Select(c => c.Page)).Where(Stays);
                 var outside = stays.Any(p => PrintPagePlanner.InRange(local.Layout.Data, p) && !PrintPagePlanner.InRange(wanted, p))
-                    || columns.Any(c => c.Column > wanted.ColumnsPerPage && c.Column <= local.Layout.Data.ColumnsPerPage
-                        && (decided.Contains(c.Page) || (!mirror && !filePages.Contains(c.Page))));
+                    || columns.Any(c => c.Column > wanted.ColumnsPerPage && c.Column <= local.Layout.Data.ColumnsPerPage && Stays(c.Page))
+                    || rows.Any(r => r.LineCount > wanted.LinesPerColumn && r.LineCount <= local.Layout.Data.LinesPerColumn && Stays(r.Page));
 
                 if (settingsDiffer && (local.SettingsLocal || outside))
                 {
                     ConflictRows.Add(local.SettingsLocal
                         ? $"{name}: settings or ISBNs were changed here; kept"
-                        : $"{name}: settings kept, recorded pages here would fall outside the new ones");
+                        : $"{name}: settings kept, recorded pages here would not fit the new ones");
                     settingsDiffer = false;
                     data = local.Layout.Data;
                 }

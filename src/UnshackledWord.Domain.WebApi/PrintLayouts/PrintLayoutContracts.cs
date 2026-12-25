@@ -107,7 +107,7 @@ public sealed class PrintLayoutProblem
     public int? OtherPage { get; init; }
     public int? OtherColumn { get; init; }
 
-    /// <summary><c>recordedPagesOutside</c>: how many recorded pages the change would leave outside the edition.</summary>
+    /// <summary><c>recordedPagesOutside</c>: how many recorded pages would not fit the changed page range, columns or lines.</summary>
     public int? Pages { get; init; }
 
     /// <summary><c>stale</c>: the page as it is now.</summary>

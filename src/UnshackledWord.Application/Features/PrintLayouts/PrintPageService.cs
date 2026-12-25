@@ -110,7 +110,9 @@ public sealed class PrintPageService
         if (caller.UserId is { } userId && await _repository.GetPendingProposalAsync(layout.Id, page, userId, token) is { } pending)
         {
             var recorded = new PrintRecorded(
-                await _repository.GetColumnsAsync(layout.Id, token), [], await _repository.GetPagesAsync(layout.Id, token));
+                await _repository.GetColumnsAsync(layout.Id, token),
+                await _repository.GetBreaksAsync(layout.Id, token),
+                await _repository.GetPagesAsync(layout.Id, token));
             response.Pending = new PrintPagePendingResponse
             {
                 Id = pending.Id,

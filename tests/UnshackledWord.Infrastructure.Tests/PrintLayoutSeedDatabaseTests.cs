@@ -258,6 +258,24 @@ public class PrintLayoutSeedDatabaseTests
     });
 
     [Fact]
+    public Task Import_ShouldKeepTheSettings_WhenALocalPageHasMoreLines() => WithTransactionAsync(async x =>
+    {
+        await x.EmptyAsync();
+        await x.CreateAsync();
+        await x.ExportAsync();
+        await x.EmptyAsync();
+        await x.ImportAsync();
+        var id = (await x.ListAsync())[0].Id;
+        await x.SaveAsync(id, 4, lineCount: 45);
+        await x.EditFileAsync(Files[0], text => text.Replace(",2,50,", ",2,40,", StringComparison.Ordinal));
+
+        var report = await x.ImportAsync();
+
+        report.Lists[PrintLayoutSeed.ConflictList].Items.Single().ShouldContain("would not fit");
+        (await PrintLayoutRepository.GetAsync(x.C, x.T, id, x.Ct))!.Data.LinesPerColumn.ShouldBe(50);
+    });
+
+    [Fact]
     public Task Mirror_ShouldDeleteOnlyWhatTheFileLacks_AndNeverSuggestions() => WithTransactionAsync(async x =>
     {
         var (first, _) = await ArrangeAsync(x);

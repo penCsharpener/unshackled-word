@@ -310,7 +310,7 @@ describe("print editions: form", () => {
     [
       { code: "recordedPagesOutside", pages: 3 },
       () => screen.getByRole("spinbutton", { name: "Letzte Seite" }),
-      /3 erfasste Seiten lägen außerhalb/,
+      /3 erfasste Seiten passen nicht zu den neuen Angaben/,
     ],
     [
       { code: "columnsPerPage" },

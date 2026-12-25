@@ -128,7 +128,7 @@ public sealed class PrintLayoutService
         PrintLayoutWriteStatus.RecordedPagesOutside => new PrintLayoutOutcome(PrintLayoutStatus.Conflict, Problem: new PrintLayoutProblem
         {
             Code = PrintLayoutErrorCodes.RecordedPagesOutside,
-            Message = $"{write.PagesOutside} recorded page(s) would fall outside the edition. Clear them first.",
+            Message = $"{write.PagesOutside} recorded page(s) would not fit the new page range, columns or lines. Clear them first.",
             Pages = write.PagesOutside,
         }),
         PrintLayoutWriteStatus.TooManyProposed => new PrintLayoutOutcome(PrintLayoutStatus.Conflict, Problem: new PrintLayoutProblem
