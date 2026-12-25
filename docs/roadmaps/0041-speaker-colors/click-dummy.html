@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0041 Wer spricht: Entwurf</title>
+<style>
+/* Tokens as in src/styles/index.css; the speaker colours are the proposal of 04-reader.md */
+:root{color-scheme:light;--bg:oklch(.99 .004 85);--surface:oklch(1 0 0);--muted:oklch(.96 .006 85);--fg:oklch(.22 .01 60);--fg2:oklch(.48 .01 60);--border:oklch(.88 .008 80);--accent:oklch(.42 .1 30);--accent-fg:oklch(.99 .004 85);--focus:oklch(.6 .15 250);--same:oklch(.88 .08 240);--linked:oklch(.9 .14 95);--passage:oklch(.95 .03 75);--note:oklch(.9 .07 320);--link:oklch(.89 .08 190);--search:oklch(.87 .11 60);--note-other:oklch(.5 .09 200);--ok:#0ca30c;
+--sj:oklch(.548 .185 19);--s1:oklch(.53 .18 258);--s2:oklch(.412 .175 340);--s3:oklch(.485 .12 154);--s4:oklch(.515 .08 292);--s5:oklch(.44 .095 64);--s6:oklch(.41 .068 192);--s7:oklch(.475 .19 301);--s8:oklch(.46 .08 119);
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--orig:"SBL BibLit","Noto Serif",var(--serif)}
+:root[data-theme=dark]{color-scheme:dark;--bg:oklch(.18 .008 60);--surface:oklch(.22 .01 60);--muted:oklch(.27 .012 60);--fg:oklch(.94 .005 85);--fg2:oklch(.7 .01 70);--border:oklch(.34 .012 60);--accent:oklch(.78 .1 50);--accent-fg:oklch(.2 .01 60);--focus:oklch(.72 .14 250);--same:oklch(.42 .09 240);--linked:oklch(.5 .1 90);--passage:oklch(.3 .035 75);--note:oklch(.42 .1 320);--link:oklch(.45 .08 190);--search:oklch(.46 .1 60);--note-other:oklch(.76 .08 200);
+--sj:oklch(.695 .19 30);--s1:oklch(.69 .14 252);--s2:oklch(.69 .13 357);--s3:oklch(.84 .11 145);--s4:oklch(.68 .08 294);--s5:oklch(.82 .15 81);--s6:oklch(.67 .1 183);--s7:oklch(.8 .13 315);--s8:oklch(.85 .11 104);}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--muted);color:var(--fg);font:15px/1.45 var(--sans);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+p,h1,h2,h3,ul{margin:0;padding:0}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+[hidden]{display:none!important}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:5px 11px;white-space:nowrap}
+.btn:hover{background:var(--muted)}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.ghost{border:0;background:none;border-radius:6px;padding:6px 9px;white-space:nowrap}
+.ghost:hover:not(:disabled){background:var(--muted)}
+.ghost:disabled{opacity:.4;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-right:1px solid var(--border);background:none;padding:4px 9px;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+input[type=text]{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:6px 9px;min-width:0}
+.small{font-size:13px;color:var(--fg2)}
+a{color:var(--accent)}
+/* controls of the draft, not part of the app */
+#draft{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;padding:7px 12px;background:var(--surface);border-bottom:1px solid var(--border);font-size:13px;position:relative;z-index:50}
+#stage{flex:1;min-height:0;display:grid;place-items:start center;overflow:hidden}
+#fit{position:relative}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;container:app/inline-size}
+#hdr{height:48px;flex:none;display:flex;align-items:center;gap:6px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border);position:relative;z-index:30}
+#hdr .brand{font:600 18px var(--serif);color:var(--accent);white-space:nowrap}
+#hdr .mid{flex:1;display:flex;justify-content:center;align-items:center;font-weight:600;white-space:nowrap}
+#hdr .aa{font-weight:600}
+/* menu "Aa" (HeaderMenu) */
+#menu{position:absolute;right:16px;top:44px;width:270px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px #0003}
+#menu button{display:flex;gap:9px;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:5px}
+#menu button:hover{background:var(--muted)}
+#menu button::before{content:"";width:1em;flex:none}
+#menu button[aria-checked=true]{font-weight:600}
+#menu button[aria-checked=true]::before{content:"✓";color:var(--accent)}
+#menu h3{margin-top:5px;padding:9px 10px 3px;border-top:1px solid var(--border);font-size:12.5px;font-weight:400;color:var(--fg2)}
+@container app (width<768px){#menu{left:8px;right:8px;width:auto}#hdr{padding:0 8px}#hdr .brand b{display:none}}
+#main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+/* ---- speaker colours ---- */
+.w{border:0;background:none;padding:0;font:inherit;letter-spacing:inherit;word-spacing:inherit;line-height:inherit;color:inherit;border-radius:3px;text-align:inherit}
+.w:hover{background:var(--muted)}
+[data-speakers] [data-s=J],.on[data-s=J]{color:var(--sj)}
+[data-speakers=all] [data-s="1"],.on[data-s="1"]{color:var(--s1)}[data-speakers=all] [data-s="2"],.on[data-s="2"]{color:var(--s2)}[data-speakers=all] [data-s="3"],.on[data-s="3"]{color:var(--s3)}[data-speakers=all] [data-s="4"],.on[data-s="4"]{color:var(--s4)}
+[data-speakers=all] [data-s="5"],.on[data-s="5"]{color:var(--s5)}[data-speakers=all] [data-s="6"],.on[data-s="6"]{color:var(--s6)}[data-speakers=all] [data-s="7"],.on[data-s="7"]{color:var(--s7)}[data-speakers=all] [data-s="8"],.on[data-s="8"]{color:var(--s8)}
+[data-speakers=all] [data-s=N],.on[data-s=N]{text-decoration:underline dotted var(--fg2);text-underline-offset:.22em}
+/* passage: a light ground, the colour stays. Strong marks: the word takes the normal text colour */
+.w.m-passage{background:var(--passage)}
+.w.w.w.m-search{background:var(--search);color:var(--fg)}.w.w.w.m-note{background:var(--note);color:var(--fg)}.w.w.w.m-same{background:var(--same);color:var(--fg)}
+.w.m-tsk{text-decoration:underline dotted var(--link) 2px;text-underline-offset:.22em}
+.mk{border:0;background:none;padding:0 2px;color:var(--accent);font:600 12px var(--sans);vertical-align:super;line-height:1}
+.mk.o{color:var(--note-other)}
+/* SpeakerName: dot and name */
+.sn{display:inline-flex;align-items:center;gap:.42em;white-space:nowrap;color:var(--fg)}
+.sn i{width:.72em;height:.72em;border-radius:50%;background:currentColor;flex:none}
+.sn[data-s=N] i{background:none;border-bottom:2px dotted var(--fg2);border-radius:0;height:.4em}
+.sn i.on[data-s=N]{text-decoration:none}
+/* ---- running text ---- */
+#flow{flex:1;overflow:hidden auto;padding:0 20px 80px;scrollbar-width:thin}
+.cols{display:grid;grid-template-columns:minmax(0,65ch);justify-content:center;font-size:18px}
+.cols h1{font:600 30px/1.2 var(--serif);margin:22px 0 8px}
+.side{display:none}
+@container app (width>=768px){.cols{font-size:20px}}
+@container app (width>=1200px){.cols{font-size:24px}}
+@container app (width>=1920px){.cols{grid-template-columns:1fr 1fr 1fr;gap:32px;font-size:24px}.side{display:block;font-size:14px;border:1px dashed var(--border);border-radius:8px;height:300px;margin-top:22px;padding:14px;color:var(--fg2)}}
+/* SpeakerLegend, below the heading */
+.legend{font:14px/1.5 var(--sans);min-height:1.5em;margin-bottom:14px}
+.legend ul{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none}
+.legend .src{margin-top:3px;font-size:12.5px;color:var(--fg2)}
+.legend .err{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.v{position:relative;font-family:var(--serif);line-height:1.65;padding:3px 0 3px 1.9em;text-indent:0}
+.v>.no{position:absolute;left:0;top:.55em;font:600 .62em var(--sans);color:var(--accent);width:2.4em;text-align:right}
+.v .act{position:absolute;border:0;background:none;border-radius:5px;padding:1px 6px;margin-left:4px;font:15px var(--sans);color:var(--fg2);opacity:0;vertical-align:middle}
+.v:hover .act,.v[data-active] .act,.v .act:focus-visible{opacity:1}
+.v .act:hover{background:var(--muted);color:var(--fg)}
+.pend{font:12px var(--sans);border:1px solid var(--border);border-radius:99px;padding:1px 9px;color:var(--fg2);white-space:nowrap}
+/* ---- SpeakerEditor ---- */
+.ed{font:15px/1.45 var(--sans);margin:8px 0 18px;border:1px solid var(--border);border-radius:9px;background:var(--surface);container:ed/inline-size}
+.ed>*{padding:10px 14px}
+.ed>*+*{border-top:1px solid var(--border)}
+.ed .top{display:flex;align-items:center;gap:8px;padding-block:6px}.ed .top b{flex:1}
+.ed .step{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--muted)}
+.ed .more{display:block;margin:2px 0 6px;padding-left:0;color:var(--accent)}
+.row{display:grid;grid-template-columns:2em minmax(0,1fr);gap:4px 8px;padding:7px 0}
+.row>b{color:var(--accent);font-size:13px;padding-top:5px}
+.row .de{grid-column:2;font:17px/1.55 var(--serif)}
+.tiles{display:flex;flex-wrap:wrap;gap:5px 4px}
+@container ed (width>=640px){.row{grid-template-columns:2em minmax(0,3fr) minmax(0,2fr);gap:18px}.row .de{grid-column:3}}
+.tile{border:1px solid transparent;border-radius:6px;background:none;padding:2px 6px;text-align:center;line-height:1.25;min-height:40px}
+.tile:hover{border-color:var(--border);background:var(--muted)}
+.tile span{display:block;font:19px var(--orig)}
+.tile small{display:block;font-size:11.5px;color:var(--fg2)}
+.tile[data-in]{background:var(--same)}.tile[data-in] span,.tile[data-in] small{color:var(--fg)!important}
+.tile[data-end]{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chip{border:1px solid var(--border);background:var(--surface);border-radius:99px;padding:5px 12px;min-height:34px}
+.chip:hover{background:var(--muted)}
+.chip[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.combo{position:relative;width:min(280px,100%);margin-top:10px}.combo label{font-size:13px;display:block}
+.combo input{width:100%}
+.combo ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:3px;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 18px #0003;list-style:none;padding:4px}
+.combo li button{width:100%;text-align:left}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.foot .msg{color:var(--fg2)}
+/* ---- word detail: fly-out from 1280, sheet below ---- */
+#detail{position:absolute;z-index:20;background:var(--surface);border:1px solid var(--border);left:0;right:0;bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0002;padding:12px 18px 18px;font-size:15px}
+@container app (width>=1280px){#detail{left:24px;right:auto;bottom:auto;top:24px;width:480px;border-radius:9px;box-shadow:0 8px 28px #0003}}
+#detail .t{display:flex;align-items:center;gap:8px;color:var(--fg2)}#detail .t span{flex:1}
+#detail .gr{font:30px/1.2 var(--orig)}
+#detail .sp{margin-top:9px;font-size:16px}
+#detail .un{color:var(--fg2);font-size:14px;margin-top:2px}
+.ex{display:inline-block;border:1px dashed var(--border);border-radius:4px;padding:0 6px;font-size:12px;color:var(--fg2)}
+.sk{height:9px;border-radius:5px;background:var(--border);margin-top:10px}
+/* ---- book view ---- */
+#book{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--muted)}
+#area{flex:1;min-height:0;overflow:hidden auto;display:flex;padding:12px}
+@container app (width<768px){#area{padding:0}}
+#win{margin:auto;overflow:hidden}
+.page{position:relative;background:var(--surface);border:1px solid var(--border);font-family:var(--serif);line-height:1.25;box-shadow:inset -1.2em 0 1.4em -1.2em color-mix(in oklab,var(--fg),transparent 72%)}
+.page .hd{position:absolute;top:.8em;left:2.9em;right:2.9em;display:flex;justify-content:space-between;color:var(--fg2)}
+.bc{position:absolute;top:2.8em;width:20.5em}
+.ln{position:relative;height:1.25em;white-space:nowrap}
+.ln .mg{position:absolute;top:0;font:600 .62em/2.02 var(--sans);color:var(--accent);word-spacing:0}
+.bc[data-m=l] .mg{right:100%;margin-right:.55em}.bc[data-m=r] .mg{left:100%;margin-left:.55em}
+.page .w.m-passage{box-shadow:0 0 0 .15em var(--passage)}
+#bar{flex:none;height:42px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:0 10px;border-top:1px solid var(--border);background:var(--surface);font-size:14px}
+#bar nav{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.bl{display:flex;align-items:center;gap:12px;min-width:0}
+.bl ul{display:none;list-style:none;flex-wrap:wrap;gap:0 16px;height:1.5em;overflow:hidden;min-width:0}
+.bl>button{flex:none}
+@container app (width>=1200px){.bl ul{display:flex}}
+@container app (width<480px){.bl .n{display:none}#bar{gap:4px;padding:0 4px}#bar nav{gap:0}}
+#bpop{position:absolute;z-index:15;left:10px;bottom:50px;width:min(340px,calc(100% - 20px));background:var(--surface);border:1px solid var(--border);border-radius:9px;box-shadow:0 8px 28px #0003;padding:14px 16px}
+#bpop ul{flex-direction:column}
+#bpop .legend{margin:0}
+/* ---- colour panel ---- */
+#panel{flex:1;overflow:auto;padding:18px;background:var(--bg)}
+#panel h2{font:600 22px var(--serif);margin:0 0 6px}
+#panel table{border-collapse:collapse;margin-top:12px;min-width:900px}
+#panel td,#panel th{padding:7px 14px;text-align:left;font-weight:400;border-bottom:1px solid var(--border);vertical-align:baseline}
+#panel th{font-size:13px;color:var(--fg2)}
+#panel td.s{font:20px var(--serif)}
+#panel td small{font:12px var(--sans);color:var(--fg2);margin-left:8px}
+#panel .mix{font:21px/1.8 var(--serif);max-width:60em;margin-top:14px}
+#toast{position:absolute;z-index:40;bottom:60px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:7px;white-space:nowrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<!-- Machado, Oliveira, Fernandes 2009, severity 1.0, in linear RGB -->
+<filter id="deutan" color-interpolation-filters="linearRGB"><feColorMatrix values=".367322 .860646 -.227968 0 0 .280085 .672501 .047413 0 0 -.01182 .04294 .968881 0 0 0 0 0 1 0"/></filter>
+<filter id="protan" color-interpolation-filters="linearRGB"><feColorMatrix values=".152286 1.052583 -.204868 0 0 .114503 .786281 .099216 0 0 -.003882 -.048116 1.051998 0 0 0 0 0 1 0"/></filter>
+</svg>
+<div id="draft" aria-label="Steuerung des Entwurfs"></div>
+<div id="stage"><div id="fit"><div id="app">
+  <header id="hdr"><span class="brand">U<b>nshackled Word</b></span><span class="mid"><button class="ghost" aria-label="Voriges Kapitel" disabled>‹</button>Matthäus 22<button class="ghost" aria-label="Nächstes Kapitel" disabled>›</button></span><button class="ghost aa" id="aa" aria-haspopup="menu" aria-expanded="false" title="Ansicht" aria-label="Ansicht">Aa</button><div id="menu" role="menu" hidden></div></header>
+  <div id="main"></div>
+</div></div></div>
+<script>
+"use strict";
+/* Matthew 22:15-46. German: assets/elberfelder1871-theword-export.txt (Elb1871, unrevised). Greek: running text of Nestle 1904
+   (public domain). [verse, German words, Greek words, mapping German->Greek (assets/Elb1871Mappings), parent of an added
+   German word or -1, speaker per Greek word]. The speakers were set by hand for this draft, not read from the source;
+   verse 42 is open, as in the source. */
+const DATA=[
+  [15,["Dann","gingen","die","Pharisäer","hin","und","hielten","Rat,","wie","sie","ihn","in","der","Rede","in","eine","Falle","lockten."],["Τότε","πορευθέντες","οἱ","Φαρισαῖοι","συμβούλιον","ἔλαβον","ὅπως","αὐτὸν","παγιδεύσωσιν","ἐν","λόγῳ."],[[0],[1],[2],[3],[],[],[5],[4],[6],[],[7],[9],[],[10],[],[],[],[8]],[-1,-1,3,-1,1,6,-1,-1,-1,17,-1,-1,13,-1,16,16,17,-1],"00000000000"],
+  [16,["Und","sie","senden","ihre","Jünger","mit","den","Herodianern","zu","ihm","und","sagen:","Lehrer,","wir","wissen,","daß","du","wahrhaftig","bist","und","den","Weg","Gottes","in","Wahrheit","lehrst","und","dich","um","niemanden","kümmerst,","denn","du","siehst","nicht","auf","die","Person","der","Menschen;"],["καὶ","ἀποστέλλουσιν","αὐτῷ","τοὺς","μαθητὰς","αὐτῶν","μετὰ","τῶν","Ἠρῳδιανῶν","λέγοντας","Διδάσκαλε,","οἴδαμεν","ὅτι","ἀληθὴς","εἶ","καὶ","τὴν","ὁδὸν","τοῦ","Θεοῦ","ἐν","ἀληθείᾳ","διδάσκεις,","καὶ","οὐ","μέλει","σοι","περὶ","οὐδενός,","οὐ","γὰρ","βλέπεις","εἰς","πρόσωπον","ἀνθρώπων·"],[[0],[],[1],[5],[4],[6],[7],[8],[],[2],[],[9],[10],[],[11],[12],[],[13],[14],[15],[16],[17],[19],[20],[21],[22],[23],[],[27],[28],[25],[30],[],[31],[29],[32],[],[33],[],[34]],[-1,2,-1,4,-1,-1,7,-1,9,-1,11,-1,-1,14,-1,-1,18,-1,-1,-1,21,-1,-1,-1,-1,-1,-1,30,-1,-1,-1,-1,33,-1,-1,-1,37,-1,39,-1],"0000000000DDDDDDDDDDDDDDDDDDDDDDDDD"],
+  [17,["sage","uns","nun,","was","denkst","du:","Ist","es","erlaubt,","dem","Kaiser","Steuer","zu","geben,","oder","nicht?"],["εἰπὸν","οὖν","ἡμῖν,","τί","σοι","δοκεῖ;","ἔξεστιν","δοῦναι","κῆνσον","Καίσαρι","ἢ","οὔ;"],[[0],[2],[1],[3],[5],[],[6],[],[],[],[9],[8],[],[7],[10],[11]],[-1,-1,-1,-1,-1,4,-1,6,6,10,-1,-1,13,-1,-1,-1],"DDDDDDDDDDDD"],
+  [18,["Jesus","aber,","ihre","Bosheit","erkennend,","sprach:","Was","versuchet","ihr","mich,","Heuchler?"],["γνοὺς","δὲ","ὁ","Ἰησοῦς","τὴν","πονηρίαν","αὐτῶν","εἶπεν","Τί","με","πειράζετε,","ὑποκριταί;"],[[3],[1],[6],[5],[0],[7],[8],[10],[],[9],[11]],[-1,-1,3,-1,-1,-1,-1,-1,7,-1,-1],"00000000JJJJ"],
+  [19,["Zeiget","mir","die","Steuermünze.","Sie","aber","überreichten","ihm","einen","Denar."],["ἐπιδείξατέ","μοι","τὸ","νόμισμα","τοῦ","κήνσου.","οἱ","δὲ","προσήνεγκαν","αὐτῷ","δηνάριον."],[[0],[1],[2],[3],[6],[7],[8],[9],[],[10]],[-1,-1,3,-1,6,-1,-1,-1,9,-1],"JJJJJJ00000"],
+  [20,["Und","er","spricht","zu","ihnen:","Wessen","ist","dieses","Bild","und","die","Überschrift?"],["καὶ","λέγει","αὐτοῖς","Τίνος","ἡ","εἰκὼν","αὕτη","καὶ","ἡ","ἐπιγραφή;"],[[0],[],[1],[],[2],[3],[],[6],[5],[7],[8],[9]],[-1,2,-1,4,-1,-1,5,-1,-1,-1,11,-1],"000JJJJJJJ"],
+  [21,["Sie","sagen","zu","ihm:","Des","Kaisers.","Da","spricht","er","zu","ihnen:","Gebet","denn","dem","Kaiser,","was","des","Kaisers","ist,","und","Gott,","was","Gottes","ist."],["λέγουσιν·","Καίσαρος.","τότε","λέγει","αὐτοῖς","Ἀπόδοτε","οὖν","τὰ","Καίσαρος","Καίσαρι","καὶ","τὰ","τοῦ","Θεοῦ","τῷ","Θεῷ."],[[0],[0],[],[],[],[1],[2],[3],[3],[4],[4],[5],[6],[],[9],[7],[],[8],[],[10],[15],[11],[13],[]],[-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,14,-1,-1,17,-1,15,-1,-1,-1,-1,21],"0D000JJJJJJJJJJJ"],
+  [22,["Und","als","sie","das","hörten,","verwunderten","sie","sich","und","ließen","ihn","und","gingen","hinweg."],["καὶ","ἀκούσαντες","ἐθαύμασαν,","καὶ","ἀφέντες","αὐτὸν","ἀπῆλθαν."],[[0],[1],[1],[],[1],[2],[2],[2],[3],[4],[5],[],[6],[6]],[-1,-1,-1,4,-1,-1,-1,-1,-1,-1,-1,12,-1,-1],"0000000"],
+  [23,["An","jenem","Tage","kamen","Sadducäer","zu","ihm,","die","da","sagen,","es","gebe","keine","Auferstehung;","und","sie","fragten","ihn"],["Ἐν","ἐκείνῃ","τῇ","ἡμέρᾳ","προσῆλθον","αὐτῷ","Σαδδουκαῖοι,","λέγοντες","μὴ","εἶναι","ἀνάστασιν,","καὶ","ἐπηρώτησαν","αὐτὸν"],[[0],[1],[3],[4],[6],[5],[5],[],[],[7],[],[9],[8],[10],[11],[12],[12],[13]],[-1,-1,-1,-1,-1,-1,-1,-1,9,-1,11,-1,-1,-1,-1,-1,-1,-1],"00000000000000"],
+  [24,["und","sprachen:","Lehrer,","Moses","hat","gesagt:","Wenn","jemand","stirbt","und","keine","Kinder","hat,","so","soll","sein","Bruder","sein","Weib","heiraten","und","soll","seinem","Bruder","Samen","erwecken."],["λέγοντες","Διδάσκαλε,","Μωϋσῆς","εἶπεν","Ἐάν","τις","ἀποθάνῃ","μὴ","ἔχων","τέκνα,","ἐπιγαμβρεύσει","ὁ","ἀδελφὸς","αὐτοῦ","τὴν","γυναῖκα","αὐτοῦ","καὶ","ἀναστήσει","σπέρμα","τῷ","ἀδελφῷ","αὐτοῦ."],[[],[0],[1],[2],[3],[3],[4],[5],[6],[],[7],[9],[8],[],[10],[13],[12],[16],[15],[10],[17],[18],[22],[21],[19],[18]],[1,-1,-1,-1,-1,-1,-1,-1,-1,12,-1,-1,-1,14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"0SSSSSSSSSSSSSSSSSSSSSS"],
+  [25,["Es","waren","aber","bei","uns","sieben","Brüder.","Und","der","erste","verheiratete","sich","und","starb;","und","weil","er","keinen","Samen","hatte,","hinterließ","er","sein","Weib","seinem","Bruder."],["ἦσαν","δὲ","παρ’","ἡμῖν","ἑπτὰ","ἀδελφοί·","καὶ","ὁ","πρῶτος","γήμας","ἐτελεύτησεν,","καὶ","μὴ","ἔχων","σπέρμα","ἀφῆκεν","τὴν","γυναῖκα","αὐτοῦ","τῷ","ἀδελφῷ","αὐτοῦ·"],[[],[0],[1],[2],[3],[4],[5],[6],[7],[8],[9],[9],[],[10],[11],[],[13],[12],[14],[13],[15],[15],[18],[17],[21],[20]],[1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,13,-1,-1,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"SSSSSSSSSSSSSSSSSSSSSS"],
+  [26,["Gleicherweise","auch","der","zweite","und","der","dritte,","bis","auf","den","siebenten."],["ὁμοίως","καὶ","ὁ","δεύτερος","καὶ","ὁ","τρίτος,","ἕως","τῶν","ἑπτά·"],[[0],[1],[2],[3],[4],[5],[6],[7],[7],[8],[9]],[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"SSSSSSSSSS"],
+  [27,["Zuletzt","aber","von","allen","starb","auch","das","Weib."],["ὕστερον","δὲ","πάντων","ἀπέθανεν","ἡ","γυνή."],[[0],[1],[],[2],[3],[],[4],[5]],[-1,-1,3,-1,-1,-1,-1,-1],"SSSSSS"],
+  [28,["In","der","Auferstehung","nun,","wessen","Weib","von","den","sieben","wird","sie","sein?","denn","alle","hatten","sie."],["ἐν","τῇ","ἀναστάσει","οὖν","τίνος","τῶν","ἑπτὰ","ἔσται","γυνή;","πάντες","γὰρ","ἔσχον","αὐτήν."],[[0],[1],[2],[3],[4],[8],[],[5],[6],[7],[7],[7],[10],[9],[11],[12]],[-1,-1,-1,-1,-1,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1],"SSSSSSSSSSSSS"],
+  [29,["Jesus","aber","antwortete","und","sprach","zu","ihnen:","Ihr","irret,","indem","ihr","die","Schriften","nicht","kennet,","noch","die","Kraft","Gottes;"],["ἀποκριθεὶς","δὲ","ὁ","Ἰησοῦς","εἶπεν","αὐτοῖς","Πλανᾶσθε","μὴ","εἰδότες","τὰς","γραφὰς","μηδὲ","τὴν","δύναμιν","τοῦ","Θεοῦ."],[[3],[1],[0],[],[4],[5],[5],[6],[6],[8],[8],[9],[10],[7],[8],[11],[12],[13],[15]],[-1,-1,-1,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"000000JJJJJJJJJJ"],
+  [30,["denn","in","der","Auferstehung","heiraten","sie","nicht,","noch","werden","sie","verheiratet,","sondern","sie","sind","wie","Engel","Gottes","im","Himmel."],["ἐν","γὰρ","τῇ","ἀναστάσει","οὔτε","γαμοῦσιν","οὔτε","γαμίζονται,","ἀλλ’","ὡς","ἄγγελοι","ἐν","τῷ","οὐρανῷ","εἰσιν."],[[1],[0],[2],[3],[5],[5],[4],[6],[7],[7],[7],[8],[14],[14],[9],[10],[],[11],[13]],[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],"JJJJJJJJJJJJJJJ"],
+  [31,["Was","aber","die","Auferstehung","der","Toten","betrifft -","habt","ihr","nicht","gelesen,","was","zu","euch","geredet","ist","von","Gott,","der","da","spricht:"],["περὶ","δὲ","τῆς","ἀναστάσεως","τῶν","νεκρῶν","οὐκ","ἀνέγνωτε","τὸ","ῥηθὲν","ὑμῖν","ὑπὸ","τοῦ","Θεοῦ","λέγοντος"],[[0],[1],[2],[3],[4],[5],[0],[6],[7],[7],[6],[7],[8],[9],[10],[9],[9],[11],[13],[12,14],[14]],[-1,-1,3,-1,5,-1,11,-1,-1,-1,-1,-1,15,15,-1,-1,15,-1,-1,21,21],"JJJJJJJJJJJJJJJ"],
+  [32,["\"Ich","bin","der","Gott","Abrahams","und","der","Gott","Isaaks","und","der","Gott","Jakobs\"?","Gott","ist","nicht","ein","Gott","der","Toten,","sondern","der","Lebendigen."],["Ἐγώ","εἰμι","ὁ","Θεὸς","Ἀβραὰμ","καὶ","ὁ","Θεὸς","Ἰσαὰκ","καὶ","ὁ","Θεὸς","Ἰακώβ;","οὐκ","ἔστιν","ὁ","Θεὸς","νεκρῶν","ἀλλὰ","ζώντων."],[[0],[1],[2],[3],[4],[5],[6],[7],[8],[9],[10],[11],[12],[16],[14],[13],[],[],[],[17],[18],[],[19]],[-1,-1,3,-1,-1,-1,7,-1,-1,-1,11,-1,-1,-1,-1,-1,17,-1,19,-1,-1,22,-1],"JJJJJJJJJJJJJJJJJJJJ"],
+  [33,["Und","als","die","Volksmenge","es","hörte,","erstaunte","sie","über","seine","Lehre."],["καὶ","ἀκούσαντες","οἱ","ὄχλοι","ἐξεπλήσσοντο","ἐπὶ","τῇ","διδαχῇ","αὐτοῦ."],[[0],[1],[2],[3],[],[1],[4],[],[5],[8],[7]],[-1,-1,3,-1,5,-1,-1,6,-1,10,-1],"000000000"],
+  [34,["Als","aber","die","Pharisäer","hörten,","daß","er","die","Sadducäer","zum","Schweigen","gebracht","hatte,","versammelten","sie","sich","miteinander."],["Οἱ","δὲ","Φαρισαῖοι","ἀκούσαντες","ὅτι","ἐφίμωσεν","τοὺς","Σαδδουκαίους,","συνήχθησαν","ἐπὶ","τὸ","αὐτό,"],[[3],[1],[0],[2],[3],[4],[],[6],[7],[],[5],[5],[],[8],[],[],[9]],[-1,-1,3,-1,-1,-1,11,8,-1,10,-1,-1,11,-1,13,13,-1],"000000000000"],
+  [35,["Und","einer","aus","ihnen,","ein","Gesetzgelehrter,","fragte","ihn","versuchend,","und","sprach:"],["καὶ","ἐπηρώτησεν","εἷς","ἐξ","αὐτῶν","νομικὸς","πειράζων","αὐτόν"],[[0],[2],[3],[4],[],[5],[1],[7],[6],[],[]],[-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1],"00000000"],
+  [36,["Lehrer,","welches","ist","das","große","Gebot","in","dem","Gesetz?"],["Διδάσκαλε,","ποία","ἐντολὴ","μεγάλη","ἐν","τῷ","νόμῳ;"],[[0],[1],[],[],[3],[2],[4],[5],[6]],[-1,-1,5,5,-1,-1,-1,-1,-1],"LLLLLLL"],
+  [37,["Er","aber","sprach","zu","ihm:","\"Du","sollst","den","Herrn,","deinen","Gott,","lieben","mit","deinem","ganzen","Herzen","und","mit","deiner","ganzen","Seele","und","mit","deinem","ganzen","Verstande\"."],["ὁ","δὲ","ἔφη","αὐτῷ","Ἀγαπήσεις","κύριον","τὸν","Θεόν","σου","ἐν","ὅλῃ","τῇ","καρδίᾳ","σου","καὶ","ἐν","ὅλῃ","τῇ","ψυχῇ","σου","καὶ","ἐν","ὅλῃ","τῇ","διανοίᾳ","σου."],[[0],[1],[2],[],[3],[],[],[],[5],[8],[7],[4],[9],[13],[10],[12],[14],[15],[19],[16],[18],[20],[21],[25],[22],[24]],[-1,-1,-1,4,-1,11,11,8,-1,10,-1,-1,-1,15,15,-1,-1,-1,20,20,-1,-1,-1,25,25,-1],"0000JJJJJJJJJJJJJJJJJJJJJJ"],
+  [38,["Dieses","ist","das","große","und","erste","Gebot."],["αὕτη","ἐστὶν","ἡ","μεγάλη","καὶ","πρώτη","ἐντολή."],[[0],[1],[2],[3],[4],[5],[6]],[-1,-1,6,6,-1,6,-1],"JJJJJJJ"],
+  [39,["Das","zweite","aber,","ihm","gleiche,","ist:","\"Du","sollst","deinen","Nächsten","lieben","wie","dich","selbst\"."],["δευτέρα","ὁμοία","αὐτῇ","Ἀγαπήσεις","τὸν","πλησίον","σου","ὡς","σεαυτόν."],[[0],[],[],[2],[1],[],[],[],[6],[5],[3],[7],[8],[]],[-1,0,-1,-1,-1,10,10,10,-1,-1,-1,-1,-1,12],"JJJJJJJJJ"],
+  [40,["An","diesen","zwei","Geboten","hängt","das","ganze","Gesetz","und","die","Propheten."],["ἐν","ταύταις","ταῖς","δυσὶν","ἐντολαῖς","ὅλος","ὁ","νόμος","κρέμαται","καὶ","οἱ","προφῆται."],[[0],[1],[3],[4],[8],[6],[5],[7],[9],[10],[11]],[-1,3,3,-1,-1,7,7,-1,-1,10,-1],"JJJJJJJJJJJJ"],
+  [41,["Als","aber","die","Pharisäer","versammelt","waren,","fragte","sie","Jesus"],["Συνηγμένων","δὲ","τῶν","Φαρισαίων","ἐπηρώτησεν","αὐτοὺς","ὁ","Ἰησοῦς"],[[],[1],[2],[3],[0],[],[4],[5],[7]],[4,-1,-1,-1,-1,4,-1,-1,-1],"00000000"],
+  [42,["und","sagte:","was","dünkt","euch","von","dem","Christus?","wessen","Sohn","ist","er?","Sie","sagen","zu","ihm:","Davids."],["λέγων","Τί","ὑμῖν","δοκεῖ","περὶ","τοῦ","Χριστοῦ;","τίνος","υἱός","ἐστιν;","λέγουσιν","αὐτῷ","Τοῦ","Δαυείδ."],[[],[0],[1],[3],[2],[4],[5],[6],[7],[8],[9],[],[],[10],[],[11],[13]],[1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,10,13,-1,13,-1,-1],"00000000000000"],
+  [43,["Er","spricht","zu","ihnen:","Wie","nennt","David","ihn","denn","im","Geiste","Herr,","indem","er","sagt:"],["λέγει","αὐτοῖς","Πῶς","οὖν","Δαυεὶδ","ἐν","Πνεύματι","καλεῖ","αὐτὸν","Κύριον","λέγων"],[[],[0],[],[1],[2],[7],[4],[8],[3],[5],[6],[9],[],[],[10]],[1,-1,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,14,14,-1],"00JJJJJJJJJ"],
+  [44,["\"Der","Herr","sprach","zu","meinem","Herrn:","Setze","dich","zu","meiner","Rechten,","bis","ich","deine","Feinde","lege","unter","deine","Füße\"?"],["Εἶπεν","Κύριος","τῷ","Κυρίῳ","μου","Κάθου","ἐκ","δεξιῶν","μου","ἕως","ἂν","θῶ","τοὺς","ἐχθρούς","σου","ὑποκάτω","τῶν","ποδῶν","σου;"],[[],[1],[0],[],[4],[3],[5],[],[6],[8],[7],[9],[],[14],[13],[11],[15],[18],[17]],[-1,-1,-1,2,-1,-1,-1,6,-1,-1,-1,-1,15,-1,-1,-1,-1,-1,-1],"JJJJJJJJJJJJJJJJJJJ"],
+  [45,["Wenn","nun","David","ihn","Herr","nennt,","wie","ist","er","sein","Sohn?"],["εἰ","οὖν","Δαυεὶδ","καλεῖ","αὐτὸν","Κύριον,","πῶς","υἱὸς","αὐτοῦ","ἐστιν;"],[[0],[1],[2],[4],[5],[3],[6],[9],[],[8],[7]],[-1,-1,-1,-1,-1,-1,-1,-1,7,-1,-1],"JJJJJJJJJJ"],
+  [46,["Und","niemand","konnte","ihm","ein","Wort","antworten,","noch","wagte","jemand","von","dem","Tage","an,","ihn","ferner","zu","befragen."],["καὶ","οὐδεὶς","ἐδύνατο","ἀποκριθῆναι","αὐτῷ","λόγον,","οὐδὲ","ἐτόλμησέν","τις","ἀπ’","ἐκείνης","τῆς","ἡμέρας","ἐπερωτῆσαι","αὐτὸν","οὐκέτι."],[[0],[1],[2],[4],[],[5],[3],[6],[7],[8],[9],[10],[12],[9],[14],[15],[],[13]],[-1,-1,-1,-1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,17,-1],"0000000000000000"]
+];
+/* sample ranks; the real ones come from speakers.csv (0041.2) */
+const SP={J:["Jesus",null],G:["Gott",0],M:["Mose",1],V:["David",2],H:["Hiob",3],T:["Petrus",10],P:["Pharisäer",33],E:["Herodianer",150],S:["Sadduzäer",186],D:["Jünger der Pharisäer",212],L:["Gesetzgelehrter",261],K:["Volksmenge",7]};
+/* contrast on bg, surface, mark-passage: measured, see 04-reader.md */
+const CON={"light":[[5.24,5.39,4.65],[5.25,5.4,4.66],[9.39,9.67,8.33],[5.87,6.04,5.21],[5.61,5.78,4.98],[7.75,7.97,6.88],[8.29,8.53,7.36],[7.16,7.36,6.35],[6.79,6.98,6.02]],"dark":[[6.37,5.86,4.63],[6.8,6.26,4.94],[6.36,5.86,4.63],[11.97,11.03,8.71],[6.38,5.88,4.64],[10.63,9.8,7.74],[6.59,6.07,4.8],[9.59,8.84,6.98],[12.03,11.08,8.75]]};
+const $=(s,r=document)=>r.querySelector(s),esc=s=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const st={w:"auto",theme:"light",see:"",view:"flow",sp:"all",role:"m",marks:false,data:"ok",panel:false,col:0,open:null,ed:null,active:42,pop:false};
+const V=DATA.map(([v,de,gr,map,par,s])=>({v,de,gr,map,par,gs:[...s].map(x=>x==="0"?null:x),src:s,pend:false}));
+const byV=new Map(V.map(x=>[x.v,x]));
+
+/* colour rule of 04-reader.md */
+function assign(keys){
+  const out=new Map(),used=new Set();
+  if(keys.has("J"))out.set("J","J");
+  for(const k of [...keys].filter(k=>k!=="J").sort((a,b)=>SP[a][1]-SP[b][1])){
+    let n=null;for(let i=0;i<8;i++){const c=(SP[k][1]+i)%8+1;if(!used.has(c)){n=c;break}}
+    if(n)used.add(n);out.set(k,n?String(n):"N");
+  }
+  return out;
+}
+/* German words from the speakers of the original words: SpeakerTextResolver */
+function resolve(gsOf){
+  const base=V.map(x=>{const gs=gsOf(x);
+    const own=x.map.map(m=>{if(!m.length)return;const c=m.map(i=>gs[i]);let best=c[0],n=0;for(const k of c){const q=c.filter(y=>y===k).length;if(q>n){n=q;best=k}}return best});
+    return own.map((s,i)=>{for(let p=i,n=0;s===undefined&&n<5;n++){p=x.par[p];if(p===undefined||p<0)break;s=own[p]}return s})});
+  return base.map((r,vi)=>r.map((s,i)=>{if(s!==undefined)return s;
+    const b=r.slice(0,i).findLast(y=>y!==undefined)??(r.slice(0,i).some(y=>y!==undefined)?null:base[vi-1]?.findLast(y=>y!==undefined));
+    const a=r.slice(i+1).some(y=>y!==undefined)?r.slice(i+1).find(y=>y!==undefined):base[vi+1]?.find(y=>y!==undefined);
+    return (a??null)===(b??null)?a??null:null}));
+}
+let german,colors,order;
+function compute(){german=resolve(x=>x.gs);order=[...new Set(V.flatMap(x=>x.gs).filter(Boolean))];colors=assign(new Set(order))}
+const num=k=>k?colors.get(k)??"":"";
+const name=(k,c=num(k))=>`<span class="sn"><i class="on" data-s="${c}"></i>${SP[k][0]}</span>`;
+
+/* sample marks: search, note selection, passage of a link, note markers, TSK word link */
+function markOf(v,i,text){
+  if(!st.marks)return "";
+  if(/Auferstehung/.test(text))return "m-search";
+  if(v===28&&i>=4&&i<=6)return "m-note";
+  if(v===37||v===38)return "m-passage";
+  if(v===32&&text==="Abrahams")return "m-tsk";
+  return "";
+}
+function word(x,vi,i,text=x.de[i]){
+  const k=german[vi][i],id=`${x.v}:${i}`;
+  return `<button class="w ${st.open===id?"m-same":markOf(x.v,i,x.de[i])}" data-w="${id}" data-s="${st.data==="ok"?num(k):""}">${esc(text)}</button>`;
+}
+const SRC='<p class="src">Sprecher: <a href="#" data-no>Clear Bible</a> (CC BY 4.0), ergänzt aus <a href="#" data-no>Glyssen</a> (MIT) und eigenen Korrekturen. Die Zuordnung ist eine Deutung.</p>';
+function legend(){
+  if(st.sp==="off")return "";
+  if(st.data==="load")return '<div class="legend" aria-busy="true"><p class="small">Sprecher werden geladen …</p></div>';
+  if(st.data==="err")return '<div class="legend err" role="alert"><p>Die Sprecher konnten nicht geladen werden.</p><button class="btn" data-a="retry">Erneut versuchen</button></div>';
+  if(st.data==="none")return '<div class="legend"><p class="small">In diesem Kapitel ist keine wörtliche Rede ausgezeichnet.</p></div>';
+  const keys=order.filter(k=>st.sp==="all"||k==="J");
+  return `<section class="legend" aria-label="Sprecher in diesem Kapitel"><ul>${keys.map(k=>`<li>${name(k)}</li>`).join("")}</ul>${SRC}</section>`;
+}
+const PEN='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg>';
+function flow(){
+  const verses=V.map((x,vi)=>{
+    const mk=st.marks&&x.v===21?'<button class="mk" title="Eigene Notiz">✎1</button>':st.marks&&x.v===30?'<button class="mk o" title="Notiz von anderen">✎2</button>':"";
+    return `<div class="v" data-v="${x.v}" ${st.active===x.v?"data-active":""}><span class="no">${x.v}</span>${mk}${x.de.map((_,i)=>word(x,vi,i)).join(" ")}${x.pend?' <span class="pend">Vorschlag offen</span>':""}<button class="act" data-ed="${x.v}" title="Sprecher bearbeiten" aria-label="Sprecher in Vers ${x.v} bearbeiten" aria-expanded="${st.ed?.at===x.v}">${PEN}</button></div>${st.ed?.at===x.v?editor():""}`}).join("");
+  return `<div id="flow"><div class="cols"><aside class="side">Linke Spalte des Lesers (Verweise, Grundtext …). Die Wortangaben legen sich darüber.</aside><div><h1>Matthäus 22</h1>${legend()}<article ${st.sp==="off"?"":`data-speakers="${st.sp==="J"?"jesus":"all"}"`}>${verses}</article></div><aside class="side">Rechte Spalte des Lesers.</aside></div></div>`;
+}
+/* ---- editor ---- */
+const cmp=(a,b)=>a[0]-b[0]||a[1]-b[1];
+const range=()=>{const {a,b}=st.ed;if(!a)return null;const e=b??a;return cmp(a,e)<=0?[a,e]:[e,a]};
+const inside=(r,v,i)=>r&&cmp(r[0],[v,i])<=0&&cmp([v,i],r[1])<=0;
+const draftGs=x=>{const r=range(),e=st.ed;return e.k===undefined||!r?x.gs:x.gs.map((s,i)=>inside(r,x.v,i)?e.k:s)};
+function editor(){
+  const e=st.ed,r=range(),rows=V.filter(x=>x.v>=e.from&&x.v<=e.to);
+  const keys=new Set([...order,...(e.k?[e.k]:[])]),col=assign(new Set([...V.flatMap(draftGs).filter(Boolean),...keys]));
+  const res=resolve(draftGs),n=r?rows.flatMap(x=>x.gr.map((_,i)=>inside(r,x.v,i))).filter(Boolean).length:0;
+  const g=p=>byV.get(p[0]).gr[p[1]].replace(/[.,;·]/g,"");
+  const step=!r?"<b>1.</b> Erstes Wort der Rede anklicken":!e.b?`<b>2.</b> Letztes Wort anklicken (beginnt mit „${g(r[0])}“)`:`<span>Auswahl: <b>${g(r[0])} … ${g(r[1])}</b> · 22,${r[0][0]}${r[1][0]!==r[0][0]?"–"+r[1][0]:""} · ${n} ${n===1?"Wort":"Wörter"}</span>`;
+  const list=rows.map(x=>{const gs=draftGs(x),vi=V.indexOf(x);
+    return `<div class="row"><b>${x.v}</b><div class="tiles" lang="grc">${x.gr.map((t,i)=>{const de=x.de.filter((_,d)=>x.map[d].includes(i)).join(" ").replace(/[.,;:?!"]/g,"");const p=[x.v,i];
+      return `<button class="tile" data-t="${x.v}:${i}" ${inside(r,x.v,i)?"data-in":""} ${r&&(!cmp(p,r[0])||e.b&&!cmp(p,r[1]))?"data-end":""} aria-pressed="${!!inside(r,x.v,i)}"><span class="on" data-s="${gs[i]?col.get(gs[i]):""}">${t}</span><small lang="de">${de||"–"}</small></button>`}).join("")}</div>
+      <p class="de" lang="de">${x.de.map((t,i)=>`<span class="on" data-s="${res[vi][i]?col.get(res[vi][i]):""}">${esc(t)}</span>`).join(" ")}</p></div>`}).join("");
+  const chips=[["0","Erzähler"],...[...keys].map(k=>[k,name(k,col.get(k))])].map(([k,l])=>`<button class="chip" role="radio" data-k="${k}" aria-checked="${(e.k===null?"0":e.k)===k}">${l}</button>`).join("");
+  const m=st.role==="m",ready=r&&e.b&&e.k!==undefined;
+  return `<section class="ed" aria-label="Sprecher bearbeiten">
+  <div class="top"><b>Sprecher bearbeiten</b><span class="small">Matthäus 22,${e.from===e.to?e.from:e.from+"–"+e.to}</span><button class="ghost" data-a="close" aria-label="Schließen">✕</button></div>
+  <div class="step" aria-live="polite">${step}${r?'<button class="ghost" data-a="clear">Neu wählen</button>':""}</div>
+  <div>${e.from>V[0].v?'<button class="ghost more" data-a="before">+ Vers davor</button>':""}${list}${e.to<V.at(-1).v?'<button class="ghost more" data-a="after">+ Vers danach</button>':""}<p class="small">Auswahl im Grundtext, Vorschau im deutschen Text.</p></div>
+  <div><div id="who">Wer spricht?</div><div class="pick" role="radiogroup" aria-labelledby="who">${chips}</div>
+   <div class="combo"><label for="q">Anderer Sprecher</label><input type="text" id="q" autocomplete="off" placeholder="Name suchen" value="${esc(e.q??"")}"><ul id="hits" hidden></ul></div></div>
+  <div class="foot"><button class="btn pri" data-a="save" ${ready?"":"disabled"}>${m?"Speichern":"Vorschlag senden"}</button><button class="btn" data-a="reset" ${m&&r&&e.b?"":"disabled"} ${m?"":"hidden"}>Auf Quelle zurücksetzen</button><span class="msg" role="status">${e.msg??""}</span></div></section>`;
+}
+function hits(q){const ul=$("#hits");if(!ul)return;q=q.trim().toLowerCase();
+  const l=q?Object.entries(SP).filter(([,s])=>s[0].toLowerCase().includes(q)):[];ul.hidden=!q;
+  ul.innerHTML=l.map(([k,s])=>`<li><button class="ghost" data-k="${k}">${s[0]}</button></li>`).join("")||`<li class="small" style="padding:6px 9px">Kein Sprecher gefunden.${st.role==="m"?' <button class="ghost" data-no>Neu anlegen …</button>':""}</li>`}
+/* ---- book: greedy lines, measured; hyphenation and page breaks of the real view are left out ---- */
+const COL=20.5,ctx=document.createElement("canvas").getContext("2d");
+function lines(){
+  const fam=getComputedStyle(document.documentElement).getPropertyValue("--serif");ctx.font=`100px ${fam}`;
+  const W=t=>ctx.measureText(t).width/100,sp=W(" "),out=[];let cur=[],w=0;
+  V.forEach((x,vi)=>x.de.forEach((t,i)=>{const n=W(t);if(cur.length&&w+sp+n>COL){out.push({c:cur,w});cur=[];w=0}w+=(cur.length?sp:0)+n;cur.push({x,vi,i,t})}));
+  out.push({c:cur,w,last:true});return out;
+}
+function book(){
+  const L=lines(),app=size(),phone=app.w<768,per=Math.ceil(L.length/2),pw=2*2.9+2*COL+2.9,ph=2.8+per*1.25+1.7;
+  const H=app.h-48-42-(phone?0:24)-2,W=app.w-(phone?0:24)-2;
+  const f=phone?W/(COL+3.6):Math.max(11,Math.min(H/ph,W/pw,26));
+  const cols=[L.slice(0,per),L.slice(per)].map((c,ci)=>`<div class="bc" data-m="${ci?"r":"l"}" style="left:${2.9+ci*(COL+2.9)}em" lang="de">${c.map(l=>{
+    const text=l.c.map(y=>y.t).join(" "),gaps=text.split(" ").length-1,ws=l.last||!gaps?0:Math.min((COL-l.w)/gaps,.6);
+    return `<div class="ln" style="word-spacing:${ws.toFixed(4)}em">${l.c.some(y=>!y.i)?`<span class="mg">${l.c.filter(y=>!y.i).map(y=>y.x.v).join(" ")}</span>`:""}${l.c.map(y=>word(y.x,y.vi,y.i)).join(" ")}</div>`}).join("")}</div>`).join("");
+  const page=`<div class="page" style="font-size:${f}px;width:${pw}em;height:${ph}em"><p class="hd"><b>57</b><span>Matthäus 22,15–46</span></p>${cols}</div>`;
+  const win=phone?`<div id="win" style="width:${W}px;height:${ph*f}px"><div style="margin-left:${st.col?-(2.9+COL+2.2)*f:-.7*f}px">${page}</div></div>`:`<div id="win">${page}</div>`;
+  const keys=order.filter(k=>st.sp==="all"||k==="J"),show=st.sp!=="off";
+  const left=!show?"":st.data==="err"?'<button class="ghost" data-a="pop" title="Die Sprecher konnten nicht geladen werden.">⚠ Sprecher</button>':`<ul>${st.data==="ok"?keys.map(k=>`<li>${name(k)}</li>`).join(""):""}</ul><button class="ghost" data-a="pop" aria-expanded="${st.pop}" ${st.data==="load"?"aria-busy=true":""}>Sprecher<span class="n">${st.data==="ok"?` (${keys.length})`:""}</span></button>`;
+  return `<div id="book" ${show?`data-speakers="${st.sp==="J"?"jesus":"all"}"`:""}><div id="area">${win}</div><div id="bar"><div class="bl">${left}</div><nav aria-label="Blättern"><button class="ghost" data-a="prev" aria-label="Zurückblättern" ${phone&&st.col?"":"disabled"}>‹</button><span>${phone?`Seite 57, Spalte ${st.col+1}`:"Seite 57"}</span><button class="ghost" data-a="next" aria-label="Weiterblättern" ${phone&&!st.col?"":"disabled"}>›</button></nav><span></span></div>${st.pop&&show?`<div id="bpop" role="dialog" aria-label="Sprecher">${legend()}</div>`:""}</div>`;
+}
+/* ---- word detail ---- */
+function detail(){
+  if(!st.open)return "";
+  const [v,i]=st.open.split(":").map(Number),x=byV.get(v),k=german[V.indexOf(x)][i];
+  const alt=v===32&&k&&i<=11; /* example only */
+  return `<section id="detail" role="dialog" aria-label="Wortangaben"><div class="t"><span>Matthäus 22,${v}</span><button class="ghost" data-a="x" aria-label="Schließen">✕</button></div>
+  <p class="gr" lang="grc">${x.map[i].map(g=>x.gr[g].replace(/[.,;·]/g,"")).join(" ")||"–"}</p><p class="small">„${esc(x.de[i].replace(/[.,;:?!"]|\s-$/g,""))}“</p>
+  ${k&&st.data==="ok"?`<p class="sp"><span class="small">Sprecher:</span> ${st.sp==="off"||st.sp==="J"&&k!=="J"?SP[k][0]:name(k)}</p>${alt?'<p class="un">unsicher, auch: Gott <span class="ex">Beispiel für den Entwurf, nicht aus der Quelle</span></p>':""}`:""}
+  <div class="sk" style="width:70%"></div><div class="sk" style="width:45%"></div><p class="small" style="margin-top:8px">Bedeutung, Form und Stellen wie bisher</p></section>`;
+}
+/* ---- colour panel ---- */
+function panel(){
+  const S=["J","1","2","3","4","5","6","7","8"],who=["Jesus","1 (Gott)","2","3","4","5","6","7","8"],c=CON[st.theme],t="Gott ist nicht ein Gott der Toten";
+  const f=n=>n.toFixed(2).replace(".",",");
+  return `<div id="panel"><h2>Farbtafel</h2><p class="small">Neun Farben als Text auf den drei Gründen, mit gemessenem Kontrast (gefordert 4,5).</p>
+  <div style="overflow:auto"><table><tr><th>Farbe</th><th>bg</th><th>surface</th><th>mark-passage</th></tr>${S.map((s,i)=>`<tr><th>${who[i]}</th>${["bg","surface","passage"].map((b,j)=>`<td class="s" style="background:var(--${b})"><span class="on" data-s="${s}">${t}</span><small>${f(c[i][j])}</small></td>`).join("")}</tr>`).join("")}
+  <tr><th>ohne freie Farbe</th>${["bg","surface","passage"].map(b=>`<td class="s" style="background:var(--${b})"><span class="on" data-s="N">${t}</span></td>`).join("")}</tr></table></div>
+  <p class="mix">${S.map(s=>`<span class="on" data-s="${s}">Der Herr sprach zu meinem Herrn</span>`).join(" · ")} · Erzähler</p>
+  <p class="mix">Daneben: <a href="#" data-no>Verweis (accent)</a> · Notizen <button class="mk" data-no>✎1</button> <button class="mk o" data-no>✎2</button> · <span class="w m-search">Suchtreffer</span> · <span class="w m-note">für Notiz gewählt</span> · <span class="w m-same">offenes Wort</span> · <span class="w m-tsk">Verweis am Wort</span></p>
+  <p class="mix" data-speakers="all">Marken auf farbigem Text: ${["J","1","2","5"].map(s=>`<span class="w" data-s="${s}">in der </span><span class="w m-search" data-s="${s}">Auferstehung</span> <span class="w m-same" data-s="${s}">heiraten</span> <span class="w m-passage" data-s="${s}">sie nicht</span>`).join(" · ")}</p></div>`;
+}
+/* ---- frame ---- */
+const SIZES={390:780,1100:800,1920:1080,2560:1440};
+const size=()=>{const s=$("#stage").getBoundingClientRect();return st.w==="auto"?{w:s.width,h:s.height}:{w:+st.w,h:SIZES[st.w]}};
+const seg=(k,l)=>`<span class="seg" role="group">${l.map(([v,t])=>`<button data-set="${k}" data-val="${v}" aria-pressed="${String(st[k])===String(v)}">${t}</button>`).join("")}</span>`;
+function draft(){
+  $("#draft").innerHTML=`<b>Entwurf 0041</b>${seg("panel",[["false","Leser"],["true","Farbtafel"]])}${seg("theme",[["light","Hell"],["dark","Dunkel"]])}<span>Breite ${seg("w",[["auto","Fenster"],[390,390],[1100,1100],[1920,1920],[2560,2560]])}</span><span>Sehen ${seg("see",[["","normal"],["deutan","Deuteranopie"],["protan","Protanopie"]])}</span><span>Angemeldet als ${seg("role",[["m","Maintainer"],["u","Nutzer"]])}</span><span>Daten ${seg("data",[["ok","da"],["load","laden"],["none","ohne Rede"],["err","Fehler"]])}</span>${seg("marks",[["false","ohne Marken"],["true","mit Marken"]])}`;
+}
+function menu(){
+  const it=(k,l)=>l.map(([v,t])=>`<button role="menuitemradio" data-set="${k}" data-val="${v}" aria-checked="${st[k]===v}">${t}</button>`).join("");
+  $("#menu").innerHTML=it("view",[["flow","Fließtext"],["book","Buch"]])+"<h3>Sprecher</h3>"+it("sp",[["off","Aus"],["J","Nur Jesus"],["all","Alle Sprecher"]]);
+}
+let last="";
+function render(){
+  const f=$("#flow"),top=f?.scrollTop??0;
+  document.documentElement.dataset.theme=st.theme;$("#stage").style.filter=st.see?`url(#${st.see})`:"";
+  compute();draft();menu();
+  const s=size(),b=$("#stage").getBoundingClientRect(),k=Math.min(1,b.width/s.w,b.height/s.h),a=$("#app");
+  a.style.cssText=`width:${s.w}px;height:${s.h}px;transform:scale(${k})`;$("#fit").style.cssText=`width:${s.w*k}px;height:${s.h*k}px`;
+  $("#main").innerHTML=(st.panel?panel():st.view==="book"?book():flow())+(st.panel?"":detail());
+  const key=`${st.view}${st.panel}${st.w}`;if(key===last&&$("#flow"))$("#flow").scrollTop=top;last=key;
+}
+let tt;function toast(t){$("#toast")?.remove();const d=document.createElement("div");d.id="toast";d.setAttribute("role","status");d.textContent=t;$("#app").append(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),2600)}
+function closeMenu(){$("#menu").hidden=true;$("#aa").setAttribute("aria-expanded","false")}
+const ACT={
+  close(){st.ed=null},clear(){Object.assign(st.ed,{a:null,b:null,k:undefined,msg:""})},before(){st.ed.from--},after(){st.ed.to++},
+  save(){const r=range(),e=st.ed;
+    if(st.role==="m"){for(const x of V)x.gs=draftGs(x);toast("Gespeichert");e.msg="Gespeichert. Die nächste Rede kann gewählt werden."}
+    else{for(const x of V)if(x.v>=r[0][0]&&x.v<=r[1][0])x.pend=true;toast("Vorschlag gesendet");e.msg="Vorschlag gesendet. Er ist sichtbar, sobald ein Maintainer ihn annimmt."}
+    e.a=e.b=null;e.k=undefined;e.q=""},
+  reset(){const r=range(),e=st.ed;for(const x of V)x.gs=x.gs.map((s,i)=>inside(r,x.v,i)?(x.src[i]==="0"?null:x.src[i]):s);e.a=e.b=null;e.k=undefined;e.msg="Es gilt wieder die Quelle."},
+  retry(){st.data="ok"},x(){st.open=null},prev(){st.col=0},next(){st.col=1},pop(){st.pop=!st.pop}};
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("button,a");
+  if(ev.target.closest("#aa")){const m=$("#menu");m.hidden=!m.hidden;$("#aa").setAttribute("aria-expanded",String(!m.hidden));return}
+  if(!ev.target.closest("#menu"))closeMenu();
+  if(!t||"no" in t.dataset){if(t)ev.preventDefault();return}
+  const d=t.dataset;
+  if(d.set){st[d.set]=d.val==="true"?true:d.val==="false"?false:d.val;if(d.set==="view"){st.open=null;st.pop=false}closeMenu()}
+  else if(d.w){st.open=st.open===d.w?null:d.w;st.active=+d.w.split(":")[0]}
+  else if(d.ed){const v=+d.ed;st.open=null;st.active=v;st.ed=st.ed?.at===v?null:{at:v,from:v,to:v,a:null,b:null,k:undefined}}
+  else if(d.t){const p=d.t.split(":").map(Number),e=st.ed;if(!e.a||e.b){e.a=p;e.b=null}else e.b=p;e.msg=""}
+  else if(d.k){st.ed.k=d.k==="0"?null:d.k;st.ed.q=""}
+  else if(d.a)ACT[d.a]();else return;
+  render();
+});
+document.addEventListener("input",ev=>{if(ev.target.id==="q"){st.ed.q=ev.target.value;hits(ev.target.value)}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){if(!$("#menu").hidden){closeMenu();$("#aa").focus()}else if(st.pop){st.pop=false;render()}else if(st.open){st.open=null;render()}}});
+addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>

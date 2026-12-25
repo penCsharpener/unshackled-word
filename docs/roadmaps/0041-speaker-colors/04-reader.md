@@ -15,21 +15,42 @@ In the variant "every colour belongs to one of the eight most frequent speakers,
 
 ## Colours
 
-New tokens `--uw-speaker-jesus`, `--uw-speaker-1` … `--uw-speaker-8` and their `--color-speaker-*`, each for light and dark. The chart colours cannot be used: their yellow is unreadable as text. Requirements:
+Tokens in `index.css`, with `--color-speaker-*` in `@theme`, proposed in 0041.1f. The chart colours cannot be used: their yellow is unreadable as text. Contrast is measured on `bg` / `surface` / `mark-passage`; at least 4.5:1 is required and checked by a test that reads the tokens.
 
-- contrast of at least 4.5:1 on `bg`, `surface` and `mark-passage`, checked by a test;
-- neighbouring numbers differ clearly, also with red-green blindness;
-- Jesus' red differs from `accent`, which is a reddish brown in the light theme.
+| Token `--uw-speaker-…` | Light | Contrast | Dark | Contrast |
+|---|---|---|---|---|
+| `jesus` red | `oklch(0.548 0.185 19)` | 5.24 / 5.39 / 4.65 | `oklch(0.695 0.19 30)` | 6.37 / 5.86 / 4.63 |
+| `1` blue (God) | `oklch(0.53 0.18 258)` | 5.25 / 5.40 / 4.66 | `oklch(0.69 0.14 252)` | 6.80 / 6.26 / 4.94 |
+| `2` magenta | `oklch(0.412 0.175 340)` | 9.39 / 9.67 / 8.33 | `oklch(0.69 0.13 357)` | 6.36 / 5.86 / 4.63 |
+| `3` green | `oklch(0.485 0.12 154)` | 5.87 / 6.04 / 5.21 | `oklch(0.84 0.11 145)` | 11.97 / 11.03 / 8.71 |
+| `4` grey violet | `oklch(0.515 0.08 292)` | 5.61 / 5.78 / 4.98 | `oklch(0.68 0.08 294)` | 6.38 / 5.88 / 4.64 |
+| `5` brown, gold | `oklch(0.44 0.095 64)` | 7.75 / 7.97 / 6.88 | `oklch(0.82 0.15 81)` | 10.63 / 9.80 / 7.74 |
+| `6` teal | `oklch(0.41 0.068 192)` | 8.29 / 8.53 / 7.36 | `oklch(0.67 0.1 183)` | 6.59 / 6.07 / 4.80 |
+| `7` purple | `oklch(0.475 0.19 301)` | 7.16 / 7.36 / 6.35 | `oklch(0.8 0.13 315)` | 9.59 / 8.84 / 6.98 |
+| `8` olive | `oklch(0.46 0.08 119)` | 6.79 / 6.98 / 6.02 | `oklch(0.85 0.11 104)` | 12.03 / 11.08 / 8.75 |
 
-Colour is never the only information: the legend and the word detail name the speaker.
+Smallest colour distance (CIEDE2000, below about 5 hard to tell apart in text; simulation Machado 2009, full severity):
+
+| Pair | Light: normal / deuteranopia / protanopia | Dark |
+|---|---|---|
+| neighbouring numbers, also 8 and 1 | 32.6 / 17.5 / 22.1 | 39.3 / 18.7 / 16.6 |
+| Jesus and any other speaker | 25.3 / 10.5 / 10.3 | 21.3 / 11.9 / 18.6 |
+| Jesus and `accent` | 15.7 / 14.4 / 7.6 | 17.2 / 8.3 / 13.8 |
+| any two numbers | 14.6 / 5.0 / 5.9 | 13.9 / 6.6 / 5.5 |
+| any speaker and the narrator (`fg`) | 26 / 18 / 18 | 22 / 15 / 17 |
+
+Eight colours are therefore enough for normal sight. With red-green blindness neighbours stay apart, but pairs such as 5 and 8 or 1 and 7 do not. Colour is never the only information: the legend and the word detail name the speaker.
 
 ## German words
 
 Resolved on the server (`SpeakerTextResolver`, pure), for the chosen level with its own mapping:
 
 1. A German word takes the speaker of the original words it is mapped to. If they differ, the majority decides, then the first.
-2. A word without mapping takes the speaker of the nearest mapped words before and after it in the verse if both agree. At the edge of a verse, the one neighbour decides, together with the last or first word of the adjacent verse.
-3. If they do not agree, it has no speaker.
+2. An added word (`ParentPos` in the mapping) takes the speaker of its parent word.
+3. Any other word without mapping takes the speaker of the nearest mapped words before and after it in the verse if both agree. At the edge of a verse, the one neighbour decides, together with the last or first word of the adjacent verse.
+4. If they do not agree, it has no speaker.
+
+Rule 2 is needed at the borders of a speech. In Matthew 22:15–46, without it 6 of 527 words lose their speaker ("**Des** Kaisers", "wessen Sohn ist **er?**", "**Du sollst den** Herrn"); with it every word is right (checked for the click dummy with speakers set by hand).
 
 ## Endpoint
 
@@ -42,8 +63,70 @@ Maintainers also get the proposed tags (`private, no-store`).
 
 ## UI
 
-- **`ReaderViewMenu` ("Aa")**: "Sprecher" with "Aus", "Nur Jesus", "Alle Sprecher", in "Fließtext" and "Buch", stored in `uw.reader.speakers`. The data is loaded only when it is not "Aus".
-- **Words**: `ReaderWord`, `BookWordButton` and the original words in "Grundtext" get `data-speaker`. The colours are CSS rules below `data-speakers` on the chapter, so switching renders no word again. The number comes from a store with a subscription per word, as for marks. Only the colour changes, never weight or spacing, so no line of the book view moves. Selection and search marks stay visible on top.
-- **`SpeakerLegend`** (new component, propose it before building): the speakers of the chapter with their colours and names, below the chapter heading, or in the bar of the book view for the visible chapters. With the attribution of the source. Hidden with "Aus".
-- **Word detail**: a line "Sprecher: Petrus", with "unsicher, auch: Gott" where the source names alternatives. Shown independently of the setting.
+Look and behaviour: [click-dummy.html](click-dummy.html).
+
+- **`ReaderViewMenu` ("Aa")**: three more `menuitemradio` items with `section` "Sprecher": "Aus", "Nur Jesus", "Alle Sprecher", in both views, stored in `uw.reader.speakers` (`lib/bible/speakerSetting.ts`). No new prop.
+- **Words** get `data-speaker` (`jesus`, `1` to `8`, `none` for the neutral mark). The colours are CSS rules below `data-speakers="jesus"` or `"all"` on the chapter or the book, so switching renders no word again. Only the colour changes, never weight or spacing, so no line of the book view moves.
+- **Word detail**: a line "Sprecher: Petrus" below the form, also in the short view of the sheet, with "unsicher, auch: Gott" below it where alternatives exist. The dot of the colour stands there only when the text shows that colour. A word without a speaker has no line: "Erzähler" would be wrong in a gap. With "Aus" the data is loaded when the first word is opened.
 - In the book view a page can show two chapters. Each uses its own colours, so a rare speaker may change colour at the chapter number.
+
+### Legend
+
+Names in the order of first appearance, each with a dot; the names themselves are in `fg`. Below them the attribution and "Die Zuordnung ist eine Deutung." With "Nur Jesus" only Jesus is listed.
+
+| Width | Fließtext | Buch |
+|---|---|---|
+| 390 | Below the heading, scrolls with the text. Names wrap (2 lines), attribution 2 lines. | Button "Sprecher" at the left of the page bar; opens a popover upwards with names and attribution. |
+| 1100 | The same, in one line each. | The same button, with the number of speakers. |
+| 1920, 2560 | In the German column, first child of `ReaderColumns` above the reading status; the side columns do not change. | From `laptop` (75rem) the names stand in the bar, the button after them. What does not fit is cut off by whole names; the popover has all. |
+
+- Not sticky: whoever is far down asks the word detail. The strip stays free for search marks.
+- The page bar keeps its height in every state, otherwise the size of the pages would change while turning.
+- Two visible chapters give one list. A name gets its chapter number ("Sadduzäer (22)") only if its colour differs between them or belongs to two speakers.
+
+| State | Fließtext | Buch |
+|---|---|---|
+| loading | "Sprecher werden geladen …", one line high; text uncoloured | button without number, `aria-busy` |
+| no speaker (or, with "Nur Jesus", not him) | one muted sentence | the sentence in the popover |
+| error | `role="alert"` with "Erneut versuchen"; the text stays readable | warning icon in the button, message and retry in the popover |
+
+### Marks on coloured words
+
+| Mark | Text colour |
+|---|---|
+| passage of a link (`mark-passage`) | speaker |
+| open word and its translation group, same or related word, hovered, search hit, chosen for a note, drop target | `fg` |
+| underline of TSK links and of the same Strong's number | speaker; the line keeps its own colour and replaces the dotted line of the neutral mark |
+| verse numbers, note markers | unchanged, they are no words |
+
+On the strong marks a speaker colour would fall to 3.5:1 in light and 2.0:1 in dark; `fg` has at least 5.1:1. So their CSS rule comes after the speaker rules.
+
+### Components
+
+| Part | Props and task |
+|---|---|
+| `SpeakerLegend` (new) | `entries` (`key`, `name`, `color`, `chapter?`), `status`, `mode` (`all` / `jesus`), `variant` (`line` / `bar`), `onRetry`; `memo`. The `bar` variant has the button and the popover. |
+| `SpeakerName` (new) | `name`, `color?`; dot and name. Used by legend, word detail, editor and review. |
+| `BookPageBar` | new prop `start?: ReactNode` for the legend, passed through `BookView` as `barStart`. The navigation stays centred. |
+| `WordDetail` | new prop `speaker?: { name, color?, alternatives }`, filled by `WordDetailPanel`. |
+| `ReaderWord`, `BookWordButton`, words of `OriginalVerse` | new prop `speakers: SpeakerStore`; each word subscribes to its own colour with `useSyncExternalStore`. |
+| `lib/bible/speakers.ts` | `useChapterSpeakers(ref, level, enabled)` and `SpeakerStore` (`colorOf(key)`, `speakerOf(key)`), outside React like `BookMarkStore`. |
+
+### Texts (`bible.speakers.*`)
+
+| Key | de | en |
+|---|---|---|
+| `menu` | Sprecher | Speakers |
+| `off` / `jesus` / `all` | Aus / Nur Jesus / Alle Sprecher | Off / Jesus only / All speakers |
+| `legend` | Sprecher in diesem Kapitel | Speakers in this chapter |
+| `button` | Sprecher ({{count}}) | Speakers ({{count}}) |
+| `inChapter` | {{name}} ({{chapter}}) | {{name}} ({{chapter}}) |
+| `source` | Sprecher: <clear>Clear Bible</clear> (CC BY 4.0), ergänzt aus <glyssen>Glyssen</glyssen> (MIT) und eigenen Korrekturen. Die Zuordnung ist eine Deutung. | Speakers: <clear>Clear Bible</clear> (CC BY 4.0), supplemented from <glyssen>Glyssen</glyssen> (MIT) and our own corrections. The attribution is an interpretation. |
+| `loading` | Sprecher werden geladen … | Loading speakers … |
+| `none` | In diesem Kapitel ist keine wörtliche Rede ausgezeichnet. | No direct speech is marked in this chapter. |
+| `noJesus` | In diesem Kapitel ist keine Rede von Jesus ausgezeichnet. | No words of Jesus are marked in this chapter. |
+| `error` | Die Sprecher konnten nicht geladen werden. | The speakers could not be loaded. |
+| `word` | Sprecher: | Speaker: |
+| `uncertain` | unsicher, auch: {{names}} | uncertain, also: {{names}} |
+
+Retry uses `bible.retry`.

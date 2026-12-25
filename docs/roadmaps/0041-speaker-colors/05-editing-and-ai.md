@@ -4,13 +4,43 @@
 
 Verse action "Sprecher bearbeiten", in "Fließtext" only. The chapter stays readable; the editor works on original words and shows the German text beside them.
 
-1. Click the first and the last word of a speech. The range may span several verses of the chapter.
-2. Choose the speaker: first those of the chapter, then a search over all. "Erzähler" means that nobody speaks. Maintainers can create a speaker (names in both languages, key derived, next free `ColorRank`).
-3. Preview in the reader colours, then "Speichern" (maintainer) or "Vorschlag senden" (user).
+1. Click the first and the last word of a speech. "+ Vers davor" and "+ Vers danach" add verses, so the range may span several verses of the chapter. A third click starts anew.
+2. Choose the speaker: first "Erzähler" (nobody speaks) and those of the chapter, then a search over all. Maintainers can create a speaker (names in both languages, key derived, next free `ColorRank`).
+3. Preview in the reader colours, whatever the reader has chosen, then "Speichern" (maintainer) or "Vorschlag senden" (user). The editor stays open: a verse often has a second speech.
 
 "Auf Quelle zurücksetzen" deletes our tags of the range. Saving the same speaker as the source writes nothing, except where the source names alternatives: there it settles the question, and the word is no longer uncertain.
 
-Endpoints: `PUT api/speakers/tags` (range and speaker; 202 with a suggestion for users), `DELETE api/speakers/tags`, `GET/POST api/speakers`. Every write goes to `SpeakerTagAudit`. Suggestions copy the TSK pattern: one pending suggestion per user and range, accept, reject with a reason, refused as stale when the range has changed meanwhile.
+### Structure
+
+The editor stands below its verse in a `ReaderWide`, like `MappingEditor`. From 40rem of its own width the German text is beside the original words, below that under them. Selected words have `mark-same`, the two ends also a border.
+
+| Part (`pages/chapter/speakers/`) | Task |
+|---|---|
+| `SpeakerEditor` (new) | Props `chapter`, `verse`, `role`, `onClose`. Holds the draft (`from`, `to`, `first`, `last`, `speaker`) and all requests; neither page nor reader words render while it is used. |
+| `SpeakerVerse` (new, `memo`) | One verse: words as `Button`, German preview. Gets only its own part of the selection. |
+| `SpeakerPicker` (new) | Props `speakers`, `value`, `onChange`, `canCreate`. Radio group of `Button` chips with `SpeakerName`, then `TextField` with `suggestions`. Also used by the review. |
+| `VerseActions` | New action `onSpeakers`, shown to signed-in users; "Vorschlag offen" is a `StatusBadge` after the verse. |
+
+- **Preview**: `PUT api/speakers/tags?dryRun=true` answers with the ranges as they would be, so the rules for German words exist only on the server. The original words are coloured at once in the browser.
+- **States**: save is disabled until both words and a speaker are chosen. Loading and load error as in `MappingEditor`; a failed save stays in the editor with the draft (`FormError`); a changed range is reported with "Neu laden".
+- **Texts** (`bible.speakers.edit.*`):
+
+| Key | de | en |
+|---|---|---|
+| `title` / `action` | Sprecher bearbeiten / Sprecher in Vers {{verse}} bearbeiten | Edit speakers / Edit speakers in verse {{verse}} |
+| `first` / `last` | Erstes Wort der Rede anklicken / Letztes Wort anklicken | Click the first word of the speech / Click the last word |
+| `selection` / `again` | Auswahl: {{words}} / Neu wählen | Selection: {{words}} / Choose again |
+| `before` / `after` | + Vers davor / + Vers danach | + Verse before / + Verse after |
+| `who` / `narrator` | Wer spricht? / Erzähler | Who is speaking? / Narrator |
+| `other` / `notFound` / `create` | Anderer Sprecher / Kein Sprecher gefunden. / Neu anlegen … | Another speaker / No speaker found. / Create … |
+| `save` / `suggest` / `reset` | Speichern / Vorschlag senden / Auf Quelle zurücksetzen | Save / Send suggestion / Reset to source |
+| `saved` | Gespeichert. Die nächste Rede kann gewählt werden. | Saved. You can choose the next speech. |
+| `suggested` / `pending` | Vorschlag gesendet. / Vorschlag offen | Suggestion sent. / Suggestion pending |
+| `stale` | Diese Stelle wurde inzwischen geändert. | This passage has been changed meanwhile. |
+
+### Endpoints
+
+`PUT api/speakers/tags` (range and speaker; 202 with a suggestion for users; `dryRun`), `DELETE api/speakers/tags`, `GET/POST api/speakers`. Every write goes to `SpeakerTagAudit`. Suggestions copy the TSK pattern: one pending suggestion per user and range, accept, reject with a reason, refused as stale when the range has changed meanwhile.
 
 ## AI run, mode `speaker-tag`
 
