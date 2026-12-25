@@ -2255,6 +2255,7 @@ main:has(> .book-view) {
   padding: 0;
 }
 .book-view {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
@@ -2279,9 +2280,12 @@ main:has(> .book-view) {
 }
 /* the open book: left and right page without a gap, moved by `BookView` (`--book-x`) */
 .book-sheet {
-  width: 100%;
+  position: relative;
+  width: var(--book-window, 100%);
   min-width: 0;
-  margin: auto 0;
+  margin: auto;
+  /* of the neighbouring page or column only the edge: the window is as wide as the stage (`bookWindow`) */
+  overflow-x: clip;
 }
 .book-strip {
   display: flex;
@@ -2337,6 +2341,14 @@ main:has(> .book-view) {
   left: calc((2.9 + var(--book-column) * (var(--book-column-w) + 2.9)) * 1em);
   width: calc(var(--book-column-w) * 1em);
 }
+/* words and numbers are buttons: they are set like the text around them, or the lines would break elsewhere */
+.book-page button {
+  font-kerning: inherit;
+  text-rendering: inherit;
+  text-transform: inherit;
+  word-spacing: inherit;
+  line-height: inherit;
+}
 .book-line {
   position: relative;
   height: calc(var(--book-lines) * 1.25em);
@@ -2382,6 +2394,50 @@ main:has(> .book-view) {
 }
 .book-title > span {
   font-size: 1.7em;
+}
+/* the margin number of the active verse */
+.book-page button[aria-current] {
+  border-radius: var(--radius-sm);
+  background: var(--color-mark-passage);
+  color: var(--color-fg);
+}
+
+/* The dock takes its room below the page bar; the study sheet lies over the page and leaves room to scroll. */
+:root:has(.study-dock) .book-view {
+  padding-bottom: var(--dock-h);
+}
+:root:has(.book-view) main:has(> .book-view) {
+  padding: 0;
+}
+:root:has(.study-sheet) .book-sheet::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 1px;
+  height: var(--sheet-h);
+}
+
+/*
+ * Word detail over the book (`--book-free`: the room beside the pages, `BookView`): at one side, never in the layout. It
+ * takes the other side when it would cover the word (`data-flip`).
+ */
+.book-view .word-flyout {
+  display: flex;
+  align-items: flex-start;
+  padding: calc(var(--spacing) * 3);
+}
+.book-view .word-flyout[data-flyout="over-right"],
+.book-view[data-flip] .word-flyout[data-flyout="over-left"] {
+  justify-content: flex-end;
+}
+.book-view[data-flip] .word-flyout[data-flyout="over-right"] {
+  justify-content: flex-start;
+}
+.book-view .word-flyout-card {
+  position: static;
+  width: var(--book-free, 0px);
+  max-height: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
   .book-strip[data-slide] {

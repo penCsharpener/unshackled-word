@@ -37,6 +37,19 @@ function stageWidth(geometry: BookGeometry, stage: BookStage): number {
   return geometry.columns === 2 ? column + columnGap + COLUMN_PEEK : column + COLUMN_PEEK;
 }
 
+/**
+ * Width in px of the visible window, centred in the area. Of the neighbour of one page or column only the edge is seen,
+ * so a wider area (the font is capped by the height) shows no more of it.
+ */
+export function bookWindow(
+  stage: BookStage,
+  geometry: BookGeometry,
+  width: number,
+  fontSize: number,
+): number {
+  return stage === "two" ? width : Math.min(width, stageWidth(geometry, stage) * fontSize);
+}
+
 /** Font size in px at which the stage fills the area. */
 export function bookFontSize(
   width: number,

@@ -10,7 +10,8 @@ export interface StudyToolHeadProps {
   bookId: number;
   signedIn: boolean;
   canRevise: boolean;
-  linkMode: { checked: boolean; onChange: (value: boolean) => void };
+  /** Absent where references cannot be placed on words. */
+  linkMode?: { checked: boolean; onChange: (value: boolean) => void };
 }
 
 /** Options and status of one tool, fed from the state of the chapter; each side column has its own. */

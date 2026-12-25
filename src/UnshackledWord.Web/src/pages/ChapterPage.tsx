@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Fragment,
-  type FocusEvent as ReactFocusEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   useCallback,
@@ -32,7 +31,6 @@ import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar, type SearchMarkStatus } from "@/components/SearchMarkBar";
-import { Switch } from "@/components/Switch";
 import { VersionMenu } from "@/components/VersionMenu";
 import { track, trackRevisionLevel } from "@/lib/analytics";
 import { ApiError, describeApiError, describeApiErrors } from "@/lib/api";
@@ -45,10 +43,9 @@ import {
   useChapterWords,
   useNoBibleText,
 } from "@/lib/bible/queries";
-import { isPaneTool, type PaneTool, type StudyTool } from "@/lib/bible/readerLayout";
+import { isPaneTool, type PaneTool } from "@/lib/bible/readerLayout";
 import { useReaderView } from "@/lib/bible/readerView";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
-import { StudySheetStore, useRequestedTools } from "@/lib/bible/studySheet";
 import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
@@ -59,7 +56,7 @@ import {
   useVerseNeighbours,
 } from "@/lib/bible/verseSearch";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
-import { hasWordDetail, type ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
+import { hasWordDetail } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
 import { anchorFor, type Note, type NoteTarget, noteEndVerse, noteVerse } from "@/lib/notes/api";
 import { useChapterNotes, useUpdateNote } from "@/lib/notes/queries";
@@ -100,20 +97,19 @@ import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
 import { ReaderDock } from "./chapter/ReaderDock";
 import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
 import { StudyToolContext } from "./chapter/StudyToolContext";
-import { StudyToolHead } from "./chapter/StudyToolHead";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { TskLinkHint } from "./chapter/TskLinkHint";
 import { useActiveVerse } from "./chapter/useActiveVerse";
 import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
+import { useStudyViews } from "./chapter/useStudyViews";
 import { useTskLinkMode } from "./chapter/useTskLinkMode";
+import { useReaderStores, useWordControls } from "./chapter/useWordControls";
 import { VerseActions } from "./chapter/VerseActions";
-import type { TskTools } from "./chapter/VerseReferences";
 import { VerseRefsCompact } from "./chapter/VerseRefsCompact";
 import { VerseRefsRow } from "./chapter/VerseRefsRow";
 import { VerseRow } from "./chapter/VerseRow";
 import { VerseNumber } from "./chapter/VerseSelect";
 import { VerseSide } from "./chapter/VerseSide";
-import { VerseStudyPane } from "./chapter/VerseStudyPane";
 import { WordDetailPanel } from "./chapter/WordDetailPanel";
 import { WordHoverTip } from "./chapter/WordHoverTip";
 
@@ -150,9 +146,15 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function ChapterPage() {
   const params = useParams();
   const view = useReaderView();
-  const books = useBibleStructure().data;
+  const structure = useBibleStructure();
+  const books = structure.data;
   const ref = parseChapterParams(params.bookId, params.chapter, books);
+  const { t } = useTranslation();
   if (view === "book" && books && ref) return <BookReaderPage books={books} chapterRef={ref} />;
+  // the running text must not start on the way to the book: it would fetch and follow the link itself
+  if (view === "book" && structure.isPending) {
+    return <p className="text-fg-muted">{t("bible.chapter.loading")}</p>;
+  }
   return <FlowChapterPage />;
 }
 
@@ -176,14 +178,31 @@ function FlowChapterPage() {
   const verseNumbers = useMemo(() => verses.data?.map((v) => v.verse) ?? [], [verses.data]);
   const { reading } = useChapterReading(ref, signedIn && tracking, verseNumbers);
   const paint = useRangePaint(reading?.store, verseNumbers);
-  /** Open and hovered word (roadmap 0039.1f), outside React: the page does not re-render when they change. */
-  const [words] = useState(() => new WordSelectionStore());
+  const { words, sheet, sheetTools } = useReaderStores();
   useLayoutEffect(() => words.setVerses(verses.data ?? NO_VERSES), [words, verses.data]);
   /** Verse whose study data the side column shows; outside React too, so only the rows that change re-render. */
   const activeVerse = useActiveVerse(ref, verseNumbers, words);
-  /** State of the study sheet of small screens, outside React: opening it or changing its tab does not re-render the page. */
-  const [sheet] = useState(() => new StudySheetStore());
-  const sheetTools = useRequestedTools(sheet);
+  const {
+    detailActions,
+    detailTakesFocus,
+    toggleWord,
+    hoverWord,
+    selectOriginal,
+    escapeKey,
+    wordKeys,
+  } = useWordControls({
+    words,
+    sheet,
+    activeVerse,
+    showVerse: (verse) => {
+      const element = document.getElementById(`v${verse}`);
+      if (element) revealWord(element);
+    },
+    isTouch: () => longPress.current.touch,
+    onSelectOriginal: () => setSelection(undefined),
+    note: (verse) => startVerseNote(verse, false),
+    editMapping: (word) => openEditor(word.verse, wordElement(word.key)),
+  });
   const layout = useReaderLayout();
   const [editingVerse, setEditingVerse] = useState<number>();
   const [verseView, setVerseView] = useState<"original" | "align">("original");
@@ -490,19 +509,6 @@ function FlowChapterPage() {
   useEffect(() => {
     if (linkMode) setSelection(undefined);
   }, [linkMode]);
-  const { onlyHighlighted, tskCurate, tskEditMode, onHoverReference } = side;
-  const tskTools = useMemo<TskTools>(
-    () => ({
-      onlyHighlighted,
-      showHidden: tskCurate,
-      editable: signedIn && tskEditMode,
-      suggest: signedIn && !canRevise,
-      link: verseLink,
-      onHoverReference,
-    }),
-    [onlyHighlighted, tskCurate, signedIn, tskEditMode, canRevise, verseLink, onHoverReference],
-  );
-
   function wordPointerDown(event: ReactPointerEvent, point: WordPoint) {
     // the press opens the detail or starts a drag: the hover card is in the way
     words.hover(undefined);
@@ -675,93 +681,25 @@ function FlowChapterPage() {
     return status === 403 ? "forbidden" : "failed";
   }
 
-  /** The word takes the focus back without counting as hovered. */
-  const restoringFocus = useRef(false);
-  function focusWord(key: string) {
-    restoringFocus.current = true;
-    wordElement(key)?.focus({ preventScroll: true });
-    restoringFocus.current = false;
-  }
-  function hoverWord(event: ReactMouseEvent | ReactFocusEvent, key: string) {
-    if (event.type === "focus") {
-      // after a click the focus says nothing: only the keyboard focus counts as hovering
-      if (restoringFocus.current || !event.currentTarget.matches(":focus-visible")) return;
-    } else if (longPress.current.touch || ("buttons" in event && event.buttons !== 0)) {
-      return;
-    }
-    words.hover(key);
-  }
-
-  /** The detail was opened with Enter or by a screen reader: it takes the focus. */
-  const detailTakesFocus = useRef(false);
-  function toggleWord(key: string, event: ReactMouseEvent) {
-    words.toggle(key);
-    detailTakesFocus.current = event.detail === 0 && words.selected()?.key === key;
-  }
-  function stepWord(step: -1 | 1) {
-    const next = words.neighbour(step);
-    if (!next) return;
-    const onWord = document.activeElement?.closest("[data-word-trigger]");
-    words.select(next.key);
-    if (onWord) focusWord(next.key);
-  }
-  function closeWord() {
-    const key = words.selected()?.key;
-    const { tab } = sheet.snapshot();
-    // a sheet of the dock gives the focus back to its dock button, if the focus was in the sheet
-    const inSheet = document.activeElement?.closest("[data-study-sheet]") != null;
-    words.close();
-    sheet.close();
-    if (key !== undefined) focusWord(key);
-    else if (inSheet) {
-      const dockTool = tab === "lxx" ? "original" : tab;
-      document.querySelector<HTMLElement>(`.study-dock [data-tool="${dockTool}"]`)?.focus();
-    }
-  }
-  /** The verse before or after in the study sheet; the sheet stays up and the verse is scrolled above it. */
-  function stepVerse(step: -1 | 1) {
-    const verse = activeVerse.neighbour(step);
-    if (verse === undefined) return;
-    sheet.dock();
-    words.close();
-    activeVerse.select(verse);
-    const element = document.getElementById(`v${verse}`);
-    if (element) revealWord(element);
-  }
-  const detailActions = useStableCallbacks({
-    close: closeWord,
-    stepVerse,
-    step: stepWord,
-    note: (verse: number) => startVerseNote(verse, false),
-    editMapping: (word: ReaderWordRef) => openEditor(word.verse, wordElement(word.key)),
+  const { selectVerse, openRefs, nextTool, clearLinkSelection } = useStableCallbacks({
+    clearLinkSelection: link.clearSelection,
+    nextTool: nextMode,
+    /** A tap on the compact references under a verse: that verse becomes the active one, below 80rem the sheet opens on the tool. */
+    openRefs: (tool: PaneTool, verse: number) => {
+      words.close();
+      activeVerse.select(verse);
+      sheet.open(tool);
+      requestAnimationFrame(() => {
+        const row = document.getElementById(`v${verse}`);
+        if (row) revealWord(row);
+      });
+    },
+    /** Choosing a verse closes the word, which would cover its study data. */
+    selectVerse: (verse: number) => {
+      words.close();
+      activeVerse.select(verse);
+    },
   });
-  const { selectOriginal, selectVerse, openRefs, nextTool, clearLinkSelection } =
-    useStableCallbacks({
-      clearLinkSelection: link.clearSelection,
-      nextTool: nextMode,
-      /** A tap on the compact references under a verse: that verse becomes the active one, below 80rem the sheet opens on the tool. */
-      openRefs: (tool: PaneTool, verse: number) => {
-        words.close();
-        activeVerse.select(verse);
-        sheet.open(tool);
-        requestAnimationFrame(() => {
-          const row = document.getElementById(`v${verse}`);
-          if (row) revealWord(row);
-        });
-      },
-      /** Choosing a verse closes the word, which would cover its study data. */
-      selectVerse: (verse: number) => {
-        words.close();
-        activeVerse.select(verse);
-      },
-      /** A click on an original word opens the German word it is mapped to; without a mapping nothing happens. */
-      selectOriginal: (id: number, event: ReactMouseEvent) => {
-        const key = words.germanKeyOf(id);
-        if (key === undefined) return;
-        setSelection(undefined);
-        toggleWord(key, event);
-      },
-    });
   const wordEvents = useStableCallbacks({
     click: wordClick,
     pointerDown: wordPointerDown,
@@ -778,6 +716,27 @@ function FlowChapterPage() {
     drop: link.drop,
   });
 
+  const chapterName = (r: ChapterRef) => {
+    const target = books?.find((b) => b.id === r.bookId);
+    return target ? `${bookName(target, i18n.language)} ${r.chapter}` : "";
+  };
+  const { tskTools, toolHead, pane, renderSheetTool } = useStudyViews({
+    side,
+    chapter: ref,
+    chapterLabel: ref ? chapterName(ref) : "",
+    level: reader.level,
+    books,
+    words,
+    activeVerse,
+    signedIn,
+    canRevise,
+    selectOriginal,
+    onNote: detailActions.note,
+    link: { on: linkMode, setOn: link.setOn, selection: linkSelection, verseLink },
+    searchIds: searchMarks.original,
+    hasColumn: hasLeftColumn,
+    inlineSwitch: true,
+  });
   const prev = books && ref ? adjacentChapter(books, ref, -1) : null;
   const next = books && ref ? adjacentChapter(books, ref, 1) : null;
   const prevPath = prev ? chapterPath(prev) : null;
@@ -798,11 +757,7 @@ function FlowChapterPage() {
       }
       // a modal (notes overlay, search, dialogs) owns the keyboard
       if (document.querySelector("dialog[open]")) return;
-      if (event.key === "Escape" && (words.selected() || sheet.snapshot().docked)) {
-        event.preventDefault();
-        detailActions.close();
-        return;
-      }
+      if (escapeKey(event)) return;
       if (event.key === "Escape" && linkSelection) {
         clearLinkSelection();
         return;
@@ -825,12 +780,7 @@ function FlowChapterPage() {
         );
         return;
       }
-      if (words.selected()) {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        event.preventDefault();
-        detailActions.step(event.key === "ArrowLeft" ? -1 : 1);
-        return;
-      }
+      if (wordKeys(event)) return;
       if (event.key === "ArrowLeft" && prevPath) navigate(prevPath);
       if (event.key === "ArrowRight" && nextPath) navigate(nextPath);
     }
@@ -840,9 +790,8 @@ function FlowChapterPage() {
     prevPath,
     nextPath,
     navigate,
-    words,
-    sheet,
-    detailActions,
+    escapeKey,
+    wordKeys,
     nextTool,
     clearLinkSelection,
     selection,
@@ -971,10 +920,7 @@ function FlowChapterPage() {
 
   const book = books.find((b) => b.id === ref.bookId) as BibleStructureBook;
   const language = i18n.language;
-  const reference = (r: ChapterRef) => {
-    const target = books.find((b) => b.id === r.bookId) as BibleStructureBook;
-    return `${bookName(target, language)} ${r.chapter}`;
-  };
+  const reference = chapterName;
   const title = `${reference(ref)} – ${t("app.name")}`;
   /** Previous / next chapter with a hit of the marked search, when the book is known. */
   const hitChapter = (direction: "previous" | "next"): ChapterRef | undefined => {
@@ -1000,76 +946,6 @@ function FlowChapterPage() {
       level: reader.levels.find((l) => l.level === level)?.name ?? level,
     });
 
-  const toolHead = (tool: StudyTool) => (
-    <StudyToolHead
-      tool={tool}
-      variant={hasLeftColumn ? "column" : "inline"}
-      side={side}
-      bookId={ref.bookId}
-      signedIn={signedIn}
-      canRevise={canRevise}
-      // shows the effective state: on while Ctrl is held or a selection is pending
-      linkMode={{ checked: linkMode, onChange: link.setOn }}
-    />
-  );
-  const pane = (tool: PaneTool, inSheet = false) => (
-    <VerseStudyPane
-      tool={tool}
-      activeVerse={activeVerse}
-      words={words}
-      bookId={ref.bookId}
-      chapter={ref.chapter}
-      level={reader.level}
-      chapterLabel={reference(ref)}
-      books={books}
-      ready={side.isReady(tool)}
-      referencesByVerse={referencesByVerse}
-      tsk={tskTools}
-      linkSelection={linkSelection}
-      similarByVerse={side.similarByVerse}
-      onHoverSimilar={side.onHoverSimilar}
-      onNote={detailActions.note}
-      inSheet={inSheet}
-    />
-  );
-  /** What the study sheet shows for a tool: its head with the options and status, then the content for the verse. */
-  const renderSheetTool = (tool: StudyTool, verse: number) => (
-    <>
-      <Switch
-        checked={side.inlineTools.includes(tool)}
-        onCheckedChange={(on) => side.setInline(tool, on)}
-        className="self-start"
-      >
-        {t("bible.inline.show")}
-      </Switch>
-      {toolHead(tool)}
-      {isPaneTool(tool)
-        ? pane(tool, true)
-        : side.isReady(tool) && (
-            <VerseSide
-              mode={tool}
-              verse={verse}
-              bookId={ref.bookId}
-              chapter={ref.chapter}
-              reference={`${reference(ref)},${verse}`}
-              books={books}
-              words={words}
-              original={side.originalsByVerse.get(verse)}
-              language={side.originals.data?.language ?? "greek"}
-              lexicon={side.originals.data?.lexicon}
-              onSelectOriginal={selectOriginal}
-              searchIds={searchMarks.original.get(verse) ?? NO_IDS}
-              edition={side.greekEdition}
-              syntax={side.syntaxByVerse.get(verse)}
-              syntaxStore={side.syntaxStore}
-              onSyntaxNavigate={side.onSyntaxNavigate}
-              lxx={side.lxxByVerse.get(verse)}
-              lxxForm={side.lxxForm}
-              onHoverLxxWord={side.onHoverLxxWord}
-            />
-          )}
-    </>
-  );
   const { rowTools, rightMode } = side;
   const heads = side.inlineTools.filter((tool) => side.statusOf(tool) === "error");
   const showLinkHint = linkMode && (linkSelection || link.pending || link.error || link.proposed);

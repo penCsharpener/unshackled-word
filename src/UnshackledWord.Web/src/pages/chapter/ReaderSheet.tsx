@@ -24,8 +24,8 @@ export interface ReaderSheetProps {
   onClose: () => void;
   /** Steps the active verse; stable. */
   onStepVerse: (step: -1 | 1) => void;
-  /** Starts a note on the verse; stable. */
-  onNote: (verse: number) => void;
+  /** Starts a note on the verse; stable. Absent = no note button. */
+  onNote?: (verse: number) => void;
   ref?: Ref<HTMLDivElement>;
 }
 
@@ -82,16 +82,18 @@ export function ReaderSheet({
       activeTab={tabKey(tab)}
       onTabChange={(key) => store.setTab(key as SheetTab)}
       actions={
-        <Button
-          variant="ghost"
-          size="sm"
-          className="size-10 text-fg-muted"
-          aria-label={t("notes.addVerse", { verse })}
-          title={t("notes.addVerse", { verse })}
-          onClick={() => onNote(verse)}
-        >
-          <Icon name="noteAdd" size="md" />
-        </Button>
+        onNote && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="size-10 text-fg-muted"
+            aria-label={t("notes.addVerse", { verse })}
+            title={t("notes.addVerse", { verse })}
+            onClick={() => onNote(verse)}
+          >
+            <Icon name="noteAdd" size="md" />
+          </Button>
+        )
       }
     >
       {tab === "word" ? (

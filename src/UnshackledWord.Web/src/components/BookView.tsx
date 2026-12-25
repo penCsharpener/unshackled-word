@@ -13,6 +13,7 @@ import {
   type BookStage,
   bookFontSize,
   bookOffset,
+  bookWindow,
   lastPosition,
   lineTop,
   pickBookStage,
@@ -21,7 +22,8 @@ import {
   stepBook,
   visibleWords,
 } from "@/lib/bible/bookStage";
-import { BookPage } from "./BookPage";
+import { visibleBottom } from "@/lib/bible/revealWord";
+import { BookPage, type BookPageContent } from "./BookPage";
 import { BookPageBar } from "./BookPageBar";
 
 export interface BookViewProps {
@@ -41,6 +43,16 @@ export interface BookViewProps {
   onMove: (word: number) => void;
   /** The reader turned over an end of the Bible book. */
   onLeave: (step: -1 | 1) => void;
+  /** Words and numbers of the pages; absent: plain text. */
+  content?: BookPageContent;
+  /** Laid over the view, never part of its layout: the word detail. */
+  overlay?: ReactNode;
+  /** Changes when the address was followed (not turned): the active word is scrolled to in a page that is too high. */
+  arrival?: string;
+  /** Words `start` (inclusive) to `end` (exclusive) of the shown part; stable. */
+  onShow?: (start: number, end: number) => void;
+  /** `←` / `→`, before they turn or scroll; true = used otherwise. */
+  onArrow?: (step: -1 | 1) => boolean;
   children?: ReactNode;
 }
 
@@ -60,6 +72,11 @@ export function BookView({
   hasNextBook,
   onMove,
   onLeave,
+  content,
+  overlay,
+  arrival,
+  onShow,
+  onArrow,
   children,
 }: BookViewProps) {
   const { t } = useTranslation();
@@ -89,12 +106,30 @@ export function BookView({
     const { position, geometry } = latest.current;
     const now = size.current;
     if (!position || !now || !strip.current) return;
-    const x = bookOffset(now.stage, position, geometry, now.width, now.font);
+    const shownWidth = bookWindow(now.stage, geometry, now.width, now.font);
+    const x = bookOffset(now.stage, position, geometry, shownWidth, now.font);
     strip.current.style.setProperty("--book-x", `${x}px`);
+    strip.current.parentElement?.style.setProperty("--book-window", `${shownWidth}px`);
+    // the room beside the pages, for the word detail
+    const free = Math.max(0, (now.width - shownWidth) / 2);
+    area.current?.parentElement?.style.setProperty("--book-free", `${free}px`);
+    // the columns of which only the edge is seen are out of reach
+    for (const [index, page] of Array.from(strip.current.children).entries()) {
+      const shown = spreadStart(position.page) + index === position.page;
+      for (const [column, element] of page.querySelectorAll(".book-column").entries()) {
+        element.toggleAttribute(
+          "inert",
+          now.stage === "column" && shown && column !== position.column,
+        );
+      }
+    }
   }, []);
 
-  /** Scrolls a page that is too high to the line of the active word, unless it is visible. */
-  const reveal = useCallback(() => {
+  /**
+   * Scrolls a page that is too high to the line of the active word, unless it is visible. `partly`: a line that is cut
+   * off counts as visible, so that choosing a word there moves nothing.
+   */
+  const reveal = useCallback((partly = false) => {
     const { pages, position, anchor } = latest.current;
     const element = area.current;
     const now = size.current;
@@ -102,8 +137,15 @@ export function BookView({
     if (!pages || !position || anchor === "end" || !element || !now || !sheet) return;
     const top = sheet.offsetTop + lineTop(pages, position, anchor) * now.font;
     const bottom = top + PAGE_METRICS.lineHeight * now.font;
-    if (top < element.scrollTop || bottom > element.scrollTop + element.clientHeight) {
-      element.scrollTop = Math.max(0, top - element.clientHeight / 3);
+    // the study sheet covers the bottom of the area
+    const covered = Math.max(0, element.getBoundingClientRect().bottom - visibleBottom());
+    const height = element.clientHeight - covered;
+    const from = element.scrollTop;
+    const hidden = partly
+      ? bottom <= from || top >= from + height
+      : top < from || bottom > from + height;
+    if (hidden) {
+      element.scrollTop = Math.max(0, top - height / 3);
     }
   }, []);
 
@@ -154,7 +196,22 @@ export function BookView({
     spread.current = open;
     place();
     if (turn) area.current.scrollTop = turn > 0 ? 0 : area.current.scrollHeight;
-    else reveal();
+    else reveal(true);
+  }, [shown, pages]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once per followed link
+  useLayoutEffect(() => {
+    reveal();
+  }, [arrival]);
+
+  const onShown = useRef(onShow);
+  onShown.current = onShow;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reports when another part is shown
+  useLayoutEffect(() => {
+    const { pages, position, stage } = latest.current;
+    if (!pages || !position) return;
+    const { start, end } = visibleWords(pages, position, stage);
+    onShown.current?.(start, end);
   }, [shown, pages]);
 
   const move = useCallback((target: BookPosition) => {
@@ -178,7 +235,7 @@ export function BookView({
     },
     [move],
   );
-  useBookInput(area, step);
+  useBookInput(area, step, onArrow);
 
   // the last part of the previous book is only known after its layout: then the address follows it
   const arrivedAtEnd = anchor === "end" && ready;
@@ -218,8 +275,17 @@ export function BookView({
           {[first, first + 1].map((index) => {
             const page = pages[index];
             return (
-              <div key={index} aria-hidden={stage !== "two" && index !== position.page}>
-                <BookPage page={page} geometry={geometry} range={page ? rangeOf(page) : ""} />
+              <div
+                key={index}
+                aria-hidden={stage !== "two" && index !== position.page}
+                inert={stage !== "two" && index !== position.page}
+              >
+                <BookPage
+                  page={page}
+                  geometry={geometry}
+                  range={page ? rangeOf(page) : ""}
+                  content={content}
+                />
               </div>
             );
           })}
@@ -236,6 +302,7 @@ export function BookView({
         {sheet ?? <div className="m-auto">{children}</div>}
       </section>
       <BookPageBar label={label} canPrevious={canTurn(-1)} canNext={canTurn(1)} onTurn={step} />
+      {overlay}
     </div>
   );
 }

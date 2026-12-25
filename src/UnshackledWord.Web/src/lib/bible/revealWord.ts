@@ -12,8 +12,33 @@ export function wordElement(key: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-word-key="${key}"]`);
 }
 
+/** What bringing words into view has scrolled a book area, to give it back. */
+let revealed: { area: HTMLElement; from: number; to: number } | undefined;
+
+/** Scrolls the book area back after the word detail has closed, unless the reader has scrolled since. */
+export function undoReveal(): void {
+  if (revealed && revealed.area.scrollTop === revealed.to) revealed.area.scrollTop = revealed.from;
+  revealed = undefined;
+}
+
 /** Scrolls the window just far enough that the word is neither behind the sticky head nor behind the study sheet. */
 export function revealWord(element: HTMLElement): void {
+  // the book view does not scroll the window but its own area
+  const area = element.closest<HTMLElement>(".book-area");
+  if (area) {
+    const box = area.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    const bottom = Math.min(box.bottom, visibleBottom());
+    const from = area.scrollTop;
+    if (rect.top < box.top) area.scrollTop -= box.top - rect.top + GAP;
+    else if (rect.bottom > bottom) area.scrollTop += rect.bottom - bottom + GAP;
+    if (area.scrollTop !== from) {
+      // several steps in one open detail go back to where the first one started
+      const first = revealed?.area === area && revealed.to === from ? revealed.from : from;
+      revealed = { area, from: first, to: area.scrollTop };
+    }
+    return;
+  }
   const row = element.closest(".verse-row");
   // `.verse-row` keeps the height of everything sticky (plus a small gap) as its scroll margin
   const top = row ? Number.parseFloat(getComputedStyle(row).scrollMarginTop) || 0 : 0;

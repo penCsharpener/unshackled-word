@@ -162,7 +162,7 @@ describe("ChapterPage in the book view", () => {
     setReaderView("book");
     const router = renderPage("/bible/50/3");
     await page();
-    expect(screen.getByText("3", { selector: ".book-chapter" })).toBeInTheDocument();
+    expect(screen.getByText("3", { selector: ".book-chapter button" })).toBeInTheDocument();
     // choosing another chapter opens its page
     await router.navigate("/bible/50/1");
     await waitFor(() => expect(pageName()).toContain("Seite 1:"));

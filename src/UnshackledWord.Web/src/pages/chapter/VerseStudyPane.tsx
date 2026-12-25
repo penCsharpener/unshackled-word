@@ -35,8 +35,8 @@ export interface VerseStudyPaneProps {
   linkSelection?: { verse: number; keys: string[] };
   similarByVerse: ReadonlyMap<number, VerseSimilarVerses>;
   onHoverSimilar: (verse: number, hit: SimilarVerseHit | undefined) => void;
-  /** Starts a note on the verse; stable. */
-  onNote: (verse: number) => void;
+  /** Starts a note on the verse; stable. Absent = no note button. */
+  onNote?: (verse: number) => void;
   /** In the study sheet, whose header already names the verse and has the note button. */
   inSheet?: boolean;
 }
@@ -61,16 +61,18 @@ export const VerseStudyPane = memo(function VerseStudyPane(props: VerseStudyPane
       {!props.inSheet && (
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-scripture text-lg font-semibold">{`${props.chapterLabel},${verse}`}</h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-fg-muted"
-            aria-label={t("notes.addVerse", { verse })}
-            title={t("notes.addVerse", { verse })}
-            onClick={() => props.onNote(verse)}
-          >
-            <Icon name="noteAdd" size="md" />
-          </Button>
+          {props.onNote && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-fg-muted"
+              aria-label={t("notes.addVerse", { verse })}
+              title={t("notes.addVerse", { verse })}
+              onClick={() => props.onNote?.(verse)}
+            >
+              <Icon name="noteAdd" size="md" />
+            </Button>
+          )}
         </div>
       )}
       {/* the key: another verse starts at its top, with nothing open or loaded further */}

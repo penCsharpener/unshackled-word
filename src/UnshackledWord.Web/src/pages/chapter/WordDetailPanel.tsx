@@ -40,6 +40,8 @@ export interface WordDetailPanelProps {
   chapterLabel: string;
   actions: WordDetailActions;
   canEditMapping: boolean;
+  /** No note buttons (the book view until it has notes). */
+  noNotes?: boolean;
   /** the word was opened with the keyboard: the detail takes the focus, as it is far away in the tab order */
   takesFocus: RefObject<boolean>;
   /** Study sheet of small screens: its state, the active verse and what the book offers. */
@@ -70,6 +72,7 @@ function DockedSheet({
   lxxAvailable,
   syntaxAvailable,
   actions,
+  noNotes,
 }: WordDetailPanelProps) {
   const { t } = useTranslation();
   return (
@@ -83,7 +86,7 @@ function DockedSheet({
       syntaxAvailable={syntaxAvailable}
       onClose={actions.close}
       onStepVerse={actions.stepVerse}
-      onNote={actions.note}
+      onNote={noNotes ? undefined : actions.note}
     />
   );
 }
@@ -101,6 +104,7 @@ function OpenWord({
   lxxAvailable,
   syntaxAvailable,
   open,
+  noNotes,
 }: WordDetailPanelProps & { open: ReaderWordRef }) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
@@ -140,7 +144,7 @@ function OpenWord({
     () => recent.map((w) => ({ key: w.key, label: withoutPunctuation(w.word.text) })),
     [recent],
   );
-  const noteAction = (
+  const noteAction = !noNotes && (
     <Button
       variant="ghost"
       size="sm"
@@ -188,7 +192,7 @@ function OpenWord({
         word={content}
         onClose={actions.close}
         onStepVerse={actions.stepVerse}
-        onNote={actions.note}
+        onNote={noNotes ? undefined : actions.note}
       />
     );
   }

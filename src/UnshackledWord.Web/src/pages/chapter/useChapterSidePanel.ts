@@ -73,6 +73,10 @@ export interface ChapterSidePanelOptions {
   activeVerse: ActiveVerseStore;
   /** Tools the study sheet has opened: their chapter data is fetched although no column or row shows them. */
   sheetTools?: readonly StudyTool[];
+  /** Brings a verse of the open chapter into view; default: the window scrolls to its row. Stable. */
+  showVerse?: (verse: number) => void;
+  /** No tools under the verses: the view has no verse rows (book view). */
+  noRows?: boolean;
 }
 
 /**
@@ -93,6 +97,8 @@ export function useChapterSidePanel({
   words,
   activeVerse,
   sheetTools = NO_SHEET_TOOLS,
+  showVerse = scrollToVerse,
+  noRows = false,
 }: ChapterSidePanelOptions) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -128,7 +134,7 @@ export function useChapterSidePanel({
   /** The tools under each verse in the order of the rows; a stored one the chapter does not have is left out, not removed. */
   const inlineTools = useMemo<readonly StudyTool[]>(
     () =>
-      hasColumn
+      hasColumn || noRows
         ? NO_SHEET_TOOLS
         : INLINE_TOOL_ORDER.filter(
             (tool) =>
@@ -136,7 +142,7 @@ export function useChapterSidePanel({
               (tool !== "lxx" || lxxAvailable) &&
               (tool !== "syntax" || syntaxAvailable),
           ),
-    [hasColumn, storedInline, lxxAvailable, syntaxAvailable],
+    [hasColumn, noRows, storedInline, lxxAvailable, syntaxAvailable],
   );
   const inlineKey = inlineTools.join(" ");
   /** Tool of the right column while it is shown. */
@@ -211,7 +217,7 @@ export function useChapterSidePanel({
   const onSyntaxNavigate = useCallback(
     (target: SyntaxTarget) => {
       if (target.bibleBookId === syntaxBookId && target.chapter === syntaxChapter) {
-        scrollToVerse(target.verse);
+        showVerse(target.verse);
         if (target.stepWordId !== undefined) syntaxStore.flash(target.stepWordId);
         return;
       }
@@ -223,7 +229,7 @@ export function useChapterSidePanel({
         { state: { syntaxFlash: target.stepWordId } },
       );
     },
-    [navigate, syntaxBookId, syntaxChapter, syntaxStore],
+    [navigate, syntaxBookId, syntaxChapter, syntaxStore, showVerse],
   );
   // after a chip took the reader to another chapter: flash the word once its syntax is loaded
   const syntaxFlashId = (location.state as { syntaxFlash?: number } | null)?.syntaxFlash;

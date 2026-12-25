@@ -60,16 +60,25 @@ function keysTaken(event: KeyboardEvent): boolean {
   ) {
     return true;
   }
-  return !!document.querySelector('dialog[open], [role="dialog"], [role="menu"]');
+  // the word detail is not modal: the keys stay with the book
+  return !!document.querySelector(
+    'dialog[open], [role="dialog"]:not(.word-flyout-card, [data-study-sheet]), [role="menu"]',
+  );
 }
 
 /**
  * Calls `step` for the wheel and swipes on the area and for the arrow and page keys. A page that is too high scrolls
- * first and turns at its end; a sideways wheel or swipe turns at once.
+ * first and turns at its end; a sideways wheel or swipe turns at once. `arrow` may take `←` / `→` for itself.
  */
-export function useBookInput(area: RefObject<HTMLElement | null>, step: (step: Step) => void) {
+export function useBookInput(
+  area: RefObject<HTMLElement | null>,
+  step: (step: Step) => void,
+  arrow?: (step: Step) => boolean,
+) {
   const latest = useRef(step);
   latest.current = step;
+  const takes = useRef(arrow);
+  takes.current = arrow;
   useEffect(() => {
     const element = area.current;
     if (!element) return;
@@ -117,6 +126,7 @@ export function useBookInput(area: RefObject<HTMLElement | null>, step: (step: S
       const direction = KEYS[event.key];
       if (!direction || keysTaken(event)) return;
       event.preventDefault();
+      if (event.key.startsWith("Arrow") && takes.current?.(direction)) return;
       if (canScroll(element, direction)) {
         element.scrollTop += direction * element.clientHeight * KEY_SCROLL;
       } else {

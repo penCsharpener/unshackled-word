@@ -1,4 +1,4 @@
-import { Fragment, memo } from "react";
+import { Fragment, memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookGeometry, BookPageLayout, BookTextLine } from "@/lib/bible/bookLayout";
 import { pageSize } from "@/lib/bible/bookLayout";
@@ -11,7 +11,18 @@ const properties = (values: Record<`--${string}`, number>) => (element: HTMLElem
   }
 };
 
-function TextLine({ line }: { line: BookTextLine }) {
+/**
+ * What the reader puts into a page instead of plain text (the word index is that of the laid out book). Stable functions,
+ * otherwise every render of the view renders the pages; what changes on them is subscribed to by what they return.
+ */
+export interface BookPageContent {
+  renderWord: (index: number, text: string) => ReactNode;
+  /** A verse number in the margin, or the chapter number that stands for verse 1; `index` is a word of the line. */
+  renderNumber: (index: number, verse: number, label: number) => ReactNode;
+}
+
+function TextLine({ line, content }: { line: BookTextLine; content?: BookPageContent }) {
+  const first = line.items.find((item) => item.word !== null)?.word ?? 0;
   return (
     <div
       ref={properties({
@@ -21,8 +32,21 @@ function TextLine({ line }: { line: BookTextLine }) {
       })}
       className="book-line"
     >
-      {line.chapter !== undefined && <span className="book-chapter">{line.chapter}</span>}
-      {line.verses.length > 0 && <span className="book-verses">{line.verses.join(" ")}</span>}
+      {line.chapter !== undefined && (
+        <span className="book-chapter">
+          {content ? content.renderNumber(first, 1, line.chapter) : line.chapter}
+        </span>
+      )}
+      {line.verses.length > 0 && (
+        <span className="book-verses">
+          {line.verses.map((verse, index) => (
+            <Fragment key={verse}>
+              {index > 0 && " "}
+              {content ? content.renderNumber(first, verse, verse) : verse}
+            </Fragment>
+          ))}
+        </span>
+      )}
       {line.items.map((item, index) => (
         <Fragment key={item.word ?? `star-${index}`}>
           {index > 0 && " "}
@@ -30,6 +54,8 @@ function TextLine({ line }: { line: BookTextLine }) {
             <span aria-hidden="true" className="text-fg-muted">
               {item.text}
             </span>
+          ) : content ? (
+            content.renderWord(item.word, item.text)
           ) : (
             item.text
           )}
@@ -45,10 +71,12 @@ export interface BookPageProps {
   geometry: BookGeometry;
   /** Passage on the page, printed in its head. */
   range: string;
+  /** Absent: plain text. */
+  content?: BookPageContent;
 }
 
 /** One printed page: head with page number (outer side) and passage, then the columns. Odd pages are left pages. */
-export const BookPage = memo(function BookPage({ page, geometry, range }: BookPageProps) {
+export const BookPage = memo(function BookPage({ page, geometry, range, content }: BookPageProps) {
   const { t } = useTranslation();
   const size = pageSize(geometry);
   const dimensions = properties({
@@ -90,7 +118,7 @@ export const BookPage = memo(function BookPage({ page, geometry, range }: BookPa
               </h2>
             ) : (
               // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
-              <TextLine key={row} line={line} />
+              <TextLine key={row} line={line} content={content} />
             ),
           )}
         </div>

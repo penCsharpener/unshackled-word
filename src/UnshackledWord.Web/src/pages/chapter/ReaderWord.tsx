@@ -56,6 +56,15 @@ const LINK_CLASSES = `${UNDERLINE} decoration-mark-link decoration-dotted`;
 /** Other words with the Strong's number of the open word. */
 const STRONGS_CLASSES = `${UNDERLINE} decoration-accent`;
 
+/** The look of a word, the same in the running text and in the book view. */
+export function wordClasses(
+  page: PageMark | undefined,
+  mark: WordMark | undefined,
+  carriesLink = false,
+): string {
+  return `${background(page, mark)} ${mark === "strongs" ? STRONGS_CLASSES : carriesLink ? LINK_CLASSES : ""}`;
+}
+
 function background(page: PageMark | undefined, mark: WordMark | undefined): string {
   if (page === "drop") return "bg-mark-link";
   if (page === "note") return "bg-mark-note";
@@ -114,7 +123,7 @@ export const ReaderWord = memo(function ReaderWord({
           onBlur: events.unhover,
         })}
       data-tsk-link={carriesLink ? "" : undefined}
-      className={`${background(pageMark, mark)} ${mark === "strongs" ? STRONGS_CLASSES : carriesLink ? LINK_CLASSES : ""}`}
+      className={wordClasses(pageMark, mark, carriesLink)}
     >
       {word.text}
     </Button>
