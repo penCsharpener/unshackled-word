@@ -1,0 +1,23 @@
+meta {
+  name: RejectPrintLayoutEdition
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}maintainer/print-layout-proposals/editions/1/reject
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "reason": "Diese Ausgabe gibt es schon." }
+}
+
+docs {
+  Maintainer: rejects the proposed edition; frees its ISBNs and rejects its pending page suggestions. 409 notPending.
+}
+
+settings {
+  encodeUrl: true
+}

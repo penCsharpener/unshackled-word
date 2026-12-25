@@ -1,0 +1,23 @@
+meta {
+  name: RejectPrintLayoutProposal
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}maintainer/print-layout-proposals/1/reject
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "reason": "Spalte 2 beginnt ein Wort früher." }
+}
+
+docs {
+  Maintainer. Reason optional, at most 500 characters. 409 notPending.
+}
+
+settings {
+  encodeUrl: true
+}

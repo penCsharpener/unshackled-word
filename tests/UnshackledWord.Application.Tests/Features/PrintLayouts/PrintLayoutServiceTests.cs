@@ -113,7 +113,8 @@ public class PrintLayoutServiceTests
     [InlineData("proposed", null, PrintLayoutStatus.NotFound)]
     [InlineData("proposed", 6, PrintLayoutStatus.NotFound)]
     [InlineData("proposed", 5, PrintLayoutStatus.Ok)]
-    [InlineData("rejected", 5, PrintLayoutStatus.NotFound)]
+    [InlineData("rejected", 5, PrintLayoutStatus.Ok)]
+    [InlineData("rejected", 6, PrintLayoutStatus.NotFound)]
     public async Task Get_ShouldHideWhatTheCallerMayNotSee(string state, int? userId, PrintLayoutStatus expected)
     {
         _repository.GetAsync(9, Arg.Any<CancellationToken>()).Returns(Stored(state));

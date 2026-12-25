@@ -12,8 +12,8 @@ public class AdminLogTests
     [Fact]
     public void AllActions_AreDistinct_AndCoverEveryConstant()
     {
-        AdminLogActions.All.Length.ShouldBe(27);
-        AdminLogActions.All.Distinct().Count().ShouldBe(27);
+        AdminLogActions.All.Length.ShouldBe(31);
+        AdminLogActions.All.Distinct().Count().ShouldBe(31);
     }
 
     private static InviteAdminRepository NewInvites(Db.TestFactory factory) => new(factory, new AdminLogRepository(factory));

@@ -1,0 +1,30 @@
+meta {
+  name: SuggestPrintLayoutPage
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{url}}printLayouts/1/pages/1119
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "columns": [
+      { "column": 1, "hebRefId": 19010001, "position": 1 }
+    ],
+    "lineCount": 38
+  }
+}
+
+docs {
+  Signed-in user without maintainer role: stores a suggestion (202, "proposal"). Send "updatedAt" as GET returned it.
+  A second one for the page replaces the pending one; a body that changes nothing withdraws it (200 with the page).
+  Errors: the page rules as for saving (400); 404 notFound; 409 stale, layoutRejected, tooManyProposals.
+}
+
+settings {
+  encodeUrl: true
+}

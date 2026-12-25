@@ -1,0 +1,23 @@
+meta {
+  name: AcceptPrintLayoutProposal
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}maintainer/print-layout-proposals/1/accept
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "force": false }
+}
+
+docs {
+  Maintainer. 409 stale (with "current"): send "force": true. Also 409 notPending, layoutNotAccepted, layoutRejected; 400 page rules.
+}
+
+settings {
+  encodeUrl: true
+}

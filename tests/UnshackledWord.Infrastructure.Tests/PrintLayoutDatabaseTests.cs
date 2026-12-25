@@ -333,6 +333,166 @@ public class PrintLayoutDatabaseTests
         }
     }
 
+    // Roadmap 0040.12
+
+    private static PrintPagePlan PlanSave(PrintLayout layout, PrintRecorded recorded, int page, PrintPageContent content) =>
+        PrintPagePlanner.Save(PageText, layout, recorded, page, content);
+
+    private static Task<PrintProposalWrite> ProposeAsync(Ctx x, int id, int page, PrintLayoutCaller caller, PrintPageContent content) =>
+        PrintLayoutRepository.ProposePageAsync(x.C, x.T, id, page, caller.UserId!.Value, content,
+            (layout, recorded) => PlanSave(layout, recorded, page, content), x.Ct);
+
+    /// <summary>As <see cref="PrintProposalService.AcceptAsync"/> without <c>force</c>, or with it.</summary>
+    private static Task<PrintProposalDecision> AcceptAsync(Ctx x, int proposalId, bool force = false) =>
+        PrintLayoutRepository.AcceptProposalAsync(x.C, x.T, x.Log, proposalId, x.Maintainer.UserId!.Value, (proposal, layout, recorded) =>
+            !force && PrintPagePlanner.IsStale(proposal, recorded)
+                ? new PrintPagePlan(PrintLayoutStatus.Conflict, new PrintLayoutProblem { Code = PrintLayoutErrorCodes.Stale })
+                : PlanSave(layout, recorded, proposal.Page, proposal.Desired.Content), x.Ct);
+
+    private static PrintPageContent Columns(int first, int second) =>
+        new() { Columns = [Column(1, 99001001, first), Column(2, 99001001, second)] };
+
+    [Fact]
+    public Task Suggestion_ShouldChangeNothingUntilAccepted() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+
+        var first = await ProposeAsync(x, id, 2, x.Author, Columns(10, 15));
+        var second = await ProposeAsync(x, id, 2, x.Author, FullPage());
+
+        first.Refusal.ShouldBeNull();
+        second.Proposal!.State.ShouldBe("pending");
+        second.Proposal.BaseUpdatedAt.ShouldBeNull();
+        second.Proposal.Desired.Content.LineCount.ShouldBe(38);
+        (await PrintLayoutRepository.GetColumnsAsync(x.C, x.T, id, x.Ct)).ShouldBeEmpty();
+        var own = await PrintLayoutRepository.GetProposalsOfUserAsync(x.C, x.T, x.Author.UserId!.Value, 10, x.Ct);
+        own.Select(p => p.State).Order().ShouldBe(["pending", "superseded"]);
+        (await PrintLayoutRepository.GetProposalsOfUserAsync(x.C, x.T, x.Stranger.UserId!.Value, 10, x.Ct)).ShouldBeEmpty();
+        var (items, total) = await PrintLayoutRepository.GetPendingProposalsAsync(x.C, x.T, 1, 200, x.Ct);
+        total.ShouldBeGreaterThanOrEqualTo(1);
+        items.ShouldContain(p => p.Id == second.Proposal.Id);
+
+        var accepted = await AcceptAsync(x, second.Proposal.Id);
+
+        accepted.Refusal.ShouldBeNull();
+        accepted.Changed.ShouldBeTrue();
+        accepted.Proposal!.State.ShouldBe("accepted");
+        var page = await ReadPageAsync(x, id, 2);
+        page.Columns.Select(c => (c.Position, c.Estimated)).ShouldBe([(11, false), (16, false)]);
+        page.LineCount.ShouldBe(38);
+        (await x.C.ExecuteScalarAsync<string>("""SELECT "Source" FROM "unshackled-word"."PrintLayoutAudit" WHERE "PrintLayoutId" = @id""", new { id }, x.T))
+            .ShouldBe("proposal");
+        (await x.LogActionsAsync(x.Maintainer.UserId!.Value)).ShouldContain(AdminLogActions.PrintLayoutProposalAccepted);
+        (await AcceptAsync(x, second.Proposal.Id)).Refusal!.Problem!.Code.ShouldBe("notPending");
+    });
+
+    [Theory]
+    [InlineData(2)]
+    // the page itself is untouched, only the next page's start that the suggestion sets
+    [InlineData(3)]
+    public Task StaleSuggestion_ShouldNeedForce(int changedPage) => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        var proposal = (await ProposeAsync(x, id, 2, x.Author, FullPage())).Proposal!;
+        if (changedPage == 2) await SavePageAsync(x, id, 2, Columns(10, 15));
+        else await SavePageAsync(x, id, 3, new PrintPageContent { Columns = [Column(1, 99001002, 6)] });
+
+        var refused = await AcceptAsync(x, proposal.Id);
+        var forced = await AcceptAsync(x, proposal.Id, force: true);
+
+        refused.Refusal!.Problem!.Code.ShouldBe("stale");
+        forced.Refusal.ShouldBeNull();
+        (await ReadPageAsync(x, id, 2)).NextPage!.Position.ShouldBe(4);
+    });
+
+    [Fact]
+    public Task Suggestion_ThatNoLongerFits_ShouldBeRefusedEvenWithForce() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        var proposal = (await ProposeAsync(x, id, 2, x.Author, Columns(11, 16))).Proposal!;
+        await SavePageAsync(x, id, 1, Columns(1, 13));
+
+        (await AcceptAsync(x, proposal.Id, force: true)).Refusal!.Problem!.Code.ShouldBe("columnOrder");
+        (await PrintLayoutRepository.GetPendingProposalAsync(x.C, x.T, id, 2, x.Author.UserId!.Value, x.Ct)).ShouldNotBeNull();
+    });
+
+    [Fact]
+    public Task SuggestingTheCurrentState_ShouldWithdraw_AndRejectingKeepsTheReason() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData())).Layout!.Id;
+        await ProposeAsync(x, id, 2, x.Author, Columns(11, 16));
+
+        var withdrawn = await ProposeAsync(x, id, 2, x.Author, new PrintPageContent());
+
+        withdrawn.ShouldBe(new PrintProposalWrite());
+        (await PrintLayoutRepository.GetPendingProposalAsync(x.C, x.T, id, 2, x.Author.UserId!.Value, x.Ct)).ShouldBeNull();
+
+        var proposal = (await ProposeAsync(x, id, 2, x.Author, Columns(11, 16))).Proposal!;
+        var rejected = await PrintLayoutRepository.RejectProposalAsync(x.C, x.T, x.Log, proposal.Id, x.Maintainer.UserId!.Value, "nein", x.Ct);
+
+        (rejected.Proposal!.State, rejected.Proposal.Reason).ShouldBe(("rejected", "nein"));
+        (await x.LogActionsAsync(x.Maintainer.UserId!.Value)).ShouldContain(AdminLogActions.PrintLayoutProposalRejected);
+    });
+
+    [Fact]
+    public Task PendingSuggestions_ShouldBeLimited() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Maintainer, PageData(lastPage: 400))).Layout!.Id;
+        await x.C.ExecuteAsync("""
+            INSERT INTO "unshackled-word"."PrintLayoutProposals" ("PrintLayoutId", "Page", "Desired", "UserId")
+            SELECT @id, g, '{"content":{}}', @user FROM generate_series(100, 299) g
+            """, new { id, user = x.Author.UserId }, x.T);
+
+        (await ProposeAsync(x, id, 2, x.Author, new PrintPageContent { LineCount = 20 })).Refusal!.Problem!.Code.ShouldBe("tooManyProposals");
+        // replacing one of their own does not count
+        (await ProposeAsync(x, id, 100, x.Author, new PrintPageContent { LineCount = 20 })).Refusal?.Problem?.Code.ShouldNotBe("tooManyProposals");
+    });
+
+    [Fact]
+    public Task ProposedEditions_ShouldBeLimitedPerUser() => WithTransactionAsync(async x =>
+    {
+        for (var i = 0; i < 10; i++) (await x.CreateAsync(x.Author, Data("proposed"))).Status.ShouldBe(PrintLayoutWriteStatus.Ok);
+
+        (await x.CreateAsync(x.Author, Data("proposed"))).Status.ShouldBe(PrintLayoutWriteStatus.TooManyProposed);
+        (await x.CreateAsync(x.Stranger, Data("proposed"))).Status.ShouldBe(PrintLayoutWriteStatus.Ok);
+    });
+
+    [Fact]
+    public Task RejectedEdition_ShouldKeepTheReasonForItsAuthor_AndFreeItsIsbns() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Author, Data("proposed", Isbn1))).Layout!.Id;
+        var suggestion = (await ProposeAsync(x, id, 2, x.Author, new PrintPageContent { LineCount = 20 })).Proposal!;
+
+        (await AcceptAsync(x, suggestion.Id)).Refusal!.Problem!.Code.ShouldBe("layoutNotAccepted");
+        var decision = await PrintLayoutRepository.DecideLayoutAsync(x.C, x.T, x.Log, id, x.Maintainer.UserId!.Value, "rejected", "doppelt", x.Ct);
+
+        decision.Layout!.RejectReason.ShouldBe("doppelt");
+        (await x.VisibleAsync(x.Author)).ShouldContain(id);
+        (await x.VisibleAsync(x.Stranger)).ShouldNotContain(id);
+        var pages = await PrintLayoutRepository.GetProposalsOfUserAsync(x.C, x.T, x.Author.UserId!.Value, 10, x.Ct);
+        (pages.Single().State, pages.Single().Reason).ShouldBe(("rejected", "doppelt"));
+        var taken = await x.CreateAsync(x.Stranger, Data("proposed", Isbn1));
+        taken.Status.ShouldBe(PrintLayoutWriteStatus.Ok);
+        // the rejected one keeps its ISBN, also through a later change by a maintainer
+        (await x.UpdateAsync(id, x.Maintainer, Data("proposed", Isbn1))).Layout!.Data.Isbns.ShouldBe([Isbn1]);
+        (await PrintLayoutRepository.DecideLayoutAsync(x.C, x.T, x.Log, id, x.Maintainer.UserId!.Value, "active", null, x.Ct)).Refusal!.Code
+            .ShouldBe("notPending");
+        (await x.LogActionsAsync(x.Maintainer.UserId!.Value)).ShouldContain(AdminLogActions.PrintLayoutRejected);
+    });
+
+    [Fact]
+    public Task AcceptedEdition_ShouldBePublic_AndListedBefore() => WithTransactionAsync(async x =>
+    {
+        var id = (await x.CreateAsync(x.Author, Data("proposed", Isbn1))).Layout!.Id;
+        (await PrintLayoutRepository.GetProposedLayoutsAsync(x.C, x.T, 1000, x.Ct)).ShouldContain(e => e.Layout.Id == id && e.AuthorDisplayName != null);
+
+        var decision = await PrintLayoutRepository.DecideLayoutAsync(x.C, x.T, x.Log, id, x.Maintainer.UserId!.Value, "active", null, x.Ct);
+
+        decision.Layout!.Data.State.ShouldBe("active");
+        (await x.VisibleAsync(new PrintLayoutCaller(null, false))).ShouldContain(id);
+        (await x.LogActionsAsync(x.Maintainer.UserId!.Value)).ShouldContain(AdminLogActions.PrintLayoutAccepted);
+    });
+
     private sealed class Factory(string connectionString) : IDbConnectionFactory
     {
         public IDbConnection DbConnection { get; set; } = new NpgsqlConnection(connectionString);

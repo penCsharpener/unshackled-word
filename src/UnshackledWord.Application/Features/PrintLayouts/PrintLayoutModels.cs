@@ -7,9 +7,8 @@ public sealed record PrintLayoutCaller(int? UserId, bool IsMaintainer)
 {
     public bool Owns(PrintLayout layout) => UserId is { } id && layout.CreatedByUserId == id;
 
-    /// <summary>Active editions are public; maintainers see all, an author also their own proposed ones.</summary>
-    public bool CanSee(PrintLayout layout) =>
-        IsMaintainer || layout.Data.State == PrintLayoutStates.Active || (layout.Data.State == PrintLayoutStates.Proposed && Owns(layout));
+    /// <summary>Active editions are public; maintainers see all, an author also their own proposed and rejected ones.</summary>
+    public bool CanSee(PrintLayout layout) => IsMaintainer || layout.Data.State == PrintLayoutStates.Active || Owns(layout);
 
     /// <summary>Maintainers, and the author while the edition is proposed.</summary>
     public bool CanChange(PrintLayout layout) => IsMaintainer || (layout.Data.State == PrintLayoutStates.Proposed && Owns(layout));
@@ -31,7 +30,8 @@ public sealed record PrintLayoutData(
     string State = PrintLayoutStates.Proposed);
 
 /// <summary>One stored edition.</summary>
-public sealed record PrintLayout(int Id, PrintLayoutData Data, int? CreatedByUserId, int RecordedPages, DateTimeOffset UpdatedAt);
+public sealed record PrintLayout(int Id, PrintLayoutData Data, int? CreatedByUserId, int RecordedPages, DateTimeOffset UpdatedAt,
+    string? RejectReason = null);
 
 /// <summary>The edition that already holds an ISBN.</summary>
 public sealed record PrintLayoutIsbnConflict(string Isbn13, PrintLayout Other);
@@ -43,6 +43,9 @@ public enum PrintLayoutWriteStatus
     Forbidden,
     IsbnInUse,
     RecordedPagesOutside,
+
+    /// <summary>Create only: the caller has <see cref="PrintLayoutRules.MaxProposedLayouts"/> proposed editions.</summary>
+    TooManyProposed,
 }
 
 /// <param name="PagesOutside">Recorded pages the refused change would leave outside (<see cref="PrintLayoutWriteStatus.RecordedPagesOutside"/>).</param>
@@ -50,10 +53,10 @@ public sealed record PrintLayoutWrite(PrintLayoutWriteStatus Status, PrintLayout
     int PagesOutside = 0);
 
 /// <summary>
-/// Tables <c>PrintLayouts</c> and <c>PrintLayoutIsbns</c> (roadmap 0040.8). Every write is one transaction that checks <see cref="PrintLayoutCaller.CanChange"/>
+/// Tables <c>PrintLayouts</c> and <c>PrintLayoutIsbns</c> (roadmap 0040.8). Every write of an edition is one transaction that checks <see cref="PrintLayoutCaller.CanChange"/>
 /// on the locked row and, for a maintainer, appends the admin log.
 /// </summary>
-public interface IPrintLayoutRepository
+public partial interface IPrintLayoutRepository
 {
     /// <summary>The editions the caller may see, by name.</summary>
     Task<IReadOnlyList<PrintLayout>> ListAsync(PrintLayoutCaller caller, CancellationToken token = default);

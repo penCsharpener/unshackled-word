@@ -130,6 +130,11 @@ public sealed class PrintLayoutService
             Message = $"{write.PagesOutside} recorded page(s) would fall outside the edition. Clear them first.",
             Pages = write.PagesOutside,
         }),
+        PrintLayoutWriteStatus.TooManyProposed => new PrintLayoutOutcome(PrintLayoutStatus.Conflict, Problem: new PrintLayoutProblem
+        {
+            Code = PrintLayoutErrorCodes.TooManyProposedLayouts,
+            Message = $"You already have {PrintLayoutRules.MaxProposedLayouts} proposed editions. Wait for a maintainer or delete one.",
+        }),
         _ => IsbnInUse(write.Conflict!, caller),
     };
 
@@ -156,7 +161,7 @@ public sealed class PrintLayoutService
     private static PrintLayoutOutcome Forbidden() => new(PrintLayoutStatus.Forbidden,
         Problem: new PrintLayoutProblem { Code = PrintLayoutErrorCodes.NotAllowed, Message = "Only maintainers, and the author while it is proposed, may change this edition." });
 
-    private static PrintLayoutResponse ToResponse(PrintLayout layout, PrintLayoutCaller caller) => new()
+    internal static PrintLayoutResponse ToResponse(PrintLayout layout, PrintLayoutCaller caller) => new()
     {
         Id = layout.Id,
         Name = layout.Data.Name,
@@ -174,5 +179,6 @@ public sealed class PrintLayoutService
         RecordedPages = layout.RecordedPages,
         UpdatedAt = layout.UpdatedAt,
         Own = caller.Owns(layout) ? true : null,
+        Reason = layout.RejectReason,
     };
 }

@@ -8,6 +8,17 @@ public static class PrintLayoutStates
     public const string Rejected = "rejected";
 }
 
+/// <summary>Values of <c>PrintLayoutProposals.State</c> (roadmap 0040.12).</summary>
+public static class PrintProposalStates
+{
+    public const string Pending = "pending";
+    public const string Accepted = "accepted";
+    public const string Rejected = "rejected";
+
+    /// <summary>Replaced by a newer suggestion of the same user for the same page, or withdrawn (the user sent the current state).</summary>
+    public const string Superseded = "superseded";
+}
+
 /// <summary>Values of <c>PrintLayouts.BookStart</c>: where a Bible book starts.</summary>
 public static class PrintLayoutBookStarts
 {
@@ -29,4 +40,12 @@ public static class PrintLayoutRules
     public const decimal MaxColumnWidthEm = 44m;
     public const int MaxIsbns = 50;
     public const int MaxEmptyLines = 6;
+
+    /// <summary>Pending page suggestions one user may have, over all editions.</summary>
+    public const int MaxPendingProposals = 200;
+
+    /// <summary>Editions in state <c>proposed</c> one user may have.</summary>
+    public const int MaxProposedLayouts = 10;
+
+    public const int MaxReasonLength = 500;
 }

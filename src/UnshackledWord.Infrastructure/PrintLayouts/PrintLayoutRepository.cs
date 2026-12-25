@@ -5,6 +5,7 @@ using Npgsql;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.PrintLayouts;
 using UnshackledWord.Application.Features.UserAdmin;
+using UnshackledWord.Domain.Models.PrintLayouts;
 
 namespace UnshackledWord.Infrastructure.PrintLayouts;
 
@@ -29,6 +30,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                                        , l."State"
                                        , l."CreatedByUserId"
                                        , l."UpdatedAt"
+                                       , l."RejectReason"
                                        , ARRAY(SELECT i."Isbn13"::text
                                                FROM "unshackled-word"."PrintLayoutIsbns" i
                                                WHERE i."PrintLayoutId" = l."Id"
@@ -100,7 +102,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
 
             return result;
         }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == "PrintLayoutIsbns_PK")
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == "PrintLayoutIsbns_Isbn13_UX")
         {
             // Another request took the ISBN after the check; the transaction is rolled back, so look it up again.
             if (await FindConflictAsync(connection, null, id, data.Isbns, token) is { } conflict)
@@ -121,7 +123,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                             WHERE 1=1
                                 AND (@IsMaintainer
                                      OR l."State" = 'active'
-                                     OR (l."State" = 'proposed' AND l."CreatedByUserId" = @UserId::int4))
+                                     OR l."CreatedByUserId" = @UserId::int4)
                             ORDER BY l."Name", l."Id"
                             """;
 
@@ -181,6 +183,11 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
 
         var userId = caller.UserId ?? throw new InvalidOperationException("Creating an edition needs a signed-in user.");
 
+        if (!caller.IsMaintainer && await CountProposedAsync(connection, transaction, userId, token) >= PrintLayoutRules.MaxProposedLayouts)
+        {
+            return new PrintLayoutWrite(PrintLayoutWriteStatus.TooManyProposed);
+        }
+
         if (await FindConflictAsync(connection, transaction, null, data.Isbns, token) is { } conflict)
         {
             return new PrintLayoutWrite(PrintLayoutWriteStatus.IsbnInUse, Conflict: conflict);
@@ -191,7 +198,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         parameters.Add("UserId", userId);
 
         var id = await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, parameters, transaction, cancellationToken: token));
-        await InsertIsbnsAsync(connection, transaction, id, data.Isbns, token);
+        await InsertIsbnsAsync(connection, transaction, id, data.Isbns, false, token);
 
         var created = (await GetAsync(connection, transaction, id, token))!;
         await LogAsync(adminLog, transaction, caller, AdminLogActions.PrintLayoutCreated, id, null, created, token);
@@ -229,7 +236,8 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         if (before is null) return new PrintLayoutWrite(PrintLayoutWriteStatus.NotFound);
         if (!caller.CanChange(before)) return new PrintLayoutWrite(PrintLayoutWriteStatus.Forbidden);
 
-        if (await FindConflictAsync(connection, transaction, id, data.Isbns, token) is { } conflict)
+        var rejected = before.Data.State == PrintLayoutStates.Rejected;
+        if (!rejected && await FindConflictAsync(connection, transaction, id, data.Isbns, token) is { } conflict)
         {
             return new PrintLayoutWrite(PrintLayoutWriteStatus.IsbnInUse, Conflict: conflict);
         }
@@ -242,7 +250,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
 
         await connection.ExecuteAsync(new CommandDefinition(update, parameters, transaction, cancellationToken: token));
         await connection.ExecuteAsync(new CommandDefinition(deleteIsbns, new { Id = id }, transaction, cancellationToken: token));
-        await InsertIsbnsAsync(connection, transaction, id, data.Isbns, token);
+        await InsertIsbnsAsync(connection, transaction, id, data.Isbns, rejected, token);
 
         var after = (await GetAsync(connection, transaction, id, token))!;
         await LogAsync(adminLog, transaction, caller, AdminLogActions.PrintLayoutUpdated, id, before, after, token);
@@ -293,6 +301,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                            WHERE 1=1
                                AND i."Isbn13" = ANY(@Isbns)
                                AND i."PrintLayoutId" IS DISTINCT FROM @OwnId::int4
+                               AND NOT i."Rejected"
                            ORDER BY i."Isbn13"
                            LIMIT 1
                            """;
@@ -309,17 +318,17 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
     }
 
     private static async Task InsertIsbnsAsync(IDbConnection connection, IDbTransaction transaction, int id, IReadOnlyList<string> isbns,
-        CancellationToken token)
+        bool rejected, CancellationToken token)
     {
         const string sql = """
-                           INSERT INTO "unshackled-word"."PrintLayoutIsbns" ("Isbn13", "PrintLayoutId")
-                           SELECT u."Isbn13", @Id
+                           INSERT INTO "unshackled-word"."PrintLayoutIsbns" ("Isbn13", "PrintLayoutId", "Rejected")
+                           SELECT u."Isbn13", @Id, @Rejected
                            FROM unnest(@Isbns) AS u("Isbn13")
                            """;
 
         if (isbns.Count == 0) return;
 
-        await connection.ExecuteAsync(new CommandDefinition(sql, new { Id = id, Isbns = isbns.ToArray() }, transaction, cancellationToken: token));
+        await connection.ExecuteAsync(new CommandDefinition(sql, new { Id = id, Isbns = isbns.ToArray(), Rejected = rejected }, transaction, cancellationToken: token));
     }
 
     /// <summary>Only maintainer writes are logged; an author's own proposed edition is no admin action.</summary>
@@ -350,6 +359,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
         public string State { get; init; } = default!;
         public int? CreatedByUserId { get; init; }
         public DateTime UpdatedAt { get; init; }
+        public string? RejectReason { get; init; }
         public string[] Isbns { get; init; } = [];
         public int RecordedPages { get; init; }
 
@@ -359,6 +369,7 @@ public sealed partial class PrintLayoutRepository : IPrintLayoutRepository
                 OpenEstimatedPages, Isbns, State),
             CreatedByUserId,
             RecordedPages,
-            new DateTimeOffset(DateTime.SpecifyKind(UpdatedAt, DateTimeKind.Utc)));
+            new DateTimeOffset(DateTime.SpecifyKind(UpdatedAt, DateTimeKind.Utc)),
+            RejectReason);
     }
 }

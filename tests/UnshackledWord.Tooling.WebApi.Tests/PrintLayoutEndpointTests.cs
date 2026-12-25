@@ -13,6 +13,12 @@ using CreateEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Crea
 using DeleteEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Delete.Endpoint;
 using ColumnsEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Columns.Endpoint;
 using GetEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Get.Endpoint;
+using MineEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Proposals.Mine.Endpoint;
+using ReviewListEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.PrintLayoutProposals.List.Endpoint;
+using AcceptEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.PrintLayoutProposals.Accept.Endpoint;
+using RejectEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.PrintLayoutProposals.Reject.Endpoint;
+using AcceptEditionEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.PrintLayoutProposals.AcceptEdition.Endpoint;
+using RejectEditionEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.PrintLayoutProposals.RejectEdition.Endpoint;
 using ClearPageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Pages.Clear.Endpoint;
 using GetPageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Pages.Get.Endpoint;
 using SavePageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.PrintLayouts.Pages.Save.Endpoint;
@@ -45,6 +51,27 @@ public class PrintLayoutEndpointTests
         foreach (var type in new[] { typeof(ListEndpoint), typeof(GetEndpoint), typeof(ColumnsEndpoint), typeof(GetPageEndpoint) })
         {
             type.GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldBeEmpty(type.FullName);
+        }
+    }
+
+    [Fact]
+    public void Suggestions_OwnListNeedsALogin_AndReviewAMaintainerRole()
+    {
+        typeof(MineEndpoint).GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldNotBeEmpty();
+        var service = new PrintProposalService(_repository, Substitute.For<IPrintBibleTextReader>(), new PrintLayoutColumnsCache(TimeProvider.System));
+        BaseEndpoint[] review =
+        [
+            Factory.Create<ReviewListEndpoint>(service),
+            Factory.Create<AcceptEndpoint>(service),
+            Factory.Create<RejectEndpoint>(service),
+            Factory.Create<AcceptEditionEndpoint>(service),
+            Factory.Create<RejectEditionEndpoint>(service),
+        ];
+
+        foreach (var endpoint in review)
+        {
+            endpoint.GetType().GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldNotBeEmpty(endpoint.GetType().FullName);
+            endpoint.Definition.AllowedRoles.ShouldBe([AppRoles.Admin, AppRoles.Maintainer], endpoint.GetType().FullName);
         }
     }
 
@@ -85,7 +112,7 @@ public class PrintLayoutEndpointTests
     }
 
     [Theory]
-    [InlineData(false, StatusCodes.Status403Forbidden)]
+    [InlineData(false, StatusCodes.Status202Accepted)]
     [InlineData(true, StatusCodes.Status409Conflict)]
     public async Task SavePage_Refused_ShouldAnswerItsStatus(bool maintainer, int status)
     {
@@ -93,7 +120,12 @@ public class PrintLayoutEndpointTests
             new PrintLayoutData("A", 1, 2, 1, 40, 20m, false, "continuous", true, false, [], "active"), 7, 0, default));
         _repository.ApplyPageAsync(default, default, default!, default, default!, default)
             .ReturnsForAnyArgs(new PrintPageWrite(new PrintPagePlan(PrintLayoutStatus.Conflict, new PrintLayoutProblem { Code = "stale" })));
-        var service = new PrintPageService(_repository, Substitute.For<IPrintBibleTextReader>(), new PrintLayoutColumnsCache(TimeProvider.System));
+        _repository.ProposePageAsync(default, default, default, default!, default!, default).ReturnsForAnyArgs(new PrintProposalWrite(
+            Proposal: new PrintPageProposal(5, 3, 2, new PrintProposedPage(new PrintPageContent(), null), null, 1, default, "pending", null, null,
+                "A", "active", "U")));
+        var reader = Substitute.For<IPrintBibleTextReader>();
+        reader.ReadAsync(default).ReturnsForAnyArgs([new PrintTextWord(1001001, 1, "Im")]);
+        var service = new PrintPageService(_repository, reader, new PrintLayoutColumnsCache(TimeProvider.System));
         var endpoint = Factory.Create<SavePageEndpoint>(
             ctx => ctx.User = maintainer ? User(1, AppRoles.Maintainer) : User(1), service);
 

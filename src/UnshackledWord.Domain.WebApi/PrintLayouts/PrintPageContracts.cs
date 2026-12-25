@@ -19,6 +19,9 @@ public sealed class PrintPageResponse
 
     /// <summary>Recorded paragraphs from the first word of this page up to the first word of the next one.</summary>
     public IReadOnlyList<PrintPageBreakResponse> Breaks { get; init; } = [];
+
+    /// <summary>The caller's own pending suggestion for this page (roadmap 0040.12); omitted if there is none.</summary>
+    public PrintPagePendingResponse? Pending { get; set; }
 }
 
 /// <summary>First word of a column.</summary>
@@ -48,7 +51,7 @@ public sealed class PrintPageBreakResponse
 }
 
 /// <summary>
-/// What is recorded for one page. It is also what a suggestion will store (roadmap 0040.12). The quoted words are taken from our text by
+/// What is recorded for one page. It is also what a suggestion stores (roadmap 0040.12). The quoted words are taken from our text by
 /// the server.
 /// </summary>
 public class PrintPageContent

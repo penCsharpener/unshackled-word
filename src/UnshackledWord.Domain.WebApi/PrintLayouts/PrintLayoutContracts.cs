@@ -34,6 +34,9 @@ public sealed class PrintLayoutResponse
 
     /// <summary>True if the signed-in caller created the edition; omitted otherwise.</summary>
     public bool? Own { get; init; }
+
+    /// <summary>Why a maintainer rejected the edition; only for <c>rejected</c> ones with a reason.</summary>
+    public string? Reason { get; init; }
 }
 
 public sealed class ListPrintLayoutsResponse

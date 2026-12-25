@@ -77,6 +77,43 @@ public static class PrintPagePlanner
         Message = $"Page {page} is not one of the pages {data.FirstPage} to {data.LastPage} of this edition.",
     };
 
+    /// <summary>What is recorded after an accepted <paramref name="plan"/>; used to show a suggestion next to the current page.</summary>
+    public static PrintRecorded Apply(PrintRecorded recorded, int page, PrintPagePlan plan)
+    {
+        var before = plan.Before!;
+        var after = plan.After!;
+        var nextChanged = before.NextPage != after.NextPage;
+        var columns = recorded.Columns
+            .Where(c => c.Page != page && !(nextChanged && c.Page == page + 1 && c.Column == 1))
+            .Concat(after.Columns);
+        if (nextChanged && after.NextPage is { } next) columns = columns.Append(next);
+
+        var removed = before.Breaks.Select(b => (b.HebRefId, b.Position)).ToHashSet();
+        var row = recorded.Pages.FirstOrDefault(p => p.Page == page);
+        var pages = recorded.Pages.Where(p => p.Page != page);
+        if (plan.HasData) pages = pages.Append(new RecordedPage(page, after.LineCount, row?.UpdatedAt ?? default));
+
+        return new PrintRecorded(
+            columns.OrderBy(c => c.Page).ThenBy(c => c.Column).ToList(),
+            Sorted(recorded.Breaks.Where(b => !removed.Contains((b.HebRefId, b.Position))).Concat(after.Breaks)),
+            pages.OrderBy(p => p.Page).ToList());
+    }
+
+    /// <summary>
+    /// The page changed since a suggestion was made: its time stamp differs, or the suggestion sets the next page's start and that start was
+    /// recorded anew.
+    /// </summary>
+    public static bool IsStale(PrintPageProposal proposal, PrintRecorded recorded)
+    {
+        if (recorded.Pages.FirstOrDefault(p => p.Page == proposal.Page)?.UpdatedAt != proposal.BaseUpdatedAt) return true;
+        if (proposal.Desired.Content.NextPage is null) return false;
+
+        var next = recorded.Columns.FirstOrDefault(c => c.Page == proposal.Page + 1 && c.Column == 1);
+        var expected = proposal.Desired.BaseNextPage;
+
+        return next?.HebRefId != expected?.HebRefId || next?.Position != expected?.Position;
+    }
+
     /// <summary>Validates <paramref name="content"/> as the new state of <paramref name="page"/>.</summary>
     public static PrintPagePlan Save(PrintBibleText text, PrintLayout layout, PrintRecorded recorded, int page, PrintPageContent content)
     {

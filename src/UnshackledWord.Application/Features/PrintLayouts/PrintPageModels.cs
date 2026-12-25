@@ -34,4 +34,4 @@ public static class PrintLayoutAuditSources
 public sealed record PrintPageWrite(PrintPagePlan? Refusal = null, bool Changed = false);
 
 public sealed record PrintPageOutcome(PrintLayoutStatus Status, PrintPageResponse? Response = null, PrintLayoutProblem? Problem = null,
-    bool Changed = false);
+    bool Changed = false, PrintPageProposalResponse? Proposal = null);

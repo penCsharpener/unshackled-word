@@ -25,7 +25,7 @@ public sealed class Endpoint : Endpoint<SavePrintLayoutRequest, object>
             s.Summary = "Logged-in user: creates a printed edition, `active` for a maintainer, otherwise `proposed`. `isbns` are ISBN-10 or ISBN-13 (hyphens "
                         + "and spaces allowed), stored as 13 digits.";
             s[400] = "A field or ISBN is invalid; `code` names it.";
-            s[409] = "`isbnInUse`: an ISBN belongs to another edition.";
+            s[409] = "`isbnInUse`: an ISBN belongs to another edition. `tooManyProposedLayouts`: 10 proposed editions of the caller wait already.";
         });
     }
 

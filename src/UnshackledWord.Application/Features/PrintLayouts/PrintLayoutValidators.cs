@@ -30,6 +30,12 @@ public static class PrintLayoutErrorCodes
     public const string LineCount = "lineCount";
     public const string Stale = "stale";
     public const string RecordedPagesOutside = "recordedPagesOutside";
+    public const string NotPending = "notPending";
+    public const string LayoutNotAccepted = "layoutNotAccepted";
+    public const string LayoutRejected = "layoutRejected";
+    public const string TooManyProposals = "tooManyProposals";
+    public const string TooManyProposedLayouts = "tooManyProposedLayouts";
+    public const string Reason = "reason";
 }
 
 /// <summary>

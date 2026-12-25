@@ -1,0 +1,19 @@
+meta {
+  name: MyPrintLayoutProposals
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}printLayouts/proposals/mine
+  body: none
+  auth: inherit
+}
+
+docs {
+  Signed-in user: own page suggestions, newest first, with state and reason.
+}
+
+settings {
+  encodeUrl: true
+}

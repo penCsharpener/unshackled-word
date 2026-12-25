@@ -18,7 +18,7 @@ public sealed class Endpoint : EndpointWithoutRequest<ListPrintLayoutsResponse>
     {
         Get("printLayouts");
         Summary(s => s.Summary = "Printed editions by name with their ISBNs and the number of recorded pages. Public: active editions; a signed-in user also "
-                                 + "gets their own proposed ones (`own`), maintainers get all.");
+                                 + "gets their own proposed and rejected ones (`own`, `reason`), maintainers get all.");
     }
 
     public override async Task HandleAsync(CancellationToken ct)
