@@ -20,7 +20,6 @@ import { Button } from "@/components/Button";
 import { ChapterEndNav } from "@/components/ChapterEndNav";
 import { EmptyState } from "@/components/EmptyState";
 import { HeaderSlot } from "@/components/HeaderSlot";
-import { Icon } from "@/components/Icon";
 import { MappingEditor, type MappingSaveError } from "@/components/MappingEditor";
 import { NoteMarker } from "@/components/NoteMarker";
 import { NotesOverlay } from "@/components/NotesOverlay";
@@ -72,6 +71,7 @@ import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { BookReaderPage } from "./BookReaderPage";
 import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
+import { ColumnToggles } from "./chapter/ColumnToggles";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { clearEditorRequest, pendingEditor } from "./chapter/editorHandoff";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
@@ -704,34 +704,12 @@ function FlowChapterPage() {
         />
         <ReaderViewMenu />
       </HeaderSlot>
-      {(hasLeftColumn || layout.right.length > 0) && (
-        <HeaderSlot slot="tools">
-          {hasLeftColumn && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-pressed={sideMode !== "off"}
-              aria-label={t("bible.sidePanel.toggleLeft")}
-              title={t("bible.sidePanel.toggleLeft")}
-              onClick={() => side.toggleColumn("left")}
-            >
-              <Icon name="columnLeft" size="md" />
-            </Button>
-          )}
-          {layout.right.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-pressed={rightMode !== undefined}
-              aria-label={t("bible.sidePanel.toggleRight")}
-              title={t("bible.sidePanel.toggleRight")}
-              onClick={() => side.toggleColumn("right")}
-            >
-              <Icon name="columnRight" size="md" />
-            </Button>
-          )}
-        </HeaderSlot>
-      )}
+      <ColumnToggles
+        layout={layout}
+        leftShown={sideMode !== "off"}
+        rightShown={rightMode !== undefined}
+        onToggle={side.toggleColumn}
+      />
       <ReaderColumns
         ref={colRef}
         columns={side.columns}

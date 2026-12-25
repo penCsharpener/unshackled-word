@@ -41,7 +41,7 @@ export interface BookMarksOptions {
   searchMarks: ReadonlyMap<number, SearchMarks>;
   /** Words of the hovered reference or similar verse. */
   pillWords: (Parameters<typeof hasPosition>[0] & { verse: number }) | undefined;
-  /** Words with TSK word links, per verse. */
+  /** Words with TSK word links, by `bookVerseKey`. */
   linkedWords: ReadonlyMap<number, NonNullable<Parameters<typeof hasPosition>[0]>>;
   noteChapters: readonly number[];
   /** The notes of `noteChapters`, in that order. */
@@ -99,7 +99,7 @@ export function useBookMarks(options: BookMarksOptions) {
             page.set(index, "linked");
           } else if (search && isSearchHit(search, verse.verse, word)) page.set(index, "search");
           if (here && passageVerses.has(verse.verse)) passage.add(index);
-          if (here && hasPosition(linkedWords.get(verse.verse), word)) links.add(index);
+          if (hasPosition(linkedWords.get(point.verse), word)) links.add(index);
           if (selected?.end.verse === point.verse && selected.end.index === offset) {
             action = {
               index,

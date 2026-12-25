@@ -6,7 +6,10 @@ import type { useChapterSidePanel } from "./useChapterSidePanel";
 export interface StudyToolHeadProps {
   tool: StudyTool;
   variant?: StudyToolOptionsProps["variant"];
-  side: ReturnType<typeof useChapterSidePanel>;
+  /** The settings of the side panels; status and retry may be those of several chapters (book view). */
+  side: Omit<ReturnType<typeof useChapterSidePanel>, "retry"> & {
+    retry: (tool: StudyTool) => void;
+  };
   bookId: number;
   signedIn: boolean;
   canRevise: boolean;

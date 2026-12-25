@@ -60,6 +60,10 @@ function keysTaken(event: KeyboardEvent): boolean {
   ) {
     return true;
   }
+  // the list of a side panel scrolls with the page keys
+  if (event.key.startsWith("Page") && target instanceof Element && target.closest(".book-panel")) {
+    return true;
+  }
   // the word detail is not modal: the keys stay with the book
   return !!document.querySelector(
     'dialog[open], [role="dialog"]:not(.word-flyout-card, [data-study-sheet]), [role="menu"]',

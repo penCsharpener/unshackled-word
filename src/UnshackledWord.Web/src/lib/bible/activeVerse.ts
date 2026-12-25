@@ -40,6 +40,11 @@ export class ActiveVerseStore {
     if (verse === this.current) return;
     if (this.verses.length > 0 && !this.verses.includes(verse)) return;
     this.current = verse;
+    this.reveal();
+  }
+
+  /** Tells the listeners again, e.g. when the active verse is chosen once more: lists scroll to it. */
+  reveal(): void {
     for (const listener of this.listeners) listener();
   }
 }

@@ -2,6 +2,7 @@ import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import {
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useId,
@@ -9,7 +10,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -21,6 +21,7 @@ import { HeaderSlot } from "@/components/HeaderSlot";
 import { NotesOverlay, noteTarget } from "@/components/NotesOverlay";
 import { ReaderViewMenu } from "@/components/ReaderViewMenu";
 import { SearchMarkBar } from "@/components/SearchMarkBar";
+import { Tabs } from "@/components/Tabs";
 import { VersionMenu } from "@/components/VersionMenu";
 import { trackRevisionLevel } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -35,14 +36,21 @@ import {
 } from "@/lib/bible/bookLayout";
 import { measureBookText } from "@/lib/bible/bookMeasure";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
+import { lxxHebrewWordIds } from "@/lib/bible/lxx";
 import { useBookText } from "@/lib/bible/queries";
-import { READER_LAYOUTS, type StudyTool } from "@/lib/bible/readerLayout";
+import { isPaneTool, type ReaderSide, type StudyTool } from "@/lib/bible/readerLayout";
 import { setReaderView } from "@/lib/bible/readerView";
 import { revealWord, undoReveal, wordElement } from "@/lib/bible/revealWord";
-import type { BibleStructureBook, ChapterRef, WordToken } from "@/lib/bible/types";
+import type {
+  BibleStructureBook,
+  ChapterRef,
+  CrossReference,
+  SimilarVerseHit,
+  SyntaxTarget,
+  WordToken,
+} from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
-import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
 import type { Note, NoteTarget } from "@/lib/notes/api";
 import { chapterNotesQuery } from "@/lib/notes/queries";
@@ -56,19 +64,29 @@ import { BookVerseNumber, BookWordButton } from "./chapter/BookWordButton";
 import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
 import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bookReading";
 import { ChapterMenu } from "./chapter/ChapterMenu";
+import { ColumnToggles } from "./chapter/ColumnToggles";
 import { type EditorRequest, requestEditor } from "./chapter/editorHandoff";
+import { hasPosition } from "./chapter/pageMarks";
 import { ReaderDock } from "./chapter/ReaderDock";
 import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
+import { StudyToolHead } from "./chapter/StudyToolHead";
+import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { useActiveVerse } from "./chapter/useActiveVerse";
 import { selectedTarget, useBookMarks } from "./chapter/useBookMarks";
 import { useBookWords } from "./chapter/useBookWords";
-import { useChapterSidePanel } from "./chapter/useChapterSidePanel";
+import {
+  useChapterSidePanel,
+  type WordPositions,
+  wordLinkPositions,
+} from "./chapter/useChapterSidePanel";
 import { useNoteSelection } from "./chapter/useNoteSelection";
 import { useNoteLink, useReaderNotes } from "./chapter/useReaderNotes";
 import { useSearchMarks } from "./chapter/useSearchMarks";
 import { useStudyViews } from "./chapter/useStudyViews";
+import { useVisibleStudy, type VisibleVerse } from "./chapter/useVisibleStudy";
 import { useReaderStores, useWordControls } from "./chapter/useWordControls";
+import { type VerseListContext, VerseListPane } from "./chapter/VerseListPane";
 import { WordDetailPanel } from "./chapter/WordDetailPanel";
 import { WordHoverTip } from "./chapter/WordHoverTip";
 
@@ -106,26 +124,39 @@ const escapeTaken = (event: KeyboardEvent) =>
     !!event.target.closest('input:not([type="checkbox"]), textarea, select')) ||
   !!document.querySelector('dialog[open], [role="menu"]');
 
-/**
- * The word detail lies over the book: at the side of its placement, or at the other one while it would cover the word.
- * `part` changes when the word may have moved (another page).
- */
-function FlyoutSide({ words, part }: { words: WordSelectionStore; part: string }) {
-  const open = useSyncExternalStore(words.subscribe, words.selected)?.key;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: checked again for another word or page
-  useLayoutEffect(() => {
-    const view = document.querySelector(".book-view");
-    if (open === undefined) {
-      view?.removeAttribute("data-flip");
-      return;
-    }
-    const card = view?.querySelector(".word-flyout-card")?.getBoundingClientRect();
-    const word = wordElement(open)?.getBoundingClientRect();
-    if (card && word && word.right > card.left && word.left < card.right) {
-      view?.toggleAttribute("data-flip");
-    }
-  }, [open, part]);
-  return null;
+/** A side panel: the tools as tabs, the options of the chosen one and the verses on screen. */
+function BookPanel({
+  side,
+  tools,
+  active,
+  onChange,
+  children,
+}: {
+  side: ReaderSide;
+  tools: readonly StudyTool[];
+  active: StudyTool;
+  onChange: (tool: StudyTool) => void;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const right = side === "right";
+  return (
+    <aside
+      aria-label={t(right ? "bible.sidePanel.railRight" : "bible.sidePanel.rail")}
+      data-side={side}
+      className="book-panel font-sans"
+    >
+      <Tabs
+        idPrefix={`reader-${side}`}
+        label={t(right ? "bible.sidePanel.modeGroupRight" : "bible.sidePanel.modeGroup")}
+        tabs={tools.map((tool) => ({ key: tool, label: t(`bible.sidePanel.tab.${tool}`) }))}
+        active={active}
+        onChange={(key) => onChange(key as StudyTool)}
+      >
+        {children}
+      </Tabs>
+    </aside>
+  );
 }
 
 export interface BookReaderPageProps {
@@ -428,21 +459,30 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const arrival = useRef(location.key);
   if (!state.bookAt) arrival.current = location.key;
 
+  /** The book and its panels: where the German words of the syntax roles are looked for. */
+  const layoutRef = useRef<HTMLDivElement>(null);
   const side = useChapterSidePanel({
     ref,
-    layout: READER_LAYOUTS[0], // the book view has no side columns yet (roadmap 0040.5f)
+    layout,
     noRows: true,
     level: reader.level,
     canRevise,
-    colRef: useRef<HTMLDivElement>(null),
+    colRef: layoutRef,
     eyeOriginalOpen: false,
     words: selection,
     activeVerse,
     sheetTools,
     showVerse,
   });
+  const leftMode = side.sideMode === "off" ? undefined : side.sideMode;
+  const { rightMode } = side;
+  // the word detail covers a panel; while that one is hidden it opens as the bottom sheet
+  const placement =
+    (layout.flyout === "over-left" && !leftMode) || (layout.flyout === "over-right" && !rightMode)
+      ? "sheet"
+      : layout.flyout;
   const chapterLabel = `${bookName(book, i18n.language)} ${ref.chapter}`;
-  const { renderSheetTool } = useStudyViews({
+  const { tskTools, renderSheetTool } = useStudyViews({
     side,
     chapter: ref,
     chapterLabel,
@@ -460,6 +500,79 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
 
   const search = useSearchMarks(books, ref, reader.level, chapters);
   const [marks] = useState(() => new BookMarkStore());
+
+  /** The verses of which words are on screen, for the panels; the same array while the shown part stays. */
+  const visible = useMemo(() => {
+    const list: VisibleVerse[] = [];
+    for (let i = shown?.start ?? 0; i < (shown?.end ?? 0); i++) {
+      const word = words?.[i];
+      if (!word) continue;
+      const key = bookVerseKey(word.chapter, word.verse);
+      if (list[list.length - 1]?.key !== key) {
+        list.push({ key, chapter: word.chapter, verse: word.verse });
+      }
+    }
+    return list;
+  }, [words, shown?.start, shown?.end]);
+  const visibleChapters = useMemo(() => [...new Set(visible.map((v) => v.chapter))], [visible]);
+  const study = useVisibleStudy({
+    bookId: ref.bookId,
+    chapters: visibleChapters,
+    level: reader.level,
+    tools: [...(leftMode ? [leftMode] : []), ...(rightMode ? [rightMode] : []), ...sheetTools],
+    showOriginal: leftMode === "original",
+    tskCurate: side.tskCurate,
+    onlyHighlighted: side.onlyHighlighted,
+    words: selection,
+    syntaxStore: side.syntaxStore,
+  });
+
+  // a hovered reference or similar verse of a panel marks its words on the page
+  const hoverWords = (chapter: number, verse: number, positions: WordPositions | undefined) => {
+    const start = starts.get(`${chapter}:${verse}`);
+    const found = new Set<number>();
+    if (positions && start !== undefined) {
+      versesOf
+        .get(chapter)
+        ?.find((v) => v.verse === verse)
+        ?.words.forEach((word, offset) => {
+          if (hasPosition(positions, word)) found.add(start + offset);
+        });
+    }
+    marks.hover(found);
+  };
+  const panel = useStableCallbacks({
+    hoverReference: (chapter: number, verse: number, reference: CrossReference | undefined) => {
+      const link = reference?.word;
+      hoverWords(chapter, verse, link?.state === "ok" ? wordLinkPositions(link) : undefined);
+    },
+    hoverSimilar: (chapter: number, verse: number, hit: SimilarVerseHit | undefined) =>
+      hoverWords(
+        chapter,
+        verse,
+        hit?.sourcePositions && { shown: new Set(), base: new Set(hit.sourcePositions) },
+      ),
+    hoverLxxWord: (chapter: number, verse: number, id: number | undefined) =>
+      selection.hoverOriginals(
+        id === undefined ? [] : lxxHebrewWordIds(study.studies.get(chapter)?.lxx.get(verse), id),
+      ),
+    navigateSyntax: (target: SyntaxTarget) => side.onSyntaxNavigate(target),
+    /** A verse chosen in a panel: marked on the page, which stays where the verse already is. */
+    select: (key: number) => {
+      const open = selection.selected()?.key;
+      const at = open === undefined ? undefined : words?.[tokens.indexOf(open) ?? -1];
+      // the click was on a word of the verse: it is the active one already
+      if (at && bookVerseKey(at.chapter, at.verse) === key) return;
+      const first = starts.get(`${Math.floor(key / 1000)}:${key % 1000}`);
+      if (first === undefined) return;
+      // a verse that began on the page before stays on this one
+      turn(Math.max(first, shown?.start ?? 0));
+      marked.reveal();
+    },
+  });
+  // what was hovered is gone with its page
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every other part shown
+  useEffect(() => marks.hover(), [marks, visible]);
 
   /** A word of the laid out book as a point of the note selection: its verse as `bookVerseKey`. */
   const pointOf = (index: number): WordPoint | undefined => {
@@ -495,7 +608,10 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const { selectVerse, openNote, actOnSelection, cancelSelection } = useStableCallbacks({
     selectVerse: (index: number, verse: number) => {
       const first = firstWordOf(words?.[index]?.chapter ?? ref.chapter, verse);
-      if (first >= 0) turn(first);
+      if (first < 0) return;
+      turn(first);
+      // also the verse that is already active: the panels scroll to it
+      marked.reveal();
     },
     openNote: (entry: BookNoteEntry) => {
       setChosenChapter(entry.chapter);
@@ -516,7 +632,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     passageVerses,
     searchMarks: search.byChapter,
     pillWords: side.pillWords,
-    linkedWords: side.tskLinkedWords,
+    linkedWords: study.linkedWords,
     noteChapters,
     notes: noteQueries.data,
     chapterName: (chapter) => `${bookName(book, i18n.language)} ${chapter}`,
@@ -632,6 +748,94 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     [signedIn, tracking, setTracking],
   );
 
+  const chapterName = useCallback(
+    (chapter: number) => `${bookName(book, i18n.language)} ${chapter}`,
+    [book, i18n.language],
+  );
+  const listContext = useMemo<VerseListContext>(() => {
+    const byChapter = <T,>(make: (chapter: number) => T) => {
+      const made = new Map<number, T>();
+      return (chapter: number) => {
+        let value = made.get(chapter);
+        if (value === undefined) {
+          value = make(chapter);
+          made.set(chapter, value);
+        }
+        return value;
+      };
+    };
+    return {
+      bookId: ref.bookId,
+      level: reader.level,
+      books,
+      words: selection,
+      chapterLabel: chapterName,
+      tskOf: byChapter((chapter) => ({
+        ...tskTools,
+        onHoverReference: (verse, reference) => panel.hoverReference(chapter, verse, reference),
+      })),
+      ownsWord: byChapter((chapter) => (key: string) => {
+        const index = tokens.indexOf(key);
+        return index !== undefined && words?.[index]?.chapter === chapter;
+      }),
+      onHoverSimilar: panel.hoverSimilar,
+      onHoverLxxWord: panel.hoverLxxWord,
+      selectOriginal: controls.selectOriginal,
+      searchMarks: search.byChapter,
+      edition: side.greekEdition,
+      lxxForm: side.lxxForm,
+      syntaxStore: side.syntaxStore,
+      onSyntaxNavigate: panel.navigateSyntax,
+    };
+  }, [
+    ref.bookId,
+    reader.level,
+    books,
+    selection,
+    chapterName,
+    tskTools,
+    panel,
+    tokens,
+    words,
+    controls.selectOriginal,
+    search.byChapter,
+    side.greekEdition,
+    side.lxxForm,
+    side.syntaxStore,
+  ]);
+  const panelSide = { ...side, statusOf: study.statusOf, retry: study.retry };
+  const panelOf = (at: ReaderSide, tool: StudyTool) => (
+    <BookPanel
+      side={at}
+      tools={at === "left" ? side.leftTools : layout.right}
+      active={tool}
+      onChange={(next) => {
+        if (at === "left") side.changeSideMode(next);
+        else if (isPaneTool(next)) side.setRightTool(next);
+      }}
+    >
+      <StudyToolHead
+        tool={tool}
+        variant="column"
+        side={panelSide}
+        bookId={ref.bookId}
+        signedIn={signedIn}
+        canRevise={canRevise}
+      />
+      <VerseListPane
+        tool={tool}
+        verses={visible}
+        studies={study.studies}
+        active={marked}
+        context={listContext}
+        onSelect={panel.select}
+      />
+      {tool === "syntax" && side.syntax.data && (
+        <SyntaxFooter language={side.syntax.data.language} />
+      )}
+    </BookPanel>
+  );
+
   const previous = adjacentChapter(books, ref, -1);
   const next = adjacentChapter(books, ref, 1);
   const labelOf = (r: ChapterRef) => {
@@ -686,60 +890,67 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           onRevise={canRevise ? menu.revise : undefined}
         />
       </HeaderSlot>
+      <ColumnToggles
+        layout={layout}
+        leftShown={leftMode !== undefined}
+        rightShown={rightMode !== undefined}
+        onToggle={side.toggleColumn}
+      />
       <h1 className="sr-only">{`${bookName(book, i18n.language)} ${ref.chapter}`}</h1>
-      <BookView
-        bookId={book.id}
-        geometry={geometry}
-        pages={pages}
-        words={words}
-        anchor={anchor}
-        rangeOf={rangeOf}
-        hasPreviousBook={!!previousBook}
-        hasNextBook={!!nextBook}
-        onMove={turn}
-        onLeave={leave}
-        content={content}
-        arrival={arrival.current}
-        onShow={onShow}
-        onArrow={keys.arrow}
-        areaProps={paint}
-        strip={
-          search.bar || noteActions.reanchor ? (
-            <>
-              {search.bar && <SearchMarkBar {...search.bar} />}
-              <ReanchorNotice
-                notes={noteActions}
-                chapterLabel={`${bookName(book, i18n.language)} ${chosenChapter}`}
-              />
-            </>
-          ) : undefined
-        }
-        overlay={
-          <>
-            {wordsFailed && (
+      <div ref={layoutRef} className="book-layout" data-columns={side.columns}>
+        {leftMode && panelOf("left", leftMode)}
+        <BookView
+          bookId={book.id}
+          geometry={geometry}
+          pages={pages}
+          words={words}
+          anchor={anchor}
+          rangeOf={rangeOf}
+          hasPreviousBook={!!previousBook}
+          hasNextBook={!!nextBook}
+          onMove={turn}
+          onLeave={leave}
+          content={content}
+          arrival={arrival.current}
+          onShow={onShow}
+          onArrow={keys.arrow}
+          areaProps={paint}
+          strip={
+            search.bar || noteActions.reanchor ? (
+              <>
+                {search.bar && <SearchMarkBar {...search.bar} />}
+                <ReanchorNotice
+                  notes={noteActions}
+                  chapterLabel={`${bookName(book, i18n.language)} ${chosenChapter}`}
+                />
+              </>
+            ) : undefined
+          }
+          overlay={
+            wordsFailed && (
               <div className="absolute inset-x-0 top-0 flex justify-center">
                 {retry(t("bible.chapter.error"), retryWords)}
               </div>
-            )}
-            <WordDetailPanel
-              id={detailId}
-              store={selection}
-              placement={layout.flyout}
-              chapterLabel={chapterLabel}
-              actions={detailActions}
-              canEditMapping={signedIn}
-              takesFocus={detailTakesFocus}
-              sheet={sheet}
-              activeVerse={activeVerse}
-              lxxAvailable={side.lxxAvailable}
-              syntaxAvailable={side.syntaxAvailable}
-            />
-            <FlyoutSide words={selection} part={`${shown?.start}:${activeIndex}`} />
-          </>
-        }
-      >
-        {status}
-      </BookView>
+            )
+          }
+        >
+          {status}
+        </BookView>
+        {rightMode && panelOf("right", rightMode)}
+        <WordDetailPanel
+          id={detailId}
+          store={selection}
+          placement={placement}
+          chapterLabel={chapterLabel}
+          actions={detailActions}
+          canEditMapping={signedIn}
+          takesFocus={detailTakesFocus}
+          sheet={sheet}
+          activeVerse={activeVerse}
+          lxxAvailable={side.lxxAvailable}
+          syntaxAvailable={side.syntaxAvailable}
+        />
+      </div>
       <WordHoverTip store={selection} />
       {tracked &&
         chapters.map((chapter) => (

@@ -43,6 +43,8 @@ import type {
   ChapterRef,
   CrossReference,
   CrossReferenceWordLink,
+  GetChapterCrossReferencesResponse,
+  GetSimilarVersesResponse,
   SimilarVerseHit,
   SyntaxTarget,
 } from "@/lib/bible/types";
@@ -57,6 +59,69 @@ function scrollToVerse(verse: number) {
   document
     .getElementById(`v${verse}`)
     ?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "center" });
+}
+
+/** Positions of the marked words of a verse: in the shown wording (revised verse) and of Elb1871. */
+export interface WordPositions {
+  shown: Set<number>;
+  base: Set<number>;
+}
+
+function addLink(word: CrossReferenceWordLink, into: WordPositions): void {
+  if (word.startPosition === undefined) return;
+  if (word.mappedWords) for (const m of word.mappedWords) into.shown.add(m.positionInVerse);
+  else {
+    for (let p = word.startPosition; p <= (word.endPosition ?? word.startPosition); p++) {
+      into.base.add(p);
+    }
+  }
+}
+
+/** The words of a TSK word link; `shown` empty from `mappedWords` adds nothing = verse level. */
+export function wordLinkPositions(word: CrossReferenceWordLink): WordPositions | undefined {
+  if (word.startPosition === undefined) return undefined;
+  const positions: WordPositions = { shown: new Set(), base: new Set() };
+  addLink(word, positions);
+  return positions;
+}
+
+/** The words of a verse that carry TSK word links; undefined without any. */
+export function linkedPositions(references: readonly CrossReference[]): WordPositions | undefined {
+  let positions: WordPositions | undefined;
+  for (const r of references) {
+    const w = r.word;
+    if (r.rating === "hide" || w?.state !== "ok" || w.startPosition === undefined) continue;
+    positions ??= { shown: new Set(), base: new Set() };
+    addLink(w, positions);
+  }
+  return positions;
+}
+
+/** Status of a tool from the queries of its chapters (one chapter, or all on screen). */
+export function toolStatus(
+  tool: StudyTool,
+  queries: readonly { isError: boolean; isPending: boolean; data?: unknown }[],
+  onlyHighlighted: boolean,
+): StudyToolOptionsProps["status"] {
+  const state = queries.some((q) => q.isError)
+    ? "error"
+    : queries.some((q) => q.isPending)
+      ? "loading"
+      : "idle";
+  const loaded = queries.length > 0 && queries.every((q) => q.data !== undefined);
+  if (tool === "similar" && loaded) {
+    const data = queries.map((q) => q.data as GetSimilarVersesResponse);
+    return data.every((d) => d.verses.every((v) => v.hits.length === 0)) ? "empty" : state;
+  }
+  if (tool === "tsk" && loaded && state !== "error") {
+    const verses = queries.flatMap((q) => (q.data as GetChapterCrossReferencesResponse).verses);
+    if (verses.length === 0) return "empty";
+    return onlyHighlighted &&
+      !verses.some((v) => v.references.some((r) => r.rating === "highlight"))
+      ? "emptyHighlighted"
+      : "idle";
+  }
+  return state;
 }
 
 export interface ChapterSidePanelOptions {
@@ -75,7 +140,10 @@ export interface ChapterSidePanelOptions {
   sheetTools?: readonly StudyTool[];
   /** Brings a verse of the open chapter into view; default: the window scrolls to its row. Stable. */
   showVerse?: (verse: number) => void;
-  /** No tools under the verses: the view has no verse rows (book view). */
+  /**
+   * No tools under the verses: the view has no verse rows (book view). It shows several chapters, so it connects the word
+   * links and the syntax index itself (`useVisibleStudy`).
+   */
   noRows?: boolean;
 }
 
@@ -206,7 +274,9 @@ export function useChapterSidePanel({
     () => buildSyntaxIndex(syntax.data, originals.data),
     [syntax.data, originals.data],
   );
-  useLayoutEffect(() => syntaxStore.setIndex(syntaxIndex), [syntaxStore, syntaxIndex]);
+  useLayoutEffect(() => {
+    if (!noRows) syntaxStore.setIndex(syntaxIndex);
+  }, [noRows, syntaxStore, syntaxIndex]);
   useSyntaxGermanHighlight(syntaxStore, colRef, showSyntax);
   const syntaxByVerse = useMemo(
     () => new Map(syntax.data?.verses.map((v) => [v.verse, v])),
@@ -245,32 +315,17 @@ export function useChapterSidePanel({
     syntaxStore.flash(syntaxFlashId);
   }, [syntaxFlashId, syntaxLoaded, location.key, syntaxStore]);
 
-  /**
-   * Words carrying TSK word links per verse (reader marker, roadmap 0024.5f): `shown` = positions in the shown verse
-   * (from `mappedWords` on a revised verse; an empty list adds nothing = verse level), `base` = Elb1871 positions.
-   */
-  const tskLinkedWords = useMemo(() => {
-    const byVerse = new Map<number, { shown: Set<number>; base: Set<number> }>();
-    for (const v of crossReferences.data?.verses ?? []) {
-      for (const r of v.references) {
-        const w = r.word;
-        if (r.rating === "hide" || w?.state !== "ok" || w.startPosition === undefined) continue;
-        let entry = byVerse.get(v.verse);
-        if (!entry) {
-          entry = { shown: new Set(), base: new Set() };
-          byVerse.set(v.verse, entry);
-        }
-        if (w.mappedWords) {
-          for (const m of w.mappedWords) entry.shown.add(m.positionInVerse);
-        } else {
-          for (let p = w.startPosition; p <= (w.endPosition ?? w.startPosition); p++) {
-            entry.base.add(p);
-          }
-        }
-      }
-    }
-    return byVerse;
-  }, [crossReferences.data]);
+  /** Words carrying TSK word links per verse (reader marker, roadmap 0024.5f). */
+  const tskLinkedWords = useMemo(
+    () =>
+      new Map(
+        (crossReferences.data?.verses ?? []).flatMap((v) => {
+          const words = linkedPositions(v.references);
+          return words ? [[v.verse, words] as const] : [];
+        }),
+      ),
+    [crossReferences.data],
+  );
   /** Hovered TSK pill with a word link: its words are marked in the verse text (and the other way round below). */
   const [hoveredPill, setHoveredPill] = useState<{ verse: number; word: CrossReferenceWordLink }>();
   const onHoverReference = useCallback((verse: number, r: CrossReference | undefined) => {
@@ -308,22 +363,14 @@ export function useChapterSidePanel({
         base: new Set(hoveredSimilar.positions),
       };
     }
-    const word = hoveredPill?.word;
-    if (!hoveredPill || !word || word.startPosition === undefined) return undefined;
-    const shown = new Set<number>();
-    const base = new Set<number>();
-    if (word.mappedWords) for (const m of word.mappedWords) shown.add(m.positionInVerse);
-    else
-      for (let p = word.startPosition; p <= (word.endPosition ?? word.startPosition); p++)
-        base.add(p);
-    return { verse: hoveredPill.verse, shown, base };
+    const positions = hoveredPill && wordLinkPositions(hoveredPill.word);
+    return hoveredPill && positions ? { verse: hoveredPill.verse, ...positions } : undefined;
   }, [hoveredPill, hoveredSimilar]);
   const needsLinks = wants("original") || wants("lxx") || wants("syntax");
   // Links between German and original words, for the marks of both and for a click on an original word
-  useLayoutEffect(
-    () => words.setLinks(needsLinks ? originals.data?.verses : undefined, showOriginal),
-    [words, originals.data, showOriginal, needsLinks],
-  );
+  useLayoutEffect(() => {
+    if (!noRows) words.setLinks(needsLinks ? originals.data?.verses : undefined, showOriginal);
+  }, [noRows, words, originals.data, showOriginal, needsLinks]);
   /** Hovered or focused LXX word (roadmap 0028.10f): marks the German words of its linked Hebrew words. */
   const onHoverLxxWord = useCallback(
     (verse: number, lxxWordId: number | undefined) =>
@@ -388,33 +435,18 @@ export function useChapterSidePanel({
     else changeSideMode(nextTool(shownTool, leftTools));
   };
 
-  const statusOf = (tool: StudyTool): StudyToolOptionsProps["status"] => {
-    const state = (...queries: { isError: boolean; isPending: boolean }[]) =>
-      queries.some((q) => q.isError)
-        ? "error"
-        : queries.some((q) => q.isPending)
-          ? "loading"
-          : "idle";
-    switch (tool) {
-      case "original":
-        return state(originals);
-      case "syntax":
-        return state(syntax, originals);
-      case "lxx":
-        return state(lxx);
-      case "similar":
-        return similar.data?.verses.every((v) => v.hits.length === 0) ? "empty" : state(similar);
-      case "tsk": {
-        const chapterVerses = crossReferences.data?.verses;
-        if (!chapterVerses || crossReferences.isError) return state(crossReferences);
-        if (chapterVerses.length === 0) return "empty";
-        return onlyHighlighted &&
-          !chapterVerses.some((v) => v.references.some((r) => r.rating === "highlight"))
-          ? "emptyHighlighted"
-          : "idle";
-      }
-    }
-  };
+  const statusOf = (tool: StudyTool) =>
+    toolStatus(
+      tool,
+      {
+        original: [originals],
+        syntax: [syntax, originals],
+        lxx: [lxx],
+        similar: [similar],
+        tsk: [crossReferences],
+      }[tool],
+      onlyHighlighted,
+    );
   const retry = (tool: StudyTool) =>
     void {
       tsk: () => crossReferences.refetch(),

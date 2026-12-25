@@ -28,6 +28,8 @@ export interface BookMarkState {
   action?: { index: number; props: NoteSelectionActionProps };
 }
 
+const NONE: ReadonlySet<number> = new Set();
+
 const EMPTY: BookMarkState = {
   page: new Map(),
   passage: new Set(),
@@ -41,6 +43,7 @@ const EMPTY: BookMarkState = {
  */
 export class BookMarkStore {
   private state = EMPTY;
+  private hovered: ReadonlySet<number> = NONE;
   private listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
@@ -52,10 +55,24 @@ export class BookMarkStore {
 
   set(state: BookMarkState): void {
     this.state = state;
+    this.emit();
+  }
+
+  /** The words of the reference or similar verse that is hovered in a panel: only they re-render. */
+  hover(words: ReadonlySet<number> = NONE): void {
+    if (words.size === 0 && this.hovered.size === 0) return;
+    this.hovered = words;
+    this.emit();
+  }
+
+  private emit(): void {
     for (const listener of this.listeners) listener();
   }
 
-  page = (index: number) => this.state.page.get(index);
+  page = (index: number): PageMark | undefined => {
+    const mark = this.state.page.get(index);
+    return mark !== "note" && this.hovered.has(index) ? "linked" : mark;
+  };
   inPassage = (index: number) => this.state.passage.has(index);
   carriesLink = (index: number) => this.state.links.has(index);
   action = (index: number) =>

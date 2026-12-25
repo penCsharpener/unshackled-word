@@ -91,6 +91,49 @@ export const sidePanelKeys = {
 /** Hits per verse in the chapter request; the verse request ("mehr") returns up to 30. */
 export const SIMILAR_CHAPTER_LIMIT = 10;
 
+/* The chapter data of the study tools, one request per chapter and tool: for one chapter (hooks below) or several. */
+
+export const chapterCrossReferencesQuery = (
+  bookId: number,
+  chapter: number,
+  includeHidden: boolean,
+  level: number,
+) =>
+  queryOptions({
+    queryKey: sidePanelKeys.crossReferences(bookId, chapter, includeHidden, level),
+    queryFn: ({ signal }) =>
+      bibleApi.chapterCrossReferences(bookId, chapter, signal, includeHidden, level),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const chapterOriginalsQuery = (bookId: number, chapter: number) =>
+  queryOptions({
+    queryKey: sidePanelKeys.originals(bookId, chapter),
+    queryFn: ({ signal }) => bibleApi.chapterOriginals(bookId, chapter, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const chapterSimilarQuery = (bookId: number, chapter: number) =>
+  queryOptions({
+    queryKey: sidePanelKeys.similar(bookId, chapter),
+    queryFn: ({ signal }) => bibleApi.similarVerses(bookId, chapter, SIMILAR_CHAPTER_LIMIT, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const chapterLxxQuery = (bookId: number, chapter: number) =>
+  queryOptions({
+    queryKey: sidePanelKeys.lxx(bookId, chapter),
+    queryFn: ({ signal }) => bibleApi.lxxChapter(bookId, chapter, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const chapterSyntaxQuery = (bookId: number, chapter: number) =>
+  queryOptions({
+    queryKey: sidePanelKeys.syntax(bookId, chapter),
+    queryFn: ({ signal }) => bibleApi.syntaxChapter(bookId, chapter, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 /**
  * TSK of a chapter: one request for all verses, changed only by a curation save (which invalidates it). With
  * `includeHidden` (curate mode, Admin/Maintainer) hidden links come back too; switching keeps the other list of the
@@ -105,12 +148,7 @@ export function useChapterCrossReferences(
   const bookId = ref?.bookId ?? 0;
   const chapter = ref?.chapter ?? 0;
   return useQuery({
-    ...queryOptions({
-      queryKey: sidePanelKeys.crossReferences(bookId, chapter, includeHidden, level),
-      queryFn: ({ signal }) =>
-        bibleApi.chapterCrossReferences(bookId, chapter, signal, includeHidden, level),
-      staleTime: Number.POSITIVE_INFINITY,
-    }),
+    ...chapterCrossReferencesQuery(bookId, chapter, includeHidden, level),
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === bookId && previousQuery.queryKey[3] === chapter
         ? previous
@@ -122,12 +160,7 @@ export function useChapterCrossReferences(
 /** Original words of a chapter. Links change when a mapping is saved, see `useSaveVerseMapping`. */
 export function useChapterOriginals(ref: ChapterRef | null, enabled: boolean) {
   return useQuery({
-    ...queryOptions({
-      queryKey: sidePanelKeys.originals(ref?.bookId ?? 0, ref?.chapter ?? 0),
-      queryFn: ({ signal }) =>
-        bibleApi.chapterOriginals(ref?.bookId ?? 0, ref?.chapter ?? 0, signal),
-      staleTime: Number.POSITIVE_INFINITY,
-    }),
+    ...chapterOriginalsQuery(ref?.bookId ?? 0, ref?.chapter ?? 0),
     enabled: enabled && ref !== null,
   });
 }
@@ -138,12 +171,7 @@ export function useChapterOriginals(ref: ChapterRef | null, enabled: boolean) {
  */
 export function useChapterSimilarVerses(ref: ChapterRef | null, enabled: boolean) {
   return useQuery({
-    ...queryOptions({
-      queryKey: sidePanelKeys.similar(ref?.bookId ?? 0, ref?.chapter ?? 0),
-      queryFn: ({ signal }) =>
-        bibleApi.similarVerses(ref?.bookId ?? 0, ref?.chapter ?? 0, SIMILAR_CHAPTER_LIMIT, signal),
-      staleTime: Number.POSITIVE_INFINITY,
-    }),
+    ...chapterSimilarQuery(ref?.bookId ?? 0, ref?.chapter ?? 0),
     enabled: enabled && ref !== null,
   });
 }
@@ -154,11 +182,7 @@ export function useChapterSimilarVerses(ref: ChapterRef | null, enabled: boolean
  */
 export function useLxxChapter(ref: ChapterRef | null, enabled: boolean) {
   return useQuery({
-    ...queryOptions({
-      queryKey: sidePanelKeys.lxx(ref?.bookId ?? 0, ref?.chapter ?? 0),
-      queryFn: ({ signal }) => bibleApi.lxxChapter(ref?.bookId ?? 0, ref?.chapter ?? 0, signal),
-      staleTime: Number.POSITIVE_INFINITY,
-    }),
+    ...chapterLxxQuery(ref?.bookId ?? 0, ref?.chapter ?? 0),
     enabled: enabled && ref !== null,
   });
 }
@@ -171,11 +195,7 @@ export function hasSyntaxBook(bookId: number): boolean {
 /** MACULA syntax of a chapter (roadmap 0033.5f): one request, fetched only while the mode is shown; changes only with a reimport. */
 export function useChapterSyntax(ref: ChapterRef | null, enabled: boolean) {
   return useQuery({
-    ...queryOptions({
-      queryKey: sidePanelKeys.syntax(ref?.bookId ?? 0, ref?.chapter ?? 0),
-      queryFn: ({ signal }) => bibleApi.syntaxChapter(ref?.bookId ?? 0, ref?.chapter ?? 0, signal),
-      staleTime: Number.POSITIVE_INFINITY,
-    }),
+    ...chapterSyntaxQuery(ref?.bookId ?? 0, ref?.chapter ?? 0),
     enabled: enabled && ref !== null,
   });
 }

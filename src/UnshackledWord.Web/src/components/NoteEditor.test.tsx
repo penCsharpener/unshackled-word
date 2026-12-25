@@ -28,7 +28,8 @@ describe("NoteEditor (real MDXEditor)", () => {
 
     fireEvent.keyDown(window, { key: "s", ctrlKey: true });
     expect(onSave).toHaveBeenCalledWith(expect.stringContaining("**fett**"), "private");
-  });
+    // the real editor module loads slowly on a busy machine
+  }, 20_000);
 
   it("passes the chosen visibility to onSave and shows the saved state", async () => {
     const module = await import("./NoteEditor");

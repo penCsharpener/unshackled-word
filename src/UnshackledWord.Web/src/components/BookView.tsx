@@ -53,7 +53,7 @@ export interface BookViewProps {
   onLeave: (step: -1 | 1) => void;
   /** Words and numbers of the pages; absent: plain text. */
   content?: BookPageContent;
-  /** Laid over the view, never part of its layout: the word detail. */
+  /** Laid over the view, never part of its layout: notices. */
   overlay?: ReactNode;
   /** Changes when the address was followed (not turned): the active word is scrolled to in a page that is too high. */
   arrival?: string;
@@ -124,9 +124,6 @@ export function BookView({
     const x = bookOffset(now.stage, position, geometry, shownWidth, now.font);
     strip.current.style.setProperty("--book-x", `${x}px`);
     strip.current.parentElement?.style.setProperty("--book-window", `${shownWidth}px`);
-    // the room beside the pages, for the word detail
-    const free = Math.max(0, (now.width - shownWidth) / 2);
-    area.current?.parentElement?.style.setProperty("--book-free", `${free}px`);
     // the columns of which only the edge is seen are out of reach
     for (const [index, page] of Array.from(strip.current.children).entries()) {
       const shown = spreadStart(position.page) + index === position.page;

@@ -25,3 +25,4 @@ In progress. The decisions in [02](02-decisions.md) are confirmed.
 - 0040.9 done (0.25.6): start of every column, recorded or estimated. Recorded columns that contradict each other are kept and marked for checking.
 - 0040.10 and 0040.11 done (0.25.7): saving and clearing a page with column starts, paragraphs and line count, for maintainers. Checked against a filled throwaway database.
 - 0040.4f done (0.25.8): notes, reading ticks, search marks and link passages in the book view; editors switch to "Fließtext" and stay there. Touch selection, range ticking by drag and a real signed-in account were not tried.
+- 0040.5f done (0.25.9): panels beside the book for all five tools, marking in both directions. Measured widths match [03](03-book-view.md); at 1280 and 1600 px the book is 29 px narrower than in the draft.

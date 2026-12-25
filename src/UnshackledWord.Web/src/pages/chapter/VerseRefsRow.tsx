@@ -21,6 +21,8 @@ export interface VerseRefsRowProps {
   tsk: TskTools;
   /** Link mode: selected keys of this verse (absent = none). */
   linkKeys?: readonly string[];
+  /** See `useTskFlash`; stable. */
+  owns?: (key: string) => boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export const VerseRefsRow = memo(function VerseRefsRow({
   referencesByVerse,
   tsk,
   linkKeys,
+  owns,
 }: VerseRefsRowProps) {
   const { t } = useTranslation();
   const all = referencesByVerse.get(verse);
@@ -55,6 +58,7 @@ export const VerseRefsRow = memo(function VerseRefsRow({
     enabled: true,
     verse,
     referencesByVerse,
+    owns,
   });
   if (references.length === 0 && !tsk.editable) return null;
   return (

@@ -904,6 +904,7 @@ export const de = {
     view: { menu: "Ansicht", flow: "Fließtext", book: "Buch" },
     book: {
       region: "Buchseite",
+      verses: "Verse auf der Seite",
       page: "Seite {{page}}: {{range}}",
       pageBar: "Blättern",
       previous: "Zurückblättern",

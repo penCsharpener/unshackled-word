@@ -902,6 +902,7 @@ export const en: Translation = {
     view: { menu: "View", flow: "Running text", book: "Book" },
     book: {
       region: "Book page",
+      verses: "Verses on the page",
       page: "Page {{page}}: {{range}}",
       pageBar: "Turn pages",
       previous: "Previous page",

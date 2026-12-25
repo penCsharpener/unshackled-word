@@ -16,6 +16,8 @@ export interface TskFlashOptions {
   /** only words of this verse count; absent = of every verse */
   verse?: number;
   referencesByVerse: ReadonlyMap<number, readonly CrossReference[]>;
+  /** Where several chapters are on screen: the hovered word must be one of this chapter. */
+  owns?: (key: string) => boolean;
 }
 
 /**
@@ -30,9 +32,11 @@ export function useTskFlash({
   enabled,
   verse,
   referencesByVerse,
+  owns,
 }: TskFlashOptions): { verse: number; keys: ReadonlySet<string> } | undefined {
   const hovered = useSyncExternalStore(words.subscribe, () => {
-    const ref = enabled ? words.hovered() : undefined;
+    const open = enabled ? words.hovered() : undefined;
+    const ref = open && owns?.(open.key) === false ? undefined : open;
     return verse === undefined || ref?.verse === verse ? ref : undefined;
   });
   const hoveredVerse = hovered?.verse;

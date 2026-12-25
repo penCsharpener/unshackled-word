@@ -122,6 +122,8 @@
 :root {
   --reader-flyout-min-w: 18rem;
   --reader-flyout-w: 30rem;
+  /* A side panel of the book view from 120rem: as wide as a column of the running text at 120rem. */
+  --book-panel-w: 37.3rem;
   /* Width of the side columns: what the text leaves free. */
   --reader-left-w: minmax(0, 1fr);
   --reader-right-w: minmax(0, 1fr);
@@ -2243,20 +2245,97 @@ body .note-md-content a {
  * Book view (roadmap 0040). All lengths of a page are em of the text font; the numbers come from `bookLayout.ts`
  * (PAGE_METRICS) and `BookPage` (custom properties). `BookView` writes `--book-font-size`.
  */
-div:has(> main > .book-view) {
+div:has(> main > .book-layout) {
   height: 100dvh;
 }
-div:has(> main > .book-view) > footer {
+div:has(> main > .book-layout) > footer {
   display: none;
 }
-main:has(> .book-view) {
+main:has(> .book-layout) {
   max-width: none;
   min-height: 0;
   padding: 0;
 }
+/*
+ * The book between its side panels: left | main | right, the tracks of the reader once more, so that the word detail
+ * covers a panel as it covers a column. `data-columns` says which panels there are (`readerLayout.ts`): below three
+ * columns the panel and the book take half each, from then on a panel keeps its width and the book gets the rest.
+ */
+.book-layout {
+  --reader-gap: 0px;
+  --reader-tracks: [left-start left-end main-start] minmax(0, 1fr) [main-end right-start right-end];
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: var(--reader-tracks);
+  grid-template-rows: minmax(0, 1fr);
+}
+.book-layout[data-columns="left"] {
+  --reader-tracks: [left-start] minmax(0, 1fr) [left-end main-start] minmax(0, 1fr)
+    [main-end right-start right-end];
+}
+@media (min-width: 120rem) {
+  .book-layout[data-columns="left"] {
+    --reader-tracks: [left-start] var(--book-panel-w) [left-end main-start] minmax(0, 1fr)
+      [main-end right-start right-end];
+  }
+  .book-layout[data-columns="right"] {
+    --reader-tracks: [left-start left-end main-start] minmax(0, 1fr) [main-end right-start]
+      var(--book-panel-w) [right-end];
+  }
+  .book-layout[data-columns="both"] {
+    --reader-tracks: [left-start] var(--book-panel-w) [left-end main-start] minmax(0, 1fr)
+      [main-end right-start] var(--book-panel-w) [right-end];
+  }
+}
+.book-panel {
+  grid-row: 1;
+  grid-column: left;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4) 0;
+  border: 0 solid var(--color-border);
+  border-right-width: 1px;
+  background: var(--color-surface);
+}
+.book-panel[data-side="right"] {
+  grid-column: right;
+  border-width: 0 0 0 1px;
+}
+/* the tabs fill the panel, the list of the verses scrolls below them */
+.book-panel > div {
+  min-height: 0;
+  flex: 1;
+  gap: calc(var(--spacing) * 2);
+}
+.book-panel [role="tabpanel"] {
+  min-height: 0;
+  flex: 1;
+  gap: calc(var(--spacing) * 2);
+}
+/* the offset parent of the rows, which are scrolled to */
+.book-list {
+  position: relative;
+  flex: 1;
+}
+.book-row {
+  padding: var(--spacing);
+  border-inline-start: 2px solid transparent;
+  border-radius: var(--radius-sm);
+}
+.book-row[aria-current] {
+  border-inline-start-color: var(--color-accent);
+  background: var(--color-surface-muted);
+}
 .book-view {
+  grid-row: 1;
+  grid-column: main;
   position: relative;
   display: flex;
+  min-width: 0;
   min-height: 0;
   flex: 1;
   flex-direction: column;
@@ -2484,7 +2563,7 @@ main:has(> .book-view) {
 :root:has(.study-dock) .book-view {
   padding-bottom: var(--dock-h);
 }
-:root:has(.book-view) main:has(> .book-view) {
+:root:has(.book-view) main:has(> .book-layout) {
   padding: 0;
 }
 :root:has(.study-sheet) .book-sheet::after {
@@ -2496,26 +2575,26 @@ main:has(> .book-view) {
   height: var(--sheet-h);
 }
 
-/*
- * Word detail over the book (`--book-free`: the room beside the pages, `BookView`): at one side, never in the layout. It
- * takes the other side when it would cover the word (`data-flip`).
- */
-.book-view .word-flyout {
-  display: flex;
-  align-items: flex-start;
-  padding: calc(var(--spacing) * 3);
+/* Covered by the word detail: out of the tab order, and at the same place when the detail closes. */
+.book-layout:has(> .word-flyout[data-flyout="over-left"]) > .book-panel[data-side="left"],
+.book-layout:has(> .word-flyout[data-flyout="over-right"]) > .book-panel[data-side="right"] {
+  visibility: hidden;
 }
-.book-view .word-flyout[data-flyout="over-right"],
-.book-view[data-flip] .word-flyout[data-flyout="over-left"] {
-  justify-content: flex-end;
+/* over a panel the word detail takes its whole place */
+.book-layout > .word-flyout {
+  grid-template-rows: minmax(0, 1fr);
 }
-.book-view[data-flip] .word-flyout[data-flyout="over-right"] {
-  justify-content: flex-start;
-}
-.book-view .word-flyout-card {
+/* biome-ignore lint/style/noDescendingSpecificity: another view, the rules never meet */
+.book-layout > .word-flyout > .word-flyout-card {
+  grid-row: 1;
   position: static;
-  width: var(--book-free, 0px);
+  align-self: stretch;
+  justify-self: stretch;
+  max-width: none;
   max-height: 100%;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .book-strip[data-slide] {
