@@ -904,6 +904,19 @@ export const en: Translation = {
       chapters: "Chapters of {{book}}",
       books: "Old and New Testament",
     },
+    speakers: {
+      menu: "Speakers",
+      off: "Off",
+      jesus: "Jesus only",
+      all: "All speakers",
+      legend: "Speakers in this chapter",
+      loading: "Loading speakers …",
+      none: "No direct speech is marked in this chapter.",
+      noJesus: "No words of Jesus are marked in this chapter.",
+      error: "The speakers could not be loaded.",
+      source:
+        "Speakers: <clear>Clear Bible</clear> (CC BY 4.0), supplemented from <glyssen>Glyssen</glyssen> (MIT) and our own corrections. The attribution is an interpretation.",
+    },
     view: {
       edition: "Page layout",
       editionFree: "Free",

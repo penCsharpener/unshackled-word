@@ -906,6 +906,19 @@ export const de = {
       chapters: "Kapitel von {{book}}",
       books: "Altes und Neues Testament",
     },
+    speakers: {
+      menu: "Sprecher",
+      off: "Aus",
+      jesus: "Nur Jesus",
+      all: "Alle Sprecher",
+      legend: "Sprecher in diesem Kapitel",
+      loading: "Sprecher werden geladen …",
+      none: "In diesem Kapitel ist keine wörtliche Rede ausgezeichnet.",
+      noJesus: "In diesem Kapitel ist keine Rede von Jesus ausgezeichnet.",
+      error: "Die Sprecher konnten nicht geladen werden.",
+      source:
+        "Sprecher: <clear>Clear Bible</clear> (CC BY 4.0), ergänzt aus <glyssen>Glyssen</glyssen> (MIT) und eigenen Korrekturen. Die Zuordnung ist eine Deutung.",
+    },
     view: {
       edition: "Seitenaufteilung",
       editionFree: "Frei",

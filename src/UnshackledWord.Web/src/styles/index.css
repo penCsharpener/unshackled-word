@@ -64,6 +64,16 @@
   --uw-mark-variant: oklch(0.6 0.02 250);
   /* Words matched by the marked search in the reader (roadmap 0029.2f); a background, combines with the underline marks. */
   --uw-mark-search: oklch(0.87 0.11 60);
+  /* Speaker colours (roadmap 0041): Jesus and eight for the other speakers; at least 4.5:1 on bg, surface and mark-passage (test). */
+  --uw-speaker-jesus: oklch(0.548 0.185 19);
+  --uw-speaker-1: oklch(0.53 0.18 258);
+  --uw-speaker-2: oklch(0.412 0.175 340);
+  --uw-speaker-3: oklch(0.485 0.12 154);
+  --uw-speaker-4: oklch(0.515 0.08 292);
+  --uw-speaker-5: oklch(0.44 0.095 64);
+  --uw-speaker-6: oklch(0.41 0.068 192);
+  --uw-speaker-7: oklch(0.475 0.19 301);
+  --uw-speaker-8: oklch(0.46 0.08 119);
   /* Note markers of other people's notes (own notes use the accent). */
   --uw-note-other: oklch(0.5 0.09 200);
   /* Reading progress (roadmap 0038): line, number and bar of read verses; always paired with a check icon or text. */
@@ -632,20 +642,24 @@
 
 /* German words of the hovered syntax roles (CSS Custom Highlight API, `useSyntaxGermanHighlight`). */
 ::highlight(syntax-self) {
+  color: var(--color-fg);
   background-color: var(--color-mark-linked);
 }
 
 ::highlight(syntax-head) {
+  color: var(--color-fg);
   background-color: var(--color-mark-same);
   text-decoration: underline;
 }
 
 ::highlight(syntax-dep) {
+  color: var(--color-fg);
   background-color: var(--color-mark-related);
   text-decoration: underline dotted;
 }
 
 ::highlight(syntax-ref) {
+  color: var(--color-fg);
   background-color: var(--color-mark-link);
   text-decoration: underline dashed;
 }
@@ -700,6 +714,15 @@
   --uw-mark-link: oklch(0.45 0.08 190);
   --uw-mark-variant: oklch(0.68 0.02 250);
   --uw-mark-search: oklch(0.46 0.1 60);
+  --uw-speaker-jesus: oklch(0.695 0.19 30);
+  --uw-speaker-1: oklch(0.69 0.14 252);
+  --uw-speaker-2: oklch(0.69 0.13 357);
+  --uw-speaker-3: oklch(0.84 0.11 145);
+  --uw-speaker-4: oklch(0.68 0.08 294);
+  --uw-speaker-5: oklch(0.82 0.15 81);
+  --uw-speaker-6: oklch(0.67 0.1 183);
+  --uw-speaker-7: oklch(0.8 0.13 315);
+  --uw-speaker-8: oklch(0.85 0.11 104);
   --uw-note-other: oklch(0.76 0.08 200);
   --uw-read: oklch(0.74 0.11 165);
   --uw-chart-1: #3987e5;
@@ -745,6 +768,15 @@
   --color-mark-variant: var(--uw-mark-variant);
   --color-mark-search: var(--uw-mark-search);
   --color-note-other: var(--uw-note-other);
+  --color-speaker-jesus: var(--uw-speaker-jesus);
+  --color-speaker-1: var(--uw-speaker-1);
+  --color-speaker-2: var(--uw-speaker-2);
+  --color-speaker-3: var(--uw-speaker-3);
+  --color-speaker-4: var(--uw-speaker-4);
+  --color-speaker-5: var(--uw-speaker-5);
+  --color-speaker-6: var(--uw-speaker-6);
+  --color-speaker-7: var(--uw-speaker-7);
+  --color-speaker-8: var(--uw-speaker-8);
   --color-read: var(--uw-read);
   --color-chart-1: var(--uw-chart-1);
   --color-chart-2: var(--uw-chart-2);
@@ -966,6 +998,125 @@
     .kwic-after[data-clipped] {
       mask-image: linear-gradient(to top, transparent, currentColor var(--kwic-line));
     }
+  }
+}
+
+/*
+ * Speaker colours (roadmap 0041.4f). Words carry `data-speaker`, the chapter carries `data-speakers` ("jesus" or "all"), so
+ * switching renders no word. Only the colour changes, never weight or spacing.
+ */
+@layer components {
+  [data-speakers] [data-speaker="jesus"] {
+    color: var(--color-speaker-jesus);
+  }
+
+  [data-speakers="all"] [data-speaker="1"] {
+    color: var(--color-speaker-1);
+  }
+
+  [data-speakers="all"] [data-speaker="2"] {
+    color: var(--color-speaker-2);
+  }
+
+  [data-speakers="all"] [data-speaker="3"] {
+    color: var(--color-speaker-3);
+  }
+
+  [data-speakers="all"] [data-speaker="4"] {
+    color: var(--color-speaker-4);
+  }
+
+  [data-speakers="all"] [data-speaker="5"] {
+    color: var(--color-speaker-5);
+  }
+
+  [data-speakers="all"] [data-speaker="6"] {
+    color: var(--color-speaker-6);
+  }
+
+  [data-speakers="all"] [data-speaker="7"] {
+    color: var(--color-speaker-7);
+  }
+
+  [data-speakers="all"] [data-speaker="8"] {
+    color: var(--color-speaker-8);
+  }
+
+  /* no free colour: the neutral mark; the underline of a TSK link or a Strong's number replaces it */
+  [data-speakers="all"] [data-speaker="none"]:not(.underline) {
+    text-decoration: underline dotted var(--color-fg-muted);
+    text-underline-offset: 0.22em;
+  }
+
+  /* On the strong marks and under the pointer a speaker colour is not readable: the normal text colour. After the colours. */
+  [data-speakers]
+    [data-speaker]:is(
+      .bg-mark-same,
+      .bg-mark-related,
+      .bg-mark-linked,
+      .bg-mark-search,
+      .bg-mark-note,
+      .bg-mark-link,
+      :hover
+    ) {
+    color: var(--color-fg);
+  }
+
+  .speaker-legend {
+    margin-bottom: calc(var(--spacing) * 3);
+    min-height: 1lh;
+    font-size: var(--text-sm);
+  }
+
+  .speaker-dot {
+    width: 0.72em;
+    height: 0.72em;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .speaker-dot[data-color="jesus"] {
+    color: var(--color-speaker-jesus);
+  }
+
+  .speaker-dot[data-color="1"] {
+    color: var(--color-speaker-1);
+  }
+
+  .speaker-dot[data-color="2"] {
+    color: var(--color-speaker-2);
+  }
+
+  .speaker-dot[data-color="3"] {
+    color: var(--color-speaker-3);
+  }
+
+  .speaker-dot[data-color="4"] {
+    color: var(--color-speaker-4);
+  }
+
+  .speaker-dot[data-color="5"] {
+    color: var(--color-speaker-5);
+  }
+
+  .speaker-dot[data-color="6"] {
+    color: var(--color-speaker-6);
+  }
+
+  .speaker-dot[data-color="7"] {
+    color: var(--color-speaker-7);
+  }
+
+  .speaker-dot[data-color="8"] {
+    color: var(--color-speaker-8);
+  }
+
+  .speaker-dot[data-color="none"] {
+    height: 0.4em;
+    border-bottom: 2px dotted var(--color-fg-muted);
+    border-radius: 0;
+    background: none;
   }
 }
 

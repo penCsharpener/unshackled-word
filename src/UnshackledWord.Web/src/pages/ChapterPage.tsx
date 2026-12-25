@@ -30,6 +30,7 @@ import { ReaderWide } from "@/components/ReaderWide";
 import { ReadingVerseNumber } from "@/components/ReadingVerseNumber";
 import { RevisionEditor } from "@/components/RevisionEditor";
 import { SearchMarkBar } from "@/components/SearchMarkBar";
+import { SpeakerLegend } from "@/components/SpeakerLegend";
 import { VersionMenu } from "@/components/VersionMenu";
 import { trackRevisionLevel } from "@/lib/analytics";
 import { ApiError, describeApiErrors } from "@/lib/api";
@@ -45,6 +46,8 @@ import {
 import { isPaneTool, type PaneTool } from "@/lib/bible/readerLayout";
 import { useReaderView } from "@/lib/bible/readerView";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
+import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
+import { SpeakerStore, speakerLegendEntries, useChapterSpeakers } from "@/lib/bible/speakers";
 import type { BibleStructureBook, ChapterRef, VerseWords, WordToken } from "@/lib/bible/types";
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { useSaveVerseMapping, useVerseMapping } from "@/lib/bible/verseMapping";
@@ -157,6 +160,24 @@ function FlowChapterPage() {
   const noteSelection = useNoteSelection(words);
   const { selection, setSelection, dragging } = noteSelection;
   useLayoutEffect(() => words.setVerses(verses.data ?? NO_VERSES), [words, verses.data]);
+  // Speaker colours (roadmap 0041.4f): asked for only while they are on
+  const speakerSetting = useSpeakerSetting();
+  const speakers = useChapterSpeakers(
+    books && reader.ready ? ref : null,
+    reader.level,
+    speakerSetting !== "off",
+  );
+  const [speakerStore] = useState(() => new SpeakerStore());
+  useLayoutEffect(
+    () => speakerStore.set(verses.data ?? NO_VERSES, speakers.data),
+    [speakerStore, verses.data, speakers.data],
+  );
+  const legendEntries = useMemo(
+    () => speakerLegendEntries(speakers.data, speakerSetting === "jesus", i18n.language),
+    [speakers.data, speakerSetting, i18n.language],
+  );
+  const { refetch: refetchSpeakers } = speakers;
+  const retrySpeakers = useCallback(() => void refetchSpeakers(), [refetchSpeakers]);
   /** Verse whose study data the side column shows; outside React too, so only the rows that change re-render. */
   const activeVerse = useActiveVerse(ref, verseNumbers, words);
   const {
@@ -789,6 +810,14 @@ function FlowChapterPage() {
           />
         }
       >
+        {speakerSetting !== "off" && (
+          <SpeakerLegend
+            entries={legendEntries}
+            status={speakers.data ? "ready" : speakers.isError ? "error" : "loading"}
+            mode={speakerSetting}
+            onRetry={retrySpeakers}
+          />
+        )}
         {aiRange && (
           <AgentRunDialog
             open
@@ -824,6 +853,7 @@ function FlowChapterPage() {
           {...paint}
           lang="de"
           aria-busy={verses.isLoading}
+          data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
           className={`reader-text mt-2 font-scripture md:mt-6 text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
         >
           {verses.isLoading && <p className="text-fg-muted">{t("bible.chapter.loading")}</p>}
@@ -909,6 +939,7 @@ function FlowChapterPage() {
                           <Fragment key={key}>
                             <ReaderWord
                               store={words}
+                              speakers={speakerStore}
                               events={wordEvents}
                               word={word}
                               verse={v.verse}

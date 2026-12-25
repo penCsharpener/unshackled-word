@@ -1149,3 +1149,31 @@ export interface GetBookTextResponse {
     basePositions?: (number | null)[];
   }[];
 }
+
+/** `GET /api/speakers/chapter/{bibleBookId}/{chapter}?level=` (roadmap 0041.4). */
+export interface Speaker {
+  id: number;
+  key: string;
+  nameDe: string;
+  nameEn: string;
+  /** Absent for Jesus, who has a colour of his own. */
+  colorRank?: number;
+}
+/** Words `from`..`to` (both included) of one verse with the same speaker. */
+export interface SpeakerRange {
+  verse: number;
+  from: number;
+  to: number;
+  speakerId: number;
+  alternatives?: number[];
+  origin: "source" | "filled" | "own";
+}
+export interface GetSpeakerChapterResponse {
+  bibleBookId: number;
+  chapter: number;
+  speakers: Speaker[];
+  /** Positions of `chapterWords` at the same level. */
+  german: SpeakerRange[];
+  /** Positions of `chapterOriginals`. */
+  original: SpeakerRange[];
+}

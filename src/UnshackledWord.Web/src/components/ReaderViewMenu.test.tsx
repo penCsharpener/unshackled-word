@@ -86,6 +86,24 @@ function openBook() {
 }
 
 describe("ReaderViewMenu", () => {
+  it.each(["flow", "book"] as const)(
+    "offers the speaker colours in the %s view and stores the choice",
+    async (view) => {
+      setReaderView(view);
+      menu();
+      open();
+      const entry = (name: string) => screen.getByRole("menuitemradio", { name });
+      expect(screen.getByText("Sprecher")).toBeInTheDocument();
+      expect(entry("Aus")).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(entry("Alle Sprecher"));
+      expect(localStorage.getItem("uw.reader.speakers")).toBe("all");
+      open();
+      expect(entry("Alle Sprecher")).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(entry("Nur Jesus"));
+      expect(localStorage.getItem("uw.reader.speakers")).toBe("jesus");
+    },
+  );
+
   it("offers page settings only in the book view", () => {
     menu();
     open();
@@ -185,6 +203,10 @@ describe("ReaderViewMenu", () => {
     expect(screen.getByRole("menuitemradio", { name: "Fließtext" })).toHaveFocus();
     await user.tab();
     await user.tab();
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    // the three speaker entries
     await user.tab();
     await user.tab();
     await user.tab();

@@ -15,6 +15,7 @@ import type {
   GetPassageTextResponse,
   GetReaderStatusResponse,
   GetSimilarVersesResponse,
+  GetSpeakerChapterResponse,
   GetStrongsOccurrencesResponse,
   GetStrongsSummaryResponse,
   GetSyntaxChapterResponse,
@@ -66,6 +67,11 @@ export const bibleApi = {
     ),
   bookText: (bookId: number, level = BASE_LEVEL, signal?: AbortSignal) =>
     api.get<GetBookTextResponse>(`/elberfelder/bookText/${bookId}${levelQuery(level)}`, signal),
+  speakerChapter: (bookId: number, chapter: number, level: number, signal?: AbortSignal) =>
+    api.get<GetSpeakerChapterResponse>(
+      `/speakers/chapter/${bookId}/${chapter}?level=${level}`,
+      signal,
+    ),
   chapterWords: (bookId: number, chapter: number, level = BASE_LEVEL, signal?: AbortSignal) =>
     api.get<GetWordsOfChapterResponse>(
       `/elberfelder/chapterWords/bookId/${bookId}/chapterId/${chapter}${levelQuery(level)}`,

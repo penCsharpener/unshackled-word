@@ -146,3 +146,12 @@ On the strong marks a speaker colour would fall to 3.5:1 in light and 2.0:1 in d
 | `uncertain` | unsicher, auch: {{names}} | uncertain, also: {{names}} |
 
 Retry uses `bible.retry`.
+
+## Built in 0041.4f
+
+Running text only. Differences and details:
+
+- `SpeakerLegend` has no `variant` prop and no `chapter` on its entries yet; both belong to the book view (0041.5f), which ignores the setting until then. `speakerOf(key)` and `SpeakerName` without a colour are ready for the word detail.
+- The legend lists the speakers that have a German range. The colours count every speaker with a range, German or original, so that "Grundtext" gets the same ones.
+- Words under the hover highlight of the syntax panel take `fg` too (`::highlight(syntax-*)`).
+- A speaker dot is geometry in `index.css` (`.speaker-dot`), as for `Switch`.

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
+import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { WordToken } from "@/lib/bible/types";
 import type { WordMark, WordSelectionStore } from "@/lib/bible/wordSelection";
 import { hasWordDetail } from "@/lib/bible/wordSelection";
@@ -37,6 +38,7 @@ export interface ReaderWordEvents {
 
 export interface ReaderWordProps {
   store: WordSelectionStore;
+  speakers: SpeakerStore;
   events: ReaderWordEvents;
   word: WordToken;
   verse: number;
@@ -75,9 +77,13 @@ function background(page: PageMark | undefined, mark: WordMark | undefined): str
   return page === "search" ? "bg-mark-search" : "";
 }
 
-/** One German word of the reader. It subscribes to its own mark, so selecting a word re-renders only the words it touches. */
+/**
+ * One German word of the reader. It subscribes to its own mark and speaker colour, so selecting a word or the arrival of
+ * the speakers re-renders only the words they touch.
+ */
 export const ReaderWord = memo(function ReaderWord({
   store,
+  speakers,
   events,
   word,
   verse,
@@ -90,12 +96,14 @@ export const ReaderWord = memo(function ReaderWord({
   const { t } = useTranslation();
   const key = wordKey(word);
   const mark = useSyncExternalStore(store.subscribe, () => store.markOf(key));
+  const speaker = useSyncExternalStore(speakers.subscribe, () => speakers.colorOf(key));
   const hasDetail = hasWordDetail(word);
   const open = mark === "open";
   const point = { verse, index };
   return (
     <Button
       variant="inline"
+      data-speaker={speaker}
       data-word-trigger=""
       data-word-key={key}
       data-elb-word-id={word.revisionWordId === undefined ? word.id : undefined}

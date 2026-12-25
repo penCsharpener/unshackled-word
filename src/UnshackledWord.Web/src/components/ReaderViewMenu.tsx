@@ -14,6 +14,7 @@ import {
 } from "@/lib/bible/bookSettings";
 import { chaptersOf, withChapter } from "@/lib/bible/chapterRanges";
 import { setReaderView, useReaderView } from "@/lib/bible/readerView";
+import { SPEAKER_SETTINGS, setSpeakerSetting, useSpeakerSetting } from "@/lib/bible/speakerSetting";
 import { geometryOf } from "@/lib/printLayouts/editionPages";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import { Button } from "./Button";
@@ -257,24 +258,35 @@ function BookSettings({ chapter }: { chapter?: OpenChapter }) {
 }
 
 /**
- * Header menu "Aa" of the reader: running text or book, and in the book view its page settings. Reads and stores
- * `uw.reader.view`, `uw.book.geometry` and `uw.book.stage` itself.
+ * Header menu "Aa" of the reader: running text or book, the speaker colours, and in the book view its page settings.
+ * Reads and stores `uw.reader.view`, `uw.reader.speakers`, `uw.book.geometry` and `uw.book.stage` itself.
  */
 export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
   const { t } = useTranslation();
   const view = useReaderView();
+  const speakers = useSpeakerSetting();
   return (
     <HeaderMenu
       label={t("bible.view.menu")}
       triggerClassName="shrink-0 whitespace-nowrap font-semibold max-md:px-1!"
       trigger="Aa"
-      items={VIEWS.map((key) => ({
-        key,
-        label: t(`bible.view.${key}`),
-        role: "menuitemradio" as const,
-        checked: view === key,
-        onSelect: () => setReaderView(key),
-      }))}
+      items={[
+        ...VIEWS.map((key) => ({
+          key,
+          label: t(`bible.view.${key}`),
+          role: "menuitemradio" as const,
+          checked: view === key,
+          onSelect: () => setReaderView(key),
+        })),
+        ...SPEAKER_SETTINGS.map((key) => ({
+          key: `speakers-${key}`,
+          section: t("bible.speakers.menu"),
+          label: t(`bible.speakers.${key}`),
+          role: "menuitemradio" as const,
+          checked: speakers === key,
+          onSelect: () => setSpeakerSetting(key),
+        })),
+      ]}
       footer={view === "book" ? () => <BookSettings chapter={chapter} /> : undefined}
       dialog={view === "book"}
       panelClassName={view === "book" ? "book-settings" : undefined}
