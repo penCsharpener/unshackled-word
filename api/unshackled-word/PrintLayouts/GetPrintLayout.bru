@@ -1,0 +1,19 @@
+meta {
+  name: GetPrintLayout
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}printLayouts/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  One edition; 404 if unknown or not visible.
+}
+
+settings {
+  encodeUrl: true
+}

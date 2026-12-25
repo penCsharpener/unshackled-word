@@ -1,0 +1,91 @@
+namespace UnshackledWord.Domain.WebApi.PrintLayouts;
+
+/// <summary>One printed edition (roadmap 0040.8).</summary>
+public sealed class PrintLayoutResponse
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = string.Empty;
+
+    /// <summary>Page of Genesis 1:1.</summary>
+    public int FirstPage { get; init; }
+
+    /// <summary>Page of Revelation 22:21.</summary>
+    public int LastPage { get; init; }
+
+    public int ColumnsPerPage { get; init; }
+    public int LinesPerColumn { get; init; }
+    public decimal ColumnWidthEm { get; init; }
+    public bool VersePerLine { get; init; }
+
+    /// <summary><c>continuous</c>, <c>newPage</c> or <c>newLeftPage</c>.</summary>
+    public string BookStart { get; init; } = string.Empty;
+
+    public bool EvenPagesLeft { get; init; }
+    public bool OpenEstimatedPages { get; init; }
+
+    /// <summary><c>proposed</c>, <c>active</c> or <c>rejected</c>.</summary>
+    public string State { get; init; } = string.Empty;
+
+    /// <summary>13 digits each, sorted.</summary>
+    public IReadOnlyList<string> Isbns { get; init; } = [];
+
+    public int RecordedPages { get; init; }
+    public DateTimeOffset UpdatedAt { get; init; }
+
+    /// <summary>True if the signed-in caller created the edition; omitted otherwise.</summary>
+    public bool? Own { get; init; }
+}
+
+public sealed class ListPrintLayoutsResponse
+{
+    public IReadOnlyList<PrintLayoutResponse> PrintLayouts { get; init; } = [];
+}
+
+/// <summary>Body of <c>POST api/printLayouts</c>; the whole edition, ISBNs included.</summary>
+public class SavePrintLayoutRequest
+{
+    public string? Name { get; set; }
+    public int FirstPage { get; set; }
+    public int LastPage { get; set; }
+    public int ColumnsPerPage { get; set; }
+    public int LinesPerColumn { get; set; }
+    public decimal ColumnWidthEm { get; set; }
+    public bool VersePerLine { get; set; }
+
+    /// <summary>Omitted = <c>continuous</c>.</summary>
+    public string? BookStart { get; set; }
+
+    public bool EvenPagesLeft { get; set; } = true;
+    public bool OpenEstimatedPages { get; set; }
+
+    /// <summary>ISBN-10 or ISBN-13, hyphens and spaces allowed.</summary>
+    public List<string?>? Isbns { get; set; }
+}
+
+/// <summary>Body of <c>PUT api/printLayouts/{id}</c>: replaces every field and the ISBNs.</summary>
+public sealed class UpdatePrintLayoutRequest : SavePrintLayoutRequest
+{
+    public int Id { get; set; }
+}
+
+public sealed class PrintLayoutIdRequest
+{
+    public int Id { get; set; }
+}
+
+/// <summary>Body of a refused request; <see cref="Code"/> is what the frontend translates.</summary>
+public sealed class PrintLayoutProblem
+{
+    public string Code { get; init; } = string.Empty;
+
+    /// <summary>English explanation.</summary>
+    public string Message { get; init; } = string.Empty;
+
+    /// <summary>The ISBN at fault, as entered (<c>isbnFormat</c>, <c>isbnCheckDigit</c>) or as 13 digits (<c>isbnInUse</c>).</summary>
+    public string? Isbn { get; init; }
+
+    /// <summary>The other edition of <c>isbnInUse</c>; omitted if the caller may not see it.</summary>
+    public int? PrintLayoutId { get; init; }
+
+    public string? PrintLayoutName { get; init; }
+}

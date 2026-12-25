@@ -1,0 +1,35 @@
+meta {
+  name: CreatePrintLayout
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}printLayouts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Elberfelder, Taschenausgabe",
+    "firstPage": 1,
+    "lastPage": 1312,
+    "columnsPerPage": 2,
+    "linesPerColumn": 50,
+    "columnWidthEm": 22.5,
+    "versePerLine": false,
+    "bookStart": "continuous",
+    "evenPagesLeft": true,
+    "openEstimatedPages": false,
+    "isbns": ["978-3-16-148410-0", "0-306-40615-2"]
+  }
+}
+
+docs {
+  Signed in. Maintainer: active, others: proposed. 201. 400 with code (isbnCheckDigit, isbnFormat, columnWidth, ...), 409 isbnInUse. The two ISBNs are public examples.
+}
+
+settings {
+  encodeUrl: true
+}

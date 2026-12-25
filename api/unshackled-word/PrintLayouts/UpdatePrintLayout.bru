@@ -1,0 +1,35 @@
+meta {
+  name: UpdatePrintLayout
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{url}}printLayouts/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Elberfelder, Taschenausgabe",
+    "firstPage": 1,
+    "lastPage": 1312,
+    "columnsPerPage": 2,
+    "linesPerColumn": 50,
+    "columnWidthEm": 22.5,
+    "versePerLine": false,
+    "bookStart": "continuous",
+    "evenPagesLeft": true,
+    "openEstimatedPages": false,
+    "isbns": ["978-3-16-148410-0", "0-306-40615-2"]
+  }
+}
+
+docs {
+  Maintainer, or the author while proposed. Replaces all fields and ISBNs.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -1,0 +1,68 @@
+using UnshackledWord.Domain.Models.PrintLayouts;
+
+namespace UnshackledWord.Application.Features.PrintLayouts;
+
+/// <summary>Who asks; <see cref="UserId"/> is null for an anonymous reader.</summary>
+public sealed record PrintLayoutCaller(int? UserId, bool IsMaintainer)
+{
+    public bool Owns(PrintLayout layout) => UserId is { } id && layout.CreatedByUserId == id;
+
+    /// <summary>Active editions are public; maintainers see all, an author also their own proposed ones.</summary>
+    public bool CanSee(PrintLayout layout) =>
+        IsMaintainer || layout.Data.State == PrintLayoutStates.Active || (layout.Data.State == PrintLayoutStates.Proposed && Owns(layout));
+
+    /// <summary>Maintainers, and the author while the edition is proposed.</summary>
+    public bool CanChange(PrintLayout layout) => IsMaintainer || (layout.Data.State == PrintLayoutStates.Proposed && Owns(layout));
+}
+
+/// <summary>The editable fields of an edition, already validated and normalised (<see cref="Isbns"/> distinct 13 digits, sorted).</summary>
+public sealed record PrintLayoutData(
+    string Name,
+    int FirstPage,
+    int LastPage,
+    int ColumnsPerPage,
+    int LinesPerColumn,
+    decimal ColumnWidthEm,
+    bool VersePerLine,
+    string BookStart,
+    bool EvenPagesLeft,
+    bool OpenEstimatedPages,
+    IReadOnlyList<string> Isbns,
+    string State = PrintLayoutStates.Proposed);
+
+/// <summary>One stored edition.</summary>
+public sealed record PrintLayout(int Id, PrintLayoutData Data, int? CreatedByUserId, int RecordedPages, DateTimeOffset UpdatedAt);
+
+/// <summary>The edition that already holds an ISBN.</summary>
+public sealed record PrintLayoutIsbnConflict(string Isbn13, PrintLayout Other);
+
+public enum PrintLayoutWriteStatus
+{
+    Ok,
+    NotFound,
+    Forbidden,
+    IsbnInUse,
+}
+
+public sealed record PrintLayoutWrite(PrintLayoutWriteStatus Status, PrintLayout? Layout = null, PrintLayoutIsbnConflict? Conflict = null);
+
+/// <summary>
+/// Tables <c>PrintLayouts</c> and <c>PrintLayoutIsbns</c> (roadmap 0040.8). Every write is one transaction that checks <see cref="PrintLayoutCaller.CanChange"/>
+/// on the locked row and, for a maintainer, appends the admin log.
+/// </summary>
+public interface IPrintLayoutRepository
+{
+    /// <summary>The editions the caller may see, by name.</summary>
+    Task<IReadOnlyList<PrintLayout>> ListAsync(PrintLayoutCaller caller, CancellationToken token = default);
+
+    /// <summary>Whatever the state; the caller decides visibility.</summary>
+    Task<PrintLayout?> GetAsync(int id, CancellationToken token = default);
+
+    /// <summary><see cref="PrintLayoutData.State"/> is stored as given; <paramref name="caller"/> must be signed in.</summary>
+    Task<PrintLayoutWrite> CreateAsync(PrintLayoutCaller caller, PrintLayoutData data, CancellationToken token = default);
+
+    /// <summary>Replaces fields and ISBNs; the state stays.</summary>
+    Task<PrintLayoutWrite> UpdateAsync(int id, PrintLayoutCaller caller, PrintLayoutData data, CancellationToken token = default);
+
+    Task<PrintLayoutWrite> DeleteAsync(int id, PrintLayoutCaller caller, CancellationToken token = default);
+}

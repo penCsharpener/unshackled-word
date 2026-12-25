@@ -20,3 +20,4 @@ In progress. The decisions in [02](02-decisions.md) are confirmed.
 - 0040.2 done (0.25.1): the text of a whole Bible book in one answer, checked against `chapterWords` for all 66 books. Revised verses are covered by unit tests only, because the dev database has none.
 - 0040.2f done (0.25.2): "Aa" menu, book view with one page and EB Garamond. The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning. The footer with the privacy link is hidden in the book view.
 - 0040.3f done (0.25.3): two pages, one page or one column; wheel, swipe and keys. Swiping was only simulated, not tried on a real phone.
+- 0040.8 done (0.25.4): tables and API for editions with ISBN check. Creating, changing and deleting is covered by tests, not yet tried signed in. The admin log page still needs labels for the three new actions (0040.8f).

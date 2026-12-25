@@ -1,0 +1,19 @@
+meta {
+  name: ListPrintLayouts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}printLayouts
+  body: none
+  auth: inherit
+}
+
+docs {
+  Public: active printed editions (roadmap 0040.8); a signed-in user also gets their own proposed ones, maintainers all.
+}
+
+settings {
+  encodeUrl: true
+}
