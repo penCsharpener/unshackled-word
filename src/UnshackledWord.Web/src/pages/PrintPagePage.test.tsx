@@ -401,6 +401,14 @@ describe("record a page", () => {
     );
   });
 
+  it("keeps saving and undoing in the bar that stays in sight", async () => {
+    show();
+    await ready(2);
+    const bar = document.querySelector(".print-editor-bar") as HTMLElement;
+    expect(within(bar).getByRole("button", { name: "Rückgängig" })).toBeDisabled();
+    expect(bar).toContainElement(save());
+  });
+
   it("sends the next page only when it was set, and only recorded columns", async () => {
     const user = userEvent.setup();
     show();

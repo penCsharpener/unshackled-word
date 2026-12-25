@@ -44,6 +44,8 @@ Fixed: an edition could be given fewer lines than a recorded page has, and that 
 
 0.25.28 (2026-12-25, requested by the maintainer): `+` and `-` open the next and the previous page in the page editor ([04](04-print-editions.md)).
 
+0.25.29 (2026-12-25, requested by the maintainer): the title of a book at the top of a page stands over both columns, and the second one begins below it ([03](03-book-view.md)); the line numbers of the preview begin with 5 there; saving and undoing moved into the sticky bar of the page editor ([04](04-print-editions.md)).
+
 ### Deviations
 
 - The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning.

@@ -2607,6 +2607,13 @@ main:has(> .book-layout) {
   letter-spacing: normal;
   white-space: nowrap;
 }
+/* over both columns, unless only one of them is shown */
+.book-title[data-wide] {
+  width: calc((2 * var(--book-column-w) + 2.9) * 1em);
+}
+.book-strip[data-stage="column"] .book-title[data-wide] {
+  width: auto;
+}
 .book-title > span {
   font-size: 1.7em;
 }

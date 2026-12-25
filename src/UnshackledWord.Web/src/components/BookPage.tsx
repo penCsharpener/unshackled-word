@@ -8,6 +8,7 @@ import {
   PAGE_METRICS,
   pageSide,
   pageSize,
+  titleLines,
   usedLines,
 } from "@/lib/bible/bookLayout";
 
@@ -130,6 +131,8 @@ export const BookPage = memo(function BookPage({
   });
   if (!page) return <div ref={dimensions} className="book-page" data-side={side} />;
   const left = pageSide(page) === "left";
+  // the title of a book stands above the text: its lines are counted, but not numbered
+  const title = titleLines(page.columns[0]);
   const number = <span className="font-semibold">{page.number}</span>;
   return (
     <section
@@ -165,7 +168,7 @@ export const BookPage = memo(function BookPage({
               />
             ) : line.kind === "title" ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
-              <h2 key={row} className="book-title">
+              <h2 key={row} className="book-title" data-wide={line.wide ? "" : undefined}>
                 <span>{line.text}</span>
               </h2>
             ) : (
@@ -189,7 +192,7 @@ export const BookPage = memo(function BookPage({
           {Array.from({ length: lines }, (_, row) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the lines are counted
             <span key={row} data-fifth={(row + 1) % 5 === 0 ? "" : undefined}>
-              {row + 1}
+              {row < title ? "" : row + 1}
             </span>
           ))}
         </div>

@@ -185,7 +185,9 @@ describe("layoutBook", () => {
 
   it("starts with the book name, four lines high, and a chapter number beside two indented lines", () => {
     const lines = linesOf(layout(books.get("Philippians") ?? []));
-    expect(lines[0]).toEqual({ kind: "title", text: "Buch", height: 4 });
+    expect(lines[0]).toEqual({ kind: "title", text: "Buch", height: 4, wide: true });
+    const single = layout(books.get("Philippians") ?? [], { ...DEFAULT_BOOK_GEOMETRY, columns: 1 });
+    expect(linesOf(single)[0]).toEqual({ kind: "title", text: "Buch", height: 4 });
     const first = lines[1];
     const second = lines[2];
     expect(first).toMatchObject({ kind: "text", chapter: 1, verses: [] });
@@ -206,7 +208,9 @@ describe("layoutBook", () => {
     const pages = layout(words, { ...DEFAULT_BOOK_GEOMETRY, linesPerColumn: 7 });
     expect(pages.flatMap((p) => p.columns.map((c) => c.lines.map((l) => l.height)))).toEqual([
       [4, 2],
-      [2, 2],
+      // beside the title
+      [4, 2],
+      [2],
     ]);
   });
 

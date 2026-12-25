@@ -346,7 +346,7 @@ export function BookView({
     const number = spreadNumber(pages, position.page);
     sheet = (
       <div key={`${bookId}-${number}`} className="book-sheet" data-turned={turned}>
-        <div ref={strip} className="book-strip">
+        <div ref={strip} className="book-strip" data-stage={stage}>
           {both.map((page, offset) => {
             const index = first + offset;
             return (

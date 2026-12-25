@@ -6,6 +6,7 @@ import {
   type FixedPage,
   layoutColumns,
   TRACKING_STEP,
+  titleLines,
   usedLines,
 } from "./bookLayout";
 import { type BookPosition, spreadShift, spreadStart, stepBook, visibleWords } from "./bookStage";
@@ -68,6 +69,31 @@ const placed = (pages: BookPageLayout[]) =>
 const range = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
 
 describe("layoutColumns", () => {
+  it("sets the title at the top of a page over both columns and begins the second one below it", () => {
+    const words = verse(1, 1, 1, 48);
+    const two = { columns: 2 } as const;
+    const pages = lay(words, [page(2, [0, 24, 30], [24, 48, 30])], [], two);
+    expect(column(pages).lines[0]).toEqual({
+      kind: "title",
+      text: "Buch 1",
+      height: 4,
+      wide: true,
+    });
+    expect(column(pages, 0, 1).lines[0]).toEqual({ kind: "space", height: 4 });
+    expect(titleLines(column(pages))).toBe(4);
+    // the lines beside the title count: six are one too few for three lines of text below it
+    const tight = lay(words, [page(2, [0, 24, 30], [24, 48, 6])], [], two);
+    expect(column(tight, 0, 1).overflow).toBe(1);
+
+    // a book that begins further down keeps its title in its column
+    const later = [...verse(1, 1, 1, 8), ...verse(2, 1, 1, 24)];
+    const inside = lay(later, [page(3, [1, 16, 30], [16, 32, 30])], [], two);
+    expect(described(inside)).toContain("Buch 2");
+    expect(column(inside).lines.some((l) => l.kind === "title" && l.wide)).toBe(false);
+    expect(column(inside, 0, 1).lines[0]?.kind).toBe("text");
+    expect(titleLines(column(inside))).toBe(0);
+  });
+
   it("keeps every word in its column and never tightens a column that fits", () => {
     const words = verse(1, 1, 1, 60);
     const pages = lay(words, [page(2, [0, 25, 30]), page(3, [25, 60, 30])]);

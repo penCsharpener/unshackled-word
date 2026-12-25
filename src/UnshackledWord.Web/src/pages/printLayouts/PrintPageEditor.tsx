@@ -599,6 +599,14 @@ export function PrintPageEditor({
               </Button>
             </div>
           )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button variant="primary" size="sm" disabled={!canSave} onClick={submit}>
+              {maintainer ? t("printPage.save") : t("printPage.send")}
+            </Button>
+            <Button size="sm" disabled={state.history.length === 0 || busy} onClick={actions.undo}>
+              {t("printPage.undo")}
+            </Button>
+          </div>
         </div>
         {tool === "break" && (
           <p id={everyVerseHelp} className="text-sm text-fg-muted">
@@ -606,6 +614,7 @@ export function PrintPageEditor({
           </p>
         )}
         <FormError message={messageOf("tools")} />
+        <FormError message={messageOf("form") || messageOf("page")} />
       </div>
 
       <div className="print-editor">
@@ -713,15 +722,6 @@ export function PrintPageEditor({
               {t("printPage.tooLong", { count: overflow })} {t("printPage.tooLongHint")}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" disabled={!canSave} onClick={submit}>
-              {maintainer ? t("printPage.save") : t("printPage.send")}
-            </Button>
-            <Button disabled={state.history.length === 0 || busy} onClick={actions.undo}>
-              {t("printPage.undo")}
-            </Button>
-          </div>
-          <FormError message={messageOf("form") || messageOf("page")} />
           {sent && sent === draft && (
             <p role="status" className="text-sm">
               {t("printPage.sentNote")}

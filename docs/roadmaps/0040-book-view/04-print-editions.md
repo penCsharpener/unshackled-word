@@ -64,7 +64,8 @@ A page that ends early has a `LineCount`. It applies to both columns: the end of
 - `+` and `-` open the next and the previous page, like the buttons beside the page number, under the same conditions as the digits. Unsaved clicks are asked about; the focus then stands in the text.
 - For a paragraph, 0 to 6 empty lines before it can be given.
 - "Every verse on a new line" puts a paragraph before every verse of the page that has none, except the first of a chapter; the user then removes those that are too many. It needs the start of this and the next page to be recorded or set, because the server refuses paragraphs outside the page. Unsaved paragraphs that a moved start leaves outside are dropped.
-- The preview shows the page as readers will see it, with the line count per column. Between the columns (beside a single one) every line has its number, so the lines of a page that ends early can be read off. Title and empty lines count, as in `LineCount`. The previews of suggestions have the numbers too, the reader does not.
+- The preview shows the page as readers will see it, with the line count per column. Between the columns (beside a single one) every line has its number, so the lines of a page that ends early can be read off. Title and empty lines count, as in `LineCount`; the lines of a title at the top of the page stay without a number, so the text below it begins with 5. The previews of suggestions have the numbers too, the reader does not.
+- Saving and undoing stand in the bar with the choice, which stays in sight while the text is scrolled.
 - Maintainers save directly. Others send a suggestion and see their own pending state.
 
 ## Page search

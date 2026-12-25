@@ -98,9 +98,11 @@ export interface BookTitleLine {
   text: string;
   /** In lines. */
   height: number;
+  /** At the top of a page with two columns: it stands over both, the second one begins below it. */
+  wide?: boolean;
 }
 
-/** Empty lines before a paragraph of a printed edition. */
+/** Empty lines before a paragraph of a printed edition, or beside a title over both columns. */
 export interface BookSpaceLine {
   kind: "space";
   height: number;
@@ -195,6 +197,8 @@ interface Segment {
   linesPerColumn?: number;
   /** The asterisk before the first word found no room before `from`. */
   star?: boolean;
+  /** Word index whose title stands over both columns. */
+  wideTitle?: number;
 }
 
 /** The words `from` to `to` as lines; `star`: the asterisk before the word `to` still has to be set. */
@@ -219,11 +223,16 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   let hyphens = 0;
   /** Lines used in the current column. */
   let used = 0;
+  /** Lines the next column begins with: those of a title over both. */
+  let reserved = 0;
 
-  const startOf = (next: BookLine) =>
-    used + neededLines(next, geometry) > linesPerColumn ? 0 : used;
+  const moves = (next: BookLine) => used + neededLines(next, geometry) > linesPerColumn;
+  const startOf = (next: BookLine) => (moves(next) ? reserved : used);
   const put = (next: BookLine) => {
+    const moved = moves(next);
     used = startOf(next) + next.height;
+    if (moved) reserved = 0;
+    if (next.kind === "title" && next.wide) reserved = used;
     lines.push(next);
   };
   const open = () => {
@@ -315,7 +324,10 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
       paragraph = indentParagraphs && !newChapter;
     }
     const title = titles.get(index);
-    if (title !== undefined) put({ kind: "title", text: title, height: TITLE_LINES });
+    if (title !== undefined) {
+      const wide = index === segment.wideTitle;
+      put({ kind: "title", text: title, height: TITLE_LINES, ...(wide && { wide }) });
+    }
     if (newChapter) {
       chapterLines = 0;
       indented = chapterInMargin ? 0 : CHAPTER_LINES;
@@ -379,6 +391,7 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
     tracking: 0,
     hyphenate,
     linesPerColumn,
+    wideTitle: perPage === 2 ? 0 : undefined,
   });
   const columns: BookColumn[] = [];
   let lines: BookLine[] = [];
@@ -388,8 +401,10 @@ export function layoutBook(input: BookLayoutInput): BookPageLayout[] {
   const put = () => {
     if (lines.length === 0) return;
     columns.push({ lines, start, end });
-    lines = [];
-    used = 0;
+    // beside a title over both columns the second one stays empty
+    const beside = columns.length === 1 && perPage === 2 ? titleLines(columns[0]) : 0;
+    lines = beside > 0 ? [{ kind: "space", height: beside }] : [];
+    used = beside;
     start = end;
   };
   for (const line of all) {
@@ -420,6 +435,13 @@ const TRACKING_STEPS = 9;
 
 export const usedLines = (lines: readonly BookLine[]) =>
   lines.reduce((sum, line) => sum + line.height, 0);
+
+/** Lines at the top of a column up to the end of the title it begins with; 0 without one. */
+export function titleLines(column: BookColumn | undefined): number {
+  const lines = column?.lines ?? [];
+  const title = lines.findIndex((line) => line.kind !== "space");
+  return lines[title]?.kind === "title" ? usedLines(lines.slice(0, title + 1)) : 0;
+}
 
 export interface FixedColumn {
   /** Word indexes `start` (inclusive) to `end` (exclusive). */
@@ -457,9 +479,11 @@ export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
   const widthOf = measurer(measure);
   const ownLines = verseLines(geometry);
   let star = false;
-  return input.pages.map(({ columns, ...page }) => ({
-    ...page,
-    columns: columns.map(({ start, end, lines: capacity }) => {
+  return input.pages.map(({ columns, ...page }) => {
+    const wideTitle = columns.length === 2 ? columns[0]?.start : undefined;
+    /** Lines of the title over both columns. */
+    let beside = 0;
+    const laid = columns.map(({ start, end, lines: capacity }, index) => {
       let step = 0;
       let broken: ReturnType<typeof breakLines>;
       let over: number;
@@ -477,7 +501,9 @@ export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
           hyphenate,
           breaks,
           star,
+          wideTitle: index === 0 ? wideTitle : undefined,
         });
+        if (beside > 0 && end > start) broken.lines.unshift({ kind: "space", height: beside });
         over = usedLines(broken.lines) - capacity;
       } while (over > 0 && step++ < TRACKING_STEPS);
       // an empty column passes the asterisk on
@@ -486,9 +512,11 @@ export function layoutColumns(input: FixedLayoutInput): BookPageLayout[] {
       const tracking = Math.min(step, TRACKING_STEPS);
       if (tracking > 0) column.tracking = trackingOf(tracking);
       if (over > 0) column.overflow = over;
+      if (index === 0 && wideTitle !== undefined) beside = titleLines(column);
       return column;
-    }),
-  }));
+    });
+    return { ...page, columns: laid };
+  });
 }
 
 /** Index of the page holding a word; the last page for an index past the end. */
