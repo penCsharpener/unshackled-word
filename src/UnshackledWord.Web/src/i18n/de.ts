@@ -5662,6 +5662,15 @@ export const de = {
       evenPagesLeft: "Gerade Seiten stehen links",
       openEstimatedPages: "Geschätzte Seiten direkt öffnen",
     },
+    widthPreview: {
+      title: "Vorschau der Spaltenbreite",
+      range: "1. Mose 1,1–10",
+      lines_one: "Bei {{width}} Geviert füllt 1. Mose 1,1–10 {{count}} Zeile.",
+      lines_other: "Bei {{width}} Geviert füllt 1. Mose 1,1–10 {{count}} Zeilen.",
+      hint: "Vergleiche mit deinem Buch, wie viele Wörter in eine Zeile passen und wie viele Zeilen die Verse brauchen. Sind es dort mehr Zeilen, ist die Spalte schmaler, bei weniger breiter. Absätze fehlen hier; jeder kann im Buch eine Zeile mehr kosten.",
+      loading: "Vorschau wird geladen …",
+      failed: "Die Vorschau konnte nicht geladen werden.",
+    },
     bookStarts: {
       continuous: "Der Text läuft weiter",
       newPage: "Auf einer neuen Seite, links oder rechts",

@@ -2600,6 +2600,15 @@ main:has(> .book-layout) {
  * The editor "Seite erfassen" (roadmap 0040.10f): the choice of what the next click sets stays below the header; under it
  * one below the other, from 64rem the fields, the text and the preview side by side.
  */
+/*
+ * Preview of a column width (`ColumnWidthPreview`): the type must not change with the width, so its size comes from the
+ * room for the widest column (44 em and the margins); on a narrow screen a wide column scrolls.
+ */
+.book-width-preview {
+  --book-font-size: clamp(0.75rem, 100cqw / 50, 1rem);
+  container-type: inline-size;
+  overflow-x: auto;
+}
 .print-editor-bar {
   position: sticky;
   top: var(--app-header-h);

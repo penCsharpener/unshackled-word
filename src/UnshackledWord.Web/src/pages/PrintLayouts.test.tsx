@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { memo } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast";
@@ -20,6 +21,24 @@ vi.mock("./printLayouts/LayoutStateBadge", () => ({
     return <span>state-{state}</span>;
   },
 }));
+
+vi.mock("@/lib/bible/bookFont", () => ({
+  useBookFont: () => ({ status: "ready", retry: () => {} }),
+}));
+vi.mock("@/lib/bible/bookMeasure", async () => ({
+  measureBookText: (await import("@/test/fixtures/bookMeasure")).measureFromTable,
+}));
+
+const pages = vi.hoisted(() => ({ renders: 0 }));
+vi.mock("@/components/BookPage", async (original) => {
+  const actual = await original<typeof import("@/components/BookPage")>();
+  return {
+    BookPage: memo((props: Parameters<typeof actual.BookPage>[0]) => {
+      pages.renders++;
+      return <actual.BookPage {...props} />;
+    }),
+  };
+});
 
 const layout = (over: Partial<PrintLayout> = {}): PrintLayout => ({
   id: 3,
@@ -78,6 +97,22 @@ function stub(who: Who, handlers: Record<string, () => Response> = {}) {
             versesPerChapter: new Array(31).fill(30),
           },
         ],
+      }),
+    "GET /passageText?spans=1001001-1001010&level=200": () =>
+      json({
+        passages: [
+          {
+            bookId: 1,
+            chapter: 1,
+            verse: 1,
+            endVerse: 10,
+            verses: Array.from({ length: 10 }, (_, i) => ({
+              verse: i + 1,
+              text: "Und Gott sprach: Es werde Licht! und es ward Licht.",
+            })),
+          },
+        ],
+        truncated: false,
       }),
     "GET /printLayouts": () => json({ printLayouts: [layout(), other] }),
     "GET /printLayouts/3": () => json(layout()),
@@ -317,6 +352,43 @@ describe("print editions: form", () => {
       versePerLineChapters: "19001-19150 20031",
       bookStart: "newRightPage",
     });
+  });
+
+  it("previews the column width with Genesis 1:1-10 while it is typed", async () => {
+    stub("maintainer");
+    show("/print-layouts/3");
+    const preview = await screen.findByRole("region", { name: "Vorschau der Spaltenbreite" });
+    const lines = () => preview.querySelectorAll(".book-line").length;
+    expect(await within(preview).findByText(/^Bei 19,5 Geviert füllt/)).toBeVisible();
+    expect(preview).toHaveTextContent(/1\. Mose 1,1–10/);
+    const before = lines();
+
+    const width = field(/Spaltenbreite/);
+    await userEvent.clear(width);
+    // half typed or out of range: the last usable width stays
+    await userEvent.type(width, "4");
+    expect(within(preview).getByText(/^Bei 19,5 Geviert/)).toBeVisible();
+    expect(lines()).toBe(before);
+    await userEvent.type(width, "0");
+    expect(within(preview).getByText(/^Bei 40 Geviert/)).toBeVisible();
+    expect(lines()).toBeLessThan(before);
+
+    // other fields do not lay the column out again
+    const renders = pages.renders;
+    await userEvent.type(field("Name"), "abc");
+    expect(pages.renders).toBe(renders);
+
+    await userEvent.click(screen.getByRole("switch", { name: /Jeder Vers beginnt/ }));
+    expect(lines()).toBe(10);
+  });
+
+  it("keeps the form usable when the preview has no text", async () => {
+    stub("maintainer", {
+      "GET /passageText?spans=1001001-1001010&level=200": () => new Response("", { status: 500 }),
+    });
+    show("/print-layouts/3");
+    expect(await screen.findByText("Die Vorschau konnte nicht geladen werden.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Speichern" })).toBeEnabled();
   });
 
   it("shows the chosen chapters to a reader", async () => {

@@ -27,6 +27,7 @@ import {
   PRINT_LAYOUT_LIMITS,
   type PrintLayout,
 } from "@/lib/printLayouts/types";
+import { ColumnWidthPreview } from "./ColumnWidthPreview";
 import { DeleteLayout } from "./DeleteLayout";
 import { IsbnFields } from "./IsbnFields";
 import { saveErrorMessage } from "./messages";
@@ -197,6 +198,12 @@ export function PrintLayoutForm({ layout }: { layout?: PrintLayout }) {
           error={at("columnWidth")}
         />
       </div>
+      <ColumnWidthPreview
+        columnWidth={toRequest(draft).columnWidthEm}
+        versePerLine={draft.versePerLine}
+        versePerLineChapters={draft.versePerLineChapters}
+        chapterInMargin={draft.chapterInMargin}
+      />
       <Toggle
         label={t("printLayouts.fields.versePerLine")}
         checked={draft.versePerLine}

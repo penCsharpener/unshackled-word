@@ -32,6 +32,8 @@ Fixed: an edition could be given fewer lines than a recorded page has, and that 
 
 0.25.22 (2026-12-25, requested by the maintainer): Bible books on a new right page, chapter numbers in the margin, indented paragraphs, verses on new lines for single chapters ([04](04-print-editions.md#chapters-paragraphs-and-verses)).
 
+0.25.23 (2026-12-25, requested by the maintainer): the form shows Genesis 1:1–10 at the typed column width with its number of lines, so that the width can be guessed instead of measured. The text comes from `passageText`; paragraphs are left out.
+
 ### Deviations
 
 - The address names the first verse that begins on the page, so a page on which chapter 4 starts halfway is still "3" after turning.

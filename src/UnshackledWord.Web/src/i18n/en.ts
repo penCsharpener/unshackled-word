@@ -5597,6 +5597,15 @@ export const en: Translation = {
       evenPagesLeft: "Even pages are on the left",
       openEstimatedPages: "Open estimated pages directly",
     },
+    widthPreview: {
+      title: "Preview of the column width",
+      range: "Genesis 1:1–10",
+      lines_one: "At {{width}} em, Genesis 1:1–10 fills {{count}} line.",
+      lines_other: "At {{width}} em, Genesis 1:1–10 fills {{count}} lines.",
+      hint: "Compare with your book how many words fit into a line and how many lines the verses take. If there are more lines, its column is narrower; if fewer, wider. Paragraphs are left out here; each may take one more line in the book.",
+      loading: "Loading the preview …",
+      failed: "The preview could not be loaded.",
+    },
     bookStarts: {
       continuous: "The text runs on",
       newPage: "On a new page, left or right",
