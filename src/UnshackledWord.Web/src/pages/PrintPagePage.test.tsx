@@ -471,6 +471,46 @@ describe("record a page", () => {
     });
   });
 
+  it("chooses what to set with the digits 1 to 4", async () => {
+    const user = userEvent.setup();
+    show();
+    await ready(2);
+    const chosen = (name: RegExp) => expect(tool(name)).toHaveAttribute("aria-pressed", "true");
+    for (const [key, name] of [
+      ["4", /Neuer Absatz/],
+      ["3", /Nächste Seite/],
+      ["2", /Rechte Spalte/],
+      ["1", /Linke Spalte/],
+    ] as const) {
+      await user.keyboard(key);
+      chosen(name);
+      expect(tool(name)).toHaveAttribute("aria-keyshortcuts", key);
+    }
+    // also while the focus is in the text
+    await user.click(word("B49v6w3"));
+    await user.keyboard("4");
+    chosen(/Neuer Absatz/);
+
+    // a digit typed into a field or a list stays there, and one with Ctrl belongs to the browser
+    await user.type(screen.getByLabelText("Zeilen dieser Seite"), "31");
+    expect(screen.getByLabelText("Zeilen dieser Seite")).toHaveValue("31");
+    screen.getByLabelText("Leere Zeilen davor:").focus();
+    await user.keyboard("2");
+    tool(/Neuer Absatz/).focus();
+    await user.keyboard("{Control>}1{/Control}");
+    chosen(/Neuer Absatz/);
+  });
+
+  it("keeps the digit of a tool on the last page, which has no next one", async () => {
+    const user = userEvent.setup();
+    show("/edit/print-layouts/3/6");
+    await ready(6);
+    await user.keyboard("4");
+    expect(tool(/Neuer Absatz/)).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("3");
+    expect(tool(/Neuer Absatz/)).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("sets and removes paragraphs with empty lines", async () => {
     const user = userEvent.setup();
     show();

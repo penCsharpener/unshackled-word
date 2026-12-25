@@ -39,6 +39,7 @@ import {
 } from "@/lib/printLayouts/page";
 import { refreshPrintViews, useMyPrintProposals } from "@/lib/printLayouts/review";
 import type { PrintLayout } from "@/lib/printLayouts/types";
+import { isTypingTarget } from "@/lib/search/useSearchHotkey";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { type EditorMark, EditorText } from "./editor/EditorText";
 import { type PageFailure, pageFailure } from "./editor/messages";
@@ -51,6 +52,9 @@ import { useEditorWords } from "./editor/useEditorWords";
 export const printPagePath = (id: number, page: number) => `/edit/print-layouts/${id}/${page}`;
 
 const MAX_EMPTY_LINES = 6;
+/** The digit that chooses a tool: always the same one, also where a page has no second column or no next page. */
+const TOOL_KEYS: Record<PageTool, string> = { 0: "1", 1: "2", next: "3", break: "4" };
+
 const EMPTY_LINE_OPTIONS = Array.from({ length: MAX_EMPTY_LINES + 1 }, (_, i) => ({
   value: String(i),
   label: String(i),
@@ -462,9 +466,27 @@ export function PrintPageEditor({
       ? latest
       : undefined;
 
+  const tools: PageTool[] = [
+    0,
+    ...(perPage === 2 ? [1 as const] : []),
+    ...(hasNext ? ["next" as const] : []),
+    "break",
+  ];
+  const choose = (value: PageTool) => setState((current) => ({ ...current, tool: value }));
+
   const keys = useStableCallbacks({
     down: (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+      if (event.altKey) return;
+      if (!(event.ctrlKey || event.metaKey)) {
+        const value = tools.find((v) => TOOL_KEYS[v] === event.key);
+        // a digit in a field or a list of choices belongs to it
+        if (value === undefined || busy || isTypingTarget(event.target)) return;
+        if (document.querySelector("dialog[open], :popover-open")) return;
+        event.preventDefault();
+        choose(value);
+        return;
+      }
+      if (event.shiftKey) return;
       const typing = event.target instanceof Element && event.target.closest("input, textarea");
       if (event.key === "s") {
         event.preventDefault();
@@ -506,12 +528,6 @@ export function PrintPageEditor({
     ].filter(Boolean);
     return `${wordName(start.key)}${flags.length ? ` · ${flags.join(" · ")}` : ""}`;
   };
-  const tools: PageTool[] = [
-    0,
-    ...(perPage === 2 ? [1 as const] : []),
-    ...(hasNext ? ["next" as const] : []),
-    "break",
-  ];
   const breakList = [...draft.breaks].sort(([a], [b]) => a - b);
   const messageOf = (field: PageFailure["field"]) =>
     failure?.field === field ? failure.message : "";
@@ -530,12 +546,20 @@ export function PrintPageEditor({
               key={value}
               size="sm"
               aria-pressed={tool === value}
+              aria-keyshortcuts={TOOL_KEYS[value]}
               disabled={busy}
               data-invalid={failure?.field === "tools" && failure.tool === value ? "" : undefined}
               className="min-w-0 flex-col items-start! text-left data-invalid:border-accent"
-              onClick={() => setState((current) => ({ ...current, tool: value }))}
+              onClick={() => choose(value)}
             >
-              <span className="font-semibold">{toolName(value)}</span>
+              <span className="flex w-full items-start justify-between gap-2">
+                <span className="min-w-0 whitespace-normal font-semibold">{toolName(value)}</span>
+                <span aria-hidden="true" className="pointer-coarse:hidden">
+                  <kbd className="rounded-sm border border-border px-1 text-xs font-normal text-fg-muted">
+                    {TOOL_KEYS[value]}
+                  </kbd>
+                </span>
+              </span>
               <span className="line-clamp-2 max-w-full whitespace-normal break-words text-xs text-fg-muted">
                 {value === "break"
                   ? t("printPage.paragraphs", { count: draft.breaks.size })
