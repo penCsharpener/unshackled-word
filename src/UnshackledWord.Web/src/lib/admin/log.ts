@@ -1,6 +1,6 @@
 import { api } from "@/lib/api";
 
-/** Actions written to the admin log; mirrors `Application.Features.UserAdmin.AdminActions.All` (roadmap 0020, 05-api.md; note review actions from roadmap 0023.5, TSK suggestion actions from 0024.6, AI key actions from 0032.2, setting changes from migration 0066). */
+/** Actions written to the admin log; mirrors `Application.Features.UserAdmin.AdminActions.All` (roadmap 0020, 05-api.md; note review actions from roadmap 0023.5, TSK suggestion actions from 0024.6, AI key actions from 0032.2, setting changes from migration 0066, printed editions from 0040.8 and 0040.12). */
 export const ADMIN_ACTIONS = [
   "user_created",
   "user_updated",
@@ -26,6 +26,13 @@ export const ADMIN_ACTIONS = [
   "lemma_form_added",
   "lemma_form_updated",
   "lemma_form_removed",
+  "print_layout_created",
+  "print_layout_updated",
+  "print_layout_deleted",
+  "print_layout_accepted",
+  "print_layout_rejected",
+  "print_layout_proposal_accepted",
+  "print_layout_proposal_rejected",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
@@ -100,4 +107,31 @@ export function detailsSummary(details: unknown): string {
       .join("; ");
   }
   return "";
+}
+
+/**
+ * The details of one log entry as a line. Printed editions carry their whole state `before` and `after` a change: only the
+ * changed fields are listed as "old → new", a new or deleted edition with its fields.
+ */
+export function logDetails(item: Pick<AdminLogItem, "action" | "details">): string {
+  const { details } = item;
+  if (!item.action.startsWith("print_layout_") || !isRecord(details))
+    return detailsSummary(details);
+  const { before, after, ...rest } = details;
+  if (!isRecord(before) || !isRecord(after)) {
+    return detailsSummary({
+      ...rest,
+      ...(isRecord(before) ? before : {}),
+      ...(isRecord(after) ? after : {}),
+    });
+  }
+  const changes = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .map((key) => [key, detailsSummary(before[key]), detailsSummary(after[key])])
+    .filter(([, from, to]) => from !== to)
+    .map(([key, from, to]) => `${key}: ${from || "–"} → ${to || "–"}`);
+  return [detailsSummary(rest), ...changes].filter(Boolean).join("; ");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

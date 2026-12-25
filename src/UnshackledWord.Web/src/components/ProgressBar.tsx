@@ -7,10 +7,12 @@ export interface ProgressBarProps {
   /** Accessible name and the visible caption above the bar. */
   label: string;
   tone?: ProgressTone;
+  /** Replaces the "value / max" text, e.g. "3 von 1.312 Seiten". */
+  valueText?: string;
 }
 
 /** Horizontal progress bar on the native `<progress>` (role `progressbar`), styled with tokens; no value while `max` is 0. */
-export function ProgressBar({ value, max, label, tone = "info" }: ProgressBarProps) {
+export function ProgressBar({ value, max, label, tone = "info", valueText }: ProgressBarProps) {
   const known = max > 0;
   return (
     <div className="flex flex-col gap-1">
@@ -18,7 +20,7 @@ export function ProgressBar({ value, max, label, tone = "info" }: ProgressBarPro
         <span>{label}</span>
         {known ? (
           <span className="tabular-nums text-fg-muted">
-            {Math.min(value, max)} / {max}
+            {valueText ?? `${Math.min(value, max)} / ${max}`}
           </span>
         ) : null}
       </div>
@@ -26,6 +28,7 @@ export function ProgressBar({ value, max, label, tone = "info" }: ProgressBarPro
         className="uw-progress"
         data-tone={tone}
         aria-label={label}
+        aria-valuetext={valueText}
         value={known ? Math.min(value, max) : undefined}
         max={known ? max : undefined}
       />

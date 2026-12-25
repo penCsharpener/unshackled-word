@@ -25,6 +25,8 @@ import { MyNotesPage } from "@/pages/MyNotesPage";
 import { NoteReviewPage } from "@/pages/NoteReviewPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PasskeysPage } from "@/pages/PasskeysPage";
+import { NewPrintLayoutPage, PrintLayoutPage } from "@/pages/PrintLayoutPage";
+import { PrintLayoutsPage } from "@/pages/PrintLayoutsPage";
 import { PrivacyPage } from "@/pages/PrivacyPage";
 import { ReadingPage } from "@/pages/ReadingPage";
 import { RegisterPage } from "@/pages/RegisterPage";
@@ -61,6 +63,9 @@ export const router = createBrowserRouter([
       { path: "grammar/:lemmaKey?", element: <GrammarPage />, handle: { width: "full" } },
       { path: "learn", element: <LearnPage /> },
       { path: "learn/:course", element: <StudySessionPage /> },
+      { path: "print-layouts", element: <PrintLayoutsPage /> },
+      { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
+      { path: "print-layouts/:id", element: <PrintLayoutPage /> },
       { path: "login", element: <SignInPage /> },
       { path: "register", element: <RegisterPage /> },
       { path: "forgot-password", element: <ForgotPasswordPage /> },

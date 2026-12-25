@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
-import type { AdminLogItem } from "@/lib/admin/log";
+import { ADMIN_ACTIONS, type AdminLogItem, logDetails } from "@/lib/admin/log";
 import { json, me, renderWithAuth, stubApi } from "@/test/authHelpers";
 import { AdminLogPage } from "./AdminLogPage";
 
@@ -185,5 +185,48 @@ describe("AdminLogPage", () => {
     renderWithAuth(<AdminLogPage />);
     expect(await screen.findByRole("alert")).toHaveTextContent("You do not have access");
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/admin/log"))).toBe(false);
+  });
+});
+
+describe("admin log: printed editions", () => {
+  const data = { name: "Alt", linesPerColumn: 50, isbns: ["9783417253368"] };
+
+  it("has a label for every action of the editions", () => {
+    for (const lang of ["de", "en"]) {
+      for (const action of [
+        "created",
+        "updated",
+        "deleted",
+        "accepted",
+        "rejected",
+        "proposal_accepted",
+        "proposal_rejected",
+      ]) {
+        const name = `print_layout_${action}`;
+        expect(ADMIN_ACTIONS).toContain(name);
+        expect(i18n.exists(`admin.log.actions.${name}`, { lng: lang })).toBe(true);
+      }
+    }
+  });
+
+  it("lists only what changed, and the fields of a new edition", () => {
+    expect(
+      logDetails({
+        action: "print_layout_updated",
+        details: { printLayoutId: 3, before: data, after: { ...data, name: "Neu" } },
+      }),
+    ).toBe("printLayoutId: 3; name: Alt → Neu");
+    expect(
+      logDetails({
+        action: "print_layout_created",
+        details: { printLayoutId: 3, after: data },
+      }),
+    ).toBe("printLayoutId: 3; name: Alt; linesPerColumn: 50; isbns: 9783417253368");
+    expect(
+      logDetails({
+        action: "print_layout_rejected",
+        details: { printLayoutId: 3, reason: "Doppelt" },
+      }),
+    ).toBe("printLayoutId: 3; reason: Doppelt");
   });
 });

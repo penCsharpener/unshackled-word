@@ -47,6 +47,8 @@ export interface SelectProps {
   /** Error style (accent border) */
   invalid?: boolean;
   selectRef?: Ref<HTMLSelectElement>;
+  /** Id of a hint or error text below, announced with the field. */
+  describedBy?: string;
   onBlur?: () => void;
   onKeyDown?: KeyboardEventHandler<HTMLSelectElement>;
   className?: string;
@@ -67,6 +69,7 @@ export function Select({
   labelHidden = false,
   invalid = false,
   selectRef,
+  describedBy,
   onBlur,
   onKeyDown,
   className = "",
@@ -83,6 +86,7 @@ export function Select({
         value={value}
         disabled={disabled}
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         onBlur={onBlur}
         onKeyDown={onKeyDown}
         onChange={(event) => onChange(event.target.value)}

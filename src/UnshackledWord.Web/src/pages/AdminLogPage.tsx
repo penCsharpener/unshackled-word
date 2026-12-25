@@ -12,7 +12,7 @@ import {
   type AdminLogItem,
   type AdminLogResponse,
   adminLogApi,
-  detailsSummary,
+  logDetails,
   parseUserId,
 } from "@/lib/admin/log";
 import { adminUsersApi, type UserListItem } from "@/lib/admin/users";
@@ -144,7 +144,7 @@ function LogView() {
                   <td className="py-2 pr-4">
                     <TargetCell item={item} />
                   </td>
-                  <td className="py-2">{detailsSummary(item.details) || "–"}</td>
+                  <td className="py-2">{logDetails(item) || "–"}</td>
                 </tr>
               ))}
             </tbody>
