@@ -10,8 +10,9 @@ namespace UnshackledWord.Seeding.Macula;
 /// SeedDb pipeline step of roadmaps 0033.3 and 0033.4: loads the MACULA token TSVs into <c>MaculaGreekTokens</c> / <c>MaculaHebrewTokens</c>, derives head,
 /// label and elision of every token from the syntax trees (<c>nodes/*.xml</c>, streamed sentence by sentence, see <see cref="MaculaHeadResolver"/>) and
 /// aligns the words with the STEP words (<see cref="MaculaAlignmentService"/>). The tables are rebuildable caches, so a language is truncated and reloaded
-/// whenever the pinned commit differs from the one recorded in <c>MaculaImports</c> (or no token has a head yet); with an unchanged commit nothing is read or
-/// written and "MACULA up to date" is logged. Optional step: not part of a default full run.
+/// whenever the pinned commit differs from the one recorded in <c>MaculaImports</c> (or no token has a head yet). With an unchanged commit nothing is downloaded or
+/// reloaded, only the alignment is computed again: it writes just the changed rows, so running the step once brings an existing installation the result of a corrected
+/// aligner. Optional step: not part of a default full run.
 /// </summary>
 public sealed class MaculaImporter : IRunner
 {
@@ -43,7 +44,8 @@ public sealed class MaculaImporter : IRunner
 
         if (pending.Count == 0)
         {
-            _logger.LogInformation("MACULA up to date, no import");
+            _logger.LogInformation("MACULA up to date, no import, only the alignment is checked");
+            await _alignment.AlignAllAsync(token);
             return;
         }
 
@@ -58,8 +60,9 @@ public sealed class MaculaImporter : IRunner
             tokens = WithHeads(tokens, ResolveHeads(nodesDirectory));
             var inserted = await _repository.ReplaceAsync(language, commit, tokens, token);
             _logger.LogInformation("MACULA {Language} imported in {Seconds:0.0} s: {Tokens} tokens from commit {Commit}", language, watch.Elapsed.TotalSeconds, inserted, commit);
-            await _alignment.AlignAsync(language, token);
         }
+
+        await _alignment.AlignAllAsync(token);
     }
 
     /// <summary>Reads every node file of a directory (in name order) and resolves the head of each token, one sentence at a time.</summary>

@@ -60,12 +60,17 @@ public class SpeakerAssignerTests
         report.ShouldBe(new SpeakerBookReport(43, 2, 1, 1, 0, 0));
     }
 
-    [Theory]
-    [InlineData("לָמַֽס׃ ס", "לָמַֽס׃")]
-    [InlineData("פ", "פ")]
-    [InlineData("אֵ֥ת", "אֵ֥ת")]
-    public void Section_marks_after_a_hebrew_word_are_ignored(string step, string expected) =>
-        SpeakerAssigner.WithoutSectionMarks(step).ShouldBe(expected);
+    [Fact]
+    public void A_hebrew_step_word_with_a_section_mark_finds_its_source_word()
+    {
+        // Lam 1:1, the end of the verse
+        var verse = new SpeakerVerse(25, 1, 1);
+        var (rows, report) = SpeakerAssigner.AssignBook(25, [new(verse, "הָיְתָ֖ה", 2, By(God)), new(verse, "לָמַֽס", 2, By(God))],
+            [new(1, 25001001, 13, 0, 1, 1, "הָיְתָ֖ה"), new(2, 25001001, 14, 0, 1, 1, "לָמַֽס׃ ס")], new Dictionary<SpeakerVerse, int>(), NoRepair);
+
+        report.Aligned.ShouldBe(2);
+        Values(rows).ShouldBe([(13, God, SpeakerOrigins.Span), (14, God, SpeakerOrigins.Span)]);
+    }
 
     [Fact]
     public void Morphemes_are_joined_alternatives_collected_and_unknown_names_reported()

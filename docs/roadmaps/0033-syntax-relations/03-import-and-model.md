@@ -59,6 +59,6 @@ whose lexical head is not the token itself.
 ## Alignment (`MaculaStepAligner`, pure)
 
 Per verse, normalized text (NFD without combining marks; Greek lower-case, final sigma → σ, punctuation removed;
-Hebrew consonants only, final forms folded) of MACULA words vs STEP words, matched with a longest-common-subsequence
+Hebrew consonants only, final forms folded, without the section marks STEP appends to a word) of MACULA words vs STEP words, matched with a longest-common-subsequence
 diff (the 0033.1 algorithm). Hebrew morphemes are joined per `!N` word first. Matched words write `StepWordId` on
 every token of that word. Expected rates are recorded in [index.md](index.md#status-2026-11-29).

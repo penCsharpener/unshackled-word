@@ -278,7 +278,7 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
       { name: "MaculaGreekTokens", rows: 137779 },
       { name: "MaculaHebrewTokens", rows: 475911 },
     ],
-    { resumable: false, optional: true },
+    { resumable: false, optional: true, rerunnable: true },
   ),
   spec(
     "verse-similarity",
