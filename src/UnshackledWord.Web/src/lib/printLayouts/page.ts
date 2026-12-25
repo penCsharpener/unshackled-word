@@ -31,8 +31,37 @@ export interface PrintPageData {
   columns: PageStart[];
   nextPage?: PageStart;
   breaks: PageBreak[];
-  /** The caller's own suggestion that still waits (roadmap 0040.12f shows more). */
-  pending?: { id: number };
+  /** The caller's own suggestion for this page that still waits (roadmap 0040.12). */
+  pending?: PendingSuggestion;
+}
+
+/** What is recorded for one page; it is also what a suggestion stores (`PrintPageContent`). */
+export interface PageContent {
+  columns?: { column: number; hebRefId: number; position: number }[];
+  breaks?: { hebRefId: number; position: number; emptyLinesBefore: number }[];
+  lineCount?: number | null;
+  nextPage?: { hebRefId: number; position: number };
+}
+
+export interface PendingSuggestion {
+  id: number;
+  content: PageContent;
+  createdAt: string;
+  /** The page changed since the suggestion was made. */
+  stale: boolean;
+}
+
+/** One suggestion as its author sees it (`PrintPageProposalResponse`). */
+export interface PrintProposal {
+  id: number;
+  printLayoutId: number;
+  printLayoutName: string;
+  page: number;
+  state: "pending" | "accepted" | "rejected" | "superseded";
+  content: PageContent;
+  createdAt: string;
+  decidedAt?: string;
+  reason?: string;
 }
 
 export interface SavePrintPageRequest {
@@ -44,11 +73,11 @@ export interface SavePrintPageRequest {
 }
 
 /** A maintainer gets the saved page (200), anybody else the stored suggestion (202). */
-export type SavePrintPageResponse = PrintPageData | { proposal: { id: number } };
+export type SavePrintPageResponse = PrintPageData | { proposal: PrintProposal };
 
 export const isProposal = (
   response: SavePrintPageResponse,
-): response is { proposal: { id: number } } => "proposal" in response;
+): response is { proposal: PrintProposal } => "proposal" in response;
 
 const pagePath = (id: number, page: number) => `/printLayouts/${id}/pages/${page}`;
 
@@ -100,6 +129,19 @@ export function draftFrom(data: PrintPageData, perPage: number): PageDraft {
     next: null,
     lineCount: data.lineCount === undefined ? "" : String(data.lineCount),
     breaks: new Map(data.breaks.map((b) => [wordKeyOf(b), b.emptyLinesBefore])),
+  };
+}
+
+/** A stored suggestion as a draft of the page, to change it and send it again. */
+export function draftFromContent(content: PageContent, perPage: number): PageDraft {
+  return {
+    columns: Array.from({ length: perPage }, (_, column) => {
+      const start = content.columns?.find((c) => c.column === column + 1);
+      return start ? wordKeyOf(start) : null;
+    }),
+    next: content.nextPage ? wordKeyOf(content.nextPage) : null,
+    lineCount: content.lineCount == null ? "" : String(content.lineCount),
+    breaks: new Map((content.breaks ?? []).map((b) => [wordKeyOf(b), b.emptyLinesBefore])),
   };
 }
 

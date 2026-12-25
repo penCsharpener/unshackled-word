@@ -16,6 +16,8 @@ export interface PagePreviewProps {
   lines: number;
   /** Per column: its start is only computed. */
   estimated: readonly boolean[];
+  /** Heading and accessible name, e.g. "Bisher"; default "Vorschau". */
+  title?: string;
 }
 
 /** The page as readers see it, as wide as the room for it, with the lines of each column. */
@@ -25,8 +27,10 @@ export const PagePreview = memo(function PagePreview({
   range,
   lines,
   estimated,
+  title,
 }: PagePreviewProps) {
   const { t } = useTranslation();
+  const heading = title ?? t("printPage.preview");
   const { width, height } = pageSize(geometry);
   const observer = useRef<ResizeObserver>(undefined);
   const fit = useCallback(
@@ -50,8 +54,8 @@ export const PagePreview = memo(function PagePreview({
     [width, height],
   );
   return (
-    <section aria-label={t("printPage.preview")} className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-lg font-semibold">{t("printPage.preview")}</h2>
+    <section aria-label={heading} className="flex min-w-0 flex-col gap-2">
+      <h2 className="text-lg font-semibold">{heading}</h2>
       <ul className="text-sm">
         {page.columns.map((column, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a page has its columns in place

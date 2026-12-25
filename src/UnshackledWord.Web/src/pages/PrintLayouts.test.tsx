@@ -149,6 +149,34 @@ describe("print editions: list", () => {
     );
   });
 
+  it("lists the user's own page suggestions with their state and reason", async () => {
+    const proposal = {
+      printLayoutId: 3,
+      printLayoutName: "Taschenbibel",
+      content: {},
+      createdAt: "2026-12-25T11:00:00Z",
+    };
+    stub("user", {
+      "GET /printLayouts/proposals/mine": () =>
+        json({
+          proposals: [
+            { ...proposal, id: 3, page: 4, state: "pending" },
+            { ...proposal, id: 2, page: 4, state: "superseded" },
+            { ...proposal, id: 1, page: 2, state: "rejected", reason: "Falsche Spalte" },
+          ],
+        }),
+    });
+    show("/print-layouts");
+    const mine = await screen.findByRole("region", { name: "Deine Seitenvorschläge" });
+    expect(within(mine).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(mine).getByRole("link", { name: "Taschenbibel, Seite 4" })).toHaveAttribute(
+      "href",
+      "/edit/print-layouts/3/4",
+    );
+    expect(mine).toHaveTextContent("Offen");
+    expect(mine).toHaveTextContent("Begründung: Falsche Spalte");
+  });
+
   it("has an empty and an error state", async () => {
     stub("anonymous", { "GET /printLayouts": () => json({ printLayouts: [] }) });
     const view = show("/print-layouts");

@@ -8,7 +8,13 @@ import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import type { BibleStructureBook, GetBookTextResponse } from "@/lib/bible/types";
-import type { PageStart, PrintPageData, SavePrintPageRequest } from "@/lib/printLayouts/page";
+import type {
+  PageStart,
+  PendingSuggestion,
+  PrintPageData,
+  PrintProposal,
+  SavePrintPageRequest,
+} from "@/lib/printLayouts/page";
 import type { PrintLayout } from "@/lib/printLayouts/types";
 import { testQueryClient } from "@/test/agentFixtures";
 import { json, me } from "@/test/authHelpers";
@@ -96,6 +102,12 @@ const server = {
   /** The next write answers this. */
   refuse: undefined as { status: number; body: unknown } | undefined,
   saved: [] as { page: number; body: SavePrintPageRequest }[],
+  /** The user's waiting suggestion by page. */
+  pending: new Map<number, PendingSuggestion>(),
+  /** `GET printLayouts/proposals/mine`. */
+  mine: [] as PrintProposal[],
+  /** A write waits for this before it answers. */
+  hold: undefined as Promise<void> | undefined,
   cleared: [] as string[],
 };
 let version = 0;
@@ -128,6 +140,7 @@ function pageData(page: number): PrintPageData {
     lineCount: server.lines.get(page),
     columns,
     nextPage,
+    pending: server.pending.get(page),
     breaks: [...server.breaks]
       .filter(([key]) => key >= from.hebRefId * 1000 + from.position && key < to)
       .map(([key, emptyLinesBefore]) => ({
@@ -158,6 +171,40 @@ function write(page: number, body: SavePrintPageRequest) {
   server.updated.set(page, `2026-12-25T11:00:0${++version}Z`);
 }
 
+/** A user's write: a suggestion, or nothing if it is the page as it stands. */
+function propose(page: number, body: SavePrintPageRequest) {
+  const { updatedAt: _, ...content } = body;
+  const now = pageData(page);
+  const stored = now.columns
+    .filter((c) => !c.estimated)
+    .map(({ column, hebRefId, position }) => ({ column, hebRefId, position }));
+  if (
+    !content.nextPage &&
+    content.lineCount === (now.lineCount ?? null) &&
+    JSON.stringify(content.columns) === JSON.stringify(stored) &&
+    content.breaks?.length === now.breaks.length
+  ) {
+    server.pending.delete(page);
+    return json(pageData(page));
+  }
+  const createdAt = "2026-12-25T11:30:00Z";
+  server.pending.set(page, { id: 9, content, createdAt, stale: false });
+  return json(
+    {
+      proposal: {
+        id: 9,
+        printLayoutId: 3,
+        printLayoutName: layout.name,
+        page,
+        state: "pending",
+        content,
+        createdAt,
+      },
+    },
+    202,
+  );
+}
+
 function stubFetch() {
   vi.stubGlobal(
     "fetch",
@@ -172,11 +219,13 @@ function stubFetch() {
       }
       if (path === "/meta-bible/structure") return json({ books });
       if (path === "/printLayouts/3") return json(server.edition);
+      if (path === "/printLayouts/proposals/mine") return json({ proposals: server.mine });
       const text = path.match(/^\/elberfelder\/bookText\/(\d+)$/);
       if (text) return json(textOf(Number(text[1])));
       const at = path.match(/^\/printLayouts\/3\/pages\/(\d+)$/);
       if (at) {
         const page = Number(at[1]);
+        if (method !== "GET") await server.hold;
         if (method !== "GET" && server.refuse) {
           const { status, body } = server.refuse;
           server.refuse = undefined;
@@ -185,7 +234,7 @@ function stubFetch() {
         if (method === "PUT") {
           const body = JSON.parse(init?.body as string) as SavePrintPageRequest;
           server.saved.push({ page, body });
-          if (server.who !== "maintainer") return json({ proposal: { id: 9 } }, 202);
+          if (server.who !== "maintainer") return propose(page, body);
           write(page, body);
         } else if (method === "DELETE") {
           server.cleared.push(url.search);
@@ -256,6 +305,9 @@ beforeEach(async () => {
   server.who = "maintainer";
   server.refuse = undefined;
   server.saved.length = 0;
+  server.pending.clear();
+  server.mine = [];
+  server.hold = undefined;
   server.cleared.length = 0;
   renders.words = 0;
   renders.pages = 0;
@@ -610,21 +662,185 @@ describe("record a page", () => {
     expect(save()).toBeEnabled();
   });
 
-  it("sends a suggestion for other users", async () => {
+  it("sends a suggestion without a next page and stays", async () => {
     server.who = "user";
     const user = userEvent.setup();
     show();
     await ready(2);
     await user.click(word("B49v6w3"));
-    await user.click(word("B49v8w1"));
-    await user.click(word("B50v1w1"));
     expect(screen.queryByRole("button", { name: "Erfassung dieser Seite löschen" })).toBeNull();
     await user.click(button("Vorschlag senden"));
     expect(await screen.findByText(/Ein Maintainer prüft ihn/)).toBeInTheDocument();
+    const pending = screen.getByRole("region", { name: "Vorschlag offen" });
+    expect(within(pending).getByRole("button", { name: "Vorschlag laden" })).toBeDisabled();
     expect(button("Vorschlag senden")).toBeDisabled();
-    // nothing moves on, nothing is unsaved
+    expect(router.state.location.pathname).toBe("/edit/print-layouts/3/2");
+    // nothing is unsaved
     await user.click(button("Nächste Seite"));
     await ready(3);
+  });
+
+  it("leads a user on to the next page, with the start they set as left column", async () => {
+    server.who = "user";
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    show();
+    await ready(2);
+    await user.click(word("B49v6w3"));
+    await user.click(word("B49v8w5"));
+    await user.click(word("B50v1w2"));
+    await user.click(button("Vorschlag senden"));
+    await ready(3);
+    // not saved, but it stands as the left column, and the right one is next
+    expect(tool(/Linke Spalte/)).toHaveTextContent("„B50v1w2“ (Philipper 1,1)");
+    expect(tool(/Linke Spalte/)).not.toHaveTextContent("geschätzt");
+    expect(tool(/Rechte Spalte/)).toHaveAttribute("aria-pressed", "true");
+    expect(button("Vorschlag senden")).toBeDisabled();
+    await user.click(word("B50v3w1"));
+    await user.click(button("Vorschlag senden"));
+    await waitFor(() => expect(server.saved).toHaveLength(2));
+    expect(server.saved[1]?.body.columns).toEqual([
+      { column: 1, hebRefId: ref(50, 1), position: 2 },
+      { column: 2, hebRefId: ref(50, 3), position: 1 },
+    ]);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("loads the waiting suggestion, changes it and sends it again", async () => {
+    server.who = "user";
+    server.pending.set(2, {
+      id: 4,
+      createdAt: "2026-12-25T11:00:00Z",
+      stale: false,
+      content: {
+        columns: [{ column: 1, hebRefId: ref(49, 6), position: 3 }],
+        breaks: [{ hebRefId: ref(49, 7), position: 1, emptyLinesBefore: 2 }],
+        lineCount: 28,
+      },
+    });
+    const user = userEvent.setup();
+    show();
+    await ready(2);
+    expect(tool(/Linke Spalte/)).toHaveTextContent("geschätzt");
+    await user.click(button("Vorschlag laden"));
+    expect(tool(/Linke Spalte/)).toHaveTextContent("B49v6w3");
+    expect(screen.getByLabelText("Zeilen dieser Seite")).toHaveValue("28");
+    expect(tool(/Neuer Absatz/)).toHaveTextContent("1 Absatz");
+    // as sent: nothing to send again
+    expect(button("Vorschlag senden")).toBeDisabled();
+    await user.click(tool(/Linke Spalte/));
+    await user.click(word("B49v6w4"));
+    await user.click(button("Vorschlag senden"));
+    await waitFor(() => expect(server.saved).toHaveLength(1));
+    expect(server.saved[0]?.body).toMatchObject({
+      columns: [{ column: 1, hebRefId: ref(49, 6), position: 4 }],
+      lineCount: 28,
+      breaks: [{ hebRefId: ref(49, 7), position: 1, emptyLinesBefore: 2 }],
+    });
+  });
+
+  it("sends an outdated suggestion again unchanged", async () => {
+    server.who = "user";
+    server.pending.set(2, {
+      id: 4,
+      createdAt: "2026-12-25T11:00:00Z",
+      stale: true,
+      content: { columns: [{ column: 1, hebRefId: ref(49, 6), position: 3 }], breaks: [] },
+    });
+    const user = userEvent.setup();
+    show();
+    await ready(2);
+    expect(screen.getByText("Die Seite wurde seit deinem Vorschlag geändert.")).toBeInTheDocument();
+    await user.click(button("Vorschlag laden"));
+    expect(button("Vorschlag senden")).toBeEnabled();
+  });
+
+  it("withdraws the waiting suggestion after asking", async () => {
+    server.who = "user";
+    server.starts.set("2.1", keys[100] as number);
+    server.updated.set(2, "2026-12-25T10:30:00Z");
+    const user = userEvent.setup();
+    show();
+    await ready(2);
+    await user.click(word("B49v6w3"));
+    await user.click(button("Vorschlag senden"));
+    await screen.findByRole("region", { name: "Vorschlag offen" });
+    await user.click(button("Vorschlag zurückziehen"));
+    expect(server.saved).toHaveLength(1);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Vorschlag zurückziehen" }),
+    );
+    expect(await screen.findByText("Vorschlag zurückgezogen.")).toBeInTheDocument();
+    // the page as it stands
+    expect(server.saved[1]?.body).toEqual({
+      updatedAt: "2026-12-25T10:30:00Z",
+      columns: [{ column: 1, hebRefId: ref(49, 6), position: 1 }],
+      breaks: [],
+      lineCount: null,
+    });
+    expect(screen.queryByRole("region", { name: "Vorschlag offen" })).toBeNull();
+    expect(tool(/Linke Spalte/)).toHaveTextContent("B49v6w1");
+    // the choice starts anew with what is missing
+    expect(tool(/Rechte Spalte/)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows the maintainer's reason of the last decision", async () => {
+    server.who = "user";
+    const proposal = {
+      printLayoutId: 3,
+      printLayoutName: layout.name,
+      page: 2,
+      content: {},
+      createdAt: "2026-12-25T11:00:00Z",
+      decidedAt: "2026-12-25T12:00:00Z",
+    };
+    server.mine = [
+      { ...proposal, id: 8, state: "superseded" },
+      { ...proposal, id: 7, state: "rejected", reason: "Die rechte Spalte stimmt nicht." },
+    ];
+    show();
+    await ready(2);
+    expect(await screen.findByText(/wurde abgelehnt\./)).toBeInTheDocument();
+    expect(screen.getByText("Begründung: Die rechte Spalte stimmt nicht.")).toBeInTheDocument();
+  });
+
+  it.each(["maintainer", "user"] as const)(
+    "takes no clicks of a %s while a write is running",
+    async (who) => {
+      server.who = who;
+      let release = () => {};
+      server.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const user = userEvent.setup();
+      show();
+      await ready(2);
+      await user.click(word("B49v6w3"));
+      await user.click(button(who === "user" ? "Vorschlag senden" : "Seite speichern"));
+      expect(screen.getByText(/Klicks zählen erst danach/)).toBeInTheDocument();
+      expect(tool(/Rechte Spalte/)).toBeDisabled();
+      await user.click(word("B49v8w5"));
+      await user.keyboard("{Control>}z{/Control}");
+      await user.type(screen.getByLabelText("Zeilen dieser Seite"), "3");
+      expect(word("B49v8w5")).toHaveAccessibleName("B49v8w5");
+      expect(screen.getByLabelText("Zeilen dieser Seite")).toHaveValue("");
+      release();
+      await waitFor(() => expect(tool(/Rechte Spalte/)).toBeEnabled());
+      // the clicked column is still there, and the next click counts
+      expect(tool(/Linke Spalte/)).toHaveTextContent("B49v6w3");
+      await user.click(word("B49v8w5"));
+      expect(tool(/Rechte Spalte/)).toHaveTextContent("B49v8w5");
+    },
+  );
+
+  it("keeps the choice and its line in one bar above the page", async () => {
+    show();
+    await ready(2);
+    const bar = document.querySelector(".print-editor-bar") as HTMLElement;
+    expect(within(bar).getByRole("group", { name: "Was der nächste Klick setzt" })).toBeVisible();
+    expect(within(bar).getByText(/^Nächster Klick:/)).toBeVisible();
+    // outside the grid: it stays while the whole editor scrolls
+    expect(bar.parentElement).toBe(document.querySelector(".print-editor")?.parentElement);
   });
 
   it("asks an anonymous reader to sign in", async () => {

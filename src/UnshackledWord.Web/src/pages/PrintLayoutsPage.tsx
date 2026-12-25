@@ -12,6 +12,7 @@ import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import type { PrintLayout } from "@/lib/printLayouts/types";
 import { LayoutStateBadge } from "./printLayouts/LayoutStateBadge";
 import { RecordedProgress, StateNote } from "./printLayouts/LayoutStatus";
+import { MySuggestions } from "./printLayouts/MySuggestions";
 
 /** Printed editions (`/print-layouts`, roadmap 0040.8f): everyone reads, signed-in users add one. */
 export function PrintLayoutsPage() {
@@ -29,6 +30,7 @@ export function PrintLayoutsPage() {
       </div>
       <p className="text-fg-muted">{t("printLayouts.intro")}</p>
       <EditionSearch />
+      {status === "authenticated" && <MySuggestions />}
     </section>
   );
 }

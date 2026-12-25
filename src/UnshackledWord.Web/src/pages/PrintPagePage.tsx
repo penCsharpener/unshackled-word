@@ -95,6 +95,8 @@ export function PrintPagePage() {
       !(error instanceof ApiError && error.status < 500) && retryUnlessRateLimited(count, error),
   });
 
+  const opened = location.state as { focusText?: boolean; start?: number } | null;
+
   if (status === "loading") return null;
   if (status === "anonymous") return <Navigate to="/login" replace />;
 
@@ -154,7 +156,8 @@ export function PrintPagePage() {
               layout={layout.data}
               initial={query.data}
               books={books.data}
-              focusText={(location.state as { focusText?: boolean } | null)?.focusText}
+              focusText={opened?.focusText}
+              carried={opened?.start}
             />
           ) : (
             !failed && <p className="text-sm text-fg-muted">{t("printPage.loading")}</p>

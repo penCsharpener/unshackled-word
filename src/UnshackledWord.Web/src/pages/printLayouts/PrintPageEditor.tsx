@@ -12,14 +12,12 @@ import { useToast } from "@/components/Toast";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
 import { useBookFont } from "@/lib/bible/bookFont";
-import { type BookGeometry, type BookPageLayout, layoutColumns } from "@/lib/bible/bookLayout";
-import { measureBookText } from "@/lib/bible/bookMeasure";
 import { bookName } from "@/lib/bible/books";
 import type { BibleStructureBook } from "@/lib/bible/types";
 import { printLayoutProblem } from "@/lib/printLayouts/api";
-import { isLeftPage } from "@/lib/printLayouts/editionPages";
 import {
   draftFrom,
+  draftFromContent,
   type EffectiveStart,
   firstTool,
   isDirty,
@@ -36,11 +34,14 @@ import {
   toPageRequest,
   wordKeyOf,
 } from "@/lib/printLayouts/page";
+import { refreshPrintViews, useMyPrintProposals } from "@/lib/printLayouts/review";
 import type { PrintLayout } from "@/lib/printLayouts/types";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { type EditorMark, EditorText } from "./editor/EditorText";
 import { type PageFailure, pageFailure } from "./editor/messages";
 import { PagePreview } from "./editor/PagePreview";
+import { DecidedSuggestion, PendingSuggestion } from "./editor/PendingSuggestion";
+import { buildPreview, geometryOf, rangeOf } from "./editor/preview";
 import { StalePanel } from "./editor/StalePanel";
 import { useEditorWords } from "./editor/useEditorWords";
 
@@ -67,13 +68,21 @@ export interface PrintPageEditorProps {
   books: readonly BibleStructureBook[];
   /** The page was opened by saving the one before: the text takes the focus. */
   focusText?: boolean;
+  /** The first word of this page as the user just suggested it with the page before. */
+  carried?: number;
 }
 
 /**
  * The page where a printed page is recorded (roadmap 0040.10f, 0040.11f): click the word where each column and the next
  * page begin, set paragraphs and the lines of a short page, and see the page as readers will.
  */
-export function PrintPageEditor({ layout, initial, books, focusText }: PrintPageEditorProps) {
+export function PrintPageEditor({
+  layout,
+  initial,
+  books,
+  focusText,
+  carried,
+}: PrintPageEditorProps) {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const maintainer = hasWriteRole(user);
@@ -91,18 +100,34 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
     },
     [perPage, hasNext],
   );
-  const [state, setState] = useState(() => fresh(initial));
+  const [state, setState] = useState<EditorState>(() => {
+    const opened = fresh(initial);
+    if (carried === undefined) return opened;
+    const draft = {
+      ...opened.draft,
+      columns: opened.draft.columns.map((key, i) => (i === 0 ? carried : key)),
+    };
+    return { ...opened, draft, tool: firstTool(initial, draft, hasNext) };
+  });
   const { data, draft, tool } = state;
   const [emptyLines, setEmptyLines] = useState("0");
   const [failure, setFailure] = useState<PageFailure>();
   const [stale, setStale] = useState<PrintPageData>();
-  /** The draft that was sent as a suggestion: nothing is unsaved while it stands. */
+  /** A draft that is stored elsewhere already (sent, loaded or carried over): leaving it loses nothing. */
+  const [stored, setStored] = useState<PageDraft | undefined>(() =>
+    carried === undefined ? undefined : state.draft,
+  );
+  /** The draft that was just sent. */
   const [sent, setSent] = useState<PageDraft>();
+  /** The pending suggestion as it was loaded into the editor. */
+  const [loaded, setLoaded] = useState<PageDraft>();
+  /** A write is running: clicks would be lost with its answer, so none are taken. */
+  const writing = useRef(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [pad, setPad] = useState(0);
   const [more, setMore] = useState({ before: 0, after: 0 });
 
-  const dirty = sent !== draft && isDirty(data, draft);
+  const dirty = stored !== draft && isDirty(data, draft);
 
   // unsaved clicks: warn on leaving, also on closing the tab
   const unsaved = useRef(dirty);
@@ -159,19 +184,32 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
   const starts = startsOf(data, draft);
 
   // ---- the text ----
+  // what the editor may show besides the stored starts: the carried one and those of the waiting suggestion
+  const [extra] = useState(() => {
+    const waiting = initial.pending?.content;
+    return [
+      ...(carried === undefined ? [] : [carried]),
+      ...(waiting?.columns ?? []).map(wordKeyOf),
+      ...(waiting?.nextPage ? [wordKeyOf(waiting.nextPage)] : []),
+    ];
+  });
   const pageStart = initial.columns[0];
   const nextStart = initial.nextPage;
   const shownRange = useMemo(() => {
     if (!text) return undefined;
     // the window stays while the page is edited: it follows what was loaded, not the clicks
-    const start = pageStart ? text.indexOf(wordKeyOf(pageStart)) : 0;
-    const end = nextStart ? text.indexOf(wordKeyOf(nextStart)) : text.words.length;
+    const also = extra.map((key) => text.indexOf(key));
+    const start = Math.min(pageStart ? text.indexOf(wordKeyOf(pageStart)) : 0, ...also);
+    const end = Math.max(
+      nextStart ? text.indexOf(wordKeyOf(nextStart)) : text.words.length,
+      ...also,
+    );
     const length = Math.max(end - start, 200);
     return {
       from: Math.max(0, start - 80 - more.before * length),
       to: Math.min(text.words.length, end + 200 + more.after * length),
     };
-  }, [text, pageStart, nextStart, more]);
+  }, [text, pageStart, nextStart, more, extra]);
 
   const pageFromKey = starts.columns[0]?.key;
   const pageToKey = starts.next?.key;
@@ -213,6 +251,7 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
 
   // ---- clicks ----
   const change = (make: (draft: PageDraft) => PageDraft, after: (tool: PageTool) => PageTool) => {
+    if (writing.current) return;
     setFailure(undefined);
     setState((current) => ({
       ...current,
@@ -243,6 +282,7 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
       );
     },
     undo: () => {
+      if (writing.current) return;
       setFailure(undefined);
       setState((current) => {
         const last = current.history[current.history.length - 1];
@@ -252,16 +292,12 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
   });
 
   // ---- writing ----
-  const refreshOthers = () => {
-    // the book view asks for the column starts again; the progress of the edition changed
-    queryClient.removeQueries({ queryKey: ["printLayouts", "columns", layout.id] });
-    void queryClient.invalidateQueries({ queryKey: ["printLayouts", "list"] });
-    void queryClient.invalidateQueries({ queryKey: ["printLayouts", "detail", layout.id] });
-  };
+  const pageKey = printPageKey(layout.id, page, user?.userId ?? null);
   const failed = (error: unknown, fallback: string) => {
     const problem = printLayoutProblem(error);
     if (problem?.code === "stale" && problem.current) {
-      setStale(problem.current);
+      // the answer of a refused write has no suggestion: the one that waits still does
+      setStale({ ...problem.current, pending: data.pending });
       return;
     }
     setFailure(
@@ -283,34 +319,58 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
       ),
     );
   };
+  const done = () => {
+    writing.current = false;
+  };
+  /** After a save or a suggestion that set the next page: on to it. */
+  const leadOn = (next: number, suggested: boolean) => {
+    unsaved.current = false;
+    navigate(printPagePath(layout.id, page + 1), {
+      state: { focusText: true, ...(suggested ? { start: next } : {}) },
+    });
+  };
+  /** The page as the server has it now; the draft starts anew from it. */
+  const show = (response: PrintPageData) => {
+    setState((current) => ({ ...fresh(response), tool: current.tool }));
+    setStored(undefined);
+    setSent(undefined);
+    setLoaded(undefined);
+  };
 
   const save = useMutation({
     mutationFn: (value: { data: PrintPageData; draft: PageDraft }) =>
       printPageApi.save(layout.id, page, toPageRequest(value.data, value.draft)),
     onSuccess: (response, value) => {
+      void refreshPrintViews(queryClient);
+      const next = value.draft.next;
       if (isProposal(response)) {
+        const { id, content, createdAt } = response.proposal;
+        setState((current) => ({
+          ...current,
+          data: { ...current.data, pending: { id, content, createdAt, stale: false } },
+        }));
+        setStored(value.draft);
         setSent(value.draft);
+        setLoaded(value.draft);
         toast.show(t("printPage.sent"));
+        if (next !== null) leadOn(next, true);
         return;
       }
-      refreshOthers();
-      queryClient.setQueryData(printPageKey(layout.id, page, user?.userId ?? null), response);
-      toast.show(t("printPage.saved", { page }));
-      if (value.draft.next !== null) {
-        unsaved.current = false;
-        navigate(printPagePath(layout.id, page + 1), { state: { focusText: true } });
-      } else {
-        setState((current) => ({ ...fresh(response), tool: current.tool }));
-      }
+      queryClient.setQueryData(pageKey, response);
+      // a user's write that changes nothing drops the waiting suggestion
+      toast.show(t(maintainer ? "printPage.saved" : "printPage.unchanged", { page }));
+      if (next !== null) leadOn(next, !maintainer);
+      else show(response);
     },
     onError: (error) => failed(error, "printPage.saveFailed"),
+    onSettled: done,
   });
   const clear = useMutation({
     mutationFn: () => printPageApi.clear(layout.id, page, data.updatedAt),
     onSuccess: (response) => {
       setConfirmClear(false);
-      refreshOthers();
-      queryClient.setQueryData(printPageKey(layout.id, page, user?.userId ?? null), response);
+      void refreshPrintViews(queryClient);
+      queryClient.setQueryData(pageKey, response);
       setState(fresh(response));
       toast.show(t("printPage.cleared", { page }));
     },
@@ -318,14 +378,69 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
       setConfirmClear(false);
       failed(error, "printPage.clearFailed");
     },
+    onSettled: done,
   });
-  const busy = save.isPending || clear.isPending;
-  const canSave = dirty && !busy && !stale;
+  const withdraw = useMutation({
+    mutationFn: async (current: PrintPageData) => {
+      // sending the page as it stands drops the suggestion
+      const send = (at: PrintPageData) =>
+        printPageApi.save(layout.id, page, toPageRequest(at, draftFrom(at, perPage)));
+      let response: Awaited<ReturnType<typeof send>>;
+      try {
+        response = await send(current);
+      } catch (error) {
+        const problem = printLayoutProblem(error);
+        if (problem?.code !== "stale" || !problem.current) throw error;
+        response = await send(problem.current);
+      }
+      if (isProposal(response)) throw new Error("not withdrawn");
+      return response;
+    },
+    onSuccess: (response) => {
+      void refreshPrintViews(queryClient);
+      queryClient.setQueryData(pageKey, response);
+      // what the user typed on their own stays
+      if (draft === stored || !dirty) {
+        show(response);
+        setState(fresh(response));
+      } else {
+        setState((current) => ({ ...current, data: response }));
+        setLoaded(undefined);
+      }
+      toast.show(t("printPage.withdrawn"));
+    },
+    onError: (error) => failed(error, "printPage.withdrawFailed"),
+    onSettled: done,
+  });
+  const busy = save.isPending || clear.isPending || withdraw.isPending;
+  // an outdated suggestion may be sent again unchanged, on top of the page as it is now
+  const resend = !!data.pending?.stale && draft === loaded;
+  const canSave = (dirty || resend) && !busy && !stale;
   const submit = () => {
-    if (!canSave) return;
+    if (!canSave || writing.current) return;
+    writing.current = true;
     setFailure(undefined);
     save.mutate({ data, draft });
   };
+  const loadPending = () => {
+    if (!data.pending || writing.current) return;
+    const next = draftFromContent(data.pending.content, perPage);
+    change(
+      () => next,
+      (kept) => kept,
+    );
+    setStored(next);
+    setLoaded(next);
+    setSent(undefined);
+  };
+  const mine = useMyPrintProposals(!maintainer);
+  const latest = mine.data?.find(
+    (p) => p.printLayoutId === layout.id && p.page === page && p.state !== "superseded",
+  );
+  const decided =
+    !data.pending && (latest?.state === "accepted" || latest?.state === "rejected")
+      ? latest
+      : undefined;
 
   const keys = useStableCallbacks({
     down: (event: KeyboardEvent) => {
@@ -346,15 +461,7 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
   }, [keys]);
 
   // ---- the preview ----
-  const geometry = useMemo<BookGeometry>(
-    () => ({
-      columns: perPage,
-      linesPerColumn: layout.linesPerColumn,
-      columnWidth: layout.columnWidthEm,
-      versePerLine: layout.versePerLine,
-    }),
-    [perPage, layout.linesPerColumn, layout.columnWidthEm, layout.versePerLine],
-  );
+  const geometry = useMemo(() => geometryOf(layout), [layout]);
   const typedLines = Number(draft.lineCount);
   const lines =
     Number.isInteger(typedLines) && typedLines >= 1 && typedLines <= layout.linesPerColumn
@@ -362,62 +469,13 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
       : layout.linesPerColumn;
   const preview = useMemo(() => {
     if (!text || font.status !== "ready") return undefined;
-    const now = startsOf(data, draft);
-    const end = now.next ? text.indexOf(now.next.key) : text.words.length;
-    const at: number[] = [];
-    now.columns.forEach((start, column) => {
-      const previous = at[column - 1] ?? 0;
-      let index = start ? text.indexOf(start.key) : previous;
-      // a computed start that a click has overtaken: share what is left
-      if (column > 0 && index < previous) index = previous + Math.round((end - previous) / 2);
-      at.push(index);
-    });
-    const from = at[0] ?? 0;
-    const to = Math.max(from, end);
-    const columns = at.map((start, i) => ({
-      start: Math.min(start, to),
-      end: Math.min(at[i + 1] ?? to, to),
+    return buildPreview(text, books, layout, geometry, page, {
+      ...startsOf(data, draft),
+      breaks: draft.breaks,
       lines,
-    }));
-    const titles = new Map<number, string>();
-    text.words.forEach((word, index) => {
-      if (text.words[index - 1]?.book !== word.book) {
-        // the printed book is German, whatever the language of the interface
-        titles.set(index, books.find((b) => b.id === word.book)?.nameDe ?? "");
-      }
     });
-    const breaks = new Map<number, number>();
-    for (const [key, gap] of draft.breaks) {
-      const index = text.indexOf(key);
-      if (index >= from && index < to) breaks.set(index, gap);
-    }
-    const laid = layoutColumns({
-      words: text.words,
-      titles,
-      geometry,
-      measure: measureBookText,
-      breaks,
-      pages: [
-        {
-          number: page,
-          side: isLeftPage(page, layout.evenPagesLeft) ? "left" : "right",
-          estimated: false,
-          columns,
-        },
-      ],
-    })[0] as BookPageLayout;
-    return {
-      page: laid,
-      from,
-      to,
-      estimated: now.columns.map((start) => start?.source === "estimated"),
-    };
-  }, [text, font.status, data, draft, lines, books, geometry, page, layout.evenPagesLeft]);
-  const rangeWords = preview && text && [text.words[preview.from], text.words[preview.to - 1]];
-  const range =
-    rangeWords?.[0] && rangeWords[1]
-      ? `${chapterName(rangeWords[0].book ?? 0, rangeWords[0].chapter)},${rangeWords[0].verse} – ${chapterName(rangeWords[1].book ?? 0, rangeWords[1].chapter)},${rangeWords[1].verse}`
-      : "";
+  }, [text, font.status, data, draft, lines, books, layout, geometry, page]);
+  const range = preview && text ? rangeOf(text, preview.from, preview.to, chapterName) : "";
   const overflow = Math.max(0, ...(preview?.page.columns.map((c) => c.overflow ?? 0) ?? []));
 
   const describe = (start: EffectiveStart | undefined) => {
@@ -439,24 +497,26 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
     failure?.field === field ? failure.message : "";
 
   return (
-    <div className="print-editor">
-      <div className="print-editor-tools flex flex-col gap-2">
-        <p className="text-sm text-fg-muted">{t("printPage.intro")}</p>
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-fg-muted">{t("printPage.intro")}</p>
+      {/* stays below the header while the words are clicked */}
+      <div className="print-editor-bar flex flex-col gap-2">
         <fieldset
           aria-label={t("printPage.tools")}
-          className="grid grid-cols-2 gap-2 lg:grid-cols-1"
+          className="grid grid-cols-2 gap-2 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr"
         >
           {tools.map((value) => (
             <Button
               key={value}
               size="sm"
               aria-pressed={tool === value}
+              disabled={busy}
               data-invalid={failure?.field === "tools" && failure.tool === value ? "" : undefined}
               className="min-w-0 flex-col items-start! text-left data-invalid:border-accent"
               onClick={() => setState((current) => ({ ...current, tool: value }))}
             >
               <span className="font-semibold">{toolName(value)}</span>
-              <span className="max-w-full break-words text-xs text-fg-muted">
+              <span className="line-clamp-2 max-w-full whitespace-normal break-words text-xs text-fg-muted">
                 {value === "break"
                   ? t("printPage.paragraphs", { count: draft.breaks.size })
                   : describe(value === "next" ? starts.next : starts.columns[value])}
@@ -464,212 +524,236 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
             </Button>
           ))}
         </fieldset>
-        {tool === "break" && (
-          <Select
-            label={t("printPage.emptyLines")}
-            value={emptyLines}
-            onChange={setEmptyLines}
-            options={EMPTY_LINE_OPTIONS}
-          />
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p role="status" className="text-sm font-semibold">
+            {busy ? t("printPage.writing") : t("printPage.nowSetting", { tool: toolName(tool) })}
+          </p>
+          {tool === "break" && (
+            <Select
+              label={t("printPage.emptyLines")}
+              value={emptyLines}
+              onChange={setEmptyLines}
+              options={EMPTY_LINE_OPTIONS}
+            />
+          )}
+        </div>
         <FormError message={messageOf("tools")} />
       </div>
 
-      <div className="print-editor-text flex min-w-0 flex-col gap-2">
-        <p role="status" className="text-sm font-semibold">
-          {t("printPage.nowSetting", { tool: toolName(tool) })}
-        </p>
-        {isError && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
-            <p>{t("bible.chapter.error")}</p>
-            <Button size="sm" onClick={retry}>
-              {t("bible.retry")}
-            </Button>
-          </div>
-        )}
-        {text && shownRange ? (
-          <>
-            {(shownRange.from > 0 || moreBefore) && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  if (shownRange.from === 0) setPad((n) => n + 1);
-                  setMore((m) => ({ ...m, before: m.before + 1 }));
-                }}
-              >
-                {t("printPage.moreBefore")}
+      <div className="print-editor">
+        <div
+          aria-busy={busy}
+          className="print-editor-text flex min-w-0 flex-col gap-2 aria-busy:opacity-60"
+        >
+          {isError && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+              <p>{t("bible.chapter.error")}</p>
+              <Button size="sm" onClick={retry}>
+                {t("bible.retry")}
               </Button>
-            )}
-            <EditorText
-              words={text.words}
-              from={shownRange.from}
-              to={shownRange.to}
-              pageFrom={pageFrom}
-              pageTo={pageTo}
-              marks={marks}
-              refused={failure?.word}
-              label={t("printPage.text")}
-              chapterName={chapterName}
-              onPick={actions.pick}
-              autoFocus={focusText}
+            </div>
+          )}
+          {text && shownRange ? (
+            <>
+              {(shownRange.from > 0 || moreBefore) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (shownRange.from === 0) setPad((n) => n + 1);
+                    setMore((m) => ({ ...m, before: m.before + 1 }));
+                  }}
+                >
+                  {t("printPage.moreBefore")}
+                </Button>
+              )}
+              <EditorText
+                words={text.words}
+                from={shownRange.from}
+                to={shownRange.to}
+                pageFrom={pageFrom}
+                pageTo={pageTo}
+                marks={marks}
+                refused={failure?.word}
+                label={t("printPage.text")}
+                chapterName={chapterName}
+                onPick={actions.pick}
+                autoFocus={focusText}
+              />
+              {(shownRange.to < text.words.length || moreAfter) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (shownRange.to === text.words.length) setPad((n) => n + 1);
+                    setMore((m) => ({ ...m, after: m.after + 1 }));
+                  }}
+                >
+                  {t("printPage.moreAfter")}
+                </Button>
+              )}
+            </>
+          ) : (
+            !isError && <p className="text-sm text-fg-muted">{t("printPage.loading")}</p>
+          )}
+        </div>
+
+        <div className="print-editor-rest flex min-w-0 flex-col gap-3">
+          {stale && (
+            <StalePanel
+              current={stale}
+              wordName={wordName}
+              columnName={columnName}
+              onLoad={() => {
+                show(stale);
+                setState(fresh(stale));
+                setStale(undefined);
+                setFailure(undefined);
+              }}
+              onKeep={() => {
+                setState((current) => ({
+                  data: stale,
+                  draft: rebaseDraft(current.data, stale, current.draft),
+                  tool: current.tool,
+                  history: [],
+                }));
+                setStored(undefined);
+                setSent(undefined);
+                setLoaded(undefined);
+                setStale(undefined);
+                setFailure(undefined);
+              }}
             />
-            {(shownRange.to < text.words.length || moreAfter) && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  if (shownRange.to === text.words.length) setPad((n) => n + 1);
-                  setMore((m) => ({ ...m, after: m.after + 1 }));
-                }}
-              >
-                {t("printPage.moreAfter")}
-              </Button>
-            )}
-          </>
-        ) : (
-          !isError && <p className="text-sm text-fg-muted">{t("printPage.loading")}</p>
-        )}
-      </div>
-
-      <div className="print-editor-rest flex min-w-0 flex-col gap-3">
-        {stale && (
-          <StalePanel
-            current={stale}
-            wordName={wordName}
-            columnName={columnName}
-            onLoad={() => {
-              setState(fresh(stale));
-              setStale(undefined);
-              setSent(undefined);
-              setFailure(undefined);
-            }}
-            onKeep={() => {
-              setState((current) => ({
-                data: stale,
-                draft: rebaseDraft(current.data, stale, current.draft),
-                tool: current.tool,
-                history: [],
-              }));
-              setStale(undefined);
-              setSent(undefined);
-              setFailure(undefined);
-            }}
-          />
-        )}
-        {overflow > 0 && (
-          <p role="alert" className="text-sm font-semibold text-accent">
-            {t("printPage.tooLong", { count: overflow })} {t("printPage.tooLongHint")}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" disabled={!canSave} onClick={submit}>
-            {maintainer ? t("printPage.save") : t("printPage.send")}
-          </Button>
-          <Button disabled={state.history.length === 0 || busy} onClick={actions.undo}>
-            {t("printPage.undo")}
-          </Button>
-        </div>
-        <FormError message={messageOf("form") || messageOf("page")} />
-        {sent && sent === draft && (
-          <p role="status" className="text-sm">
-            {t("printPage.sentNote")}
-          </p>
-        )}
-        {data.pending && !sent && <p className="text-sm">{t("printPage.pending")}</p>}
-        <div className="flex flex-col gap-1">
-          <TextField
-            label={t("printPage.lineCount")}
-            value={draft.lineCount}
-            onChange={(value) =>
-              change(
-                (d) => ({ ...d, lineCount: value }),
-                (kept) => kept,
-              )
-            }
-            inputMode="numeric"
-            required={false}
-            size="sm"
-            placeholder={String(layout.linesPerColumn)}
-            invalid={failure?.field === "lines"}
-          />
-          <p className="text-xs text-fg-muted">{t("printPage.lineCountHelp")}</p>
-          <FormError message={messageOf("lines")} />
-        </div>
-        <FormError message={messageOf("breaks")} />
-        {breakList.length > 0 && (
-          <div className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold">{t("printPage.paragraphList")}</h2>
-            <ul className="flex flex-col gap-1">
-              {breakList.map(([key, gap]) => (
-                <li key={key} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className={failure?.word === key ? "font-semibold text-accent" : ""}>
-                    {wordName(key)}
-                  </span>
-                  <Select
-                    label={t("printPage.emptyLinesOf", { word: wordName(key) })}
-                    labelHidden
-                    value={String(gap)}
-                    options={EMPTY_LINE_OPTIONS}
-                    onChange={(value) =>
-                      change(
-                        (d) => ({ ...d, breaks: new Map(d.breaks).set(key, Number(value)) }),
-                        (kept) => kept,
-                      )
-                    }
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("printPage.removeParagraph", { word: wordName(key) })}
-                    title={t("printPage.removeParagraph", { word: wordName(key) })}
-                    onClick={() =>
-                      change(
-                        (d) => {
-                          const breaks = new Map(d.breaks);
-                          breaks.delete(key);
-                          return { ...d, breaks };
-                        },
-                        (kept) => kept,
-                      )
-                    }
-                  >
-                    <Icon name="bin" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {maintainer && isRecorded(data) && (
-          <Button
-            size="sm"
-            className="self-start"
-            disabled={busy || !!stale}
-            onClick={() => setConfirmClear(true)}
-          >
-            {t("printPage.clear")}
-          </Button>
-        )}
-      </div>
-
-      <div className="print-editor-preview min-w-0">
-        {preview ? (
-          <PagePreview
-            page={preview.page}
-            geometry={geometry}
-            range={range}
-            lines={lines}
-            estimated={preview.estimated}
-          />
-        ) : font.status === "error" ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
-            <p>{t("bible.book.fontError")}</p>
-            <Button size="sm" onClick={font.retry}>
-              {t("bible.retry")}
+          )}
+          {!maintainer && data.pending && (
+            <PendingSuggestion
+              pending={data.pending}
+              loaded={draft === loaded}
+              busy={busy || !!stale}
+              onLoad={loadPending}
+              onWithdraw={() => {
+                if (writing.current) return;
+                writing.current = true;
+                setFailure(undefined);
+                withdraw.mutate(data);
+              }}
+            />
+          )}
+          {decided && <DecidedSuggestion proposal={decided} />}
+          {overflow > 0 && (
+            <p role="alert" className="text-sm font-semibold text-accent">
+              {t("printPage.tooLong", { count: overflow })} {t("printPage.tooLongHint")}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" disabled={!canSave} onClick={submit}>
+              {maintainer ? t("printPage.save") : t("printPage.send")}
+            </Button>
+            <Button disabled={state.history.length === 0 || busy} onClick={actions.undo}>
+              {t("printPage.undo")}
             </Button>
           </div>
-        ) : null}
+          <FormError message={messageOf("form") || messageOf("page")} />
+          {sent && sent === draft && (
+            <p role="status" className="text-sm">
+              {t("printPage.sentNote")}
+            </p>
+          )}
+          <div className="flex flex-col gap-1">
+            <TextField
+              label={t("printPage.lineCount")}
+              value={draft.lineCount}
+              onChange={(value) =>
+                change(
+                  (d) => ({ ...d, lineCount: value }),
+                  (kept) => kept,
+                )
+              }
+              inputMode="numeric"
+              readOnly={busy}
+              required={false}
+              size="sm"
+              placeholder={String(layout.linesPerColumn)}
+              invalid={failure?.field === "lines"}
+            />
+            <p className="text-xs text-fg-muted">{t("printPage.lineCountHelp")}</p>
+            <FormError message={messageOf("lines")} />
+          </div>
+          <FormError message={messageOf("breaks")} />
+          {breakList.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-semibold">{t("printPage.paragraphList")}</h2>
+              <ul className="flex flex-col gap-1">
+                {breakList.map(([key, gap]) => (
+                  <li key={key} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className={failure?.word === key ? "font-semibold text-accent" : ""}>
+                      {wordName(key)}
+                    </span>
+                    <Select
+                      label={t("printPage.emptyLinesOf", { word: wordName(key) })}
+                      labelHidden
+                      value={String(gap)}
+                      options={EMPTY_LINE_OPTIONS}
+                      onChange={(value) =>
+                        change(
+                          (d) => ({ ...d, breaks: new Map(d.breaks).set(key, Number(value)) }),
+                          (kept) => kept,
+                        )
+                      }
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("printPage.removeParagraph", { word: wordName(key) })}
+                      title={t("printPage.removeParagraph", { word: wordName(key) })}
+                      onClick={() =>
+                        change(
+                          (d) => {
+                            const breaks = new Map(d.breaks);
+                            breaks.delete(key);
+                            return { ...d, breaks };
+                          },
+                          (kept) => kept,
+                        )
+                      }
+                    >
+                      <Icon name="bin" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {maintainer && isRecorded(data) && (
+            <Button
+              size="sm"
+              className="self-start"
+              disabled={busy || !!stale}
+              onClick={() => setConfirmClear(true)}
+            >
+              {t("printPage.clear")}
+            </Button>
+          )}
+        </div>
+
+        <div className="print-editor-preview min-w-0">
+          {preview ? (
+            <PagePreview
+              page={preview.page}
+              geometry={geometry}
+              range={range}
+              lines={lines}
+              estimated={preview.estimated}
+            />
+          ) : font.status === "error" ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+              <p>{t("bible.book.fontError")}</p>
+              <Button size="sm" onClick={font.retry}>
+                {t("bible.retry")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <Dialog
@@ -679,7 +763,14 @@ export function PrintPageEditor({ layout, initial, books, focusText }: PrintPage
         title={t("printPage.clearTitle", { page })}
         footer={
           <>
-            <Button variant="primary" disabled={clear.isPending} onClick={() => clear.mutate()}>
+            <Button
+              variant="primary"
+              disabled={clear.isPending}
+              onClick={() => {
+                writing.current = true;
+                clear.mutate();
+              }}
+            >
               {t("printPage.clearConfirm")}
             </Button>
             <Button disabled={clear.isPending} onClick={() => setConfirmClear(false)}>
