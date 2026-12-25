@@ -406,3 +406,19 @@ describe("print editions: form", () => {
     expect(sent(mock, "DELETE")).toHaveLength(1);
   });
 });
+
+describe("print editions: recording", () => {
+  it("links the editor for signed-in users only", async () => {
+    stub("user");
+    const signedIn = show("/print-layouts/3");
+    expect(await screen.findByRole("link", { name: "Seite erfassen" })).toHaveAttribute(
+      "href",
+      "/edit/print-layouts/3/1",
+    );
+    signedIn.unmount();
+    stub("anonymous");
+    show("/print-layouts/3");
+    expect(await screen.findByRole("heading", { name: "Taschenbibel" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Seite erfassen" })).not.toBeInTheDocument();
+  });
+});

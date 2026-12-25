@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router";
+import { buttonClasses } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
 import { ApiError, describeApiError } from "@/lib/api";
@@ -10,6 +11,7 @@ import { LayoutDetails } from "./printLayouts/LayoutDetails";
 import { LayoutStateBadge } from "./printLayouts/LayoutStateBadge";
 import { RecordedProgress, StateNote } from "./printLayouts/LayoutStatus";
 import { PrintLayoutForm } from "./printLayouts/PrintLayoutForm";
+import { printPagePath } from "./printLayouts/PrintPageEditor";
 
 function BackLink() {
   const { t } = useTranslation();
@@ -73,6 +75,14 @@ export function PrintLayoutPage() {
             <StateNote layout={layout} />
           </div>
           <RecordedProgress layout={layout} />
+          {user && layout.state !== "rejected" && (
+            <Link
+              to={printPagePath(layout.id, layout.firstPage)}
+              className={`self-start ${buttonClasses({ variant: "primary" })}`}
+            >
+              {t("printPage.title")}
+            </Link>
+          )}
           {canChange ? (
             <PrintLayoutForm key={layout.id} layout={layout} />
           ) : (

@@ -95,6 +95,7 @@ const columnsOf = (starts = SHARED, recorded: number[] = []): PrintColumns => ({
 let editions: PrintLayout[] = [edition];
 let columns = columnsOf();
 const calls: string[] = [];
+let signedIn = false;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 function stubFetch() {
@@ -104,7 +105,11 @@ function stubFetch() {
       const path = new URL(String(input), "http://localhost").pathname.replace(/^\/api/, "");
       calls.push(path);
       if (path === "/meta-bible/structure") return json({ books });
-      if (path.startsWith("/auth/me")) return new Response("", { status: 401 });
+      if (path.startsWith("/auth/me")) {
+        return signedIn
+          ? json({ userId: 1, email: "ada@example.org", displayName: "Ada", roles: ["user"] })
+          : new Response("", { status: 401 });
+      }
       if (path === "/revision/levels") return json([]);
       if (path === "/printLayouts") return json({ printLayouts: editions });
       if (path === "/printLayouts/3/columns") return json(columns);
@@ -126,6 +131,7 @@ beforeEach(async () => {
   editions = [edition];
   columns = columnsOf();
   calls.length = 0;
+  signedIn = false;
   Object.defineProperty(document, "fonts", {
     configurable: true,
     value: { load: async () => [{}], add: () => {} },
@@ -202,6 +208,21 @@ describe("book view with a printed edition", () => {
     expect(await word("B50v1w1")).toBeInTheDocument();
     // the other book's words are words too
     expect(await word("B49v6w1")).not.toHaveAttribute("data-word-key");
+  });
+
+  it("offers to record the shown page, only when signed in", async () => {
+    renderPage();
+    await page(101);
+    expect(screen.queryByRole("link", { name: "Seite erfassen" })).not.toBeInTheDocument();
+    cleanup();
+    signedIn = true;
+    const user = userEvent.setup();
+    renderPage();
+    await page(101);
+    const link = () => screen.getByRole("link", { name: "Seite erfassen" });
+    await waitFor(() => expect(link()).toHaveAttribute("href", "/edit/print-layouts/3/101"));
+    await user.click(next());
+    await waitFor(() => expect(link()).toHaveAttribute("href", "/edit/print-layouts/3/102"));
   });
 
   it("turns over book borders without losing a word", async () => {

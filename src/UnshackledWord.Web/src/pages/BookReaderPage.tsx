@@ -84,6 +84,7 @@ import { useReaderStores, useWordControls } from "./chapter/useWordControls";
 import { type VerseListContext, VerseListPane } from "./chapter/VerseListPane";
 import { WordDetailPanel } from "./chapter/WordDetailPanel";
 import { WordHoverTip } from "./chapter/WordHoverTip";
+import { printPagePath } from "./printLayouts/PrintPageEditor";
 
 /** Position of a turned page, kept in the history entry: it survives a reload and a change of the version. */
 interface BookLocationState {
@@ -291,6 +292,15 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       return `${named(first)} – ${end}`;
     },
     [all, sorted, i18n.language],
+  );
+
+  const editionId = laid.edition?.id;
+  const recordHref = useMemo(
+    () =>
+      signedIn && editionId !== undefined
+        ? (page: number) => printPagePath(editionId, page)
+        : undefined,
+    [signedIn, editionId],
   );
 
   const { words: selection, sheet, sheetTools } = useReaderStores();
@@ -1025,6 +1035,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           onLeave={leave}
           content={content}
           arrival={arrival.current}
+          recordHref={recordHref}
           onShow={onShow}
           onArrow={keys.arrow}
           areaProps={paint}

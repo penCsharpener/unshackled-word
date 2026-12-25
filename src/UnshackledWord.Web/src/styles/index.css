@@ -2590,6 +2590,39 @@ main:has(> .book-layout) {
   color: var(--color-read);
 }
 
+/*
+ * The editor "Seite erfassen" (roadmap 0040.10f): one below the other; from 64rem the tools and fields, the text and
+ * the preview stand side by side.
+ */
+.print-editor {
+  /* what a column beside the tools may take of the window, so that the tools stay in sight */
+  --print-editor-h: max(20rem, calc(100dvh - var(--app-header-h) - var(--spacing) * 56));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--spacing) * 4);
+}
+@media (width >= 64rem) {
+  .print-editor {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+  }
+  .print-editor-tools {
+    grid-area: 1 / 1;
+  }
+  .print-editor-text {
+    grid-area: 1 / 2 / span 2;
+  }
+  .print-editor-rest {
+    grid-area: 2 / 1;
+  }
+  .print-editor-preview {
+    grid-area: 1 / 3 / span 2;
+  }
+  .print-editor-text > section {
+    max-height: var(--print-editor-h);
+  }
+}
+
 /* The dock takes its room below the page bar; the study sheet lies over the page and leaves room to scroll. */
 :root:has(.study-dock) .book-view {
   padding-bottom: var(--dock-h);

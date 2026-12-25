@@ -1,0 +1,215 @@
+/**
+ * One printed page as the editor "Seite erfassen" sees and sends it (roadmap 0040.10f, 0040.11f). Mirrors
+ * `Domain.WebApi/PrintLayouts/PrintPageContracts.cs`; the draft logic is pure: no React, no DOM.
+ */
+import { api } from "@/lib/api";
+
+export interface PageStart {
+  page: number;
+  column: number;
+  hebRefId: number;
+  position: number;
+  quotedWord: string;
+  estimated: boolean;
+  check?: boolean;
+}
+
+export interface PageBreak {
+  hebRefId: number;
+  position: number;
+  emptyLinesBefore: number;
+  quotedWord: string;
+  check?: boolean;
+}
+
+export interface PrintPageData {
+  printLayoutId: number;
+  page: number;
+  /** Sent back with the next write; absent if nothing is recorded for the page. */
+  updatedAt?: string;
+  lineCount?: number;
+  columns: PageStart[];
+  nextPage?: PageStart;
+  breaks: PageBreak[];
+  /** The caller's own suggestion that still waits (roadmap 0040.12f shows more). */
+  pending?: { id: number };
+}
+
+export interface SavePrintPageRequest {
+  updatedAt?: string;
+  columns: { column: number; hebRefId: number; position: number }[];
+  breaks: { hebRefId: number; position: number; emptyLinesBefore: number }[];
+  lineCount: number | null;
+  nextPage?: { hebRefId: number; position: number };
+}
+
+/** A maintainer gets the saved page (200), anybody else the stored suggestion (202). */
+export type SavePrintPageResponse = PrintPageData | { proposal: { id: number } };
+
+export const isProposal = (
+  response: SavePrintPageResponse,
+): response is { proposal: { id: number } } => "proposal" in response;
+
+const pagePath = (id: number, page: number) => `/printLayouts/${id}/pages/${page}`;
+
+export const printPageKey = (id: number, page: number, userId: number | null) =>
+  ["printLayouts", "page", id, page, userId] as const;
+
+export const printPageApi = {
+  get: (id: number, page: number, signal?: AbortSignal) =>
+    api.get<PrintPageData>(pagePath(id, page), signal),
+  save: (id: number, page: number, body: SavePrintPageRequest) =>
+    api.put<SavePrintPageResponse>(pagePath(id, page), body),
+  clear: (id: number, page: number, updatedAt: string | undefined) =>
+    api.delete<PrintPageData>(
+      pagePath(id, page) + (updatedAt ? `?updatedAt=${encodeURIComponent(updatedAt)}` : ""),
+    ),
+};
+
+/** A word of Elb1871 as one number in reading order (the same as in `editionPages.ts`). */
+export const wordKeyOf = (word: { hebRefId: number; position: number }) =>
+  word.hebRefId * 1000 + word.position;
+export const wordOfKey = (key: number) => ({
+  hebRefId: Math.floor(key / 1000),
+  position: key % 1000,
+});
+
+/** What a click on a word sets: the start of a column (0, 1), of the next page, or a paragraph. */
+export type PageTool = 0 | 1 | "next" | "break";
+
+export interface PageDraft {
+  /** Per column its first word, `null` while nothing is recorded or set. */
+  columns: readonly (number | null)[];
+  /** Set by the user only; `null` leaves the next page as it is. */
+  next: number | null;
+  /** As typed; empty = a full page. */
+  lineCount: string;
+  /** Empty lines by word. */
+  breaks: ReadonlyMap<number, number>;
+}
+
+export const startOfColumn = (data: PrintPageData, column: number) =>
+  data.columns.find((c) => c.column === column + 1);
+
+export function draftFrom(data: PrintPageData, perPage: number): PageDraft {
+  return {
+    columns: Array.from({ length: perPage }, (_, column) => {
+      const start = startOfColumn(data, column);
+      return start && !start.estimated ? wordKeyOf(start) : null;
+    }),
+    next: null,
+    lineCount: data.lineCount === undefined ? "" : String(data.lineCount),
+    breaks: new Map(data.breaks.map((b) => [wordKeyOf(b), b.emptyLinesBefore])),
+  };
+}
+
+export type StartSource = "set" | "recorded" | "estimated";
+export interface EffectiveStart {
+  key: number;
+  source: StartSource;
+  check?: boolean;
+}
+
+function effective(
+  chosen: number | null,
+  stored: PageStart | undefined,
+): EffectiveStart | undefined {
+  const known = stored && wordKeyOf(stored);
+  if (chosen !== null && (chosen !== known || stored?.estimated))
+    return { key: chosen, source: "set" };
+  if (!stored) return undefined;
+  return {
+    key: wordKeyOf(stored),
+    source: stored.estimated ? "estimated" : "recorded",
+    check: stored.check,
+  };
+}
+
+/** Where the columns and the next page start as things stand: set, recorded or estimated. */
+export function startsOf(data: PrintPageData, draft: PageDraft) {
+  return {
+    columns: draft.columns.map((key, column) => effective(key, startOfColumn(data, column))),
+    next: effective(draft.next, data.nextPage),
+  };
+}
+
+const sameBreaks = (a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>) =>
+  a.size === b.size && [...a].every(([key, lines]) => b.get(key) === lines);
+
+export function isDirty(data: PrintPageData, draft: PageDraft): boolean {
+  const base = draftFrom(data, draft.columns.length);
+  return (
+    draft.next !== null ||
+    draft.lineCount.trim() !== base.lineCount ||
+    draft.columns.some((key, i) => key !== base.columns[i]) ||
+    !sameBreaks(draft.breaks, base.breaks)
+  );
+}
+
+export function toPageRequest(data: PrintPageData, draft: PageDraft): SavePrintPageRequest {
+  const starts = startsOf(data, draft);
+  const from = starts.columns[0]?.key;
+  const to = starts.next && starts.next.source !== "estimated" ? starts.next.key : undefined;
+  const loaded = draftFrom(data, draft.columns.length).breaks;
+  const lines = draft.lineCount.trim();
+  return {
+    updatedAt: data.updatedAt,
+    columns: draft.columns.flatMap((key, column) =>
+      key === null ? [] : [{ column: column + 1, ...wordOfKey(key) }],
+    ),
+    breaks: [...draft.breaks]
+      // a paragraph that a moved page boundary hands to a neighbour is kept by the server if it is not sent
+      .filter(
+        ([key, gap]) =>
+          loaded.get(key) !== gap ||
+          ((from === undefined || key >= from) && (to === undefined || key < to)),
+      )
+      .sort(([a], [b]) => a - b)
+      .map(([key, emptyLinesBefore]) => ({ ...wordOfKey(key), emptyLinesBefore })),
+    // anything but a whole number is refused by the server with its code
+    lineCount: lines === "" ? null : /^\d{1,4}$/.test(lines) ? Number(lines) : 0,
+    ...(draft.next === null ? {} : { nextPage: wordOfKey(draft.next) }),
+  };
+}
+
+/** The user's changes against `base`, put on top of the page as it is now. */
+export function rebaseDraft(
+  base: PrintPageData,
+  current: PrintPageData,
+  draft: PageDraft,
+): PageDraft {
+  const perPage = draft.columns.length;
+  const before = draftFrom(base, perPage);
+  const now = draftFrom(current, perPage);
+  const breaks = new Map(now.breaks);
+  for (const [key, lines] of draft.breaks) {
+    if (before.breaks.get(key) !== lines) breaks.set(key, lines);
+  }
+  for (const key of before.breaks.keys()) if (!draft.breaks.has(key)) breaks.delete(key);
+  return {
+    columns: draft.columns.map((key, i) =>
+      key !== before.columns[i] ? key : (now.columns[i] ?? null),
+    ),
+    next: draft.next,
+    lineCount: draft.lineCount.trim() !== before.lineCount ? draft.lineCount : now.lineCount,
+    breaks,
+  };
+}
+
+/** The first thing still to record on a page. */
+export function firstTool(data: PrintPageData, draft: PageDraft, hasNext: boolean): PageTool {
+  const missing = draft.columns.indexOf(null);
+  if (missing >= 0) return missing as 0 | 1;
+  return hasNext && (!data.nextPage || data.nextPage.estimated) ? "next" : 0;
+}
+
+/** Where the choice goes after a click. */
+export function toolAfter(tool: PageTool, perPage: number, hasNext: boolean): PageTool {
+  if (tool === 0 && perPage === 2) return 1;
+  if ((tool === 0 || tool === 1) && hasNext) return "next";
+  return tool;
+}
+
+/** Whether anything is recorded that clearing the page would remove. */
+export const isRecorded = (data: PrintPageData) =>
+  data.lineCount !== undefined || data.breaks.length > 0 || data.columns.some((c) => !c.estimated);

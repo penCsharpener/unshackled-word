@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "./Button";
+import { Link } from "react-router";
+import { Button, buttonClasses } from "./Button";
 import { Icon } from "./Icon";
 
 export interface BookPageBarProps {
@@ -9,6 +10,8 @@ export interface BookPageBarProps {
   canPrevious: boolean;
   canNext: boolean;
   onTurn: (step: -1 | 1) => void;
+  /** Where the shown printed page is recorded (roadmap 0040.10f); absent: no link. */
+  recordHref?: string;
 }
 
 /** Bar below the book: turn back, position, turn forward. */
@@ -17,6 +20,7 @@ export const BookPageBar = memo(function BookPageBar({
   canPrevious,
   canNext,
   onTurn,
+  recordHref,
 }: BookPageBarProps) {
   const { t } = useTranslation();
   return (
@@ -44,6 +48,17 @@ export const BookPageBar = memo(function BookPageBar({
       >
         <Icon name="next" size="md" />
       </Button>
+      {recordHref && (
+        <Link
+          to={recordHref}
+          aria-label={t("printPage.title")}
+          title={t("printPage.title")}
+          className={buttonClasses({ variant: "ghost", size: "sm" })}
+        >
+          <Icon name="pen" size="md" />
+          <span className="max-md:hidden">{t("printPage.title")}</span>
+        </Link>
+      )}
     </nav>
   );
 });

@@ -1,3 +1,5 @@
+import type { PrintPageData } from "./page";
+
 // Printed editions (roadmap 0040.8): mirrors `Domain.WebApi/PrintLayouts/PrintLayoutContracts.cs`; nulls are omitted by the API.
 
 export const BOOK_STARTS = ["continuous", "newPage", "newLeftPage"] as const;
@@ -65,6 +67,16 @@ export interface PrintLayoutProblem {
   printLayoutName?: string;
   /** `recordedPagesOutside`. */
   pages?: number;
+  /** The word at fault (`unknownWord`, `breakDuplicate`, `breakOutsidePage`, `columnOrder`). */
+  hebRefId?: number;
+  position?: number;
+  /** `columnOrder`: the start that does not fit, and the recorded one it contradicts. */
+  page?: number;
+  column?: number;
+  otherPage?: number;
+  otherColumn?: number;
+  /** `stale`: the page as it is now. */
+  current?: PrintPageData;
 }
 
 /** `GET printLayouts/{id}/columns` (roadmap 0040.9): the start of every column, by page and column. */
