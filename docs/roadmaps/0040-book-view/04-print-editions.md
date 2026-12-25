@@ -1,0 +1,73 @@
+# 0040 · Printed editions (phase B)
+
+Draft: [click-dummy.html](click-dummy.html), screens "Druckausgaben", "Seite erfassen" and "Vorschläge". Switch the role at the top right. The names and ISBNs there are examples.
+
+## Data model (next free migration, 0076 today)
+
+```
+PrintLayouts 1 ── n PrintLayoutIsbns
+     │
+     ├── n PrintLayoutPages      one row per recorded page
+     ├── n PrintLayoutColumns    first word of a column
+     ├── n PrintLayoutBreaks     new paragraph before a word
+     ├── n PrintLayoutProposals  suggested state of one page
+     └── n PrintLayoutAudit      append-only
+```
+
+| Table | Columns |
+|---|---|
+| `PrintLayouts` | `Id`, `Name varchar(120)`, `FirstPage`, `LastPage`, `ColumnsPerPage` (1, 2), `LinesPerColumn`, `ColumnWidthEm numeric(4,1)`, `VersePerLine bool`, `State` (`proposed`, `active`, `rejected`), `CreatedByUserId`, `UpdatedAt` |
+| `PrintLayoutIsbns` | `Isbn13 char(13)` as key, `PrintLayoutId`. An ISBN belongs to one edition; an edition has any number |
+| `PrintLayoutPages` | `PrintLayoutId`, `Page`, `LineCount NULL` (only for a page that ends early), `UpdatedAt`, `UpdatedByUserId` |
+| `PrintLayoutColumns` | `PrintLayoutId`, `Page`, `Column` (1, 2), `StartHebRefId`, `StartPosition`, `QuotedWord` |
+| `PrintLayoutBreaks` | `PrintLayoutId`, `HebRefId`, `Position`, `EmptyLinesBefore` (0–6), `QuotedWord` |
+| `PrintLayoutProposals` | the pattern of `TskCurationProposals`: `PrintLayoutId`, `Page`, `Desired jsonb`, `BaseUpdatedAt`, `State`, author, decision, reason. One pending row per user, edition and page |
+| `PrintLayoutAudit` | `PrintLayoutId`, `Page`, `Before jsonb`, `After jsonb`, `UserId`, `At`, `Source` (`edit`, `proposal`, `import`) |
+
+`FirstPage` is the page of Genesis 1:1, `LastPage` the page of Revelation 22:21. ISBN-10 is converted, the check digit is validated. Column starts must grow with page and column; the save endpoint checks this against the neighbours.
+
+**The unit of editing is one page:** its column starts, the paragraphs between its first word and the first word of the next page, and its line count. If the editor also sets the start of the next page, that is saved with it.
+
+## Unrecorded pages
+
+`GET api/printLayouts/{id}/columns` returns the start of **every** column with `estimated: true|false`. The server computes it, because it needs the character counts of the whole Bible:
+
+1. Between two recorded columns the characters are divided evenly.
+2. After the last and before the first recorded column, the average number of characters per recorded column applies. The numbers are rescaled so that the text still starts on `FirstPage` and ends on `LastPage`.
+3. Without any recorded page, the whole text is divided evenly from `FirstPage` to `LastPage`.
+
+An edition with 1,300 pages gives 2,600 entries. The answer is cached until the edition changes. The page bar and the search say "geschätzt" or "erfasst".
+
+## Fitting a column
+
+The recorded words must fit in the given lines although our font differs from the printed one:
+
+1. Break the lines normally. If they fit, done. A shorter column stays shorter.
+2. Otherwise tighten the letter spacing in steps of 0.004 em, down to −0.036 em at most.
+3. If it still does not fit, the column shows the extra lines below the text area, and the editor warns "3 Zeilen zu lang". Words are never dropped or moved to another column.
+
+A page that ends early has a `LineCount`. It applies to both columns: the end of the second column is the end of the page.
+
+## Editor "Seite erfassen" (`/edit/print-layouts/:id/:page`)
+
+- The user enters the page number they see in their book. The text opens at the recorded or estimated start.
+- Choose what to set, then click the word: left column, right column, next page, paragraph. After a click the choice moves on. The first page takes three clicks, every following one two, because its left column is already set.
+- For a paragraph, 0 to 6 empty lines before it can be given.
+- The preview shows the page as readers will see it, with the line count per column.
+- Maintainers save directly. Others send a suggestion and see their own pending state.
+
+## Page search
+
+`p1100`, `S. 1100` and `S 1100` are recognised if an edition is chosen. A recorded page opens with Enter. An estimated page is offered as "etwa ab Phil 3,2" and opens only on a click. Without an edition the search says where to choose one.
+
+## Endpoints
+
+| Route | Access |
+|---|---|
+| `GET api/printLayouts`, `GET .../{id}`, `GET .../{id}/columns` | public, active editions only |
+| `POST api/printLayouts` | logged-in (`proposed`), maintainer (`active`) |
+| `PUT api/printLayouts/{id}`, `DELETE` | maintainer; the author while it is `proposed` |
+| `PUT api/printLayouts/{id}/pages/{page}` | maintainer: saved; others: suggestion |
+| `GET api/maintainer/print-layout-proposals`, `POST .../{id}/accept`, `POST .../{id}/reject` | maintainer |
+
+New components, to approve before their row: `PrintPageEditor`, `PrintLayoutForm`. The review page reuses `ChangeReviewList` if it fits.

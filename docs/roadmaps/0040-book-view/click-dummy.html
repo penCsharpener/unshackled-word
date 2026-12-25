@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0040 Buchansicht: Entwurf</title>
+<style>
+:root{color-scheme:light;--bg:oklch(.99 .004 85);--surface:oklch(1 0 0);--muted:oklch(.96 .006 85);--fg:oklch(.22 .01 60);--fg2:oklch(.48 .01 60);--border:oklch(.88 .008 80);--accent:oklch(.42 .1 30);--accent-fg:oklch(.99 .004 85);--focus:oklch(.6 .15 250);--same:oklch(.88 .08 240);--passage:oklch(.95 .03 75);--link:oklch(.89 .08 190);--ok:#0ca30c;--warn:#fab219;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+:root[data-theme=dark]{color-scheme:dark;--bg:oklch(.18 .008 60);--surface:oklch(.22 .01 60);--muted:oklch(.27 .012 60);--fg:oklch(.94 .005 85);--fg2:oklch(.7 .01 70);--border:oklch(.34 .012 60);--accent:oklch(.78 .1 50);--accent-fg:oklch(.2 .01 60);--focus:oklch(.72 .14 250);--same:oklch(.42 .09 240);--passage:oklch(.3 .035 75);--link:oklch(.45 .08 190)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--muted);color:var(--fg);font:15px/1.45 var(--sans);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.btn{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:5px 11px;white-space:nowrap}
+.btn:hover{background:var(--muted)}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.ghost{border:0;background:none;border-radius:6px;padding:6px 9px;white-space:nowrap}
+.ghost:hover{background:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-right:1px solid var(--border);background:none;padding:5px 10px;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--accent);color:var(--accent-fg)}
+input,select{border:1px solid var(--border);background:var(--surface);border-radius:6px;padding:5px 8px;min-width:0}
+.small{font-size:13px;color:var(--fg2)}
+/* controls of the draft, not part of the app */
+#draft{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);font-size:13px}
+#draft b{font-weight:600}
+#stage{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+#fit{position:relative}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border)}
+#hdr{height:48px;flex:none;display:flex;align-items:center;gap:6px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border)}
+#hdr .brand{font:600 18px var(--serif);color:var(--accent)}
+#hdr .mid{flex:1;display:flex;justify-content:center;align-items:center;min-width:0}
+#hdr .mid span{font-weight:600;white-space:nowrap;padding:0 4px}
+#main{flex:1;min-height:0;display:flex;position:relative}
+.side{flex:none;background:var(--surface);display:flex;flex-direction:column;min-width:0}
+.side.l{border-right:1px solid var(--border)}.side.r{border-left:1px solid var(--border)}
+.side .tabs{display:flex;gap:2px;padding:10px 20px 0;border-bottom:1px solid var(--border)}
+.side .tabs button{border:0;background:none;padding:7px 10px;border-bottom:2px solid transparent}
+.side .tabs button[aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.side .hint{padding:8px 30px;border-bottom:1px solid var(--border)}
+.side .list{overflow:auto;padding:8px 20px 30px;flex:1;position:relative}
+.sv{display:flex;gap:12px;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:9px 10px}
+.sv:hover{background:var(--muted)}
+.sv[data-on]{background:var(--passage)}
+.sv b{width:3.2em;flex:none;color:var(--accent);font-size:13px}
+.sv i{flex:1;display:flex;flex-wrap:wrap;gap:8px 9px}
+.sv u{display:block;height:9px;border-radius:5px;background:var(--border)}
+#center{flex:1;min-width:0;display:flex;flex-direction:column}
+#view{flex:1;min-height:0;overflow:hidden auto;position:relative;scrollbar-width:thin}
+#strip{position:relative;transition:transform .28s ease;transform-origin:0 0;margin:0 auto}
+@media (prefers-reduced-motion:reduce){#strip{transition:none}}
+.spread{display:flex;width:max-content;font-family:var(--serif);text-rendering:geometricPrecision;line-height:1.25}
+.page{position:relative;background:var(--surface);border:1px solid var(--border);flex:none}
+.page.L{border-right-color:color-mix(in oklab,var(--border),var(--fg) 14%);box-shadow:inset -1.2em 0 1.4em -1.2em color-mix(in oklab,var(--fg),transparent 72%)}
+.page.R{border-left:0;box-shadow:inset 1.2em 0 1.4em -1.2em color-mix(in oklab,var(--fg),transparent 72%)}
+.phead{position:absolute;top:.8em;left:2.9em;right:2.9em;display:flex;justify-content:space-between;font-size:1em;color:var(--fg2)}
+.phead span{font-size:.85em}
+.col{position:absolute;top:2.8em}
+.ln{position:relative;height:1.25em;white-space:nowrap}
+.ln .n{position:absolute;top:0;font:600 .62em/2.02em var(--sans);color:var(--accent);border:0;background:none;padding:0;white-space:nowrap;word-spacing:0}
+.col.a .n{right:100%;margin-right:.55em}.col.b .n{left:100%;margin-left:.55em}
+.ln .ch{position:absolute;left:0;top:-.04em;font-size:2.35em;line-height:1.06;color:var(--accent);word-spacing:0;letter-spacing:0}
+.ttl{height:5em;display:flex;align-items:center;justify-content:center;font-size:1em}
+.ttl span{font-size:1.7em}
+.w{cursor:pointer;border-radius:2px}
+.w:hover{background:var(--passage)}
+.w[data-on]{background:var(--same)}
+.star{color:var(--fg2)}
+#bar{flex:none;height:36px;display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid var(--border);background:var(--surface);font-size:14px}
+.tag{border:1px solid var(--border);border-radius:99px;padding:1px 9px;font-size:12px;white-space:nowrap}
+.tag.est{border-style:dashed}
+#dock{flex:none;height:56px;display:flex;justify-content:space-around;align-items:center;background:var(--surface);border-top:1px solid var(--border)}
+#dock button{min-width:44px;min-height:44px;font-size:13px}
+.fly{position:absolute;top:0;bottom:0;background:var(--surface);padding:24px 30px;z-index:5;overflow:auto}
+.fly.sheet{top:auto;left:0;right:0;bottom:0;height:13rem;border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0002}
+.fly h2{font:600 26px var(--serif);margin:0 0 2px}
+.fly .x{position:absolute;right:16px;top:16px}
+.pop{position:absolute;z-index:9;top:52px;right:16px;width:min(400px,calc(100% - 16px));max-height:calc(100% - 60px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;box-shadow:0 10px 30px #0003}
+.pop h2{font-size:16px;margin:0 0 10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;min-height:42px}
+.row label{min-width:0}
+.row input[type=number]{width:76px}
+.pop hr{border:0;border-top:1px solid var(--border);margin:8px 0}
+.flow{max-width:65ch;margin:30px auto;padding:0 18px;font:22px/1.6 var(--serif)}
+.flow p{margin:.35em 0}.flow sup{color:var(--accent);font:600 12px var(--sans);margin-right:6px}
+/* editor pages */
+.pg{flex:1;overflow:auto;padding:26px 32px;min-width:0}
+.pg h1{font:600 28px var(--serif);margin:0 0 6px}
+.pg .in{max-width:1500px;margin:0 auto}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--border)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:13px;color:var(--fg2);font-weight:600}
+.scroll{overflow-x:auto}
+.prog{height:7px;background:var(--border);border-radius:4px;width:130px;margin-top:5px}.prog i{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 18px;margin:12px 0}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--fg2)}
+.form input,.form select{color:var(--fg);font-size:15px}
+.ed{display:grid;grid-template-columns:300px minmax(0,1fr) auto;gap:24px;height:100%;padding:18px 24px;min-height:0;flex:1}
+.ed>*{min-height:0;overflow:auto}
+.ed.nar{grid-template-columns:1fr;overflow:auto;padding:14px;height:auto}
+.ed.nar>*{overflow:visible}
+.ed h1{font:600 22px var(--serif);margin:0 0 10px}
+.tool{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;margin-bottom:7px}
+.tool[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tool span:last-child{color:var(--fg2);font-family:var(--serif);overflow:hidden;text-overflow:ellipsis}
+.src{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px 22px;font:18px/1.75 var(--serif)}
+.src p{margin:0 0 .3em}.src sup{color:var(--accent);font:600 11px var(--sans);margin-right:4px}
+.src .m{font:600 12px var(--sans);background:var(--accent);color:var(--accent-fg);border-radius:4px;padding:2px 6px;margin-right:4px;white-space:nowrap}
+.src .m.par{background:var(--link);color:var(--fg)}
+.src .dim{color:var(--fg2)}
+.pv{overflow:auto}
+.warn{border:1px solid var(--warn);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="draft">
+ <b>Entwurf 0040</b>
+ <span class="seg" id="scr" role="group" aria-label="Seite des Entwurfs"></span>
+ <span class="seg" id="wid" role="group" aria-label="Bildschirmbreite"></span>
+ <button class="btn" id="thm">Hell/Dunkel</button>
+ <span id="info" class="small"></span>
+</div>
+<div id="stage"><div id="fit"><div id="app"></div></div></div>
+<script>
+"use strict";
+const TEXT={"Philippians":[[1,1,"Paulus und Timotheus, Knechte Jesu Christi, allen Heiligen in Christo Jesu, die in Philippi sind, mit den Aufsehern und Dienern:"],[1,2,"Gnade euch und Friede von Gott, unserem Vater, und dem Herrn Jesu Christo!"],[1,3,"Ich danke meinem Gott bei aller meiner Erinnerung an euch"],[1,4,"allezeit in jedem meiner Gebete, indem ich für euch alle das Gebet mit Freuden tue,"],[1,5,"wegen eurer Teilnahme an dem Evangelium vom ersten Tage an bis jetzt,"],[1,6,"indem ich eben dessen in guter Zuversicht bin, daß der, welcher ein gutes Werk in euch angefangen hat, es vollführen wird bis auf den Tag Jesu Christi."],[1,7,"Wie es für mich recht ist, daß ich dies in betreff euer aller denke, weil ihr mich im Herzen habt, und sowohl in meinen Banden, als auch in der Verantwortung und Bestätigung des Evangeliums, ihr alle meine Mitteilnehmer der Gnade seid."],[1,8,"Denn Gott ist mein Zeuge, wie ich mich nach euch allen sehne mit dem Herzen Christi Jesu."],[1,9,"Und um dieses bete ich, daß eure Liebe noch mehr und mehr überströme in Erkenntnis und aller Einsicht,"],[1,10,"damit ihr prüfen möget, was das Vorzüglichere sei, auf daß ihr lauter und unanstößig seid auf den Tag Christi,"],[1,11,"erfüllt mit der Frucht der Gerechtigkeit, die durch Jesum Christum ist, zur Herrlichkeit und zum Preise Gottes."],[1,12,"Ich will aber, daß ihr wisset, Brüder, daß meine Umstände mehr zur Förderung des Evangeliums geraten sind,"],[1,13,"so daß meine Bande in Christo offenbar geworden sind in dem ganzen Prätorium und allen anderen,"],[1,14,"und daß die meisten der Brüder, indem sie im Herrn Vertrauen gewonnen haben durch meine Bande, viel mehr sich erkühnen, das Wort Gottes zu reden ohne Furcht."],[1,15,"Etliche zwar predigen Christum auch aus Neid und Streit, etliche aber auch aus gutem Willen."],[1,16,"Diese aus Liebe, indem sie wissen, daß ich zur Verantwortung des Evangeliums gesetzt bin;"],[1,17,"jene aus Streitsucht verkündigen Christum nicht lauter, indem sie meinen Banden Trübsal zu erwecken gedenken."],[1,18,"Was denn? Wird doch auf alle Weise, sei es aus Vorwand oder in Wahrheit, Christus verkündigt, und darüber freue ich mich, ja, ich werde mich auch freuen;"],[1,19,"denn ich weiß, daß dies mir zur Seligkeit ausschlagen wird durch euer Gebet und durch Darreichung des Geistes Jesu Christi,"],[1,20,"nach meiner sehnlichen Erwartung und Hoffnung, daß ich in nichts werde zu Schanden werden, sondern mit aller Freimütigkeit, wie allezeit, so auch jetzt Christus hoch erhoben werden wird an meinem Leibe, sei es durch Leben oder durch Tod."],[1,21,"Denn das Leben ist für mich Christus, und das Sterben Gewinn."],[1,22,"Wenn aber das Leben im Fleische mein Los ist, das ist für mich der Mühe wert, und was ich erwählen soll, weiß ich nicht."],[1,23,"Ich werde aber von beidem bedrängt, indem ich Lust habe, abzuscheiden und bei Christo zu sein, denn es ist weit besser;"],[1,24,"das Bleiben im Fleische aber ist nötiger um euretwillen."],[1,25,"Und in dieser Zuversicht weiß ich, daß ich bleiben und mit und bei euch allen bleiben werde zu eurer Förderung und Freude im Glauben,"],[1,26,"auf daß euer Rühmen in Christo Jesu meinethalben überströme durch meine Wiederkunft zu euch."],[1,27,"Wandelt nur würdig des Evangeliums des Christus, auf daß, sei es daß ich komme und euch sehe, oder abwesend bin, ich von euch höre, daß ihr feststehet in einem Geiste, indem ihr mit einer Seele mitkämpfet mit dem Glauben des Evangeliums,"],[1,28,"und in nichts euch erschrecken lasset von den Widersachern; was für sie ein Beweis des Verderbens ist, aber eures Heils, und das von Gott."],[1,29,"Denn euch ist es in Bezug auf Christum geschenkt worden, nicht allein an ihn zu glauben, sondern auch für ihn zu leiden,"],[1,30,"da ihr denselben Kampf habt, den ihr an mir gesehen und jetzt von mir höret."],[2,1,"Wenn es nun irgend eine Ermunterung gibt in Christo, wenn irgend einen Trost der Liebe, wenn irgend eine Gemeinschaft des Geistes, wenn irgend innerliche Gefühle und Erbarmungen,"],[2,2,"so erfüllet meine Freude, daß ihr einerlei gesinnt seid, dieselbe Liebe habend, einmütig, eines Sinnes,"],[2,3,"nichts aus Parteisucht oder eitlem Ruhm tuend, sondern in der Demut einer den anderen höher achtend als sich selbst;"],[2,4,"ein jeder nicht auf das Seinige sehend, sondern ein jeder auch auf das der anderen."],[2,5,"Denn diese Gesinnung sei in euch, die auch in Christo Jesu war,"],[2,6,"welcher, da er in Gestalt Gottes war, es nicht für einen Raub achtete, Gott gleich zu sein,"],[2,7,"sondern sich selbst zu nichts machte und Knechtsgestalt annahm, indem er in Gleichheit der Menschen geworden ist,"],[2,8,"und, in seiner Gestalt wie ein Mensch erfunden, sich selbst erniedrigte, indem er gehorsam ward bis zum Tode, ja, zum Tode am Kreuze."],[2,9,"Darum hat Gott ihn auch hoch erhoben und ihm einen Namen gegeben, der über jeden Namen ist,"],[2,10,"auf daß in dem Namen Jesu jedes Knie sich beuge, der Himmlischen und Irdischen und Unterirdischen,"],[2,11,"und jede Zunge bekenne, daß Jesus Christus Herr ist, zur Verherrlichung Gottes, des Vaters."],[2,12,"Daher, meine Geliebten, gleichwie ihr allezeit gehorsam gewesen seid, nicht allein als in meiner Gegenwart, sondern jetzt vielmehr in meiner Abwesenheit, bewirket eure eigene Seligkeit mit Furcht und Zittern;"],[2,13,"denn Gott ist es, der in euch wirkt sowohl das Wollen als auch das Wirken, nach seinem Wohlgefallen."],[2,14,"Tut alles ohne Murren und zweifelnde Überlegungen,"],[2,15,"auf daß ihr tadellos und lauter seid, unbescholtene Kinder Gottes, inmitten eines verdrehten und verkehrten Geschlechts, unter welchem ihr scheinet wie Lichter in der Welt,"],[2,16,"darstellend das Wort des Lebens, mir zum Ruhm auf den Tag Christi, daß ich nicht vergeblich gelaufen bin, noch auch vergeblich gearbeitet habe."],[2,17,"Wenn ich aber auch als Trankopfer über das Opfer und den Dienst eures Glaubens gesprengt werde, so freue ich mich und freue mich mit euch allen."],[2,18,"Gleicherweise aber freuet auch ihr euch und freuet euch mit mir."],[2,19,"Ich hoffe aber in dem Herrn Jesus, Timotheus bald zu euch zu senden, auf daß auch ich gutes Mutes sei, wenn ich eure Umstände weiß."],[2,20,"Denn ich habe niemand gleichgesinnt, der von Herzen für das Eure besorgt sein wird;"],[2,21,"denn alle suchen das Ihrige, nicht das, was Jesu Christi ist."],[2,22,"Ihr kennet aber seine Bewährung, daß er, wie ein Kind dem Vater, mit mir gedient hat an dem Evangelium."],[2,23,"Diesen nun hoffe ich sofort zu senden, wenn ich gesehen haben werde, wie es um mich steht."],[2,24,"Ich vertraue aber im Herrn, daß auch ich selbst bald kommen werde."],[2,25,"Ich habe es aber für nötig erachtet, Epaphroditus, meinen Bruder und Mitarbeiter und Mitstreiter, aber euren Abgesandten und Diener meiner Notdurft, zu euch zu senden;"],[2,26,"sintemal ihn sehnlich nach euch allen verlangte, und er sehr bekümmert war, weil ihr gehört hattet, daß er krank war."],[2,27,"Denn er war auch krank, dem Tode nahe; aber Gott hat sich über ihn erbarmt, nicht aber über ihn allein, sondern auch über mich, auf daß ich nicht Traurigkeit auf Traurigkeit hätte."],[2,28,"Ich habe ihn nun desto eilender gesandt, auf daß ihr, wenn ihr ihn sehet, wieder froh werdet, und ich weniger betrübt sei."],[2,29,"Nehmet ihn nun auf im Herrn mit aller Freude und haltet solche in Ehren;"],[2,30,"denn um des Werkes willen ist er dem Tode nahe gekommen, indem er sein Leben wagte, auf daß er den Mangel in eurem Dienste gegen mich ausfüllte."],[3,1,"Übrigens, meine Brüder, freuet euch in dem Herrn! Euch dasselbe zu schreiben, ist mir nicht verdrießlich, für euch aber ist es sicher."],[3,2,"Sehet auf die Hunde, sehet auf die bösen Arbeiter, sehet auf die Zerschneidung."],[3,3,"Denn wir sind die Beschneidung, die wir durch den Geist Gottes dienen und uns Christi Jesu rühmen und nicht auf Fleisch vertrauen;"],[3,4,"wiewohl ich auch auf Fleisch Vertrauen habe. Wenn irgend ein anderer sich dünkt, auf Fleisch zu vertrauen - ich noch mehr:"],[3,5,"Beschnitten am achten Tage, vom Geschlecht Israel, vom Stamme Benjamin, Hebräer von Hebräern; was das Gesetz betrifft, ein Pharisäer;"],[3,6,"was den Eifer betrifft, ein Verfolger der Versammlung; was die Gerechtigkeit betrifft, die im Gesetz ist, tadellos erfunden."],[3,7,"Aber was irgend mir Gewinn war, habe ich um Christi willen für Verlust geachtet;"],[3,8,"ja, wahrlich, ich achte auch alles für Verlust wegen der Vortrefflichkeit der Erkenntnis Christi Jesu, meines Herrn, um dessentwillen ich alles eingebüßt habe und es für Dreck achte, auf daß ich Christum gewinne"],[3,9,"und in ihm erfunden werde, indem ich nicht meine Gerechtigkeit habe, die aus dem Gesetz ist, sondern die durch den Glauben an Christum ist - die Gerechtigkeit aus Gott durch den Glauben;"],[3,10,"um ihn zu erkennen und die Kraft seiner Auferstehung und die Gemeinschaft seiner Leiden, indem ich seinem Tode gleichgestaltet werde,"],[3,11,"ob ich auf irgend eine Weise hingelangen möge zur Auferstehung aus den Toten."],[3,12,"Nicht daß ich es schon ergriffen habe oder schon vollendet sei; ich jage ihm aber nach, ob ich es auch ergreifen möge, indem ich auch von Christo Jesu ergriffen bin."],[3,13,"Brüder, ich halte mich selbst nicht dafür, es ergriffen zu haben;"],[3,14,"eines aber tue ich: Vergessend was dahinten, und mich ausstreckend nach dem, was vorn ist, jage ich, das Ziel anschauend, hin zu dem Kampfpreis der Berufung Gottes nach oben in Christo Jesu."],[3,15,"So viele nun vollkommen sind, laßt uns also gesinnt sein; und wenn ihr etwas anders gesinnt seid, so wird euch Gott auch dies offenbaren."],[3,16,"Doch wozu wir gelangt sind, laßt uns in denselben Fußstapfen wandeln."],[3,17,"Seid zusammen meine Nachahmer, Brüder, und sehet hin auf die, welche also wandeln, wie ihr uns zum Vorbilde habt."],[3,18,"Denn viele wandeln, von denen ich euch oft gesagt habe, nun aber auch mit Weinen sage, daß sie die Feinde des Kreuzes Christi sind:"],[3,19,"deren Ende Verderben, deren Gott der Bauch, und deren Ehre in ihrer Schande ist, die auf das Irdische sinnen."],[3,20,"Denn unser Bürgertum ist in den Himmeln, von woher wir auch den Herrn Jesus Christus als Heiland erwarten,"],[3,21,"der unseren Leib der Niedrigkeit umgestalten wird zur Gleichförmigkeit mit seinem Leibe der Herrlichkeit, nach der wirksamen Kraft, mit der er vermag, auch alle Dinge sich zu unterwerfen."],[4,1,"Daher, meine geliebten und ersehnten Brüder, meine Freude und Krone, also stehet fest im Herrn, Geliebte!"],[4,2,"Die Evodia ermahne ich, und die Syntyche ermahne ich, einerlei gesinnt zu sein im Herrn."],[4,3,"Ja, ich bitte auch dich, mein treuer Mitknecht, stehe ihnen bei, die in dem Evangelium mit mir gekämpft haben, auch mit Clemens und meinen übrigen Mitarbeitern, deren Namen im Buche des Lebens sind."],[4,4,"Freuet euch in dem Herrn allezeit! wiederum will ich sagen: Freuet euch!"],[4,5,"Laßt eure Gelindigkeit kundwerden allen Menschen; der Herr ist nahe."],[4,6,"Seid um nichts besorgt, sondern in allem lasset durch Gebet und Flehen mit Danksagung eure Anliegen vor Gott kundwerden;"],[4,7,"und der Friede Gottes, der allen Verstand übersteigt, wird eure Herzen und euren Sinn bewahren in Christo Jesu."],[4,8,"Übrigens, Brüder, alles was wahr, alles was würdig, alles was gerecht, alles was rein, alles was lieblich ist, alles was wohllautet, wenn es irgend eine Tugend und wenn es irgend ein Lob gibt, dieses erwäget."],[4,9,"Was ihr auch gelernt und empfangen und gehört und an mir gesehen habt, dieses tut, und der Gott des Friedens wird mit euch sein."],[4,10,"Ich habe mich aber im Herrn sehr gefreut, daß ihr endlich einmal wieder aufgelebt seid, meiner zu gedenken; wiewohl ihr auch meiner gedachtet, aber ihr hattet keine Gelegenheit."],[4,11,"Nicht daß ich dies des Mangels halber sage, denn ich habe gelernt, worin ich bin, mich zu begnügen."],[4,12,"Ich weiß sowohl erniedrigt zu sein, als ich weiß, Überfluß zu haben; in jedem und in allem bin ich unterwiesen, sowohl satt zu sein als zu hungern, sowohl Überfluß zu haben als Mangel zu leiden."],[4,13,"Alles vermag ich in dem, der mich kräftigt."],[4,14,"Doch habt ihr wohlgetan, daß ihr an meiner Drangsal teilgenommen habt."],[4,15,"Ihr wisset aber auch, ihr Philipper, daß im Anfang des Evangeliums, als ich aus Macedonien wegging, keine Versammlung mir in Bezug auf Geben und Empfangen mitgeteilt hat, als nur ihr allein."],[4,16,"Denn auch in Thessalonich habt ihr mir einmal und zweimal für meine Notdurft gesandt."],[4,17,"Nicht daß ich die Gabe suche, sondern ich suche die Frucht, die überströmend sei für eure Rechnung."],[4,18,"Ich habe aber alles in Fülle und habe Überfluß; ich bin erfüllt, da ich von Epaphroditus das von euch Gesandte empfangen habe, einen duftenden Wohlgeruch, ein angenehmes Opfer, Gott wohlgefällig."],[4,19,"Mein Gott aber wird alle eure Notdurft erfüllen nach seinem Reichtum in Herrlichkeit in Christo Jesu."],[4,20,"Unserem Gott und Vater aber sei die Herrlichkeit von Ewigkeit zu Ewigkeit! Amen."],[4,21,"Grüßet jeden Heiligen in Christo Jesu. Es grüßen euch die Brüder, die bei mir sind."],[4,22,"Es grüßen euch alle Heiligen, und besonders die aus des Kaisers Hause."],[4,23,"Die Gnade des Herrn Jesus Christus sei mit eurem Geiste! Amen."]],"Colossians":[[1,1,"Paulus, Apostel Christi Jesu durch Gottes Willen, und Timotheus, der Bruder,"],[1,2,"den heiligen und treuen Brüdern in Christo, die in Kolossä sind: Gnade euch und Friede von Gott, unserem Vater, und dem Herrn Jesus Christus !"],[1,3,"Wir danken dem Gott und Vater unseres Herrn Jesus Christus allezeit, indem wir für euch beten,"],[1,4,"nachdem wir gehört haben von eurem Glauben in Christo Jesu und der Liebe, die ihr zu allen Heiligen habt,"],[1,5,"wegen der Hoffnung, die für euch aufgehoben ist in den Himmeln, von welcher ihr zuvor gehört habt in dem Worte der Wahrheit des Evangeliums,"],[1,6,"das zu euch gekommen, so wie es auch in der ganzen Welt ist, und ist fruchtbringend und wachsend, wie auch unter euch, von dem Tage an, da ihr es gehört und die Gnade Gottes in Wahrheit erkannt habt;"],[1,7,"so wie ihr gelernt habt von Epaphras, unserem geliebten Mitknecht, der ein treuer Diener des Christus für euch ist,"],[1,8,"der uns auch eure Liebe im Geiste kundgetan hat."],[1,9,"Deshalb hören auch wir nicht auf, von dem Tage an, da wir es gehört haben, für euch zu beten und zu bitten, auf daß ihr erfüllt sein möget mit der Erkenntnis seines Willens in aller Weisheit und geistlichem Verständnis,"],[1,10,"um würdig des Herrn zu wandeln zu allem Wohlgefallen, in jedem guten Werke fruchtbringend, und wachsend durch die Erkenntnis Gottes,"],[1,11,"gekräftigt mit aller Kraft nach der Macht seiner Herrlichkeit, zu allem Ausharren und aller Langmut mit Freuden;"],[1,12,"danksagend dem Vater, der uns fähig gemacht hat zu dem Anteil am Erbe der Heiligen in dem Lichte,"],[1,13,"der uns errettet hat aus der Gewalt der Finsternis und versetzt in das Reich des Sohnes seiner Liebe,"],[1,14,"in welchem wir die Erlösung haben, die Vergebung der Sünden;"],[1,15,"welcher das Bild des unsichtbaren Gottes ist, der Erstgeborene aller Schöpfung."],[1,16,"Denn durch ihn sind alle Dinge geschaffen worden, die in den Himmeln und die auf der Erde, die sichtbaren und die unsichtbaren, es seien Throne oder Herrschaften oder Fürstentümer oder Gewalten: alle Dinge sind durch ihn und für ihn geschaffen."],[1,17,"Und er ist vor allen, und alle Dinge bestehen zusammen durch ihn."],[1,18,"Und er ist das Haupt des Leibes, der Versammlung, welcher der Anfang ist, der Erstgeborene aus den Toten, auf daß er in allem den Vorrang habe;"],[1,19,"denn es war das Wohlgefallen der ganzen Fülle, in ihm zu wohnen"],[1,20,"und durch ihn alle Dinge mit sich zu versöhnen, indem er Frieden gemacht hat durch das Blut seines Kreuzes, durch ihn, es seien die Dinge auf der Erde oder die Dinge in den Himmeln."],[1,21,"Und euch, die ihr einst entfremdet und Feinde waret nach der Gesinnung in den bösen Werken, hat er aber nun versöhnt"],[1,22,"in dem Leibe seines Fleisches durch den Tod, um euch heilig und tadellos und unsträflich vor sich hinzustellen,"],[1,23,"wenn ihr anders in dem Glauben gegründet und fest bleibet und nicht abbewegt werdet von der Hoffnung des Evangeliums, welches ihr gehört habt, das gepredigt worden in der ganzen Schöpfung, die unter dem Himmel ist, dessen Diener ich, Paulus, geworden bin."],[1,24,"Jetzt freue ich mich in den Leiden für euch und ergänze in meinem Fleische, was noch rückständig ist von den Drangsalen des Christus für seinen Leib, das ist die Versammlung,"],[1,25,"deren Diener ich geworden bin nach der Verwaltung Gottes, die mir in Bezug auf euch gegeben ist, um das Wort Gottes zu vollenden:"],[1,26,"das Geheimnis, welches von den Zeitaltern und von den Geschlechtern her verborgen war, jetzt aber seinen Heiligen geoffenbart worden ist,"],[1,27,"denen Gott kundtun wollte, welches der Reichtum der Herrlichkeit dieses Geheimnisses sei unter den Nationen, welches ist Christus in euch, die Hoffnung der Herrlichkeit;"],[1,28,"den wir verkündigen, indem wir jeden Menschen ermahnen und jeden Menschen lehren in aller Weisheit, auf daß wir jeden Menschen vollkommen in Christo darstellen;"],[1,29,"wozu ich mich auch bemühe, indem ich kämpfend ringe gemäß seiner Wirksamkeit, die in mir wirkt in Kraft."],[2,1,"Denn ich will, daß ihr wisset, welch großen Kampf ich habe um euch und die in Laodicäa und so viele mein Angesicht im Fleische nicht gesehen haben,"],[2,2,"auf daß ihre Herzen getröstet sein mögen, vereinigt in Liebe und zu allem Reichtum der vollen Gewißheit des Verständnisses, zur Erkenntnis des Geheimnisses Gottes,"],[2,3,"in welchem verborgen sind alle Schätze der Weisheit und der Erkenntnis."],[2,4,"Dies sage ich aber, auf daß niemand euch verführe durch überredende Worte."],[2,5,"Denn wenn ich auch dem Fleische nach abwesend bin, so bin ich doch im Geiste bei euch, mich freuend und sehend eure Ordnung und die Festigkeit eures Glaubens an Christum."],[2,6,"Wie ihr nun den Christus Jesus, den Herrn, empfangen habt, so wandelt in ihm,"],[2,7,"gewurzelt und auferbaut in ihm und befestigt in dem Glauben, so wie ihr gelehrt worden seid, überströmend in demselben mit Danksagung."],[2,8,"Sehet zu, daß nicht jemand sei, der euch als Beute wegführe durch die Philosophie und durch eitlen Betrug, nach der Überlieferung der Menschen, nach den Elementen der Welt, und nicht nach Christo."],[2,9,"Denn in ihm wohnt die ganze Fülle der Gottheit leibhaftig;"],[2,10,"und ihr seid vollendet in ihm, welcher das Haupt jedes Fürstentums und jeder Gewalt ist;"],[2,11,"in welchem ihr auch beschnitten worden seid mit einer nicht mit Händen geschehenen Beschneidung, in dem Ausziehen des Leibes des Fleisches, in der Beschneidung des Christus,"],[2,12,"mit ihm begraben in der Taufe, in welcher ihr auch mitauferweckt worden seid durch den Glauben an die wirksame Kraft Gottes, der ihn aus den Toten auferweckt hat."],[2,13,"Und euch, als ihr tot waret in den Vergehungen und in der Vorhaut eures Fleisches, hat er mitlebendig gemacht mit ihm, indem er uns alle Vergehungen vergeben hat;"],[2,14,"als er ausgetilgt die uns entgegenstehende Handschrift in Satzungen, die wider uns war, hat er sie auch aus der Mitte weggenommen, indem er sie an das Kreuz nagelte;"],[2,15,"als er die Fürstentümer und die Gewalten ausgezogen hatte, stellte er sie öffentlich zur Schau, indem er durch dasselbe über sie einen Triumph hielt."],[2,16,"So richte euch nun niemand über Speise oder Trank, oder in Ansehung eines Festes oder Neumondes oder von Sabbathen,"],[2,17,"die ein Schatten der zukünftigen Dinge sind, der Körper aber ist Christi."],[2,18,"Laßt niemand euch um den Kampfpreis bringen, der seinen eigenen Willen tut in Demut und Anbetung der Engel, indem er auf Dinge eingeht, die er nicht gesehen hat, eitler Weise aufgeblasen von dem Sinne seines Fleisches,"],[2,19,"und nicht festhaltend das Haupt, aus welchem der ganze Leib, durch die Gelenke und Bande Darreichung empfangend und zusammengefügt, das Wachstum Gottes wächst."],[2,20,"Wenn ihr mit Christo den Elementen der Welt gestorben seid, was unterwerfet ihr euch Satzungen, als lebtet ihr noch in der Welt?"],[2,21,"Berühre nicht, koste nicht, betaste nicht!"],[2,22,"(Dinge, welche alle zur Zerstörung durch den Gebrauch bestimmt sind) nach den Geboten und Lehren der Menschen"],[2,23,"(welche zwar einen Schein von Weisheit haben, in eigenwilligem Gottesdienst und in Demut und im Nichtverschonen des Leibes, und nicht in einer gewissen Ehre), zur Befriedigung des Fleisches."],[3,1,"Wenn ihr nun mit dem Christus auferweckt worden seid, so suchet, was droben ist, wo der Christus ist, sitzend zur Rechten Gottes."],[3,2,"Sinnet auf das, was droben ist, nicht auf das, was auf der Erde ist;"],[3,3,"denn ihr seid gestorben, und euer Leben ist verborgen mit dem Christus in Gott."],[3,4,"Wenn der Christus, unser Leben, geoffenbart werden wird, dann werdet auch ihr mit ihm geoffenbart werden in Herrlichkeit."],[3,5,"Tötet nun eure Glieder, die auf der Erde sind: Hurerei, Unreinigkeit, Leidenschaft, böse Lust und Habsucht, welche Götzendienst ist,"],[3,6,"um welcher Dinge willen der Zorn Gottes kommt über die Söhne des Ungehorsams;"],[3,7,"unter welchen auch ihr einst gewandelt habt, als ihr in diesen Dingen lebtet."],[3,8,"Jetzt aber leget auch ihr das alles ab: Zorn, Wut, Bosheit, Lästerung, schändliches Reden aus eurem Munde."],[3,9,"Belüget einander nicht, da ihr den alten Menschen mit seinen Handlungen ausgezogen"],[3,10,"und den neuen angezogen habt, der erneuert wird zur Erkenntnis nach dem Bilde dessen, der ihn erschaffen hat;"],[3,11,"wo nicht ist Grieche und Jude, Beschneidung und Vorhaut, Barbar, Scythe, Sklave, Freier, sondern Christus alles und in allen."],[3,12,"Ziehet nun an, als Auserwählte Gottes, als Heilige und Geliebte: herzliches Erbarmen, Güte, Demut, Milde, Langmut,"],[3,13,"einander ertragend und euch gegenseitig vergebend, wenn einer Klage hat wider den anderen; wie auch der Christus euch vergeben hat, also auch ihr."],[3,14,"Zu diesem allen aber ziehet die Liebe an, welche das Band der Vollkommenheit ist."],[3,15,"Und der Friede des Christus regiere in euren Herzen, zu welchem ihr auch berufen worden seid in einem Leibe; und seid dankbar."],[3,16,"Laßt das Wort des Christus reichlich in euch wohnen, indem ihr in aller Weisheit euch gegenseitig lehrend und ermahnend mit Psalmen, Lobliedern und geistlichen Liedern, Gott singend in euren Herzen in Gnade."],[3,17,"Und alles, was immer ihr tut, im Wort oder im Werk, alles tut im Namen des Herrn Jesus, danksagend Gott, dem Vater, durch ihn."],[3,18,"Ihr Weiber, seid euren Männern unterwürfig, wie es sich geziemt in dem Herrn."],[3,19,"Ihr Männer, liebet eure Weiber und seid nicht bitter gegen sie."],[3,20,"Ihr Kinder, gehorchet euren Eltern in allem, denn dies ist wohlgefällig im Herrn."],[3,21,"Ihr Väter, ärgert eure Kinder nicht, auf daß sie nicht mutlos werden."],[3,22,"Ihr Knechte, gehorchet in allem euren Herren nach dem Fleische, nicht in Augendienerei, als Menschengefällige, sondern in Einfalt des Herzens, den Herrn fürchtend."],[3,23,"Was irgend ihr tut, arbeitet von Herzen, als dem Herrn und nicht den Menschen,"],[3,24,"da ihr wisset, daß ihr vom Herrn die Vergeltung des Erbes empfangen werdet; ihr dienet dem Herrn Christus."],[3,25,"Denn wer unrecht tut, wird das Unrecht empfangen, das er getan hat; und da ist kein Ansehen der Person."],[4,1,"Ihr Herren, gewähret euren Knechten, was recht und billig ist, da ihr wisset, daß auch ihr einen Herrn in den Himmeln habt."],[4,2,"Beharret im Gebet und wachet in demselben mit Danksagung;"],[4,3,"und betet zugleich auch für uns, auf daß Gott uns eine Tür des Wortes auftue, um das Geheimnis des Christus zu reden, um deswillen ich auch gebunden bin,"],[4,4,"auf daß ich es offenbare, wie ich reden soll."],[4,5,"Wandelt in Weisheit gegen die, welche draußen sind, die gelegene Zeit auskaufend."],[4,6,"Euer Wort sei allezeit in Gnade, mit Salz gewürzt, um zu wissen, wie ihr jedem einzelnen antworten sollt."],[4,7,"Alles, was mich angeht, wird euch Tychikus kundtun, der geliebte Bruder und treue Diener und Mitknecht in dem Herrn,"],[4,8,"den ich eben dieserhalb zu euch gesandt habe, auf daß er eure Umstände erfahre und eure Herzen tröste,"],[4,9,"mit Onesimus, dem treuen und geliebten Bruder, der von euch ist; sie werden euch alles kundtun, was hier vorgeht."],[4,10,"Es grüßt euch Aristarchus, mein Mitgefangener, und Markus, der Neffe des Barnabas, betreffs dessen ihr Befehle erhalten habt (wenn er zu euch kommt, so nehmet ihn auf),"],[4,11,"und Jesus, genannt Justus, die aus der Beschneidung sind. Diese allein sind Mitarbeiter am Reiche Gottes, die mir ein Trost gewesen sind."],[4,12,"Es grüßt euch Epaphras, der von euch ist, ein Knecht Christi Jesu, der allezeit für euch ringt in den Gebeten, auf daß ihr stehet vollkommen und völlig überzeugt in allem Willen Gottes."],[4,13,"Denn ich gebe ihm Zeugnis, daß er viel Mühe hat um euch und die in Laodicäa und die in Hierapolis."],[4,14,"Es grüßt euch Lukas, der geliebte Arzt, und Demas."],[4,15,"Grüßet die Brüder in Laodicäa, und Nymphas und die Versammlung, die in seinem Hause ist."],[4,16,"Und wenn der Brief bei euch gelesen ist, so machet, daß er auch in der Versammlung der Laodicäer gelesen werde, und daß auch ihr den aus Laodicäa leset;"],[4,17,"und saget Archippus: Sieh auf den Dienst, den du im Herrn empfangen hast, daß du ihn erfüllest."],[4,18,"Der Gruß mit meiner, des Paulus, Hand. Gedenket meiner Bande. Die Gnade sei mit euch!"]]};
+const NAMES={Philippians:"Philipper",Colossians:"Kolosser"},SHORT={Philippians:"Phil",Colossians:"Kol"};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ---------- text: one list of words, addressed by book, chapter, verse, position ---------- */
+const W=[];
+for(const b in TEXT)for(const [c,v,t] of TEXT[b])t.split(/\s+/).forEach((w,i)=>W.push({b,c,v,p:i+1,t:w}));
+W.push({end:true});const N=W.length-1;
+const cum=[0];for(let i=0;i<N;i++)cum.push(cum[i]+W[i].t.length+1);
+const ref=i=>`${SHORT[W[i].b]} ${W[i].c},${W[i].v}`;
+/* ---------- measuring: widths in em at a fixed size, so the breaks never depend on the font size on screen ---------- */
+const cx=document.createElement("canvas").getContext("2d");
+cx.font=`200px ${getComputedStyle(document.documentElement).getPropertyValue("--serif")}`;
+const memo=new Map(),mw=t=>{let x=memo.get(t);if(x===undefined)memo.set(t,x=cx.measureText(t).width/200);return x};
+const SP=mw(" "),LH=1.25,MX=2.9,GAP=2.9,TOP=2.8,BOT=1.7,IND=2.3;
+const cfg={view:"book",maxPages:2,cols:2,lines:50,colW:19,verseLine:false,minFont:12,left:true,right:true,edition:"auto"};
+const pageW=g=>2*MX+g.cols*g.colW+(g.cols-1)*GAP,pageH=g=>TOP+g.lines*LH+BOT;
+
+/** Words s..e-1 to lines. ls: letter spacing in em (0 or negative), only used to make a printed column fit. */
+function breakLines(s,e,g,ls=0,paras={}){
+ const out=[];let cur=null,ind=0;
+ const flush=end=>{if(cur){cur.end=end;out.push(cur);cur=null}};
+ const open=()=>{cur={items:[],nums:[],x:0,ind:ind>0?IND:0,h:1};if(ind>0)ind--};
+ for(let i=s;i<e;i++){
+  const w=W[i],sv=w.p===1,sc=sv&&w.v===1;
+  if(sc&&w.c===1){flush(true);out.push({title:NAMES[w.b],h:4})}
+  if(sc){flush(true);ind=2;open();cur.chap=w.c}
+  else if(paras[i]!==undefined&&(cur||out.length)){flush(true);for(let k=0;k<paras[i];k++)out.push({items:[],nums:[],h:1,end:true})}
+  else if(sv&&g.verseLine)flush(true);
+  else if(sv&&cur&&cur.items.length){const sw=SP+mw("*");if(cur.x+sw<=g.colW-cur.ind){cur.items.push({star:1,t:"*"});cur.x+=sw}}
+  if(!cur)open();
+  const ww=mw(w.t)+ls*w.t.length;
+  if(cur.items.length&&cur.x+SP+ww>g.colW-cur.ind){flush(false);open()}
+  cur.x+=(cur.items.length?SP:0)+ww;cur.items.push({i,t:w.t});
+  if(sv&&w.v>1)cur.nums.push(w.v);
+ }
+ flush(e>=N||(W[e].p===1&&(W[e].v===1||g.verseLine)));
+ return out;
+}
+const colOf=(lines,s,e,x={})=>({lines,s,e,...x});
+/** Free layout: every Bible book starts on a left page, columns are filled line by line. */
+function layoutAuto(g){
+ const pages=[];
+ for(const b in TEXT){
+  if(pages.length%2)pages.push({no:"",cols:[],blank:true});
+  const s=W.findIndex(w=>w.b===b);let e=s;while(e<N&&W[e].b===b)e++;
+  let cols=[],cur=[],h=0,no=0;
+  const put=()=>{const its=cur.flatMap(l=>(l.items||[]).filter(x=>x.i!==undefined));if(its.length)cols.push(colOf(cur,its[0].i,its[its.length-1].i+1));cur=[];h=0};
+  for(const l of breakLines(s,e,g)){if(h+(l.chap?2:l.h)>g.lines)put();cur.push(l);h+=l.h}
+  put();
+  for(let i=0;i<cols.length;i+=g.cols)pages.push({no:++no,book:b,cols:cols.slice(i,i+g.cols)});
+ }
+ return pages;
+}
+/* ---------- printed editions ---------- */
+const ED={id:"a",name:"Beispielausgabe A",isbn:["978-3-16-148410-0","978-0-00-000000-2"],first:1,last:1312,cols:2,lines:50,colW:19,verseLine:false,
+ anchors:[],paras:{},pageLines:{}};
+(function(){ // sample anchors: starts of the first six columns of an imagined print
+ const g={cols:2,lines:48,colW:18.4,verseLine:false};let h=0,start=0,p=1118,c=0;const ls=breakLines(0,N,g);
+ for(const l of ls){const it=(l.items||[]).find(x=>x.i!==undefined);
+  if(h+(l.chap?2:l.h)>g.lines){ED.anchors.push({page:p,col:c,i:start});if(++c>1){c=0;p++}h=0;start=it?it.i:start;if(ED.anchors.length===6)break}
+  h+=l.h}
+})();
+/** Column starts: mapped ones as they are, gaps and the rest by the average number of characters per mapped column. */
+function columnStarts(ed){
+ const k=a=>a.page*ed.cols+a.col,A=[...ed.anchors].sort((a,b)=>k(a)-k(b)),out=[];
+ if(!A.length)return out;
+ let sum=0,n=0;for(let j=1;j<A.length;j++)if(k(A[j])===k(A[j-1])+1){sum+=cum[A[j].i]-cum[A[j-1].i];n++}
+ const avg=n?sum/n:1900,at=c=>{let lo=0,hi=N;while(lo<hi){const m=lo+hi>>1;cum[m]<c?lo=m+1:hi=m}return lo};
+ A.forEach((a,j)=>{out.push({...a});const nx=A[j+1];
+  if(nx){const m=k(nx)-k(a);for(let q=1;q<m;q++)out.push({page:Math.floor((k(a)+q)/ed.cols),col:(k(a)+q)%ed.cols,i:at(cum[a.i]+(cum[nx.i]-cum[a.i])*q/m),est:true})}
+  else for(let q=1;cum[a.i]+avg*q<cum[N];q++)out.push({page:Math.floor((k(a)+q)/ed.cols),col:(k(a)+q)%ed.cols,i:at(cum[a.i]+avg*q),est:true})});
+ return out;
+}
+function layoutPrint(ed){
+ const st=columnStarts(ed),pages=[];
+ st.forEach((a,j)=>{
+  const e=j+1<st.length?st[j+1].i:N,max=ed.pageLines[a.page]||ed.lines;let ls=0,L,h;
+  do{L=breakLines(a.i,e,ed,ls,ed.paras);h=L.reduce((s,l)=>s+l.h,0);ls-=.004}while(h>max&&ls>=-.036);
+  let pg=pages[pages.length-1];
+  if(!pg||pg.no!==a.page)pages.push(pg={no:a.page,book:W[a.i].b,cols:[]});
+  pg.cols.push(colOf(L,a.i,e,{est:a.est,ls:ls+.004,over:Math.max(0,h-max),used:h}));
+ });
+ if(pages.length&&pages[0].no%2)pages.unshift({no:"",cols:[],blank:true});
+ return pages;
+}
+/* ---------- drawing ---------- */
+function lineHtml(l,g,ls){
+ if(l.title)return`<div class="ttl"><span>${l.title}</span></div>`;
+ if(!l.items.length)return'<div class="ln"></div>';
+ const gaps=l.items.length-1,free=g.colW-l.ind-l.x;
+ const ws=!l.end&&gaps&&free/gaps<SP*3.2?free/gaps:0;
+ let h=l.items.map(x=>x.star?'<span class="star">*</span>':`<span class="w" data-i="${x.i}">${esc(x.t)}</span>`).join(" ");
+ return`<div class="ln" style="padding-left:${l.ind}em;word-spacing:${ws.toFixed(4)}em;letter-spacing:${ls.toFixed(3)}em">${l.chap?`<span class="ch">${l.chap}</span>`:""}${l.nums.length?`<button class="n" data-v>${l.nums.join(" ")}</button>`:""}${h}</div>`;
+}
+function pageHtml(p,side,g){
+ if(!p)return`<div class="page ${side}" style="width:${pageW(g)}em;height:${pageH(g)}em;background:var(--muted)"></div>`;
+ const f=p.cols[0]&&W[p.cols[0].s],lastCol=p.cols[p.cols.length-1],l=lastCol&&W[lastCol.e-1];
+ const rng=f?`${NAMES[f.b]} ${f.c},${f.v}`+(l.b!==f.b?` – ${NAMES[l.b]} ${l.c},${l.v}`:` – ${l.c},${l.v}`):"";
+ const no=p.no?`<b>${p.no}</b>`:"";
+ return`<div class="page ${side}" style="width:${pageW(g)}em;height:${pageH(g)}em"><div class="phead">${side==="L"?no+`<span>${rng}</span>`:`<span>${rng}</span>`+no}</div>${
+ p.cols.map((c,i)=>`<div class="col ${g.cols===2?(i?"b":"a"):(side==="L"?"a":"b")}" style="left:${MX+i*(g.colW+GAP)}em;width:${g.colW}em">${c.lines.map(x=>lineHtml(x,g,c.ls||0)).join("")}</div>`).join("")}</div>`;
+}
+/* ---------- reader state ---------- */
+let screen="read",width=innerWidth<800?0:2560,H=0,Wd=0,pages=[],pos={p:0,c:0},active=0,openW=-1,pop="",stageKind="double",geo=cfg,fs=14;
+const HEIGHT={390:844,820:1180,1100:800,1280:800,1600:900,1920:970,2560:1330,3840:2050};
+function rebuild(keep=true){
+ const at=keep&&pages[pos.p]?.cols[pos.c]?Math.max(pages[pos.p].cols[pos.c].s,0):0;
+ geo=cfg.edition==="auto"?cfg:ED;pages=cfg.edition==="auto"?layoutAuto(cfg):layoutPrint(ED);
+ goWord(keep&&active>=at?active:at);
+}
+function goWord(i){for(let p=0;p<pages.length;p++)for(let c=0;c<pages[p].cols.length;c++){const k=pages[p].cols[c];if(i>=k.s&&i<k.e){pos={p,c};active=i;return}}}
+/** Which part of the book is shown: the widest one whose font stays readable. */
+function pickStage(w,h){
+ const pw=pageW(geo),ph=pageH(geo),byH=h/ph,min=cfg.minFont;
+ const size=need=>byH>=min?Math.min(w/need,byH):Math.min(w/need,16);
+ if(cfg.maxPages===2&&w/(2*pw)>=min&&byH>=min)return["double",size(2*pw)];
+ const page=pw+1.6;
+ if(w/page>=min||geo.cols===1)return["page",size(page)];
+ return["column",size(MX+geo.colW+GAP+1.7)];
+}
+const visCols=()=>{const sp=pos.p-pos.p%2;
+ if(stageKind==="double")return[...(pages[sp]?.cols||[]),...(pages[sp+1]?.cols||[])];
+ if(stageKind==="page")return pages[pos.p].cols;return[pages[pos.p].cols[pos.c]]};
+function step(d){
+ let{p,c}=pos;
+ if(stageKind==="double"){p=p-p%2+2*d;c=0;if(p<0)return false;if(pages[p]?.blank)p++}
+ else if(stageKind==="page"){do p+=d;while(pages[p]?.blank);c=0}
+ else{c+=d;if(c<0||c>=pages[p].cols.length){do p+=d;while(pages[p]?.blank);c=d>0?0:(pages[p]?.cols.length||1)-1}}
+ if(!pages[p]||!pages[p].cols.length)return false;
+ pos={p,c};openW=-1;active=Math.max(0,pages[p].cols[c].s);
+ for(let i=active;i<pages[p].cols[c].e;i++)if(W[i].p===1){active=i;break}
+ draw();$("#view").scrollTop=d>0?0:0;return true;
+}
+const sidesOf=()=>Wd>=1920?{l:cfg.left,r:cfg.right,w:597,fly:"r"}:Wd>=1280?{l:cfg.left,r:false,w:Math.round(Wd/2)-16,fly:"l"}:{l:false,r:false,w:0,fly:"sheet"};
+const sideTab={l:"Grundtext",r:"Verweise"};
+function sideHtml(k,s){
+ const tabs=k==="r"?["Verweise","Ähnlich"]:Wd>=1920?["Grundtext","LXX","Satzbau"]:["Grundtext","LXX","Satzbau","Verweise","Ähnlich"];
+ const seen=[];for(const c of visCols())for(let i=c.s;i<c.e;i++)if(i===c.s||W[i].p===1){const key=`${W[i].b}${W[i].c}:${W[i].v}`;if(!seen.some(x=>x.key===key))seen.push({key,i})}
+ return`<aside class="side ${k}" style="width:${s.w}px"><div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-tab="${k}|${t}" aria-selected="${sideTab[k]===t}">${t}</button>`).join("")}</div>
+ <div class="hint small">${seen.length} Verse ${stageKind==="double"?"der Doppelseite":stageKind==="page"?"der Seite":"der Spalte"}. Balken sind Platzhalter: STEP-Daten kommen nicht in das Repo.</div>
+ <div class="list" data-list>${seen.map(({key,i})=>{const v=W[i],on=W[active]&&v.b===W[active].b&&v.c===W[active].c&&v.v===W[active].v;let n=0,h="";for(let j=i;j<N&&W[j].v===v.v&&W[j].c===v.c;j++,n++)h+=`<u style="width:${22+W[j].t.length*6}px"></u>`;return`<button class="sv" data-go="${i}" ${on?"data-on":""}><b>${v.c},${v.v}</b><i>${h}</i></button>`}).join("")}</div></aside>`;
+}
+function flyHtml(s){
+ if(openW<0)return"";const w=W[openW],side=s.fly==="l"&&s.l?"left:0;width:"+s.w+"px":s.fly==="r"&&s.r?"right:0;width:"+s.w+"px":"";
+ return`<div class="fly ${side?"":"sheet"}" style="${side}" role="dialog" aria-label="Wortdetail"><button class="btn x" data-close aria-label="Schließen">✕</button><h2>${esc(w.t.replace(/[.,;:!?]+$/,""))}</h2><p class="small">${ref(openW)}, Wort ${w.p}. Hier steht das Wortdetail aus 0039 unverändert.</p></div>`;
+}
+function settingsHtml(){
+ const auto=cfg.edition==="auto",seg=(k,o)=>`<span class="seg">${o.map(([v,t])=>`<button data-set="${k}|${v}" aria-pressed="${String(cfg[k])===String(v)}">${t}</button>`).join("")}</span>`;
+ const num=(k,t,a,b,s,u)=>`<div class="row"><label for="s-${k}">${t}<br><span class="small">${u}</span></label><input id="s-${k}" type="number" min="${a}" max="${b}" step="${s}" value="${cfg[k]}" data-num="${k}"></div>`;
+ return`<div class="pop" role="dialog" aria-label="Ansicht"><h2>Ansicht</h2>
+ <div class="row"><span>Darstellung</span>${seg("view",[["flow","Fließtext"],["book","Buch"]])}</div>
+ ${cfg.view==="flow"?"":`<div class="row"><label for="s-ed">Druckausgabe</label><select id="s-ed"><option value="auto">Keine (freies Layout)</option><option value="a" ${auto?"":"selected"}>${ED.name}</option></select></div>
+ <div class="row"><span>Seiten höchstens</span>${seg("maxPages",[[1,"Eine"],[2,"Zwei"]])}</div>
+ ${auto?`<hr><div class="row"><span>Spalten je Seite</span>${seg("cols",[[1,"1"],[2,"2"]])}</div>
+ ${num("lines","Zeilen je Spalte",30,70,1,"bestimmt die Seitenhöhe")}
+ ${num("colW","Spaltenbreite",16,44,.5,"in Geviert (em)")}
+ <div class="row"><label for="s-vl">Jeder Vers auf neuer Zeile</label><input id="s-vl" type="checkbox" ${cfg.verseLine?"checked":""}></div>
+ <p class="small">Seitenverhältnis ${(pageW(cfg)/pageH(cfg)).toFixed(2).replace(".",",")} (Breite zu Höhe). Es bleibt bei jeder Fenstergröße gleich.</p>`
+ :`<p class="small">Spalten, Zeilen und Umbrüche kommen aus der Druckausgabe.</p>`}
+ <hr>${num("minFont","Kleinste Schrift",10,20,1,"in px; darunter wird weniger vom Buch gezeigt")}`}</div>`;
+}
+function searchHtml(){return`<div class="pop" role="dialog" aria-label="Suche"><h2>Suche</h2><input id="q" style="width:100%" placeholder="Stelle, Wort oder Seite (p1119)" autocomplete="off"><div id="qr" style="margin-top:12px" class="small">Versuche p1119 (erfasst), p1123 (geschätzt) oder p40.</div></div>`}
+function answerPage(q){
+ const m=/^\s*(?:p|s\.?)\s*(\d{1,4})\s*$/i.exec(q);if(!m)return'<span class="small">Im Entwurf geht nur die Seitensuche.</span>';
+ const n=+m[1],P=layoutPrint(ED),p=P.find(x=>x.no===n);
+ if(n<ED.first||n>ED.last)return`${ED.name} hat die Seiten ${ED.first} bis ${ED.last}.`;
+ if(!p)return`Seite ${n} ist in ${ED.name} noch nicht erfasst. Im Entwurf gibt es nur Philipper und Kolosser.`;
+ const est=p.cols[0].est;
+ return`<button class="btn" data-page="${n}" style="width:100%;text-align:left">Seite ${n}, ${est?"etwa ab":"ab"} ${ref(p.cols[0].s)} <span class="tag ${est?"est":""}">${est?"geschätzt":"erfasst"}</span></button>`;
+}
+function drawRead(){
+ const s=sidesOf(),A=W[active]||W[0],nar=Wd<1280;
+ $("#app").innerHTML=`<div id="hdr" ${Wd<700?'style="padding:0 6px"':""}><button class="ghost" aria-label="Menü">☰</button>${Wd>=1100?'<span class="brand">Unshackled Word</span>':""}
+ <div class="mid"><button class="ghost" data-chap="-1" aria-label="Voriges Kapitel">‹</button><span>${NAMES[A.b]} ${A.c}</span><button class="ghost" data-chap="1" aria-label="Nächstes Kapitel">›</button></div>
+ ${Wd>=1100?'<button class="ghost">Elberfelder 1871 ▾</button>':""}<button class="ghost" data-pop="search" aria-label="Suche">⌕</button><button class="ghost" data-pop="set" aria-label="Ansicht" aria-expanded="${pop==="set"}">Aa</button>
+ ${Wd>=1280?`<button class="ghost" data-side="left" aria-pressed="${cfg.left}" title="Linke Spalte">◧</button>`:""}${Wd>=1920?`<button class="ghost" data-side="right" aria-pressed="${cfg.right}" title="Rechte Spalte">◨</button>`:""}</div>
+ <div id="main">${s.l?`<div data-l style="flex:none;width:${s.w}px"></div>`:""}<div id="center"><div id="view" tabindex="0" aria-label="Buch"></div><div id="bar"></div></div>${s.r?`<div data-r style="flex:none;width:${s.w}px"></div>`:""}</div>
+ ${nar?`<div id="dock">${["‹","Verweise","Grundtext","Satzbau","Ähnlich","›"].map((t,i)=>`<button class="ghost" ${i%5?"":`data-step="${i?1:-1}" aria-label="${i?"Weiter":"Zurück"}"`}>${t}</button>`).join("")}</div>`:""}
+ ${pop==="set"?settingsHtml():pop==="search"?searchHtml():""}`;
+ const view=$("#view");
+ if(cfg.view==="flow"){view.innerHTML=`<div class="flow">${TEXT[A.b].filter(x=>x[0]===A.c).map(x=>`<p><sup>${x[1]}</sup>${esc(x[2])}</p>`).join("")}</div>`;$("#bar").textContent="Heutige Ansicht, vereinfacht";stageKind="page";fillSides(s);return}
+ const vw=view.clientWidth,vh=view.clientHeight,pad=nar&&Wd<700?0:12;
+ [stageKind,fs]=pickStage(vw-2*pad,vh-2*pad);
+ fillSides(s);
+ const sp=pos.p-pos.p%2,pw=pageW(geo)*fs,ph=pageH(geo)*fs,left=pos.p%2===0;let x;
+ if(stageKind==="double")x=(vw-2*pw)/2;
+ else if(stageKind==="page"){x=left?pad:vw-pad-2*pw}
+ else{const cl=(left?0:pw)+(MX+pos.c*(geo.colW+GAP))*fs;x=pos.c===0?pad-(cl-MX*fs):vw-pad-(cl+(geo.colW+MX)*fs)}
+ view.innerHTML=`<div id="strip" style="height:${ph}px;margin-top:${Math.max(pad,(vh-ph)/2)}px;margin-bottom:${pad}px;transform:translateX(${drawRead.x??x}px)"><div class="spread" style="font-size:${fs}px">${pageHtml(pages[sp],"L",geo)}${pageHtml(pages[sp+1],"R",geo)}</div></div>`;
+ const strip=$("#strip");if(drawRead.sp===sp&&drawRead.k===stageKind)strip.offsetWidth;else strip.style.transition="none";
+ strip.style.transform=`translateX(${x}px)`;drawRead.x=x;drawRead.sp=sp;drawRead.k=stageKind;
+ const vis=visCols(),est=vis.some(c=>c.est),a=pages[sp],b=pages[sp+1];
+ const label=stageKind==="double"?`Seiten ${[a?.no,b?.no].filter(Boolean).join("–")}`:`Seite ${pages[pos.p].no}, ${left?"links":"rechts"}${stageKind==="column"&&geo.cols===2?`, Spalte ${pos.c+1}`:""}`;
+ $("#bar").innerHTML=`<button class="ghost" data-step="-1" aria-label="Zurückblättern">‹</button><span>${label}</span>${cfg.edition==="auto"?"":`<span class="tag ${est?"est":""}">${est?"geschätzt":"erfasst"}</span>`}<button class="ghost" data-step="1" aria-label="Weiterblättern">›</button>`;
+ if(openW>=0)$(`.w[data-i="${openW}"]`)?.setAttribute("data-on","");
+ $("#main").insertAdjacentHTML("beforeend",flyHtml(s));
+ $("#info").textContent=`Schrift ${fs.toFixed(1)} px, ${({double:"Doppelseite",page:"eine Seite",column:"eine Spalte"})[stageKind]}, Mitte ${vw} px, Seite ${Math.round(pw)} × ${Math.round(ph)} px`;
+}
+function fillSides(s){for(const k of["l","r"]){const el=$(`[data-${k}]`);if(!el)continue;el.outerHTML=sideHtml(k,s)}
+ $$("[data-list]").forEach(l=>{const o=$("[data-on]",l);if(o)l.scrollTop=o.offsetTop-l.clientHeight/3})}
+/* ---------- print editions, capture, review ---------- */
+let role="user",edPage=1119,tool="0",proposals=[{id:1,who:"Leser 1",what:"Seite 1121",det:"linke und rechte Spalte neu, 1 Absatz",base:"noch nicht erfasst"},{id:2,who:"Leser 2",what:"Seite 1119",det:"rechte Spalte beginnt 3 Wörter später",base:"seit dem Vorschlag geändert",stale:true}],emptyLines=1,ed=null;
+const head=t=>`<div id="hdr"><button class="ghost" aria-label="Menü">☰</button><span class="brand">Unshackled Word</span><div class="mid"><span>${t}</span></div><button class="ghost" data-role>${role==="user"?"Angemeldet als Nutzer":"Angemeldet als Maintainer"} ⇄</button></div>`;
+function drawList(){
+ const done=new Set(ED.anchors.map(a=>a.page)).size;
+ $("#app").innerHTML=head("Druckausgaben")+`<div class="pg"><div class="in"><h1>Druckausgaben</h1><p class="small">Alle Leser können eine Ausgabe in „Ansicht“ wählen. Angemeldete schlagen Seiten vor, Maintainer übernehmen sie.</p>
+ <div class="scroll"><table><thead><tr><th>Name</th><th>ISBN</th><th>Seiten</th><th>Spalten</th><th>Erfasst</th><th></th></tr></thead><tbody><tr><td><b>${ED.name}</b></td><td>${ED.isbn.join("<br>")}</td><td>${ED.first}–${ED.last}</td><td>${ED.cols}, je ${ED.lines} Zeilen</td><td>${done} von ${ED.last-ED.first+1} Seiten<div class="prog"><i style="width:2%"></i></div></td><td><button class="btn pri" data-scr="edit">Seite erfassen</button></td></tr></tbody></table></div>
+ <h1 style="margin-top:30px;font-size:22px">${role==="user"?"Neue Ausgabe vorschlagen":"Neue Ausgabe anlegen"}</h1>
+ <div class="form"><label>Name<input placeholder="z. B. Taschenbibel, 2. Auflage"></label><label>ISBN (mehrere mit Komma)<input placeholder="978-…"></label><label>Erste Seite (1. Mose 1,1)<input type="number" value="1"></label><label>Letzte Seite (Offenbarung 22,21)<input type="number" placeholder="1312"></label><label>Spalten je Seite<select><option>2</option><option>1</option></select></label><label>Zeilen je volle Spalte<input type="number" value="50"></label><label>Spaltenbreite in Geviert<input type="number" value="19" step="0.5"></label><label>Verse<select><option>fortlaufend</option><option>jeder Vers auf neuer Zeile</option></select></label></div>
+ <button class="btn pri">${role==="user"?"Vorschlag senden":"Anlegen"}</button><p class="small">Abschnittsüberschriften gibt es nicht als Feld. Sie gehören dem Verlag.</p></div></div>`;
+}
+const anchorOf=(p,c)=>ed.anchors.find(a=>a.page===p&&a.col===c);
+function drawEdit(){
+ if(!ed)ed=structuredClone(ED);
+ const P=layoutPrint(ed),pi=P.findIndex(p=>p.no===edPage),pg=P[pi],nar=Wd<1280,from=Math.max(0,(pg?.cols[0]?.s??0)-60),to=Math.min(N,(pg?.cols.at(-1)?.e??0)+90);
+ const lab=c=>c?"Rechte Spalte beginnt":"Linke Spalte beginnt",val=c=>{const a=anchorOf(edPage,c);return a?`${ref(a.i)} „${W[a.i].t}“`:"fehlt"};
+ let h="";for(let i=from;i<to;i++){const w=W[i];if(i===from||w.p===1)h+=(i===from?"":"</p>")+`<p><sup>${w.c},${w.v}</sup>`;
+  const a=ed.anchors.find(a=>a.i===i);if(a)h+=`<span class="m">S. ${a.page} ${a.col?"rechts":"links"}</span>`;if(ed.paras[i]!==undefined)h+=`<span class="m par">¶ +${ed.paras[i]}</span>`;
+  h+=`<span class="w ${pg&&i>=pg.cols[0].s&&i<pg.cols.at(-1).e?"":"dim"}" data-e="${i}">${esc(w.t)}</span> `}
+ const f=nar?Math.min(13,(Wd-32)/pageW(ed)):Math.min(12.5,(H-48-110)/pageH(ed)),over=pg?pg.cols.map(c=>c.over):[];
+ $("#app").innerHTML=head("Seite erfassen")+`<div class="ed ${nar?"nar":""}"><div><h1>${ED.name}</h1>
+ <div class="row"><label for="e-p">Seite im Buch vor dir</label><input id="e-p" type="number" min="1118" max="1125" value="${edPage}"></div>
+ <p class="small">Wähle, was du setzen willst, und klicke dann das Wort im Text an. Danach springt die Auswahl weiter.</p>
+ ${[0,1].map(c=>`<button class="btn tool" data-tool="${c}" aria-pressed="${tool===String(c)}"><span>${lab(c)}</span><span>${val(c)}</span></button>`).join("")}
+ <button class="btn tool" data-tool="n" aria-pressed="${tool==="n"}"><span>Nächste Seite beginnt</span><span>${(a=>a?ref(a.i):"fehlt")(anchorOf(edPage+1,0))}</span></button>
+ <button class="btn tool" data-tool="p" aria-pressed="${tool==="p"}"><span>Neuer Absatz</span><span>${Object.keys(ed.paras).length} gesetzt</span></button>
+ <div class="row"><label for="e-e">Leere Zeilen davor</label><input id="e-e" type="number" min="0" max="6" value="${emptyLines}"></div>
+ <div class="row"><label for="e-l">Zeilen dieser Seite<br><span class="small">nur bei vorzeitigem Seitenende, gilt für beide Spalten</span></label><input id="e-l" type="number" min="1" max="${ED.lines}" placeholder="${ED.lines}" value="${ed.pageLines[edPage]||""}"></div>
+ ${over.some(Boolean)?`<div class="warn">Der Text ist ${Math.max(...over)} Zeilen zu lang für diese Seite. Prüfe die Anfänge oder die Zeilenzahl.</div>`:""}
+ <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-save>${role==="user"?"Vorschlag senden":"Seite speichern"}</button><button class="btn" data-next>Nächste Seite ›</button></div><p class="small" id="msg" role="status"></p></div>
+ <div class="src">${h}</p></div>
+ <div class="pv"><p class="small" style="margin-top:0">Vorschau Seite ${edPage}. ${pg?pg.cols.map((c,i)=>`Spalte ${i+1}: ${c.used} Zeilen${c.est?" (geschätzt)":""}`).join(", "):""}</p>${pg?`<div class="spread" style="font-size:${f}px">${pageHtml(pg,edPage%2?"R":"L",ed)}</div>`:""}</div></div>`;
+ const src=$(".src"),m=$(`.src [data-e="${pg?.cols[0]?.s}"]`);if(m&&!nar)src.scrollTop=drawEdit.keep??Math.max(0,m.offsetTop-src.offsetTop-60);drawEdit.keep=undefined;
+}
+function drawReview(){
+ $("#app").innerHTML=head("Vorschläge zu Druckausgaben")+`<div class="pg"><div class="in"><h1>Vorschläge zu Druckausgaben</h1>${role==="user"?'<p>Diese Seite sehen nur Maintainer. Wechsle oben rechts die Rolle.</p>':`<div class="scroll"><table><thead><tr><th>Ausgabe</th><th>Vorschlag</th><th>Stand heute</th><th>Von</th><th></th></tr></thead><tbody>${proposals.map(p=>`<tr><td>${ED.name}</td><td><b>${p.what}</b><br>${p.det}</td><td>${p.stale?'<span class="tag est">':""}${p.base}${p.stale?"</span>":""}</td><td>${p.who}</td><td style="white-space:nowrap"><button class="btn pri" data-dec="${p.id}">Annehmen</button> <button class="btn" data-dec="${p.id}">Ablehnen</button></td></tr>`).join("")||'<tr><td colspan="5">Keine offenen Vorschläge.</td></tr>'}</tbody></table></div><p class="small">„Annehmen“ ersetzt genau eine Seite. Ein veralteter Vorschlag muss ausdrücklich bestätigt werden.</p>`}</div></div>`;
+}
+/* ---------- frame and events ---------- */
+function draw(){
+ const st=$("#stage"),aw=st.clientWidth,ah=st.clientHeight;Wd=width||aw;H=width?HEIGHT[width]:ah;
+ const z=width?Math.min(1,(aw-16)/Wd,(ah-16)/H):1,app=$("#app");
+ app.style.cssText=`width:${Wd}px;height:${H}px;transform:scale(${z})`;$("#fit").style.cssText=`width:${Wd*z}px;height:${H*z}px`;
+ $("#info").textContent="";
+ ({read:drawRead,list:drawList,edit:drawEdit,review:drawReview})[screen]();
+ $("#scr").innerHTML=[["read","Lesen"],["list","Druckausgaben"],["edit","Seite erfassen"],["review","Vorschläge"]].map(([k,t])=>`<button data-scr="${k}" aria-pressed="${screen===k}">${t}</button>`).join("");
+ $("#wid").innerHTML=[0,390,820,1100,1280,1600,1920,2560,3840].map(k=>`<button data-w="${k}" aria-pressed="${width===k}">${k||"Fenster"}</button>`).join("");
+}
+document.addEventListener("click",ev=>{
+ const t=ev.target.closest("button,.w");if(!t){if(pop&&!ev.target.closest(".pop")){pop="";draw()}return}const d=t.dataset;
+ if(t.id==="thm"){const r=document.documentElement;r.dataset.theme=r.dataset.theme==="dark"?"light":"dark";return}
+ if(d.scr)screen=d.scr;else if(d.w!==undefined){width=+d.w;pop=""}
+ else if(d.step)return void step(+d.step);
+ else if(d.pop)pop=pop===d.pop?"":d.pop;
+ else if(d.side)cfg[d.side]=!cfg[d.side];
+ else if(d.tab){const[k,v]=d.tab.split("|");sideTab[k]=v}
+ else if(d.set){const[k,v]=d.set.split("|");cfg[k]=k==="view"?v:+v;if(k==="cols")cfg.colW=+v===1?34:19;rebuild()}
+ else if(d.i!==undefined){openW=active=+d.i;goKeep(active)}
+ else if(d.go!==undefined){active=+d.go;goKeep(active)}
+ else if(d.v!==undefined){active=+$(".w",t.parentElement).dataset.i;const n=parseInt(t.textContent);for(let i=active;i<N;i++)if(W[i].v===n&&W[i].p===1){active=i;break}}
+ else if(d.close!==undefined)openW=-1;
+ else if(d.chap){const a=W[active];let i=active;if(+d.chap>0){while(i<N&&W[i].c===a.c&&W[i].b===a.b)i++;if(i>=N)return}else{while(i>0&&!(W[i].v===1&&W[i].p===1))i--;if(i>0)i--;while(i>0&&!(W[i].v===1&&W[i].p===1))i--}goWord(i);openW=-1}
+ else if(d.page){cfg.edition="a";cfg.view="book";rebuild(false);const p=pages.findIndex(x=>x.no===+d.page);pos={p,c:0};active=pages[p].cols[0].s;pop="";openW=-1}
+ else if(d.role!==undefined)role=role==="user"?"maint":"user";
+ else if(d.tool!==undefined)tool=d.tool;
+ else if(d.e!==undefined){const i=+d.e;drawEdit.keep=$(".src").scrollTop;
+  if(tool==="p"){if(ed.paras[i]!==undefined)delete ed.paras[i];else ed.paras[i]=emptyLines}
+  else{const[p,c]=tool==="n"?[edPage+1,0]:[edPage,+tool],ord=(p-0)*2+c;
+   if(ed.anchors.some(a=>a.page*2+a.col<ord&&a.i>=i||a.page*2+a.col>ord&&a.i<=i)){$("#msg").textContent="Dieses Wort passt nicht zur Reihenfolge der anderen Anfänge.";return}
+   ed.anchors=ed.anchors.filter(a=>!(a.page===p&&a.col===c));ed.anchors.push({page:p,col:c,i});tool=tool==="0"?"1":tool==="1"?"n":"p"}}
+ else if(d.next!==undefined){edPage=Math.min(1125,edPage+1);tool="0"}
+ else if(d.save!==undefined){if(role==="user"){proposals.push({id:Date.now(),who:"Du",what:`Seite ${edPage}`,det:`${ed.anchors.filter(a=>a.page===edPage).length} Spaltenanfänge, ${Object.keys(ed.paras).length} Absätze`,base:"siehe Ausgabe"});$("#msg").textContent="Vorschlag gesendet. Ein Maintainer prüft ihn."}else{Object.assign(ED,structuredClone(ed));if(cfg.edition!=="auto")rebuild();$("#msg").textContent="Gespeichert. Die Leseansicht zeigt die Seite sofort."}return}
+ else if(d.dec){proposals=proposals.filter(p=>p.id!==+d.dec)}
+ else return;
+ draw();if(pop==="search")$("#q")?.focus();
+});
+/** Selecting never turns the page unless the word is outside the visible part. */
+function goKeep(i){if(!visCols().some(c=>i>=c.s&&i<c.e))goWord(i);else for(const[p,g]of pages.entries())for(const[c,k]of g.cols.entries())if(i>=k.s&&i<k.e&&stageKind==="double")pos={p,c}}
+document.addEventListener("input",ev=>{if(ev.target.id==="q")$("#qr").innerHTML=answerPage(ev.target.value)});
+document.addEventListener("change",ev=>{const t=ev.target,v=t.value;
+ if(t.dataset.num){cfg[t.dataset.num]=Math.min(+t.max,Math.max(+t.min,+v||+t.min));rebuild()}
+ else if(t.id==="s-ed"){cfg.edition=v;rebuild()}else if(t.id==="s-vl"){cfg.verseLine=t.checked;rebuild()}
+ else if(t.id==="e-p"){edPage=Math.min(1125,Math.max(1118,+v));tool="0"}else if(t.id==="e-e"){emptyLines=Math.max(0,+v);return}
+ else if(t.id==="e-l"){if(+v)ed.pageLines[edPage]=+v;else delete ed.pageLines[edPage]}else return;draw()});
+document.addEventListener("keydown",ev=>{
+ if(ev.target.id==="q"&&ev.key==="Enter")return void $("[data-page]")?.click();
+ if(/INPUT|SELECT/.test(ev.target.tagName)||screen!=="read")return;
+ if(ev.key==="Escape"){pop?pop="":openW=-1;draw()}
+ else if(ev.key==="PageDown"||ev.key==="ArrowRight"){ev.preventDefault();step(1)}
+ else if(ev.key==="PageUp"||ev.key==="ArrowLeft"){ev.preventDefault();step(-1)}});
+let acc=0,last=0;
+document.addEventListener("wheel",ev=>{const v=ev.target.closest?.("#view");if(!v||cfg.view==="flow"||screen!=="read")return;
+ const dl=Math.abs(ev.deltaX)>Math.abs(ev.deltaY)?ev.deltaX:ev.deltaY,now=Date.now();
+ const inner=Math.abs(ev.deltaY)>Math.abs(ev.deltaX)&&(dl>0?v.scrollTop+v.clientHeight<v.scrollHeight-1:v.scrollTop>1);
+ if(inner){acc=0;last=now;return}ev.preventDefault();if(now-last<350)return;acc+=dl;if(Math.abs(acc)>60){last=now;const d=acc;acc=0;step(d>0?1:-1)}},{passive:false});
+let sx=null,sy=0;
+document.addEventListener("touchstart",e=>{sx=e.target.closest?.("#view")?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
+document.addEventListener("touchend",e=>{if(sx===null||cfg.view==="flow")return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);sx=null});
+addEventListener("resize",draw);
+rebuild(false);draw();
+window.__t={W,cfg,layoutAuto,layoutPrint,pages:()=>pages,ED,step,state:()=>({pos,stageKind,fs,width})};
+</script>
+</body>
+</html>
