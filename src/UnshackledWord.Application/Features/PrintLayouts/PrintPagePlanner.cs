@@ -101,17 +101,39 @@ public static class PrintPagePlanner
 
     /// <summary>
     /// The page changed since a suggestion was made: its time stamp differs, or the suggestion sets the next page's start and that start was
-    /// recorded anew.
+    /// recorded anew. Not a change: a page without data then that now holds only what the suggestion says too, as after accepting the page
+    /// before it, which records where this one begins.
     /// </summary>
     public static bool IsStale(PrintPageProposal proposal, PrintRecorded recorded)
     {
-        if (recorded.Pages.FirstOrDefault(p => p.Page == proposal.Page)?.UpdatedAt != proposal.BaseUpdatedAt) return true;
+        var page = recorded.Pages.FirstOrDefault(p => p.Page == proposal.Page);
+        if (page?.UpdatedAt != proposal.BaseUpdatedAt && !(proposal.BaseUpdatedAt is null && IsPartOf(proposal, page!, recorded))) return true;
         if (proposal.Desired.Content.NextPage is null) return false;
 
         var next = recorded.Columns.FirstOrDefault(c => c.Page == proposal.Page + 1 && c.Column == 1);
         var expected = proposal.Desired.BaseNextPage;
 
         return next?.HebRefId != expected?.HebRefId || next?.Position != expected?.Position;
+    }
+
+    /// <summary>
+    /// What is recorded for the page is all in the suggestion too, so applying it replaces nothing: its first column and maybe others, no line
+    /// count, and only suggested paragraphs up to the next recorded start.
+    /// </summary>
+    private static bool IsPartOf(PrintPageProposal proposal, RecordedPage page, PrintRecorded recorded)
+    {
+        var content = proposal.Desired.Content;
+        var columns = recorded.Columns.Where(c => c.Page == proposal.Page).ToList();
+        if (page.LineCount is not null || columns.FirstOrDefault(c => c.Column == 1) is not { } first) return false;
+
+        var from = (first.HebRefId, first.Position);
+        var to = recorded.Columns.Where(c => c.Page > proposal.Page).Select(c => (c.HebRefId, c.Position)).DefaultIfEmpty((int.MaxValue, 0)).Min();
+
+        return columns.All(c => content.Columns?.Any(d =>
+                   d is not null && d.Column == c.Column && d.HebRefId == c.HebRefId && d.Position == c.Position) == true)
+               && recorded.Breaks.Where(b => (b.HebRefId, b.Position).CompareTo(from) >= 0 && (b.HebRefId, b.Position).CompareTo(to) < 0)
+                   .All(b => content.Breaks?.Any(d => d is not null && d.HebRefId == b.HebRefId && d.Position == b.Position
+                                                      && d.EmptyLinesBefore == b.EmptyLinesBefore) == true);
     }
 
     /// <summary>Validates <paramref name="content"/> as the new state of <paramref name="page"/>.</summary>

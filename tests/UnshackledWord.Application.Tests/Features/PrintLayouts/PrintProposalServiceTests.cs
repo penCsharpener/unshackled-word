@@ -72,6 +72,36 @@ public class PrintProposalServiceTests
     }
 
     [Fact]
+    public async Task List_ShouldNotBeStale_WhenOnlyTheSuggestedStartWasRecordedMeanwhile()
+    {
+        // accepting page 1 recorded where page 2 begins
+        _repository.GetPagesAsync(default, default).ReturnsForAnyArgs([new RecordedPage(2, null, At)]);
+        _repository.GetColumnsAsync(default, default).ReturnsForAnyArgs([new RecordedColumn(2, 1, 1_001_001, 6, "abc")]);
+
+        (await ReviewAsync(StartingAt(6))).Stale.ShouldBeFalse();
+        (await ReviewAsync(StartingAt(7))).Stale.ShouldBeTrue();
+        // made on a page that had data: any later change counts
+        (await ReviewAsync(StartingAt(6) with { BaseUpdatedAt = At.AddDays(-1) })).Stale.ShouldBeTrue();
+
+        _repository.GetPagesAsync(default, default).ReturnsForAnyArgs([new RecordedPage(2, 30, At)]);
+        (await ReviewAsync(StartingAt(6))).Stale.ShouldBeTrue();
+
+        // a paragraph somebody added there would be lost; one on another page is none of its business
+        _repository.GetPagesAsync(default, default).ReturnsForAnyArgs([new RecordedPage(2, null, At)]);
+        _repository.GetBreaksAsync(default, default).ReturnsForAnyArgs([new RecordedBreak(1_001_001, 9, 0, "abc")]);
+        (await ReviewAsync(StartingAt(6))).Stale.ShouldBeTrue();
+        _repository.GetBreaksAsync(default, default).ReturnsForAnyArgs([new RecordedBreak(1_001_001, 3, 0, "abc")]);
+        (await ReviewAsync(StartingAt(6))).Stale.ShouldBeFalse();
+    }
+
+    private static PrintPageProposal StartingAt(int position)
+    {
+        var content = new PrintPageContent { Columns = [new PrintPageColumnRequest { Column = 1, HebRefId = 1_001_001, Position = position }] };
+
+        return Proposal(20, null) with { Desired = new PrintProposedPage(content, null) };
+    }
+
+    [Fact]
     public async Task Reject_WithATooLongReason_ShouldNotWrite()
     {
         var page = await _service.RejectAsync(1, 5, new string('a', 501), Ct);
