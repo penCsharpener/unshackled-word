@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { type ActiveVerseStore, useIsActiveVerse } from "@/lib/bible/activeVerse";
 import type { BookLineItem } from "@/lib/bible/bookLayout";
+import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { WordToken } from "@/lib/bible/types";
 import { hasWordDetail, type WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
@@ -63,6 +64,7 @@ export interface BookWordButtonProps {
   tokens: BookTokenStore;
   words: WordSelectionStore;
   marks: BookMarkStore;
+  speakers: SpeakerStore;
   events: BookWordEvents;
   index: number;
   /** as laid out; the word is plain text until its chapter is loaded */
@@ -82,6 +84,7 @@ export const BookWordButton = memo(function BookWordButton({
   tokens,
   words,
   marks,
+  speakers,
   events,
   index,
   text,
@@ -97,6 +100,9 @@ export const BookWordButton = memo(function BookWordButton({
   const mark = useSyncExternalStore(words.subscribe, () =>
     key === undefined ? undefined : words.markOf(key),
   );
+  const speaker = useSyncExternalStore(speakers.subscribe, () =>
+    key === undefined ? undefined : speakers.colorOf(key),
+  );
   const page = useSyncExternalStore(marks.subscribe, () => marks.page(index));
   const passage = useSyncExternalStore(marks.subscribe, () => marks.inPassage(index));
   const link = useSyncExternalStore(marks.subscribe, () => marks.carriesLink(index));
@@ -109,6 +115,7 @@ export const BookWordButton = memo(function BookWordButton({
   const button = (
     <Button
       variant="inline"
+      data-speaker={speaker}
       data-word-trigger=""
       data-word-key={key}
       data-word-index={index}

@@ -6,6 +6,7 @@ import { type ActiveVerseStore, useIsActiveVerse } from "@/lib/bible/activeVerse
 import type { LxxForm } from "@/lib/bible/lxx";
 import type { OriginalSelectHandler } from "@/lib/bible/originalMark";
 import type { StudyTool } from "@/lib/bible/readerLayout";
+import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { SyntaxHoverStore } from "@/lib/bible/syntaxHover";
 import type { BibleStructureBook, SimilarVerseHit, SyntaxTarget } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
@@ -31,6 +32,7 @@ export interface VerseListContext {
   onHoverSimilar: (chapter: number, verse: number, hit: SimilarVerseHit | undefined) => void;
   onHoverLxxWord: (chapter: number, verse: number, lxxWordId: number | undefined) => void;
   selectOriginal: OriginalSelectHandler;
+  speakers: SpeakerStore;
   searchMarks: ReadonlyMap<number, SearchMarks>;
   edition: string | null;
   lxxForm: LxxForm;
@@ -119,6 +121,7 @@ const RowContent = memo(function RowContent({
       language={study.language}
       lexicon={study.lexicon}
       onSelectOriginal={context.selectOriginal}
+      speakers={context.speakers}
       searchIds={context.searchMarks.get(chapter)?.original.get(verse) ?? NO_IDS}
       edition={context.edition}
       syntax={study.syntax.get(verse)}

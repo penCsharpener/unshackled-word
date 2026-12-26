@@ -21,6 +21,7 @@ const ICON_PATHS = {
   tree: ["M12 4v5M12 9H6v5M12 9h6v5M6 14v6M18 14v6"],
   similar: ["M8 8h11v11H8zM5 15V5h10"],
   noteAdd: NOTE_ADD_ICON_PATHS,
+  warning: ["M12 3 2 20h20L12 3Z", "M12 9v5M12 17h.01"],
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

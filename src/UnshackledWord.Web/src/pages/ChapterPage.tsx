@@ -168,10 +168,6 @@ function FlowChapterPage() {
     speakerSetting !== "off",
   );
   const [speakerStore] = useState(() => new SpeakerStore());
-  useLayoutEffect(
-    () => speakerStore.set(verses.data ?? NO_VERSES, speakers.data),
-    [speakerStore, verses.data, speakers.data],
-  );
   const legendEntries = useMemo(
     () => speakerLegendEntries(speakers.data, speakerSetting === "jesus", i18n.language),
     [speakers.data, speakerSetting, i18n.language],
@@ -290,6 +286,13 @@ function FlowChapterPage() {
     nextMode,
   } = side;
   const hasLeftColumn = layout.left.length > 0;
+  const originalVerses = side.originalsByVerse;
+  useLayoutEffect(
+    () =>
+      speakerStore.set([{ verses: verses.data, originals: originalVerses, data: speakers.data }]),
+    [speakerStore, verses.data, originalVerses, speakers.data],
+  );
+  const chapterOf = useStableCallbacks({ of: () => ref }).of;
   // Notes (roadmap 0023): markers at verse numbers, words and the heading open the notes overlay (`NotesOverlay`,
   // also `N`). MDXEditor is only fetched once a note is shown or written (lazy chunks inside the overlay).
   const { showOthers, setShowOthers } = useShowOthersNotes();
@@ -508,6 +511,7 @@ function FlowChapterPage() {
     searchIds: searchMarks.original,
     hasColumn: hasLeftColumn,
     inlineSwitch: true,
+    speakers: { store: speakerStore, setting: speakerSetting },
   });
   const prev = books && ref ? adjacentChapter(books, ref, -1) : null;
   const next = books && ref ? adjacentChapter(books, ref, 1) : null;
@@ -805,6 +809,8 @@ function FlowChapterPage() {
             takesFocus={detailTakesFocus}
             sheet={sheet}
             activeVerse={activeVerse}
+            level={reader.level}
+            chapterOf={chapterOf}
             lxxAvailable={lxxAvailable}
             syntaxAvailable={syntaxAvailable}
           />
@@ -1113,6 +1119,7 @@ function FlowChapterPage() {
                         lexicon={side.originals.data?.lexicon}
                         words={words}
                         onSelectOriginal={selectOriginal}
+                        speakers={speakerStore}
                         searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
                         edition={side.greekEdition}
                         syntax={side.syntaxByVerse.get(v.verse)}

@@ -448,3 +448,40 @@ describe("WordDetail", () => {
     });
   });
 });
+
+describe("WordDetail speaker", () => {
+  it("names the speaker with its colour and the others that may speak", () => {
+    const { container } = render(
+      <WordDetail
+        word={word}
+        status="success"
+        onRetry={() => {}}
+        view="summary"
+        speaker={{ name: "Gott", color: "1", alternatives: ["Jeremia"] }}
+      />,
+    );
+    expect(screen.getByText("Sprecher:")).toBeInTheDocument();
+    expect(screen.getByText("Gott")).toBeInTheDocument();
+    expect(screen.getByText("unsicher, auch: Jeremia")).toBeInTheDocument();
+    expect(container.querySelector(".speaker-dot")).toHaveAttribute("data-color", "1");
+  });
+
+  it("has no dot without a colour and no second line without alternatives", () => {
+    const { container } = render(
+      <WordDetail
+        word={word}
+        status="success"
+        onRetry={() => {}}
+        speaker={{ name: "Petrus", alternatives: [] }}
+      />,
+    );
+    expect(screen.getByText("Petrus")).toBeInTheDocument();
+    expect(screen.queryByText(/unsicher/)).not.toBeInTheDocument();
+    expect(container.querySelector(".speaker-dot")).toBeNull();
+  });
+
+  it("has no line for the narrator", () => {
+    render(<WordDetail word={word} status="success" onRetry={() => {}} />);
+    expect(screen.queryByText("Sprecher:")).not.toBeInTheDocument();
+  });
+});

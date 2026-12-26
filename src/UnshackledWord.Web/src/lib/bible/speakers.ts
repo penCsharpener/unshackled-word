@@ -1,7 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { bibleApi } from "./api";
 import { assignSpeakerColors, type SpeakerColor } from "./speakerColors";
+import type { SpeakerSetting } from "./speakerSetting";
 import type {
+  ChapterOriginalVerse,
   ChapterRef,
   GetSpeakerChapterResponse,
   Speaker,
@@ -15,14 +17,17 @@ export const speakerKeys = {
     ["speakers", "chapter", bookId, chapter, level] as const,
 };
 
-/** Who speaks in the chapter; asked for only while `enabled`, i.e. while the speaker colours are on. */
-export function useChapterSpeakers(ref: ChapterRef | null, level: number, enabled: boolean) {
-  const bookId = ref?.bookId ?? 0;
-  const chapter = ref?.chapter ?? 0;
-  return useQuery({
+export const speakerChapterQuery = (bookId: number, chapter: number, level: number) =>
+  queryOptions({
     queryKey: speakerKeys.chapter(bookId, chapter, level),
     queryFn: ({ signal }) => bibleApi.speakerChapter(bookId, chapter, level, signal),
     staleTime: Number.POSITIVE_INFINITY,
+  });
+
+/** Who speaks in the chapter; asked for only while `enabled`: speaker colours on, or a word detail open. */
+export function useChapterSpeakers(ref: ChapterRef | null, level: number, enabled: boolean) {
+  return useQuery({
+    ...speakerChapterQuery(ref?.bookId ?? 0, ref?.chapter ?? 0, level),
     enabled: enabled && ref !== null,
   });
 }
@@ -45,7 +50,12 @@ export interface SpeakerLegendEntry {
   key: string;
   name: string;
   color: SpeakerColor;
+  /** Two chapters in one legend: set where the name or the colour alone would mislead. */
+  chapter?: number;
 }
+
+const nameOf = (speaker: Speaker, language: string) =>
+  language.startsWith("de") ? speaker.nameDe : speaker.nameEn;
 
 /** Entries of the legend: names in the order of their first appearance, with `jesusOnly` only Jesus. */
 export function speakerLegendEntries(
@@ -58,8 +68,77 @@ export function speakerLegendEntries(
   return germanSpeakers(data).flatMap((s) => {
     const color = colors.get(s.id) ?? "none";
     if (jesusOnly && color !== "jesus") return [];
-    return [{ key: s.key, name: language.startsWith("de") ? s.nameDe : s.nameEn, color }];
+    return [{ key: s.key, name: nameOf(s, language), color }];
   });
+}
+
+/**
+ * One legend for the chapters on screen (book view). A speaker with the same colour in all of them is listed once; a
+ * speaker gets its chapter number only if its colour differs between them or the colour belongs to two speakers.
+ */
+export function mergeLegendEntries(
+  chapters: readonly { chapter: number; entries: readonly SpeakerLegendEntry[] }[],
+): SpeakerLegendEntry[] {
+  const merged = new Map<string, SpeakerLegendEntry & { chapter: number }>();
+  for (const { chapter, entries } of chapters) {
+    for (const entry of entries) {
+      const id = `${entry.key}:${entry.color}`;
+      if (!merged.has(id)) merged.set(id, { ...entry, chapter });
+    }
+  }
+  const all = [...merged.values()];
+  return all.map(({ chapter, ...entry }) => {
+    const ambiguous = all.some(
+      (other) =>
+        (other.key === entry.key && other.color !== entry.color) ||
+        // the neutral mark is shared by design
+        (entry.color !== "none" && other.color === entry.color && other.key !== entry.key),
+    );
+    return ambiguous ? { ...entry, chapter } : entry;
+  });
+}
+
+export interface WordSpeakerInfo {
+  name: string;
+  /** Only where the text shows the colour with the setting. */
+  color?: SpeakerColor;
+  /** Names of the others that may be speaking. */
+  alternatives: string[];
+}
+
+/** Speaker of one German word for its detail; absent for the narrator and open words. */
+export function wordSpeaker(
+  data: GetSpeakerChapterResponse,
+  verse: number,
+  position: number,
+  setting: SpeakerSetting,
+  language: string,
+): WordSpeakerInfo | undefined {
+  const range = data.german.find(
+    (r) => r.verse === verse && r.from <= position && position <= r.to,
+  );
+  const speaker = range && data.speakers.find((s) => s.id === range.speakerId);
+  if (!range || !speaker) return undefined;
+  const color = chapterSpeakerColors(data).get(speaker.id);
+  const shown = setting === "all" || (setting === "jesus" && color === "jesus");
+  return {
+    name: nameOf(speaker, language),
+    color: shown ? color : undefined,
+    alternatives: (range.alternatives ?? []).flatMap((id) => {
+      const other = data.speakers.find((s) => s.id === id);
+      return other ? [nameOf(other, language)] : [];
+    }),
+  };
+}
+
+/** Store key of an original word (`chapterOriginals` id); German words use `wordKey`. */
+export const originalSpeakerKey = (id: number) => `o${id}`;
+
+/** One shown chapter: its German words, its original words and who speaks in it. */
+export interface SpeakerChapter {
+  verses?: readonly VerseWords[];
+  originals?: ReadonlyMap<number, ChapterOriginalVerse>;
+  data?: GetSpeakerChapterResponse;
 }
 
 interface WordSpeaker {
@@ -67,14 +146,31 @@ interface WordSpeaker {
   color: SpeakerColor;
 }
 
+/** The speaker of every position of the ranges, verse by verse. */
+function speakerAt(data: GetSpeakerChapterResponse, ranges: readonly SpeakerRange[]) {
+  const colors = chapterSpeakerColors(data);
+  const speakers = new Map(data.speakers.map((s) => [s.id, s]));
+  const verses = new Map<number, SpeakerRange[]>();
+  for (const range of ranges) {
+    const list = verses.get(range.verse);
+    if (list) list.push(range);
+    else verses.set(range.verse, [range]);
+  }
+  return (verse: number, position: number): WordSpeaker | undefined => {
+    const range = verses.get(verse)?.find((r) => r.from <= position && position <= r.to);
+    const speaker = range && speakers.get(range.speakerId);
+    const color = range && colors.get(range.speakerId);
+    return speaker && color ? { speaker, color } : undefined;
+  };
+}
+
 /**
  * Speaker of every shown word, kept outside React like the `WordSelectionStore`: each word subscribes to its own colour,
- * so arriving data renders only the words that get a speaker.
+ * so arriving data renders only the words that get a speaker. Every chapter has its own colours.
  */
 export class SpeakerStore {
   private words: ReadonlyMap<string, WordSpeaker> = new Map();
-  private verses: readonly VerseWords[] | undefined;
-  private data: GetSpeakerChapterResponse | undefined;
+  private chapters: readonly SpeakerChapter[] = [];
   private listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
@@ -87,31 +183,35 @@ export class SpeakerStore {
   colorOf = (key: string): SpeakerColor | undefined => this.words.get(key)?.color;
   speakerOf = (key: string): Speaker | undefined => this.words.get(key)?.speaker;
 
-  /** The shown words and the speakers of their chapter (none while they are not loaded). */
-  set(verses: readonly VerseWords[], data: GetSpeakerChapterResponse | undefined): void {
-    if (verses === this.verses && data === this.data) return;
-    this.verses = verses;
-    this.data = data;
+  /** The shown chapters; without speakers (not loaded) a chapter has no colours. */
+  set(chapters: readonly SpeakerChapter[]): void {
+    const unchanged =
+      chapters.length === this.chapters.length &&
+      chapters.every((c, at) => {
+        const before = this.chapters[at];
+        return (
+          c.verses === before?.verses &&
+          c.originals === before?.originals &&
+          c.data === before?.data
+        );
+      });
+    if (unchanged) return;
+    this.chapters = chapters;
     const words = new Map<string, WordSpeaker>();
-    if (data) {
-      const colors = chapterSpeakerColors(data);
-      const speakers = new Map(data.speakers.map((s) => [s.id, s]));
-      const ranges = new Map<number, SpeakerRange[]>();
-      for (const range of data.german) {
-        const list = ranges.get(range.verse);
-        if (list) list.push(range);
-        else ranges.set(range.verse, [range]);
-      }
-      for (const { verse, words: tokens } of verses) {
-        const inVerse = ranges.get(verse);
-        if (!inVerse) continue;
+    for (const { verses, originals, data } of chapters) {
+      if (!data) continue;
+      const german = speakerAt(data, data.german);
+      for (const { verse, words: tokens } of verses ?? []) {
         for (const word of tokens) {
-          const position = word.position;
-          if (position === undefined) continue;
-          const range = inVerse.find((r) => r.from <= position && position <= r.to);
-          const speaker = range && speakers.get(range.speakerId);
-          const color = range && colors.get(range.speakerId);
-          if (speaker && color) words.set(wordKey(word), { speaker, color });
+          const found = word.position !== undefined && german(verse, word.position);
+          if (found) words.set(wordKey(word), found);
+        }
+      }
+      const original = speakerAt(data, data.original);
+      for (const { verse, words: tokens } of originals?.values() ?? []) {
+        for (const word of tokens) {
+          const found = original(verse, word.position);
+          if (found) words.set(originalSpeakerKey(word.id), found);
         }
       }
     }

@@ -268,6 +268,15 @@ export const de = {
           text: "Syntaxbäume des hebräischen Alten Testaments, Textbasis Westminster Leningrad Codex (WLC).",
         },
       },
+      speakers: {
+        name: "MACULA Quotation and Speaker Data",
+        text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, Lizenz CC BY 4.0. Die Daten wurden geändert: auf die STEP-Wörter übertragen, in Dialogversen korrigiert oder offen gelassen und ergänzt. Die Zuordnung wird beim Einrichten geladen. Verfügbar unter",
+        licence: "Lizenz CC BY 4.0",
+      },
+      glyssen: {
+        name: "Glyssen",
+        text: "Sprecherangaben und -namen aus Glyssen, MIT-Lizenz, © SIL and Faith Comes By Hearing. Lizenztext:",
+      },
       stepLexicon: {
         name: "STEP-Lexikon (STEPBible.org, Tyndale House)",
         text: "Die englischen Lexikontexte auf den Strong-Seiten stammen aus den STEP-Bible-Daten, Lizenz CC BY 4.0. Sie werden beim Einrichten geladen und nicht weitergegeben.",
@@ -916,6 +925,10 @@ export const de = {
       none: "In diesem Kapitel ist keine wörtliche Rede ausgezeichnet.",
       noJesus: "In diesem Kapitel ist keine Rede von Jesus ausgezeichnet.",
       error: "Die Sprecher konnten nicht geladen werden.",
+      button: "Sprecher ({{count}})",
+      inChapter: "{{name}} ({{chapter}})",
+      word: "Sprecher:",
+      uncertain: "unsicher, auch: {{names}}",
       source:
         "Sprecher: <clear>Clear Bible</clear> (CC BY 4.0), ergänzt aus <glyssen>Glyssen</glyssen> (MIT) und eigenen Korrekturen. Die Zuordnung ist eine Deutung.",
     },

@@ -155,3 +155,14 @@ Running text only. Differences and details:
 - The legend lists the speakers that have a German range. The colours count every speaker with a range, German or original, so that "Grundtext" gets the same ones.
 - Words under the hover highlight of the syntax panel take `fg` too (`::highlight(syntax-*)`).
 - A speaker dot is geometry in `index.css` (`.speaker-dot`), as for `Switch`.
+
+## Built in 0041.5f
+
+Book view, "Grundtext", word detail and About page. Differences and details:
+
+- The word detail always belongs to a German word (an original word opens the detail of its German word), so the line "Sprecher: …" is that of the German word.
+- Words that are open but have candidates are not delivered as ranges by the endpoint: they have no line, so "unsicher, auch: …" appears only where a speaker is set and alternatives exist. The backend was not changed.
+- Not coloured: the eye panel under a verse (original text of the mapping), syntax and Septuagint words, and, with a printed edition, the words of another Bible book on a shared page.
+- The study sheet below 80rem colours its "Grundtext" like the chapter.
+- The legend in the page bar counts speakers, not entries; the position in the bar is cut with "…" if it does not fit beside the legend button.
+- The short sheet grows from 12rem to 17rem while the word has a speaker line, so that the line is seen.

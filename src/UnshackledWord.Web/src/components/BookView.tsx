@@ -77,6 +77,8 @@ export interface BookViewProps {
   content?: BookPageContent;
   /** Where a shown printed page is recorded, for the link in the page bar. */
   recordHref?: (page: number) => string;
+  /** At the left of the page bar; stable, the bar is memoised. */
+  barStart?: ReactNode;
   /** Laid over the view, never part of its layout: notices. */
   overlay?: ReactNode;
   /** Changes when the address was followed (not turned): the active word is scrolled to in a page that is too high. */
@@ -130,6 +132,7 @@ export function BookView({
   content,
   overlay,
   recordHref,
+  barStart,
   arrival,
   onShow,
   onArrow,
@@ -389,6 +392,7 @@ export function BookView({
         canPrevious={canTurn(-1)}
         canNext={canTurn(1)}
         onTurn={step}
+        start={barStart}
         recordHref={
           position && recordHref?.((pages as BookPageLayout[])[position.page]?.number ?? 1)
         }

@@ -13,6 +13,12 @@ const SOURCES = [
   { key: "macula.greek", href: "https://github.com/Clear-Bible/macula-greek" },
   { key: "macula.hebrew", href: "https://github.com/Clear-Bible/macula-hebrew" },
   { key: "strongs", href: "https://github.com/openscriptures/strongs" },
+  {
+    key: "speakers",
+    href: "https://github.com/Clear-Bible/speaker-quotations/",
+    licence: "https://creativecommons.org/licenses/by/4.0/",
+  },
+  { key: "glyssen", href: "/licenses/Glyssen-MIT.txt" },
   { key: "stepLexicon", href: "https://www.stepbible.org" },
   { key: "strongsGerman", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
   { key: "ebGaramond", href: "/licenses/EBGaramond-OFL.txt" },
@@ -67,6 +73,19 @@ export function AboutPage() {
               >
                 {source.href}
               </a>
+              {"licence" in source && (
+                <>
+                  {" "}
+                  <a
+                    href={source.licence}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-accent underline"
+                  >
+                    {t(`about.sources.${source.key}.licence`)}
+                  </a>
+                </>
+              )}
             </li>
           ))}
         </ul>

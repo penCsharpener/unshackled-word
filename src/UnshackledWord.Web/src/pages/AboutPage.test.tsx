@@ -47,4 +47,15 @@ describe("AboutPage", () => {
     expect(screen.getByText(/nicht unter CC0, sondern unter CC BY 4\.0/)).toBeTruthy();
     expect(screen.getByText(/ungeprüfte maschinelle Übersetzungen/)).toBeTruthy();
   });
+
+  it("attributes the speaker data with licence and changes (roadmap 0041)", () => {
+    render(<AboutPage />);
+    expect(screen.getByText(/© 2023 by Clear Bible, Inc, Lizenz CC BY 4\.0/)).toBeTruthy();
+    expect(screen.getByText(/Die Daten wurden geändert/)).toBeTruthy();
+    expect(screen.getByText(/MIT-Lizenz, © SIL and Faith Comes By Hearing/)).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain("https://github.com/Clear-Bible/speaker-quotations/");
+    expect(hrefs).toContain("https://creativecommons.org/licenses/by/4.0/");
+    expect(hrefs).toContain("/licenses/Glyssen-MIT.txt");
+  });
 });

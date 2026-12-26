@@ -16,7 +16,10 @@ import { track } from "@/lib/analytics";
 import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import type { FlyoutPlacement } from "@/lib/bible/readerLayout";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
+import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
+import { useChapterSpeakers, wordSpeaker } from "@/lib/bible/speakers";
 import { type StudySheetStore, useStudySheet } from "@/lib/bible/studySheet";
+import type { ChapterRef } from "@/lib/bible/types";
 import { useWordDetail, wordDetailSource } from "@/lib/bible/wordDetail";
 import type { ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
 import { phraseWordIds, withoutPunctuation } from "@/lib/bible/words";
@@ -45,6 +48,10 @@ export interface WordDetailPanelProps {
   /** Study sheet of small screens: its state, the active verse and what the book offers. */
   sheet: StudySheetStore;
   activeVerse: ActiveVerseStore;
+  /** Literalness level of the shown words; their speakers are asked for once a word is open. */
+  level: number;
+  /** Chapter of the open word (`wordKey`); stable. */
+  chapterOf: (key: string) => ChapterRef | null;
   lxxAvailable: boolean;
   syntaxAvailable: boolean;
 }
@@ -98,25 +105,33 @@ function OpenWord({
   takesFocus,
   sheet,
   activeVerse,
+  level,
+  chapterOf,
   lxxAvailable,
   syntaxAvailable,
   open,
 }: WordDetailPanelProps & { open: ReaderWordRef }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const { view: sheetView } = useStudySheet(sheet);
   const recent = useSyncExternalStore(store.subscribe, store.recent);
   const detail = useWordDetail(open.word, open.verseWords);
+  const speakerSetting = useSpeakerSetting();
+  const speakers = useChapterSpeakers(chapterOf(open.key), level, true);
+  const speaker =
+    speakers.data && open.word.position !== undefined
+      ? wordSpeaker(speakers.data, open.verse, open.word.position, speakerSetting, i18n.language)
+      : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another place or height of the detail can hide the word too
+  useLayoutEffect(() => {
+    const element = wordElement(open.key);
+    if (element) revealWord(element);
+  }, [open.key, placement, sheetView, speaker !== undefined]);
 
   useLayoutEffect(
     () => store.setPhrase(open.key, phraseWordIds(detail.data)),
     [store, open.key, detail.data],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another place or height of the detail can hide the word too
-  useLayoutEffect(() => {
-    const element = wordElement(open.key);
-    if (element) revealWord(element);
-  }, [open.key, placement, sheetView]);
   // another word while the sheet shows a tool: its detail comes first
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every newly opened word
   useLayoutEffect(() => {
@@ -165,6 +180,7 @@ function OpenWord({
       word={open.word}
       status={detail.status}
       detail={detail.data}
+      speaker={speaker}
       onRetry={() => void detail.refetch()}
       view={placement === "sheet" && sheetView === "peek" ? "summary" : "full"}
       onStep={actions.step}

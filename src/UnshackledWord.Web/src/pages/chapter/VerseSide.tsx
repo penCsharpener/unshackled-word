@@ -11,6 +11,7 @@ import {
   unitsOfForm,
 } from "@/lib/bible/lxx";
 import type { OriginalSelectHandler } from "@/lib/bible/originalMark";
+import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { SyntaxHoverStore } from "@/lib/bible/syntaxHover";
 import type {
   BibleStructureBook,
@@ -43,6 +44,8 @@ export interface VerseSideProps {
   words: WordSelectionStore;
   /** A click on an original word (`original`, `syntax`); absent = the words link to their Strong's page. Stable. */
   onSelectOriginal?: OriginalSelectHandler;
+  /** `original`: speaker colours of the words. */
+  speakers?: SpeakerStore;
   /** original word ids matched by the marked search (roadmap 0029.2f) */
   searchIds?: ReadonlySet<number>;
   /** `original`: edition filter of the Grundtext panel (null = all words) */
@@ -78,6 +81,7 @@ export const VerseSide = memo(function VerseSide({
   lexicon,
   words,
   onSelectOriginal,
+  speakers,
   searchIds,
   edition = null,
   syntax,
@@ -198,6 +202,7 @@ export const VerseSide = memo(function VerseSide({
           reference={reference}
           selection={words}
           onSelectWord={onSelectOriginal}
+          speakers={speakers}
           searchIds={searchIds}
           onHoverWord={(id) => words.hoverOriginals(id === undefined ? [] : [id])}
           edition={edition}

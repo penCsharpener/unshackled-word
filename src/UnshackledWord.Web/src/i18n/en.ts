@@ -266,6 +266,15 @@ export const en: Translation = {
           text: "Syntax trees of the Hebrew Old Testament, text base Westminster Leningrad Codex (WLC).",
         },
       },
+      speakers: {
+        name: "MACULA Quotation and Speaker Data",
+        text: "MACULA Quotation and Speaker Data, © 2023 by Clear Bible, Inc, licence CC BY 4.0. The data was changed: mapped to the STEP words, corrected or left open in dialogue verses, and supplemented. It is loaded during setup. Available at",
+        licence: "Licence CC BY 4.0",
+      },
+      glyssen: {
+        name: "Glyssen",
+        text: "Speaker data and names from Glyssen, MIT licence, © SIL and Faith Comes By Hearing. Licence text:",
+      },
       stepLexicon: {
         name: "STEP lexicon (STEPBible.org, Tyndale House)",
         text: "The English lexicon texts on the Strong's pages come from the STEP Bible data, licence CC BY 4.0. They are downloaded during setup and not redistributed.",
@@ -914,6 +923,10 @@ export const en: Translation = {
       none: "No direct speech is marked in this chapter.",
       noJesus: "No words of Jesus are marked in this chapter.",
       error: "The speakers could not be loaded.",
+      button: "Speakers ({{count}})",
+      inChapter: "{{name}} ({{chapter}})",
+      word: "Speaker:",
+      uncertain: "uncertain, also: {{names}}",
       source:
         "Speakers: <clear>Clear Bible</clear> (CC BY 4.0), supplemented from <glyssen>Glyssen</glyssen> (MIT) and our own corrections. The attribution is an interpretation.",
     },

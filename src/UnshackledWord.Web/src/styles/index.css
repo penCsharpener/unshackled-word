@@ -498,6 +498,10 @@
   --reader-clear-h: var(--sheet-h);
 }
 
+/* A spoken word has one or two lines more: the short sheet grows so that they are seen (roadmap 0041.5f). */
+:root:has(.study-sheet[data-view="peek"] .word-speaker) {
+  --sheet-h: calc(17rem + env(safe-area-inset-bottom, 0px));
+}
 :root:has(.study-sheet[data-view="expanded"]) {
   --sheet-h: 62dvh;
   --reader-clear-h: var(--sheet-h);
@@ -1066,6 +1070,48 @@
     margin-bottom: calc(var(--spacing) * 3);
     min-height: 1lh;
     font-size: var(--text-sm);
+  }
+
+  /* The legend in the page bar of the book: names from `laptop`, cut off by whole names (they wrap out of sight). */
+  .speaker-bar {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: calc(var(--spacing) * 3);
+  }
+
+  .speaker-bar-names {
+    display: none;
+    height: 1lh;
+    min-width: 0;
+    flex-wrap: wrap;
+    column-gap: calc(var(--spacing) * 4);
+    overflow: hidden;
+  }
+
+  @media (min-width: 75rem) {
+    .speaker-bar-names {
+      display: flex;
+    }
+  }
+
+  .speaker-popover {
+    position: absolute;
+    bottom: calc(100% + var(--spacing) * 2);
+    left: 0;
+    z-index: 40;
+    width: min(calc(var(--spacing) * 96), calc(100vw - var(--spacing) * 4));
+    max-height: 60vh;
+    overflow-y: auto;
+    border: 1px solid var(--uw-border);
+    border-radius: var(--radius-md);
+    background: var(--uw-surface);
+    padding: calc(var(--spacing) * 3);
+  }
+
+  .speaker-popover > .speaker-legend {
+    margin-bottom: 0;
   }
 
   .speaker-dot {
@@ -2553,6 +2599,38 @@ main:has(> .book-layout) {
   background: var(--uw-surface);
   padding: var(--spacing);
   font-size: var(--text-sm);
+}
+.book-bar-turn {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+}
+.book-bar-label {
+  min-width: calc(var(--spacing) * 32);
+  text-align: center;
+}
+/* With something at the left: equal sides keep the navigation centred; a long position is cut, the bar never grows. */
+.book-bar[data-start] {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+}
+.book-bar[data-start] .book-bar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 75rem) {
+  .book-bar[data-start] {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+@media (max-width: 47.99rem) {
+  .book-bar[data-start],
+  .book-bar[data-start] .book-bar-turn {
+    gap: var(--spacing);
+  }
 }
 .book-page {
   position: relative;

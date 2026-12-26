@@ -4,6 +4,8 @@ import { Switch } from "@/components/Switch";
 import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import type { OriginalSelectHandler } from "@/lib/bible/originalMark";
 import { isPaneTool, type PaneTool, type StudyTool } from "@/lib/bible/readerLayout";
+import type { SpeakerSetting } from "@/lib/bible/speakerSetting";
+import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { BibleStructureBook, ChapterRef } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { StudyToolHead } from "./StudyToolHead";
@@ -42,6 +44,8 @@ export interface StudyViewsOptions {
   hasColumn: boolean;
   /** The verses have rows of their own: the sheet offers to show a tool under them. */
   inlineSwitch: boolean;
+  /** Speaker colours of the original words. */
+  speakers: { store: SpeakerStore; setting: SpeakerSetting };
 }
 
 /** The study tools of the active verse as the side columns and the study sheet show them, for both reader views. */
@@ -61,6 +65,7 @@ export function useStudyViews({
   searchIds,
   hasColumn,
   inlineSwitch,
+  speakers,
 }: StudyViewsOptions) {
   const { t } = useTranslation();
   const { onlyHighlighted, tskCurate, tskEditMode, onHoverReference } = side;
@@ -127,27 +132,31 @@ export function useStudyViews({
         {isPaneTool(tool)
           ? pane(tool, true)
           : side.isReady(tool) && (
-              <VerseSide
-                mode={tool}
-                verse={verse}
-                bookId={ref.bookId}
-                chapter={ref.chapter}
-                reference={`${chapterLabel},${verse}`}
-                books={books}
-                words={words}
-                original={side.originalsByVerse.get(verse)}
-                language={side.originals.data?.language ?? "greek"}
-                lexicon={side.originals.data?.lexicon}
-                onSelectOriginal={selectOriginal}
-                searchIds={searchIds?.get(verse) ?? NO_IDS}
-                edition={side.greekEdition}
-                syntax={side.syntaxByVerse.get(verse)}
-                syntaxStore={side.syntaxStore}
-                onSyntaxNavigate={side.onSyntaxNavigate}
-                lxx={side.lxxByVerse.get(verse)}
-                lxxForm={side.lxxForm}
-                onHoverLxxWord={side.onHoverLxxWord}
-              />
+              // the sheet stands outside the chapter, so it carries the colours itself
+              <div data-speakers={speakers.setting === "off" ? undefined : speakers.setting}>
+                <VerseSide
+                  mode={tool}
+                  verse={verse}
+                  bookId={ref.bookId}
+                  chapter={ref.chapter}
+                  reference={`${chapterLabel},${verse}`}
+                  books={books}
+                  words={words}
+                  original={side.originalsByVerse.get(verse)}
+                  language={side.originals.data?.language ?? "greek"}
+                  lexicon={side.originals.data?.lexicon}
+                  onSelectOriginal={selectOriginal}
+                  searchIds={searchIds?.get(verse) ?? NO_IDS}
+                  edition={side.greekEdition}
+                  syntax={side.syntaxByVerse.get(verse)}
+                  syntaxStore={side.syntaxStore}
+                  onSyntaxNavigate={side.onSyntaxNavigate}
+                  lxx={side.lxxByVerse.get(verse)}
+                  lxxForm={side.lxxForm}
+                  onHoverLxxWord={side.onHoverLxxWord}
+                  speakers={speakers.store}
+                />
+              </div>
             )}
       </>
     );

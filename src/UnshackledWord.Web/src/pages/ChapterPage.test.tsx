@@ -51,6 +51,7 @@ function stubFetch(chapterStatus = 200, roles?: string[]) {
     if (url.includes("/revision/verse/")) {
       return new Response(JSON.stringify({ baseText: "Basis", variants: [] }));
     }
+    if (url.includes("/speakers/")) return new Response("{}", { status: 404 });
     return new Response(JSON.stringify(fixtureChapterWords), { status: chapterStatus });
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -430,6 +431,7 @@ describe("mapping editor", () => {
         const verse = Number(url.split("/verseId/")[1]);
         return new Response(JSON.stringify({ ...body, verse }), { status: 200 });
       }
+      if (url.includes("/speakers/")) return new Response("{}", { status: 404 });
       return new Response(JSON.stringify(fixtureChapterWords), { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);

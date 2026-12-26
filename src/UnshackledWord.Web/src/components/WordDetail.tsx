@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { formatMorphology, splitMorphology } from "@/lib/bible/morphology";
 import { useGreekEditions } from "@/lib/bible/queries";
+import type { WordSpeakerInfo } from "@/lib/bible/speakers";
 import type {
   GetWordDetailResponse,
   MappingProvenance,
@@ -20,12 +21,15 @@ import { Button, buttonClasses } from "./Button";
 import { EditionList } from "./EditionList";
 import { Icon } from "./Icon";
 import { ScriptureText } from "./ScriptureText";
+import { SpeakerName } from "./SpeakerName";
 
 export interface WordDetailProps {
   /** the open Elberfelder word (shown at once, while its detail loads) */
   word: WordToken;
   status: "pending" | "error" | "success";
   detail?: GetWordDetailResponse;
+  /** who says the word (roadmap 0041.5f); absent = the narrator or open: no line */
+  speaker?: WordSpeakerInfo;
   onRetry: () => void;
   /** `summary`: only the word, its meaning and form (peek of the `StudySheet`). */
   view?: "full" | "summary";
@@ -164,6 +168,23 @@ function ReadingMeaning({ reading, compact }: { reading: OriginalReading; compac
         </p>
       )}
     </>
+  );
+}
+
+function SpeakerLine({ speaker }: { speaker: WordSpeakerInfo }) {
+  const { t } = useTranslation();
+  return (
+    <div className="word-speaker mt-1">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-fg-muted">{t("bible.speakers.word")}</span>
+        <SpeakerName name={speaker.name} color={speaker.color} />
+      </p>
+      {speaker.alternatives.length > 0 && (
+        <p className="text-sm text-fg-muted">
+          {t("bible.speakers.uncertain", { names: speaker.alternatives.join(", ") })}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -393,6 +414,7 @@ export function WordDetail({
   word,
   status,
   detail,
+  speaker,
   onRetry,
   view = "full",
   onStep,
@@ -470,6 +492,7 @@ export function WordDetail({
             </p>
           )}
           {first && <ReadingMeaning reading={first} compact={!full} />}
+          {speaker && <SpeakerLine speaker={speaker} />}
           {others.length > 0 && (
             <p className="mt-2 text-sm text-fg-muted">
               {t("bible.wordDetail.readings", { count: readings.length })}

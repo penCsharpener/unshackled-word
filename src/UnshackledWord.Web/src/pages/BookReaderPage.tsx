@@ -21,6 +21,7 @@ import { HeaderSlot } from "@/components/HeaderSlot";
 import { NotesOverlay, noteTarget } from "@/components/NotesOverlay";
 import { ReaderViewMenu } from "@/components/ReaderViewMenu";
 import { SearchMarkBar } from "@/components/SearchMarkBar";
+import { SpeakerLegend } from "@/components/SpeakerLegend";
 import { Tabs } from "@/components/Tabs";
 import { VersionMenu } from "@/components/VersionMenu";
 import { trackRevisionLevel } from "@/lib/analytics";
@@ -35,6 +36,8 @@ import { lxxHebrewWordIds } from "@/lib/bible/lxx";
 import { isPaneTool, type ReaderSide, type StudyTool } from "@/lib/bible/readerLayout";
 import { setReaderView } from "@/lib/bible/readerView";
 import { revealWord, undoReveal, wordElement } from "@/lib/bible/revealWord";
+import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
+import { SpeakerStore } from "@/lib/bible/speakers";
 import type {
   BibleStructureBook,
   ChapterRef,
@@ -70,6 +73,7 @@ import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { useActiveVerse } from "./chapter/useActiveVerse";
 import { selectedTarget, useBookMarks } from "./chapter/useBookMarks";
 import { useBookPages } from "./chapter/useBookPages";
+import { useBookSpeakers } from "./chapter/useBookSpeakers";
 import { useBookWords } from "./chapter/useBookWords";
 import {
   useChapterSidePanel,
@@ -174,6 +178,9 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const signedIn = auth.status === "authenticated";
   const { tracking, setTracking } = useReadingTracking();
   const reader = useReaderLevel();
+  // Speaker colours (roadmap 0041.5f): the words subscribe to the store, so a change of the setting renders none
+  const speakerSetting = useSpeakerSetting();
+  const [speakerStore] = useState(() => new SpeakerStore());
   const layout = useReaderLayout();
   const detailId = useId();
   const sorted = useMemo(() => [...books].sort((a, b) => a.id - b.id), [books]);
@@ -434,6 +441,13 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     return words?.[index ?? -1]?.chapter ?? ref.chapter;
   }
 
+  const chapterOf = useStableCallbacks({
+    of: (key: string): ChapterRef => {
+      const index = tokens.indexOf(key);
+      return { bookId: ref.bookId, chapter: words?.[index ?? -1]?.chapter ?? ref.chapter };
+    },
+  }).of;
+
   // editors belong to the running text: it opens them at the same verse
   const [leaving, setLeaving] = useState<{ chapter: number; verse: number }>();
   function openInFlow(kind: EditorRequest["kind"], chapter: number, verse: number) {
@@ -572,6 +586,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     onNote: detailActions.note,
     hasColumn: false,
     inlineSwitch: false,
+    speakers: { store: speakerStore, setting: speakerSetting },
   });
 
   const search = useSearchMarks(books, ref, reader.level, chapters);
@@ -602,6 +617,29 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     words: selection,
     syntaxStore: side.syntaxStore,
   });
+
+  const speakers = useBookSpeakers({
+    store: speakerStore,
+    bookId: ref.bookId,
+    level: reader.level,
+    setting: speakerSetting,
+    chapters: visibleChapters,
+    versesOf,
+    studies: study.studies,
+  });
+  const legend = useMemo(
+    () =>
+      speakerSetting === "off" ? undefined : (
+        <SpeakerLegend
+          variant="bar"
+          entries={speakers.entries}
+          status={speakers.status}
+          mode={speakerSetting}
+          onRetry={speakers.retry}
+        />
+      ),
+    [speakerSetting, speakers.entries, speakers.status, speakers.retry],
+  );
 
   // a hovered reference or similar verse of a panel marks its words on the page
   const hoverWords = (chapter: number, verse: number, positions: WordPositions | undefined) => {
@@ -768,6 +806,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             tokens={tokens}
             words={selection}
             marks={marks}
+            speakers={speakerStore}
             events={events}
             index={index - offset}
             text={text}
@@ -819,6 +858,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     tokens,
     selection,
     marks,
+    speakerStore,
     events,
     detailId,
     wordLabel,
@@ -907,6 +947,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       onHoverSimilar: panel.hoverSimilar,
       onHoverLxxWord: panel.hoverLxxWord,
       selectOriginal: controls.selectOriginal,
+      speakers: speakerStore,
       searchMarks: search.byChapter,
       edition: side.greekEdition,
       lxxForm: side.lxxForm,
@@ -925,6 +966,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     words,
     controls.selectOriginal,
     search.byChapter,
+    speakerStore,
     side.greekEdition,
     side.lxxForm,
     side.syntaxStore,
@@ -1027,7 +1069,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         onToggle={side.toggleColumn}
       />
       <h1 className="sr-only">{`${bookName(book, i18n.language)} ${ref.chapter}`}</h1>
-      <div ref={layoutRef} className="book-layout" data-columns={side.columns}>
+      <div
+        ref={layoutRef}
+        className="book-layout"
+        data-columns={side.columns}
+        data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
+      >
         {leftMode && panelOf("left", leftMode)}
         <BookView
           bookId={printed ? 0 : book.id}
@@ -1045,6 +1092,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           content={content}
           arrival={arrival.current}
           recordHref={recordHref}
+          barStart={legend}
           onShow={onShow}
           onArrow={keys.arrow}
           areaProps={paint}
@@ -1088,6 +1136,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           takesFocus={detailTakesFocus}
           sheet={sheet}
           activeVerse={activeVerse}
+          level={reader.level}
+          chapterOf={chapterOf}
           lxxAvailable={side.lxxAvailable}
           syntaxAvailable={side.syntaxAvailable}
         />

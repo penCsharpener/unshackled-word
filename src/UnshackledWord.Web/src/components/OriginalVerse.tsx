@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { editionVariant, filterWordsByEdition, mainEditionCodes } from "@/lib/bible/greekEditions";
@@ -6,6 +6,7 @@ import { useLxxWord } from "@/lib/bible/lxx";
 import { formatMorphology } from "@/lib/bible/morphology";
 import { type OriginalSelectHandler, useOriginalWord } from "@/lib/bible/originalMark";
 import { useGreekEditions } from "@/lib/bible/queries";
+import { originalSpeakerKey, type SpeakerStore } from "@/lib/bible/speakers";
 import type {
   ChapterLexiconEntry,
   GetVerseMappingResponse,
@@ -43,6 +44,8 @@ export interface OriginalVerseProps {
   selection?: WordSelectionStore;
   /** `margin`: a click on a word; the words are buttons then and no links to their Strong's page. */
   onSelectWord?: OriginalSelectHandler;
+  /** `margin`: speaker colours; each original word subscribes to its own. */
+  speakers?: SpeakerStore;
   /** `panel`: original words to highlight (linked to the hovered German word). */
   linkedIds?: ReadonlySet<number>;
   /** Original words matched by the marked search (roadmap 0029.2f); the linked highlight wins over it. */
@@ -92,8 +95,11 @@ interface MarginWordProps {
   pinned: boolean;
   selection?: WordSelectionStore;
   selectable: boolean;
+  speakers?: SpeakerStore;
   events: MarginWordEvents;
 }
+
+const subscribeNothing = () => () => {};
 
 /** One word of the `margin` variant. It subscribes to its own mark, so a selection re-renders only the words it touches. */
 const MarginWord = memo(function MarginWord({
@@ -105,12 +111,16 @@ const MarginWord = memo(function MarginWord({
   pinned,
   selection,
   selectable,
+  speakers,
   events,
 }: MarginWordProps) {
   const { t } = useTranslation();
   const { id, original } = word;
   // Septuagint words have ids of their own
   const { mark, mapped } = useOriginalWord(isLxx ? undefined : selection, id);
+  const speaker = useSyncExternalStore(speakers?.subscribe ?? subscribeNothing, () =>
+    speakers?.colorOf(originalSpeakerKey(id)),
+  );
   const strongs = word.strongs ? normalizeStrongs(word.strongs) : undefined;
   const highlight =
     mark === "open"
@@ -130,6 +140,7 @@ const MarginWord = memo(function MarginWord({
   const content = selectable ? (
     <Button
       variant="inline"
+      data-speaker={speaker}
       data-original-word-id={id}
       aria-label={t(
         mapped ? "bible.sidePanel.selectOriginal" : "bible.sidePanel.unmappedOriginal",
@@ -161,6 +172,7 @@ const MarginWord = memo(function MarginWord({
   ) : strongs ? (
     <Link
       to={`/bible/strongs/${strongs}`}
+      data-speaker={speaker}
       aria-label={t("bible.sidePanel.strongsLink", { original, strongs })}
       aria-describedby={noteId}
       className={`rounded-sm hover:underline ${variantMark} ${highlight}`}
@@ -176,7 +188,12 @@ const MarginWord = memo(function MarginWord({
       {original}
     </Link>
   ) : (
-    <span aria-describedby={noteId} className={`rounded-sm ${variantMark} ${highlight}`} {...hover}>
+    <span
+      data-speaker={speaker}
+      aria-describedby={noteId}
+      className={`rounded-sm ${variantMark} ${highlight}`}
+      {...hover}
+    >
       {original}
     </span>
   );
@@ -201,6 +218,7 @@ export function OriginalVerse({
   reference,
   selection,
   onSelectWord,
+  speakers,
   linkedIds,
   searchIds,
   onHoverWord,
@@ -348,6 +366,7 @@ export function OriginalVerse({
                 pinned={tip?.pinned === true && tip.id === word.id}
                 selection={selection}
                 selectable={onSelectWord !== undefined}
+                speakers={speakers}
                 events={wordEvents}
               />
             );
