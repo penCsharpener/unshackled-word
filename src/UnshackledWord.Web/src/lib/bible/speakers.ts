@@ -13,6 +13,10 @@ import type {
 import { wordKey } from "./words";
 
 export const speakerKeys = {
+  mine: (userId: number | undefined, bookId: number, chapter: number) =>
+    ["speakers", "proposals", "mine", userId, bookId, chapter] as const,
+  review: ["speakers", "proposals", "review"] as const,
+  open: ["speakers", "open"] as const,
   chapter: (bookId: number, chapter: number, level: number) =>
     ["speakers", "chapter", bookId, chapter, level] as const,
 };

@@ -253,7 +253,8 @@
 .reader-strip {
   position: sticky;
   top: var(--reader-sticky-top);
-  z-index: 10;
+  /* above an editor that leaves the column (`.reader-wide`, 11) */
+  z-index: 12;
   grid-row: 2;
   align-self: start;
   padding-block: calc(var(--spacing) * 1);
@@ -397,9 +398,14 @@
   background: var(--color-surface);
 }
 
+/* A menu open in a column head lies over an editor below it. */
+.reader-head-side:has([aria-expanded="true"]) {
+  z-index: 12;
+}
+
 /* ReaderWide: a block (mapping editor) that leaves the column and uses the whole reader width; values are measured. */
 @media (min-width: 64rem) {
-  /* above the sticky heads and strip of the reader (10), which would cover the title of an editor; below the word detail */
+  /* above the sticky column heads (10), which would cover the title of an editor; below the strip and the word detail */
   .reader-wide {
     position: relative;
     z-index: 11;
@@ -416,7 +422,7 @@
 .word-flyout {
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 13;
   pointer-events: none;
 }
 

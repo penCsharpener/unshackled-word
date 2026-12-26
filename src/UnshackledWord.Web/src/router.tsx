@@ -36,6 +36,7 @@ import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 import { SeedImportsPage } from "@/pages/SeedImportsPage";
 import { SetupPage } from "@/pages/SetupPage";
 import { SignInPage } from "@/pages/SignInPage";
+import { SpeakerReviewPage } from "@/pages/SpeakerReviewPage";
 import { StrongsPage } from "@/pages/StrongsPage";
 import { StudySessionPage } from "@/pages/StudySessionPage";
 import { TskReviewPage } from "@/pages/TskReviewPage";
@@ -98,6 +99,7 @@ export const router = createBrowserRouter([
       { path: "edit/setup", element: <SetupPage /> },
       { path: "edit/notes", element: <NoteReviewPage /> },
       { path: "edit/tsk", element: <TskReviewPage /> },
+      { path: "edit/speakers", element: <SpeakerReviewPage /> },
       {
         path: "edit/lxx/:bookId?/:chapter?",
         element: <LxxReviewPage />,

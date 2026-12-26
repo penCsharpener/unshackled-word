@@ -34,10 +34,10 @@ public class SpeakerTagDatabaseTests
             INSERT INTO "unshackled-word"."Speakers" ("Key", "NameDe", "NameEn") VALUES ('speaker-tag-test', 'test', 'test') RETURNING "Id"
             """, transaction: transaction);
         const string word = """
-                            INSERT INTO "unshackled-word"."StepGreekWords" ("LxxRefId", "PositionInVerse", "Greek", "GreekNoDiacritics", "Transliteration",
+                            INSERT INTO "unshackled-word"."StepGreekWords" ("Id", "LxxRefId", "PositionInVerse", "Greek", "GreekNoDiacritics", "Transliteration",
                                 "English", "Gloss", "Lemma", "LemmaNoDiacritics", "Editions", "Type", "DisambiguatedStrongs", "Morphology",
                                 "IsInNestleAland", "IsInTextusReceptus", "IsInOther")
-                            VALUES (@Verse, 1, @Greek, '', '', '', '', '', '', '', '', '', '', true, true, false)
+                            VALUES ((SELECT COALESCE(max("Id"), 0) + 1 FROM "unshackled-word"."StepGreekWords"), @Verse, 1, @Greek, '', '', '', '', '', '', '', '', '', '', true, true, false)
                             RETURNING "Id"
                             """;
         int[] ids =

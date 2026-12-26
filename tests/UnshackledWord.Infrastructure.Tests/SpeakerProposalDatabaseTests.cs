@@ -36,10 +36,10 @@ public class SpeakerProposalDatabaseTests
             INSERT INTO "unshackled-word"."Speakers" ("Key", "NameDe", "NameEn") VALUES ('speaker-proposal-test', 'test', 'test') RETURNING "Id"
             """, transaction: transaction);
         var wordId = await connection.ExecuteScalarAsync<int>("""
-            INSERT INTO "unshackled-word"."StepGreekWords" ("LxxRefId", "PositionInVerse", "Greek", "GreekNoDiacritics", "Transliteration",
+            INSERT INTO "unshackled-word"."StepGreekWords" ("Id", "LxxRefId", "PositionInVerse", "Greek", "GreekNoDiacritics", "Transliteration",
                 "English", "Gloss", "Lemma", "LemmaNoDiacritics", "Editions", "Type", "DisambiguatedStrongs", "Morphology",
                 "IsInNestleAland", "IsInTextusReceptus", "IsInOther")
-            VALUES (@Verse, 1, 'λόγος', '', '', '', '', '', '', '', '', '', '', true, true, false)
+            VALUES ((SELECT COALESCE(max("Id"), 0) + 1 FROM "unshackled-word"."StepGreekWords"), @Verse, 1, 'λόγος', '', '', '', '', '', '', '', '', '', '', true, true, false)
             RETURNING "Id"
             """, new { Verse }, transaction);
         int[] ids = [wordId];

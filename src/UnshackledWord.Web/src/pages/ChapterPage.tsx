@@ -85,6 +85,7 @@ import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
 import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
+import { OwnSpeakerPending } from "./chapter/speakers/OwnSpeakerProposals";
 import { SpeakerEditor } from "./chapter/speakers/SpeakerEditor";
 import { TskLinkHint } from "./chapter/TskLinkHint";
 import { useActiveVerse } from "./chapter/useActiveVerse";
@@ -668,6 +669,19 @@ function FlowChapterPage() {
     reader.level,
   ]);
 
+  // `?speakers=<verse>` (review page "Offen") opens the speaker editor of that verse once per chapter visit
+  const speakersParam = new URLSearchParams(location.search).get("speakers");
+  const openedSpeakersKey = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!signedIn || !verses.isSuccess || !speakersParam) return;
+    const verse = Number(speakersParam);
+    const key = `${bookId}:${chapterNumber}:${verse}`;
+    if (openedSpeakersKey.current === key || !verses.data.some((v) => v.verse === verse)) return;
+    openedSpeakersKey.current = key;
+    words.close();
+    setSpeakerVerse(verse);
+  }, [signedIn, verses.isSuccess, verses.data, bookId, chapterNumber, speakersParam, words]);
+
   // an editor asked for in the book view opens here, at the same verse
   // biome-ignore lint/correctness/useExhaustiveDependencies: openEditor only resets local state
   useEffect(() => {
@@ -1007,10 +1021,13 @@ function FlowChapterPage() {
                         onNote={startVerseNote}
                         onCycle={cycleVerse}
                         onRevise={toggleRevision}
-                        onSpeakers={canRevise ? toggleSpeakers : undefined}
+                        onSpeakers={signedIn ? toggleSpeakers : undefined}
                         speaking={speakerVerse === v.verse}
                         reading={reading?.store}
                       />
+                      {signedIn && !canRevise && (
+                        <OwnSpeakerPending chapter={ref} verse={v.verse} />
+                      )}
                     </p>
                     {editing && (
                       <div id={`mapping-v${v.verse}`}>
@@ -1093,15 +1110,14 @@ function FlowChapterPage() {
                         )}
                       </div>
                     )}
-                    {canRevise && speakerVerse === v.verse && (
+                    {signedIn && speakerVerse === v.verse && (
                       <div id={`speakers-v${v.verse}`}>
                         <ReaderWide>
                           <SpeakerEditor
                             chapter={ref}
                             verse={v.verse}
                             level={reader.level}
-                            // biome-ignore lint/a11y/useValidAriaRole: the editor's role prop, not ARIA
-                            role="maintainer"
+                            role={canRevise ? "maintainer" : "user"}
                             onClose={closeSpeakers}
                           />
                         </ReaderWide>

@@ -95,3 +95,13 @@ Own executor and prompt `assets/agent-prompts/speaker-tag-v1.md`, with the exist
 - "KI-Vorschläge": per passage the text in colours before and after, reason, accept, change, reject, several at once.
 - "Vorschläge": suggestions of users.
 - "Offen": passages still without a speaker, tags whose word no longer matches, and the counts of the import report.
+
+## Built in 0041.7f
+
+- "Vorschlag offen" stands after every verse of a pending suggestion. In the editor, of each range only the newest own suggestion counts: pending, or rejected with its reason; a newer one hides an older rejection.
+- "Nothing would change" is recognised by the message of the 400 (the API has no code for it). Further texts `bible.speakers.edit.*`: `withdrawn`, `nothing`, `rejected`, `own`, `ownRange`, `wantedReset`, `reason`.
+- The comparison of a suggestion is opened by a button, so no preview is loaded before. It names the speaker at every change (`[Jesus]`), marks the suggested words and stands "Vorher" above "Nachher", each with original and German text side by side from `md`. Decided suggestions have no comparison (the preview endpoint answers pending ones only); they show the speakers before and after in words.
+- The reason is typed in the row, not in a dialog.
+- "Offen" groups the passages of a page (50) by book and has a book filter; the import counts are sums over all books or the chosen one, not a table per book.
+- The link of "Offen" is `/bible/{book}/{chapter}?speakers={verse}#v{verse}`; it opens the editor for signed-in users only and leaves the book view like `?map=`.
+- Stacking: the reader strip is at 12 and the word detail at 13, above an editor (11); a column head with an open menu rises to 12.

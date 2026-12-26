@@ -115,6 +115,39 @@ public class SpeakerProposalServiceTests
     }
 
     [Fact]
+    public async Task Accepting_a_reset_suggestion_removes_the_own_tags_of_the_range()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var service = Service();
+        _rows[0] = _rows[0] with { HasTag = true, TagSpeakerId = 2, TagWordHash = UnshackledWord.Application.Features.Seed.Anchoring.SourceKey.Hash("α") };
+
+        var suggested = await service.SuggestResetAsync(5, new ResetSpeakerTagsRequest
+        {
+            BibleBookId = 43, Chapter = 3, TagVersion = SpeakerTagRules.Version(_rows),
+            From = new SpeakerWordAddress { Verse = 16, Position = 1 }, To = new SpeakerWordAddress { Verse = 16, Position = 2 },
+        }, token);
+
+        suggested.Status.ShouldBe(SpeakerProposalStatus.Proposed);
+        suggested.Proposal!.Reset.ShouldBeTrue();
+        suggested.Proposal.Narrator.ShouldBeFalse();
+        var record = Record(new SpeakerWordRef(43003016, 1, 0), new SpeakerWordRef(43003016, 2, 0), _draft);
+        _repository.GetAsync(1, Arg.Any<CancellationToken>()).Returns(record);
+        IReadOnlyList<SpeakerTagChange>? changes = null;
+        _repository.AcceptAsync(1, 9, Arg.Any<IReadOnlyCollection<int>>(),
+                Arg.Any<Func<IReadOnlyList<SpeakerStepValueRow>, IReadOnlyList<SpeakerTagChange>?>>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                changes = call.Arg<Func<IReadOnlyList<SpeakerStepValueRow>, IReadOnlyList<SpeakerTagChange>?>>()(_rows);
+                return new SpeakerProposalDecision(SpeakerDecisionStatus.Ok, record);
+            });
+
+        (await service.AcceptAsync(9, 1, token)).Status.ShouldBe(SpeakerProposalStatus.Ok);
+
+        changes.ShouldBe(SpeakerTagRules.Reset(_rows.Take(2)));
+        changes!.Single().StepWordId.ShouldBe(1);
+    }
+
+    [Fact]
     public void Open_words_join_to_passages_and_only_changed_or_missing_words_make_a_tag_stale()
     {
         var passages = SpeakerOpenService.Passages(

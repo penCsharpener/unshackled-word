@@ -28,12 +28,14 @@ import type {
   ChapterRef,
   GetSpeakerChapterResponse,
   SaveSpeakerTagsRequest,
+  SpeakerSuggestionAnswer,
   SpeakerTagRange,
 } from "@/lib/bible/types";
+import { OwnSpeakerProposals } from "./OwnSpeakerProposals";
 import { type SpeakerChoice, SpeakerPicker } from "./SpeakerPicker";
 import { SpeakerVerse } from "./SpeakerVerse";
 
-/** `user` (roadmap 0041.7f) will send suggestions; only maintainers open the editor so far. */
+/** `user` sends suggestions (roadmap 0041.7f), `maintainer` writes. */
 export type SpeakerEditorRole = "maintainer" | "user";
 
 export interface SpeakerEditorProps {
@@ -52,10 +54,14 @@ const SHOWN_WORDS = 6;
 
 const isStale = (error: unknown) => error instanceof ApiError && error.status === 409;
 
-const failureKey = (error: unknown) =>
-  error instanceof ApiError && error.status === 403
-    ? "bible.speakers.edit.forbidden"
-    : "bible.speakers.edit.failed";
+function failureKey(error: unknown) {
+  if (error instanceof ApiError && error.status === 403) return "bible.speakers.edit.forbidden";
+  // the server has no code for it: the message of `SpeakerProposalService.NothingToChange`
+  if (error instanceof ApiError && error.status === 400 && error.body.includes("change nothing")) {
+    return "bible.speakers.edit.nothing";
+  }
+  return "bible.speakers.edit.failed";
+}
 
 /**
  * Sets who speaks a range of original words of the chapter (roadmap 0041.6f). Holds the draft and all requests, so neither
@@ -75,7 +81,8 @@ export function SpeakerEditor({ chapter, verse, level, role, onClose }: SpeakerE
   const [range, setRange] = useState({ from: verse, to: verse });
   const [selection, setSelection] = useState<DraftSelection>({});
   const [choice, setChoice] = useState<SpeakerChoice>();
-  const [done, setDone] = useState<"saved" | "resetDone">();
+  const [done, setDone] = useState<"saved" | "resetDone" | "suggested" | "withdrawn">();
+  const suggests = role === "user";
 
   const verses = useMemo(
     () => editorVerses(originals.data?.verses ?? [], words.data ?? []),
@@ -113,8 +120,24 @@ export function SpeakerEditor({ chapter, verse, level, role, onClose }: SpeakerE
       queryKey: ["speakers", "chapter"],
       predicate: (query) => query.queryKey.join() !== key.join(),
     });
+    void queryClient.invalidateQueries({ queryKey: speakerKeys.open });
+    void queryClient.invalidateQueries({ queryKey: speakerKeys.review });
   }
-  function finished(message: "saved" | "resetDone") {
+  /** A write of the maintainer is shown; a suggestion changes no colour. */
+  function written(
+    answer: SpeakerSuggestionAnswer,
+    sent: SpeakerTagRange,
+    message: "saved" | "resetDone",
+  ) {
+    if (suggests) {
+      void queryClient.invalidateQueries({ queryKey: ["speakers", "proposals", "mine"] });
+      finished("proposal" in answer ? "suggested" : "withdrawn");
+    } else {
+      apply(answer as GetSpeakerChapterResponse, sent);
+      finished(message);
+    }
+  }
+  function finished(message: NonNullable<typeof done>) {
     const id = selection.first && verses.get(selection.first.verse)?.[selection.first.index]?.id;
     setSelection({});
     setChoice(undefined);
@@ -123,18 +146,14 @@ export function SpeakerEditor({ chapter, verse, level, role, onClose }: SpeakerE
     rootRef.current?.querySelector<HTMLElement>(`[data-editor-word="${id}"]`)?.focus();
   }
   const save = useMutation({
-    mutationFn: (sent: SaveSpeakerTagsRequest) => bibleApi.saveSpeakerTags(sent),
-    onSuccess: (answer, sent) => {
-      apply(answer, sent);
-      finished("saved");
-    },
+    mutationFn: (sent: SaveSpeakerTagsRequest): Promise<SpeakerSuggestionAnswer> =>
+      suggests ? bibleApi.suggestSpeaker(sent) : bibleApi.saveSpeakerTags(sent),
+    onSuccess: (answer, sent) => written(answer, sent, "saved"),
   });
   const reset = useMutation({
-    mutationFn: (sent: SpeakerTagRange) => bibleApi.resetSpeakerTags(sent),
-    onSuccess: (answer, sent) => {
-      apply(answer, sent);
-      finished("resetDone");
-    },
+    mutationFn: (sent: SpeakerTagRange): Promise<SpeakerSuggestionAnswer> =>
+      suggests ? bibleApi.suggestSpeakerReset(sent) : bibleApi.resetSpeakerTags(sent),
+    onSuccess: (answer, sent) => written(answer, sent, "resetDone"),
   });
   const pending = save.isPending || reset.isPending;
   const preview = useQuery({
@@ -351,6 +370,7 @@ export function SpeakerEditor({ chapter, verse, level, role, onClose }: SpeakerE
             )}
             <p className="text-xs text-fg-muted">{t("bible.speakers.edit.hint")}</p>
           </div>
+          {suggests && <OwnSpeakerProposals chapter={chapter} from={range.from} to={range.to} />}
           <div className="px-3 py-2">
             <SpeakerPicker
               speakers={offered}
@@ -364,34 +384,30 @@ export function SpeakerEditor({ chapter, verse, level, role, onClose }: SpeakerE
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-            {role === "maintainer" && (
-              <>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!body || stale}
-                  onClick={() => {
-                    if (!body || pending) return;
-                    clearErrors();
-                    save.mutate(body);
-                  }}
-                >
-                  {t("bible.speakers.edit.save")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={!target || stale}
-                  onClick={() => {
-                    if (!target || pending) return;
-                    clearErrors();
-                    reset.mutate(target);
-                  }}
-                >
-                  {t("bible.speakers.edit.reset")}
-                </Button>
-              </>
-            )}
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!body || stale}
+              onClick={() => {
+                if (!body || pending) return;
+                clearErrors();
+                save.mutate(body);
+              }}
+            >
+              {t(`bible.speakers.edit.${suggests ? "suggest" : "save"}`)}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!target || stale}
+              onClick={() => {
+                if (!target || pending) return;
+                clearErrors();
+                reset.mutate(target);
+              }}
+            >
+              {t("bible.speakers.edit.reset")}
+            </Button>
             <p role="status" className="text-sm text-fg-muted">
               {done ? t(`bible.speakers.edit.${done}`) : ""}
             </p>

@@ -1230,6 +1230,101 @@ export interface SpeakerTagRange {
   level: number;
 }
 export type SaveSpeakerTagsRequest = SpeakerTagRange & ({ speakerId: number } | { narrator: true });
+export type SpeakerProposalState = "pending" | "accepted" | "rejected" | "superseded";
+/** A suggestion about a range (roadmap 0041.7); no `speakerId`: the narrator or a reset. */
+export interface SpeakerProposal {
+  id: number;
+  bibleBookId: number;
+  chapter: number;
+  from: SpeakerWordAddress;
+  to: SpeakerWordAddress;
+  speakerId?: number;
+  narrator: boolean;
+  reset: boolean;
+  state: SpeakerProposalState;
+  createdAt: string;
+  decidedAt?: string;
+  reason?: string;
+}
+/** `PUT`/`DELETE speakers/tags` of a user: 202 with the suggestion, or 200 with the chapter when one was withdrawn. */
+export type SpeakerSuggestionAnswer = { proposal: SpeakerProposal } | GetSpeakerChapterResponse;
+export interface MySpeakerProposalsResponse {
+  proposals: SpeakerProposal[];
+  speakers: Speaker[];
+}
+/** No object = narrator; no `speakerId` = quoted, speaker open. */
+export interface SpeakerWordValue {
+  speakerId?: number;
+  alternatives?: number[];
+  origin: string;
+}
+export interface SpeakerProposalWord {
+  verse: number;
+  position: number;
+  occurrence?: number;
+  /** Absent when the word is gone. */
+  text?: string;
+  before?: SpeakerWordValue;
+  after?: SpeakerWordValue;
+}
+export interface SpeakerProposalReviewItem extends SpeakerProposal {
+  authorUserId: number;
+  authorDisplayName: string;
+  decidedByDisplayName?: string;
+  stale: boolean;
+  words: SpeakerProposalWord[];
+}
+export interface SpeakerProposalReviewList {
+  proposals: SpeakerProposalReviewItem[];
+  speakers: Speaker[];
+  total: number;
+  pending: number;
+  page: number;
+  pageSize: number;
+}
+export interface SpeakerProposalPreview {
+  before: GetSpeakerChapterResponse;
+  after: GetSpeakerChapterResponse;
+}
+export interface OpenSpeakerPassage {
+  bibleBookId: number;
+  chapter: number;
+  fromVerse: number;
+  toVerse: number;
+  words: number;
+  candidates: number[];
+}
+export interface StaleSpeakerTag {
+  bibleBookId: number;
+  chapter: number;
+  verse: number;
+  position: number;
+  occurrence: number;
+  problem: "changed" | "gone";
+  speakerId?: number;
+  updatedAt: string;
+}
+export interface SpeakerImportBook {
+  bibleBookId: number;
+  sourceWords: number;
+  aligned: number;
+  withSpeaker: number;
+  filled: number;
+  open: number;
+  spansKept: number;
+  spansCorrected: number;
+  spansOpened: number;
+}
+export interface OpenSpeakersResponse {
+  passages: OpenSpeakerPassage[];
+  total: number;
+  page: number;
+  pageSize: number;
+  staleTags: StaleSpeakerTag[];
+  staleTagCount: number;
+  report: SpeakerImportBook[];
+  speakers: Speaker[];
+}
 export interface SearchSpeakersResponse {
   speakers: Speaker[];
 }

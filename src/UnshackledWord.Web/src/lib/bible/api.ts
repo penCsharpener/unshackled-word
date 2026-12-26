@@ -24,7 +24,9 @@ import type {
   GetWordDetailResponse,
   GetWordStatsResponse,
   GetWordsOfChapterResponse,
+  MySpeakerProposalsResponse,
   MyTskProposalsResponse,
+  OpenSpeakersResponse,
   OriginalsLookupOptions,
   OriginalsLookupResponse,
   ParseReferenceResponse,
@@ -36,6 +38,10 @@ import type {
   SearchVersesResponse,
   SourceWordsResponse,
   Speaker,
+  SpeakerProposal,
+  SpeakerProposalPreview,
+  SpeakerProposalReviewList,
+  SpeakerSuggestionAnswer,
   SpeakerTagRange,
   StrongsOccurrenceFilters,
   TskCurationResponse,
@@ -86,6 +92,36 @@ export const bibleApi = {
   /** Maintainer: restores the source for a range. */
   resetSpeakerTags: (body: SpeakerTagRange) =>
     api.delete<GetSpeakerChapterResponse>("/speakers/tags", undefined, body),
+  /** Logged in without a write role: the same calls suggest (roadmap 0041.7). */
+  suggestSpeaker: (body: SaveSpeakerTagsRequest) =>
+    api.put<SpeakerSuggestionAnswer>("/speakers/tags", body),
+  suggestSpeakerReset: (body: SpeakerTagRange) =>
+    api.delete<SpeakerSuggestionAnswer>("/speakers/tags", undefined, body),
+  mySpeakerProposals: (bookId: number, chapter: number, signal?: AbortSignal) =>
+    api.get<MySpeakerProposalsResponse>(
+      `/speakers/proposals/mine?bibleBookId=${bookId}&chapter=${chapter}`,
+      signal,
+    ),
+  /** Admin/Maintainer: speaker suggestions, pending first. */
+  speakerProposals: (page: number, pageSize: number, signal?: AbortSignal) =>
+    api.get<SpeakerProposalReviewList>(
+      `/maintainer/speakers/proposals?page=${page}&pageSize=${pageSize}`,
+      signal,
+    ),
+  speakerProposalPreview: (id: number, level: number, signal?: AbortSignal) =>
+    api.get<SpeakerProposalPreview>(
+      `/maintainer/speakers/proposals/${id}/preview?level=${level}`,
+      signal,
+    ),
+  acceptSpeakerProposal: (id: number) =>
+    api.post<SpeakerProposal>(`/maintainer/speakers/proposals/${id}/accept`, {}),
+  rejectSpeakerProposal: (id: number, reason: string) =>
+    api.post<SpeakerProposal>(`/maintainer/speakers/proposals/${id}/reject`, { reason }),
+  openSpeakers: (bookId: number | undefined, page: number, signal?: AbortSignal) =>
+    api.get<OpenSpeakersResponse>(
+      `/maintainer/speakers/open?page=${page}&pageSize=50${bookId ? `&bibleBookId=${bookId}` : ""}`,
+      signal,
+    ),
   searchSpeakers: (q: string, signal?: AbortSignal) =>
     api.get<SearchSpeakersResponse>(`/speakers?q=${encodeURIComponent(q)}&limit=20`, signal),
   createSpeaker: (nameDe: string, nameEn: string) =>

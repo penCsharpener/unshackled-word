@@ -465,13 +465,15 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       setReaderView("flow");
     }
   }, [leaving, ref.chapter, location.hash]);
-  // links that open an editor (`?map=`, `?revise=`), once per link: choosing the book again stays
+  // links that open an editor (`?map=`, `?revise=`, `?speakers=`), once per link: choosing the book again stays
   useEffect(() => {
     const query = new URLSearchParams(location.search);
-    if (!(query.has("map") || query.has("revise")) || editorLink === location.key) return;
+    // the speaker editor is for signed-in users only
+    const asked = query.has("map") || query.has("revise") || (signedIn && query.has("speakers"));
+    if (!asked || editorLink === location.key) return;
     editorLink = location.key;
     setReaderView("flow");
-  }, [location.search, location.key]);
+  }, [location.search, location.key, signedIn]);
   const { detailActions, detailTakesFocus, focusWord } = controls;
   useEffect(() => {
     const key = pendingFocus.current;

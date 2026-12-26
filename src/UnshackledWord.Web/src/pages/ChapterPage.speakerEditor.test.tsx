@@ -88,6 +88,24 @@ let roles: string[] | undefined;
 let writeStatus = 200;
 let sent: Sent[] = [];
 let shown = before;
+/** What `PUT`/`DELETE speakers/tags` answers to a user. */
+let suggestion: "stored" | "withdrawn" | "nothing" | "stale" = "stored";
+let mine: unknown[] = [];
+let asked: string[] = [];
+
+const proposal = (over: Record<string, unknown> = {}) => ({
+  id: 7,
+  bibleBookId: 43,
+  chapter: 3,
+  from: { verse: 1, position: 2 },
+  to: { verse: 2, position: 1 },
+  speakerId: 5,
+  narrator: false,
+  reset: false,
+  state: "pending",
+  createdAt: "2026-12-26T09:00:00Z",
+  ...over,
+});
 
 function stubFetch() {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -97,10 +115,14 @@ function stubFetch() {
       const url = String(input);
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      asked.push(url);
+      if (url.includes("/speakers/proposals/mine")) {
+        return json({ proposals: mine, speakers: [peter] });
+      }
       if (url.includes("/meta-bible/structure")) return json({ books: [...fixtureBooks, john] });
       if (url.includes("/auth/me")) {
         return roles
-          ? json({ id: 1, email: "a@example.test", userName: "a", roles })
+          ? json({ userId: 1, email: "a@example.test", displayName: "a", roles })
           : new Response("", { status: 401 });
       }
       if (url.includes("chapterWords")) return json(fixtureChapterWords);
@@ -111,6 +133,20 @@ function stubFetch() {
         if (url.includes("?q=")) return json({ speakers: url.includes("Petr") ? [peter] : [] });
         if (method === "POST") return json({ ...peter, id: 9, nameDe: body.nameDe }, 201);
         if (url.includes("dryRun")) return json(after);
+        if (roles?.[0] === "User") {
+          if (suggestion === "stale") return json({}, 409);
+          if (suggestion === "nothing") {
+            const errors = { generalErrors: ["The suggestion would change nothing."] };
+            return json({ errors }, 400);
+          }
+          if (suggestion === "withdrawn") {
+            mine = [];
+            return json(before);
+          }
+          const stored = proposal(method === "DELETE" ? { reset: true } : {});
+          mine = [stored];
+          return json({ proposal: stored }, 202);
+        }
         if (writeStatus !== 200) return json({}, writeStatus);
         shown = method === "DELETE" ? before : after;
         return json(shown);
@@ -120,10 +156,10 @@ function stubFetch() {
   );
 }
 
-async function openChapter() {
+async function openChapter(entry = "/bible/43/3") {
   const router = createMemoryRouter(
     [{ path: "/bible/:bookId/:chapter", element: <ChapterPage /> }],
-    { initialEntries: ["/bible/43/3"] },
+    { initialEntries: [entry] },
   );
   render(
     <QueryClientProvider
@@ -181,6 +217,9 @@ beforeEach(async () => {
   writeStatus = 200;
   sent = [];
   shown = before;
+  suggestion = "stored";
+  mine = [];
+  asked = [];
   stubFetch();
 });
 afterEach(() => {
@@ -190,11 +229,78 @@ afterEach(() => {
 });
 
 describe("ChapterPage speaker editor", () => {
-  it.each([undefined, ["User"]])("offers no action to %s", async (role) => {
-    roles = role;
-    await openChapter();
+  it("offers anonymous readers no action and asks for no suggestions", async () => {
+    roles = undefined;
+    await openChapter("/bible/43/3?speakers=2");
     expect(await screen.findAllByRole("button", { name: /Vers 2/ })).not.toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Sprecher in Vers/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Sprecher bearbeiten" })).not.toBeInTheDocument();
+    expect(asked.filter((url) => url.includes("proposals"))).toEqual([]);
+  });
+
+  it("asks a maintainer for no own suggestions", async () => {
+    await openEditor();
+    expect(asked.filter((url) => url.includes("proposals"))).toEqual([]);
+  });
+
+  it("opens the editor of the verse in `?speakers=`", async () => {
+    await openChapter("/bible/43/3?speakers=2#v2");
+    expect(await screen.findByRole("region", { name: "Sprecher bearbeiten" })).toBeInTheDocument();
+  });
+
+  it("lets a user send a suggestion, which changes no colour and shows as pending", async () => {
+    roles = ["User"];
+    await openEditor();
+    expect(screen.queryByRole("button", { name: "Speichern" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Vorschlag offen")).not.toBeInTheDocument();
+    await selectSpeech();
+    await choosePeter();
+    expect(screen.queryByRole("button", { name: "Neu anlegen …" })).not.toBeInTheDocument();
+    await waitFor(() => expect(germanColors(2).filter(Boolean)).toHaveLength(2));
+    await click(button("Vorschlag senden"));
+    expect(await screen.findByText("Vorschlag gesendet.")).toBeInTheDocument();
+    expect(writes()[0]?.body).toMatchObject({ speakerId: 5 });
+    // verses 1 and 2 after the verse, and the line in the editor
+    await waitFor(() => expect(screen.getAllByText("Vorschlag offen")).toHaveLength(3));
+    expect(screen.getByText("Dein Vorschlag zu Vers 1–2: Petrus")).toBeInTheDocument();
+    expect(readerColor(6)).toBeNull();
+  });
+
+  it("sends a reset as suggestion", async () => {
+    roles = ["User"];
+    await openEditor();
+    await click(word(21));
+    await click(word(22));
+    await click(button("Auf Quelle zurücksetzen"));
+    expect(await screen.findByText("Vorschlag gesendet.")).toBeInTheDocument();
+    expect(writes()[0]?.method).toBe("DELETE");
+    expect(await screen.findByText(/zurück zur Quelle/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["withdrawn", /offener Vorschlag für diese Stelle wurde zurückgezogen/],
+    ["nothing", /würde nichts ändern/],
+    ["stale", /inzwischen geändert/],
+  ] as const)("tells a user: %s", async (answer, text) => {
+    roles = ["User"];
+    suggestion = answer;
+    await openEditor();
+    await selectSpeech();
+    await choosePeter();
+    await click(button("Vorschlag senden"));
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("shows the author the reason of a rejection, but not of an older replaced one", async () => {
+    roles = ["User"];
+    mine = [
+      proposal({ state: "rejected", reason: "Jesus spricht noch." }),
+      proposal({ id: 3, state: "rejected", reason: "alt" }),
+    ];
+    await openEditor();
+    expect(await screen.findByText("Begründung: Jesus spricht noch.")).toBeInTheDocument();
+    expect(screen.queryByText("Begründung: alt")).not.toBeInTheDocument();
+    expect(screen.queryByText("Vorschlag offen")).not.toBeInTheDocument();
   });
 
   it("opens below the verse with the focus on its first word", async () => {
