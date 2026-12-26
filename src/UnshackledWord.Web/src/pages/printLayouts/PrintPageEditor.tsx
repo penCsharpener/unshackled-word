@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
@@ -72,6 +72,8 @@ export interface PrintPageEditorProps {
   layout: PrintLayout;
   /** The page when it was opened; a new page needs a new editor (`key`). */
   initial: PrintPageData;
+  /** The way to the other pages: stays in reach with the tools. */
+  nav?: ReactNode;
   books: readonly BibleStructureBook[];
   /** The page was opened by saving the one before: the text takes the focus. */
   focusText?: boolean;
@@ -86,6 +88,7 @@ export interface PrintPageEditorProps {
 export function PrintPageEditor({
   layout,
   initial,
+  nav,
   books,
   focusText,
   carried,
@@ -537,6 +540,7 @@ export function PrintPageEditor({
       <p className="text-sm text-fg-muted">{t("printPage.intro")}</p>
       {/* stays below the header while the words are clicked */}
       <div className="print-editor-bar flex flex-col gap-2">
+        {nav}
         <fieldset
           aria-label={t("printPage.tools")}
           className="grid grid-cols-2 gap-2 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr"

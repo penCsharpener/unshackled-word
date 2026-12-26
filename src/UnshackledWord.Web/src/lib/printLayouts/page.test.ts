@@ -46,7 +46,7 @@ describe("page draft", () => {
     expect([toolAfter(0, 2, true), toolAfter(1, 2, true), toolAfter("next", 2, true)]).toEqual([
       1,
       "next",
-      "next",
+      "break",
     ]);
     expect(toolAfter(0, 1, true)).toBe("next");
     expect(toolAfter(1, 2, false)).toBe(1);

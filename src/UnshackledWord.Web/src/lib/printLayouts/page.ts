@@ -277,6 +277,8 @@ export function firstTool(data: PrintPageData, draft: PageDraft, hasNext: boolea
 export function toolAfter(tool: PageTool, perPage: number, hasNext: boolean): PageTool {
   if (tool === 0 && perPage === 2) return 1;
   if ((tool === 0 || tool === 1) && hasNext) return "next";
+  // the page is bounded: its paragraphs are what is left to set
+  if (tool === "next") return "break";
   return tool;
 }
 

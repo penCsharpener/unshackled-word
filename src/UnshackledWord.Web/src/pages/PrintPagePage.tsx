@@ -131,6 +131,9 @@ export function PrintPagePage() {
   const problem = printLayoutProblem(query.error);
   const failed = layout.isError || query.isError || books.isError;
 
+  const nav = layout.data && <PageNumber key={page} layout={layout.data} page={page as number} />;
+  const editor = layout.data && query.data && books.data;
+
   return (
     <section className="mx-auto flex w-full flex-col gap-3 md:p-4">
       <title>{`${t("printPage.title")} – ${t("app.name")}`}</title>
@@ -147,7 +150,7 @@ export function PrintPagePage() {
         <EmptyState>{t("printPage.errors.layoutRejected")}</EmptyState>
       ) : (
         <>
-          {layout.data && <PageNumber key={page} layout={layout.data} page={page} />}
+          {!editor && nav}
           {failed && (
             <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
               <p>
@@ -179,6 +182,7 @@ export function PrintPagePage() {
               key={`${id}-${page}`}
               layout={layout.data}
               initial={query.data}
+              nav={nav}
               books={books.data}
               focusText={opened?.focusText}
               carried={opened?.start}

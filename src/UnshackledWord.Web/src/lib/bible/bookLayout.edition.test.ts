@@ -205,7 +205,7 @@ describe("options of an edition", () => {
     expect(indents(margin)).toEqual([undefined, 0, 0, 0]);
   });
 
-  it("indents the first line of a paragraph, also beside a chapter number, not that of a chapter", () => {
+  it("indents the first line of a paragraph, also beside a chapter number", () => {
     const words = [...verse(1, 1, 1, 1), ...verse(1, 2, 1, 20)];
     const pages = [page(2, [1, 21, 30])];
     const breaks: [number, number][] = [
@@ -223,12 +223,21 @@ describe("options of an edition", () => {
       `|${range(5, 13).join(" ")}`,
       `|${range(13, 21).join(" ")}`,
     ]);
-    expect(indents(indented)).toEqual([undefined, beside, beside + 1, 1, 0, 0]);
+    expect(indents(indented)).toEqual([undefined, beside + 1, beside + 1, 1, 0, 0]);
     expect(described(indented).slice(3)).toEqual([
       `|${range(5, 12).join(" ")}`,
       `|${range(12, 20).join(" ")}`,
       "|20",
     ]);
+  });
+
+  it("indents a paragraph that starts with a chapter", () => {
+    const words = verse(1, 1, 1, 20);
+    const pages = [page(2, [0, 20, 30])];
+    const at = (indentParagraphs: boolean) =>
+      indents(lay(words, pages, [[0, 0]], { indentParagraphs }));
+    const beside = at(false)[1] as number;
+    expect(at(true).slice(0, 3)).toEqual([undefined, beside + 1, beside]);
   });
 
   it("starts every verse of the chosen chapters on a new line, over a column break too", () => {

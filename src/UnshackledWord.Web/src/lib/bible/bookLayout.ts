@@ -320,8 +320,7 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
       if (gap > 0) put({ kind: "space", height: gap });
       // a new line parts the verses already
       asterisk = false;
-      // the first line of a chapter is known by its number
-      paragraph = indentParagraphs && !newChapter;
+      paragraph = indentParagraphs;
     }
     const title = titles.get(index);
     if (title !== undefined) {
