@@ -75,7 +75,7 @@ Details fixed in 0041.4:
 - The response is not compressed by the API (under 10 KB for the largest chapters checked).
 - Confirmed own tags replace the source, with `origin` `own` and no alternatives; a word set to the narrator has no range. A tag whose word hash no longer matches is not applied.
 - `tagVersion` (0041.6) is present while the chapter has confirmed tags; writes send it back.
-- Proposed tags are not in this answer. Showing them to maintainers comes with 0041.8.
+- Proposed tags are not in this answer. Maintainers see them in the tab "KI-Vorschläge" ([05d](05d-ai-frontend.md)).
 
 ## UI
 

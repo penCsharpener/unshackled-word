@@ -54,10 +54,10 @@ These figures replace the estimates above where they differ. Unit: STEP words (H
 | `Origin` open | 1,946 | 370 |
 
 - No book is below 98 %. Without removing the Hebrew section marks (ס, פ) that STEP appends to words, Lamentations reached only 94 %.
-- 2,316 words stay open (about 270 verses), for the AI.
+- 2,316 words stay open (about 270 verses), for the AI. Superseded by the repair: [current counts](05c-ai-calibration.md#measured-counts).
 - The 25 spans with an unusable boundary are used: the other boundary and the quotation depth give the missing one. John 14:9–21 therefore comes from the spans, not from Glyssen.
 - The word list also has spans of `narrator-*` (the narrator quotes, but sometimes a speech of Jesus such as John 13:12–20). They name no speaker; Glyssen fills them where it names one.
-- 15,161 words carry an alternative speaker.
+- 15,161 words carry an alternative speaker (16,383 after the repair).
 
 ## Two systematic errors of the source (found in 0041.4, 2026-12-25)
 

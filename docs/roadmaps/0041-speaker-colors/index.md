@@ -8,7 +8,11 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | [02-decisions.md](02-decisions.md) | Maintainer decisions, assumptions, sources and licences, measurements |
 | [03-import-and-model.md](03-import-and-model.md) | Download, alignment, gap filling, tables, seed |
 | [04-reader.md](04-reader.md) | Colour rule, German words, endpoint, reader UI |
-| [05-editing-and-ai.md](05-editing-and-ai.md) | Editor, suggestions, AI run, review |
+| [05-editing-and-ai.md](05-editing-and-ai.md) | Editor, suggestions, review |
+| [05a-ai-run.md](05a-ai-run.md) | AI run: selection, package, prompt, answer rules, executor |
+| [05b-ai-review.md](05b-ai-review.md) | AI run: tables, accept/change/reject, endpoints |
+| [05c-ai-calibration.md](05c-ai-calibration.md) | AI run: counts, calibration, estimate and cost |
+| [05d-ai-frontend.md](05d-ai-frontend.md) | AI run: start dialog, progress, tab "KI-Vorschläge" |
 | [06-tasks.md](06-tasks.md) | Task table |
 | [07-risks.md](07-risks.md) | Risks worth naming before starting |
 | [click-dummy.html](click-dummy.html) | Click dummy of 0041.1f: reader, legend, word detail, editor, colour panel. Open it in a browser. |
@@ -25,4 +29,6 @@ The maintainer paused the roadmap after 0041.5f and resumed it on 2026-12-26. 00
 
 0041.7f suggestion UI (0.26.10): users send suggestions from the editor and see their own, review page `/edit/speakers` with "Vorschläge" and "Offen", checked in a browser against imported data ([deviations](05-editing-and-ai.md#built-in-00417f)).
 
-Not started: 0041.8/8f AI mode `speaker-tag`, 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).
+Designed on 2026-12-26, not built: 0041.8a to 0041.8g, AI mode `speaker-tag` ([05a](05a-ai-run.md)), with a prompt draft in `assets/agent-prompts/speaker-tag-v1.md`. No provider has been called yet.
+
+Not started: 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).

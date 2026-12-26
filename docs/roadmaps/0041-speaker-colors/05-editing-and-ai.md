@@ -75,24 +75,11 @@ Contracts in `Domain.WebApi/Speakers/SpeakerProposalContracts.cs`.
 
 ## AI run, mode `speaker-tag`
 
-Own executor and prompt `assets/agent-prompts/speaker-tag-v1.md`, with the existing profiles, personal keys, estimate and cost cap.
-
-| Selection | Content | Size |
-|---|---|---|
-| `gaps` (default) | quoted words without a speaker, including the dialogue verses that 0041.3b leaves open | about 270 verses plus those of 0041.3b |
-| `uncertain` | words with alternatives in the source | 23,991 words and morphemes, prophets |
-| `range` | a chosen passage, everything decided anew | as chosen |
-
-- **Package**: the verses of one gap with two verses before and after, numbered original words, the German text, the known speakers around it, and as candidates the speakers of the chapter plus those Glyssen names for the verse.
-- **Answer**: ranges of word numbers with a speaker key, `narrator` or `unknown`, and a short reason. For `unknown`, nothing is stored but the report lists it.
-- **Validator**: numbers exist, ranges do not overlap, every asked word is answered, the key exists. An unknown name is refused; the maintainer creates the speaker first.
-- **Result**: rows in `SpeakerWordTags` with `Status = 'proposed'`, never over a confirmed tag.
-
-**Calibration before the first real run:** the same mode on 100 verses with speakers that are certain in the source, the speakers withheld. The report shows the share of matching words. Below 95 % the prompt or model is changed before money goes into the gaps. The calibration stores no tags.
+Designed in four files: [selection, package and answer](05a-ai-run.md), [storage, review and endpoints](05b-ai-review.md), [calibration and cost](05c-ai-calibration.md), [frontend](05d-ai-frontend.md).
 
 ## Review (`/edit/speakers`, Admin/Maintainer)
 
-- "KI-Vorschläge": per passage the text in colours before and after, reason, accept, change, reject, several at once.
+- "KI-Vorschläge": proposals of the AI run ([05d](05d-ai-frontend.md)).
 - "Vorschläge": suggestions of users.
 - "Offen": passages still without a speaker, tags whose word no longer matches, and the counts of the import report.
 
