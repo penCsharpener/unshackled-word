@@ -327,7 +327,7 @@ function PickerContent({
           ))}
         </fieldset>
         {testamentArea("ot", columns.ot, "lg:flex-33")}
-        {testamentArea("nt", columns.nt, "lg:flex-25")}
+        {testamentArea("nt", columns.nt, "lg:flex-29 lg:border-l lg:border-border lg:pl-4")}
       </div>
       <section
         aria-label={chosen ? t("bible.picker.chapters", { book: bookName(chosen, language) }) : ""}
@@ -372,10 +372,15 @@ function PickerContent({
     <div
       ref={root}
       {...(popover ? { role: "dialog", "aria-label": t("bible.picker.label") } : {})}
-      className={`flex min-h-0 flex-col bg-surface ${popover ? "book-picker-popover" : ""}`}
+      className={`flex min-h-0 flex-col bg-surface ${
+        // the popover brings its own frame (full screen below 64rem, so none there)
+        popover
+          ? "book-picker-popover"
+          : "overflow-hidden rounded-lg border border-border shadow-sm"
+      }`}
       onKeyDown={onKeyDown}
     >
-      <div className="flex items-center gap-2 px-4 py-2 lg:hidden">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-2 lg:hidden">
         {step === "chapters" ? (
           <Button variant="ghost" size="sm" data-back="" onClick={backToBooks}>
             <Icon name="previous" size="md" />
@@ -397,9 +402,7 @@ function PickerContent({
           </Button>
         )}
       </div>
-      <div
-        className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 lg:flex-row lg:gap-4 lg:overflow-hidden ${popover ? "lg:p-4" : "lg:px-0"}`}
-      >
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 lg:flex-row lg:gap-4 lg:overflow-hidden">
         {body}
       </div>
     </div>
