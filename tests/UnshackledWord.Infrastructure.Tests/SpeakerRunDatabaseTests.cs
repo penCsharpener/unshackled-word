@@ -107,7 +107,7 @@ public partial class SpeakerRunDatabaseTests : IAsyncLifetime
     private sealed record Setup(ScriptedModel Client, SpeakerRunService Service, SpeakerRunExecutor Executor, AgentRunRepository Runs,
         PostgresDbConnectionFactory Factory, SpeakerRunRepository Repository);
 
-    private Setup Build()
+    private Setup Build(Func<int, Task>? afterInsert = null)
     {
         Assert.SkipWhen(_connectionString is null, $"{EnvVar} is not set, or the database has no speaker data or own tags, items or runs.");
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -144,10 +144,18 @@ public partial class SpeakerRunDatabaseTests : IAsyncLifetime
         var loader = new SpeakerPackageLoader(data, originals, new SpeakerChapterRepository(factory));
         var runs = new AgentRunRepository(factory);
         var prompts = new AgentPromptProvider(AgentPromptProvider.ResolveDirectory(configuration));
+        var store = new AgentStoreRepository(factory);
+        var stored = Substitute.For<IAgentStoreRepository>();
+        stored.CreateRunAsync(Arg.Any<AgentRunInsert>(), Arg.Any<CancellationToken>()).Returns(async call =>
+        {
+            var id = await store.CreateRunAsync(call.Arg<AgentRunInsert>(), call.Arg<CancellationToken>());
+            await (afterInsert?.Invoke(id) ?? Task.CompletedTask);
+            return id;
+        });
         var tagger = new SpeakerTagger(runs, NullLogger<SpeakerTagger>.Instance);
 
         return new Setup(client,
-            new SpeakerRunService(repository, data, loader, runs, new AgentStoreRepository(factory), prompts, keys, caps, configuration),
+            new SpeakerRunService(repository, data, loader, runs, stored, prompts, keys, caps, configuration),
             new SpeakerRunExecutor(repository, tagger, loader, data, originals, runs, clients, prompts, keys, configuration,
                 NullLogger<SpeakerRunExecutor>.Instance),
             runs, factory, repository);
@@ -195,6 +203,29 @@ public partial class SpeakerRunDatabaseTests : IAsyncLifetime
         var unpriced = (await setup.Service.EstimateAsync(request, token: token)).Estimate!;
         unpriced.EstimatedCostUsd.ShouldBeNull();
         unpriced.Warnings.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_start_that_breaks_off_after_the_insert_leaves_no_run_that_blocks_the_next()
+    {
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var gone = Build(_ => request.CancelAsync());
+
+        // the browser leaves: the run is complete all the same
+        var left = await gone.Service.CreateRunAsync(Request(), _userId, request.Token);
+        left.Outcome.ShouldBe(SpeakerRunOutcomeKind.Ok);
+        (await gone.Repository.GetPassagesAsync(left.RunId, TestContext.Current.CancellationToken)).Count.ShouldBe(17);
+        await gone.Runs.SetRunStatusAsync(left.RunId, AgentRunStatuses.Cancelled, null, TestContext.Current.CancellationToken);
+
+        var broken = 0;
+        var failing = Build(async id =>
+        {
+            broken = id;
+            await ScalarAsync<int?>($"""INSERT INTO "unshackled-word"."SpeakerTagRuns" ("AgentRunId", "Selection") VALUES ({id}, 'gaps')""");
+        });
+        await Should.ThrowAsync<PostgresException>(() => failing.Service.CreateRunAsync(Request(), _userId, TestContext.Current.CancellationToken));
+        (await failing.Runs.GetRunStatusAsync(broken, TestContext.Current.CancellationToken)).ShouldBe(AgentRunStatuses.Failed);
+        await StartAsync(Build(), Request());
     }
 
     [Fact]

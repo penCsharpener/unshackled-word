@@ -1,4 +1,4 @@
-# Seed of the own layer (0041.9)
+# 0041 · Seed of the own layer (0041.9)
 
 Files in `assets/seed/speakers/`, all CC0, UTF-8, LF, deterministic order:
 

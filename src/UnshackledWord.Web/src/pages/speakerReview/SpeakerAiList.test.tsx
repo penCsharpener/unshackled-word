@@ -186,7 +186,7 @@ describe("SpeakerAiList", () => {
     await screen.findByRole("link", { name: "1. Mose 3,3" });
     await screen.findByTestId("speaker-run-report");
     renders.clear();
-    await userEvent.click(button("Annehmen: 1. Mose 3,1"));
+    await userEvent.click(button("Annehmen: 1. Mose 3,1, ab Wort 1"));
     await waitFor(() => expect(screen.queryByText("Begründung der KI: Reason 1")).toBeNull());
     expect(decisions()).toEqual([{ ids: [1], action: "accept" }]);
     expect(screen.getByText("Vorschlag angenommen.")).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe("SpeakerAiList", () => {
   it("changes to another speaker and to the narrator", async () => {
     show();
     await screen.findByRole("link", { name: "1. Mose 3,3" });
-    await userEvent.click(button("Ändern: 1. Mose 3,1"));
+    await userEvent.click(button("Ändern: 1. Mose 3,1, ab Wort 1"));
     expect(button("Übernehmen")).toBeDisabled();
     await userEvent.click(screen.getByRole("radio", { name: "Pharisäer" }));
     expect(screen.getByRole("link", { name: "Bereich im Reader ändern" })).toHaveAttribute(
@@ -207,7 +207,7 @@ describe("SpeakerAiList", () => {
     );
     await userEvent.click(button("Übernehmen"));
     await screen.findByText("Sprecher gespeichert.");
-    await userEvent.click(button("Ändern: 1. Mose 3,2"));
+    await userEvent.click(button("Ändern: 1. Mose 3,2, ab Wort 1"));
     await userEvent.click(screen.getByRole("radio", { name: "Erzähler" }));
     await userEvent.click(button("Übernehmen"));
     await waitFor(() => expect(decisions()).toHaveLength(2));
@@ -217,11 +217,26 @@ describe("SpeakerAiList", () => {
     ]);
   });
 
+  it("tells the speeches of one verse apart and gives the choice no colours", async () => {
+    const at = (id: number, position: number) =>
+      item(id, {
+        words: [{ verse: 1, position, text: "w", after: { speakerId: 5, origin: "own" } }],
+      });
+    items = [at(1, 2), at(2, 9)];
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Ändern: 1. Mose 3,1, ab Wort 9" }),
+    );
+    expect(button("Annehmen: 1. Mose 3,1, ab Wort 2")).toBeEnabled();
+    const speaker = screen.getByRole("radio", { name: "Petrus" });
+    expect(speaker.querySelector(".speaker-dot")).toBeNull();
+  });
+
   it("rejects the last row and then focuses the heading", async () => {
     items = [item(1)];
     show();
     await screen.findByRole("link", { name: "1. Mose 3,1" });
-    await userEvent.click(button("Ablehnen: 1. Mose 3,1"));
+    await userEvent.click(button("Ablehnen: 1. Mose 3,1, ab Wort 1"));
     expect(await screen.findByText("Vorschlag abgelehnt.")).toBeInTheDocument();
     expect(decisions()).toEqual([{ ids: [1], action: "reject" }]);
     expect(screen.getByRole("heading", { name: "Antworten der KI" })).toHaveFocus();
@@ -233,20 +248,24 @@ describe("SpeakerAiList", () => {
     show();
     await screen.findByRole("link", { name: "1. Mose 3,3" });
     renders.clear();
-    await userEvent.click(screen.getByRole("checkbox", { name: "Auswählen: 1. Mose 3,1" }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Auswählen: 1. Mose 3,1, ab Wort 1" }),
+    );
     expect([...renders.keys()]).toEqual(["/bible/1/3#v1"]);
     await userEvent.click(screen.getByRole("checkbox", { name: "Alle auf dieser Seite" }));
     expect(screen.getByText("3 ausgewählt")).toBeInTheDocument();
     await userEvent.click(button("Auswahl annehmen"));
     expect(await screen.findByText("2 angenommen, 1 nicht möglich")).toBeInTheDocument();
     expect(
-      screen.getByText("1. Mose 3,2: Die Stelle wurde inzwischen geändert."),
+      screen.getByText("1. Mose 3,2, ab Wort 1: Die Stelle wurde inzwischen geändert."),
     ).toBeInTheDocument();
     expect(decisions()).toEqual([{ ids: [1, 2, 3], action: "accept" }]);
     expect(await screen.findByText("Veraltet")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Annehmen: 1. Mose 3,2" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Auswählen: 1. Mose 3,2" })).toBeNull();
-    expect(button("Ablehnen: 1. Mose 3,2")).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Annehmen: 1. Mose 3,2, ab Wort 1" })).toBeNull();
+    expect(
+      screen.queryByRole("checkbox", { name: "Auswählen: 1. Mose 3,2, ab Wort 1" }),
+    ).toBeNull();
+    expect(button("Ablehnen: 1. Mose 3,2, ab Wort 1")).toBeEnabled();
     expect(screen.getByRole("link", { name: "Bereich im Reader ändern" })).toBeInTheDocument();
   });
 
@@ -266,8 +285,10 @@ describe("SpeakerAiList", () => {
     statusOf = () => "notPending";
     show();
     await screen.findByRole("link", { name: "1. Mose 3,3" });
-    await userEvent.click(button("Annehmen: 1. Mose 3,1"));
-    expect(await screen.findByText("1. Mose 3,1: Bereits entschieden.")).toBeInTheDocument();
+    await userEvent.click(button("Annehmen: 1. Mose 3,1, ab Wort 1"));
+    expect(
+      await screen.findByText("1. Mose 3,1, ab Wort 1: Bereits entschieden."),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Begründung der KI: Reason 1")).toBeNull());
   });
 
@@ -326,7 +347,7 @@ describe("SpeakerAiList", () => {
     await client.refetchQueries({ queryKey: ["maintainer", "agent"] });
     await client.refetchQueries({ queryKey: ["speakers", "ai"] });
     expect([...renders.keys()]).toEqual([]);
-    await userEvent.click(button("Vergleich zeigen: 1. Mose 3,2"));
+    await userEvent.click(button("Vergleich zeigen: 1. Mose 3,2, ab Wort 1"));
     expect([...renders.keys()]).toEqual(["/bible/1/3#v2"]);
   });
 });

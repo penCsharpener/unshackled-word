@@ -315,7 +315,7 @@ public static class SpeakerTagSeed
                 before = new SpeakerTagValue(current.SpeakerId, current.WordHash, current.Source);
             }
 
-            var (book, chapter) = readerChapters.GetValueOrDefault(line.LxxRefId, (line.LxxRefId / 1_000_000, line.LxxRefId / 1000 % 1000));
+            var (book, chapter) = readerChapters[line.LxxRefId];
             changes.Add((book, chapter, new SpeakerTagChange(stepWords[key].Id, line.LxxRefId, line.Position, line.Occurrence, before,
                 new SpeakerTagValue(speakerId, line.WordHash, line.Source))));
         }
@@ -406,7 +406,10 @@ public static class SpeakerTagSeed
     private static string Describe(SpeakerRunItemSeedLine line, string problem) =>
         FormattableString.Invariant($"run-items.csv {line.BibleBookId} {line.Chapter} {line.Words.Split(' ')[0]}: {problem}");
 
-    /// <summary>Takes the locks of all chapters the files touch, in Bible order, and returns the reader chapter of each STEP verse.</summary>
+    /// <summary>
+    /// Takes the locks of all chapters the files touch, in Bible order, and returns the reader chapter of each STEP verse (its own chapter where the reader
+    /// does not show it).
+    /// </summary>
     private static async Task<Dictionary<int, (int Book, int Chapter)>> LockAsync(IDbConnection connection, IDbTransaction transaction, SpeakerTagSeedData data,
         CancellationToken token)
     {
@@ -419,6 +422,11 @@ public static class SpeakerTagSeed
                 SELECT "StepRef", "HebRefId"
                 FROM reader
                 """, new { Ids = refIds }, transaction, cancellationToken: token))).ToDictionary(v => v.StepRef, v => (v.HebRefId / 1_000_000, v.HebRefId / 1000 % 1000));
+
+        foreach (var id in refIds)
+        {
+            verses.TryAdd(id, (id / 1_000_000, id / 1000 % 1000));
+        }
 
         foreach (var (book, chapter) in verses.Values.Concat(data.Items.Select(i => (i.BibleBookId, i.Chapter))).Distinct().Order())
         {

@@ -145,7 +145,16 @@ public sealed class SpeakerRunService
                 IncludeConfirmed = plan.AskAgain,
             }, token);
 
-            await _repository.CreatePlanAsync(runId, plan.Selection, plan.BibleBookId, plan.Tasks.Select(t => t.Passage).ToList(), token);
+            try
+            {
+                // not the token of the request: a run without its passages would stay queued and block every later start
+                await _repository.CreatePlanAsync(runId, plan.Selection, plan.BibleBookId, plan.Tasks.Select(t => t.Passage).ToList(), CancellationToken.None);
+            }
+            catch
+            {
+                await _runs.SetRunStatusAsync(runId, AgentRunStatuses.Failed, "The run could not be prepared.", CancellationToken.None);
+                throw;
+            }
 
             return new SpeakerRunStartResult(SpeakerRunOutcomeKind.Ok, RunId: runId);
         }

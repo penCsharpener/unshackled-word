@@ -79,6 +79,17 @@ describe("AgentRunsSection", () => {
     expect(stoppedRow.getByText("Budget aufgebraucht")).toBeInTheDocument();
   });
 
+  it("offers no score for a speaker run", async () => {
+    stubFetch({
+      "GET /maintainer/agent-runs?limit=50": () =>
+        json({ runs: [run, { ...stopped, mode: "speaker-tag", scope: "speakers:all" }] }),
+    });
+    renderSection();
+    await screen.findByText("#7");
+    expect(within(rowOf(7)).getByRole("button", { name: "Bewertung" })).toBeInTheDocument();
+    expect(within(rowOf(8)).queryByRole("button", { name: "Bewertung" })).toBeNull();
+  });
+
   it("shows the key notes of failed and resumed runs as the server sends them", async () => {
     const rejected =
       "API-Schlüssel von Max für Profil ollama vom Anbieter abgelehnt (HTTP 401). Unter Konto › KI-Schlüssel ersetzen und fortsetzen.";

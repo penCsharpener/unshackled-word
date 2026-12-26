@@ -12,7 +12,7 @@ Belongs to [05a](05a-ai-run.md); built in 0041.8b.
 | `uncertain` | 16,383 | 1,180 | 292 | 269 / 23 |
 | `gaps` in Matthew | — | 20 | 17 | — / 17 |
 
-- The 8,644 open words are 7,108 (OT) and 1,536 (NT), as in [02](02-decisions.md#after-the-repair-00413b-2026-12-26). The plan of 0041.8 with 270 verses dates from before the repair.
+- The 8,644 open words are 7,108 (OT) and 1,536 (NT), as in [02a](02a-measurements.md#after-the-repair-00413b-2026-12-26). The plan of 0041.8 with 270 verses dates from before the repair.
 - `uncertain` grew from 15,161 words (0041.3) to 16,383: the repair adds joint speakers as alternatives.
 - A gap passage has at most 11 verses and 183 words, the median is 11 words.
 
@@ -96,6 +96,17 @@ These are computed by a prototype of the package, not by a provider. Tokens for 
 **Caps**: `IAgentRunCaps` and `EffectiveMaxCost` as in `form-fill`. The profile allows 1,500,000 tokens and 2.00 USD per run. `gaps` (1.11 million tokens) and `uncertain` stay below, only `kimi-k3.1-pro` passes the cost cap with `gaps`: then raise the cap or run book by book.
 
 **To repeat the counts**: `POST runs/estimate` with `selection` and without a book gives passages, verses, words and requests. Sonnet compares them with the tables above; a difference of more than 5 % means that package or selection deviate from this plan.
+
+## The real run (0041.10)
+
+Started by the maintainer, on "Sprecher prüfen", tab "KI-Vorschläge", with an own key. Costs: the tables above, default model `gemma4:31b`.
+
+1. Read the prompt `assets/agent-prompts/speaker-tag-v1.md`. A changed text needs a new version (`-v2`), and that a new calibration.
+2. "Kalibrierung (100 Verse)", about 0.03 USD. Passed from 95 % agreement and at most 20 % unclear. Read the deviations: some are errors of the source. If it fails, change the model or the prompt.
+3. "Ohne Sprecher" for Matthew first (about 0.01 USD), review it, then for the whole Bible: about 0.15 USD, 0.18 without caching. The cost shown before the start counts; a run that reaches a cap can be resumed.
+4. Review the answers. Compare them with `dialogue-speeches.csv`. What stays under "Offen" is left open on purpose.
+5. "Wartung", export of the speaker tags; run `python3 -I docs/seed-manifest-check.py`; commit `assets/seed`.
+6. Note in the index: model, cost, agreement of the calibration, share of accepted, changed, rejected and unclear answers, and whether `uncertain` (about 0.12 USD) is worth a run.
 
 ## Tests (0041.8b)
 

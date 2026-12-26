@@ -83,11 +83,11 @@ function Estimate({ data }: { data: SpeakerRunEstimate }) {
         <StatTile title={t("speakerReview.ai.estimate.words")} value={number(data.words)} />
         <StatTile title={t("speakerReview.ai.estimate.requests")} value={number(data.requests)} />
         <StatTile
-          title={t("speakerReview.ai.estimate.tokens")}
+          title={<span className="whitespace-normal">{t("speakerReview.ai.estimate.tokens")}</span>}
           value={number(data.estimatedInputTokens + data.estimatedOutputTokens)}
         />
         <StatTile
-          title={t("speakerReview.ai.estimate.cost")}
+          title={<span className="whitespace-normal">{t("speakerReview.ai.estimate.cost")}</span>}
           value={
             data.estimatedCostUsd === undefined
               ? t("speakerReview.ai.estimate.noPrice")

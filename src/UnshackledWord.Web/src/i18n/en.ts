@@ -4679,6 +4679,7 @@ export const en: Translation = {
         editRange: "Change the range in the reader",
         assign: "Assign in the reader",
         select: "Select: {{reference}}",
+        speech: "{{reference}}, from word {{word}}",
         selectPage: "All on this page",
         selected: "{{count}} selected",
         acceptSelected: "Accept selection",

@@ -118,7 +118,7 @@ public static class AgentModes
 
     /// <summary>
     /// Run mode of the AI proposals for speakers (roadmap 0041.8); no <see cref="AgentMode"/> value. <c>BibleBookId</c> is the book of the selection
-    /// (0 = whole Bible), <c>From/ToHebRefId</c> the range, <c>IncludeConfirmed</c> = also ask words answered before. No run can be started before 0041.8b.
+    /// (0 = whole Bible), <c>From/ToHebRefId</c> the range, <c>IncludeConfirmed</c> = also ask words answered before.
     /// </summary>
     public const string SpeakerTag = "speaker-tag";
 

@@ -30,7 +30,7 @@ Details fixed in 0041.3:
 
 ### Repair of the source
 
-Why: [02](02-decisions.md#two-systematic-errors-of-the-source-found-in-00414-2026-12-25). Done in 0041.3b, between assigning (3) and filling (4), by the pure `SpeakerDialogueRule`. It works on whole speeches (the STEP words of one span) and their verses in the English counting of Glyssen.
+Why: [02a](02a-measurements.md#two-systematic-errors-of-the-source-found-in-00414-2026-12-25). Done in 0041.3b, between assigning (3) and filling (4), by the pure `SpeakerDialogueRule`. It works on whole speeches (the STEP words of one span) and their verses in the English counting of Glyssen.
 
 - **The character counts, not the casting hint:** where a span names the "Default Character" of a Glyssen line, and no line of the verse names it directly, the "Character ID" of that line replaces it. The angel of Yahweh is the angel of Yahweh. Jesus is taken out of every Old Testament row (Glyssen's Character ID is "Jesus" in Isaiah 63).
 - **Candidates** of a verse are the speakers of its Glyssen lines, without `Alternate`, the ignored quote types, `narrator-*` and `Needs Review`. A speech is a **dialogue speech** when one of its verses has two or more.

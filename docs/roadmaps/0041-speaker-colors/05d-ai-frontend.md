@@ -127,7 +127,7 @@ Where the build differs from the plan above:
 - The preselection asks the `gaps` estimate once; touching a field pins the selection.
 - A run stopped at a cap resumes through `ResumeForm` of the runs list (exported from `AgentRunsSection`), which asks for higher caps.
 - The status note, refusal and failure reasons and the key warnings are the server's texts, partly English. The dialog words the cap and price warnings itself.
-- Shorter tile titles than in the plan, so nothing is cut at 390 px ("Gleich", "Verschoben", "Unverändert").
+- Shorter tile titles than in the plan, so nothing is cut at 390 px ("Gleich", "Verschoben"; at 320 px since 0041.11).
 - No new shared component, no new dependency.
 
 ## Built in 0041.8g
@@ -137,7 +137,8 @@ Where the build differs from the plan above:
 - The list is `SpeakerAiList` beside `SpeakerRunCard`; filters (`SpeakerAiFilters`), list and row are three parts. The URL keys are `state`, `book`, `run`, `confidence`, `page`.
 - Outcomes of decisions, also of single rows, are announced above the list with the reference ("Matthäus 17,26: Bereits entschieden."), because a decided row has already left the pending list.
 - Rows are kept by id across reloads (`shareById`): React Query compares by index, which would render every row after a removed one again.
-- Speeches of one verse share their reference, so their checkbox and button labels are the same.
+- Several speeches of one verse share their reference, so checkbox, buttons and results name the first word too ("Johannes 8,41, ab Wort 12"; 0041.11).
+- "Ändern" lists the speakers of the answer without colour dots, for the reason below (0041.11).
 - A row names the speakers without colour dots: the colours depend on the whole chapter and are shown in the comparison and the reader.
 - The run card shows of the server's status note only what follows the counts, once the report is there (for example a stop reason).
 - New texts are under `speakerReview.ai.list.*`.

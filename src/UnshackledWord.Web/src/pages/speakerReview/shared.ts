@@ -1,5 +1,6 @@
 import { bookName, chapterPath } from "@/lib/bible/books";
 import type { BibleStructureBook, Speaker } from "@/lib/bible/types";
+import type { SpeakerRunProposal } from "@/lib/speakerAi/api";
 
 export function passageLabel(
   books: readonly BibleStructureBook[] | undefined,
@@ -13,6 +14,9 @@ export function passageLabel(
   const name = book ? bookName(book, language) : String(bookId);
   return `${name} ${chapter},${from}${to === from ? "" : `–${to}`}`;
 }
+
+/** The first word of a speech: several speeches of one verse share the reference, a label needs both to be unique. */
+export const firstWordOf = ({ words }: SpeakerRunProposal) => words[0]?.position ?? 0;
 
 /** The reader at a verse; with `edit` the speaker editor of that verse opens (`?speakers=`). */
 export const passageHref = (bookId: number, chapter: number, verse: number, edit = false) =>

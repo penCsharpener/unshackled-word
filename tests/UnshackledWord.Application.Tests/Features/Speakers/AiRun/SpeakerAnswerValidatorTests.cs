@@ -50,6 +50,17 @@ public class SpeakerAnswerValidatorTests
     public void The_German_name_is_repaired_when_it_is_in_the_list() => Single(Range(6, 7, "Gott"), Range(10, 11, "unknown")).Accepted.ShouldBe(Request().Task.Speakers.Any(s => s.Key == "god"));
 
     [Fact]
+    public void Half_a_surrogate_pair_costs_only_its_own_field()
+    {
+        var result = Single(Range(6, 7, "david", ",\"confidence\":\"high\",\"reason\":\"\\ud800\""), Range(10, 11, "narrator"));
+
+        result.Accepted.ShouldBeTrue();
+        result.Items[0].Reason.ShouldBeNull();
+        Should.NotThrow(() => Check("""{"tasks":[{"id":"\ud800","ranges":[]}]}"""));
+        Should.NotThrow(() => Single(Range(6, 7, "\\udfff"), Range(10, 11, "narrator")));
+    }
+
+    [Fact]
     public void Adjacent_ranges_of_one_speaker_are_joined_with_the_first_reason()
     {
         var result = Single(Range(6, 6, "david"), Range(7, 7, "david", ",\"confidence\":\"low\",\"reason\":\"zweiter\""), Range(10, 11, "david"));

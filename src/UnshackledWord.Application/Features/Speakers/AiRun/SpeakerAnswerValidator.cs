@@ -310,7 +310,7 @@ public static class SpeakerAnswerValidator
 
     private static string? Scalar(JsonElement value) => value.ValueKind switch
     {
-        JsonValueKind.String => value.GetString()?.Trim(),
+        JsonValueKind.String => StringOf(value)?.Trim(),
         JsonValueKind.Number => value.GetRawText(),
         _ => null,
     };
@@ -319,7 +319,20 @@ public static class SpeakerAnswerValidator
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : null;
 
     private static string? Text(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? StringOf(value) : null;
+
+    /// <summary>Null for an escape that is no character (half a surrogate pair): one bad string must not lose the whole answer.</summary>
+    private static string? StringOf(JsonElement value)
+    {
+        try
+        {
+            return value.GetString();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>One line without control characters; null when nothing is left.</summary>
     private static string? Clean(string? text)

@@ -12,7 +12,7 @@ import { type SpeakerDecision, type SpeakerRunProposal, speakerAiApi } from "@/l
 import { type SpeakerChoice, SpeakerPicker } from "../chapter/speakers/SpeakerPicker";
 import { refreshAfterDecision, type SpeakerDecisionOutcome, speakerIdsOf } from "./aiReview";
 import { SpeakerProposalPreview } from "./SpeakerProposalPreview";
-import { passageHref, passageLabel, speakerName } from "./shared";
+import { firstWordOf, passageHref, passageLabel, speakerName } from "./shared";
 
 const TONES: Record<NonNullable<SpeakerRunProposal["state"]>, StatusTone> = {
   pending: "info",
@@ -113,6 +113,7 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
   const first = Math.min(...verses);
   const last = Math.max(...verses);
   const reference = passageLabel(books, i18n.language, item.bibleBookId, item.chapter, first, last);
+  const speech = t("speakerReview.ai.list.speech", { reference, word: firstWordOf(item) });
   const editHref = passageHref(item.bibleBookId, item.chapter, first, true);
   const nameOf = (id: number) => speakerName(speakers, id, i18n.language);
   const suspected =
@@ -131,7 +132,7 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
           <input
             type="checkbox"
             className="size-4 accent-accent"
-            aria-label={t("speakerReview.ai.list.select", { reference })}
+            aria-label={t("speakerReview.ai.list.select", { reference: speech })}
             checked={selected}
             onChange={(event) => onSelect(item.id, event.target.checked)}
           />
@@ -214,7 +215,7 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
                 size="sm"
                 aria-expanded={compare}
                 aria-label={t(`speakerReview.ai.list.${compare ? "hideCompareAt" : "compareAt"}`, {
-                  reference,
+                  reference: speech,
                 })}
                 onClick={() => setCompare(!compare)}
               >
@@ -223,7 +224,7 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
               <Button
                 variant="primary"
                 size="sm"
-                aria-label={t("speakerReview.acceptAt", { reference })}
+                aria-label={t("speakerReview.acceptAt", { reference: speech })}
                 disabled={busy}
                 onClick={() => decide.mutate({ ids: [item.id], action: "accept" })}
               >
@@ -232,7 +233,7 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
               <Button
                 size="sm"
                 aria-expanded={changing}
-                aria-label={t("speakerReview.ai.list.changeAt", { reference })}
+                aria-label={t("speakerReview.ai.list.changeAt", { reference: speech })}
                 disabled={busy}
                 onClick={() => {
                   setChoice(undefined);
@@ -245,7 +246,7 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
           )}
           <Button
             size="sm"
-            aria-label={t("speakerReview.rejectAt", { reference })}
+            aria-label={t("speakerReview.rejectAt", { reference: speech })}
             disabled={busy}
             onClick={() => decide.mutate({ ids: [item.id], action: "reject" })}
           >
@@ -267,7 +268,14 @@ export const SpeakerAiRow = memo(function SpeakerAiRow({
       )}
       {changing && pending && !item.stale && (
         <div className="grid gap-2 rounded-md border border-border bg-surface p-2">
-          <SpeakerPicker speakers={speakers} value={choice} onChange={setChoice} canCreate />
+          {/* speakers of several chapters: no colours, only the comparison knows those of this chapter */}
+          <SpeakerPicker
+            speakers={speakers}
+            value={choice}
+            onChange={setChoice}
+            canCreate
+            colored={false}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="primary"

@@ -27,7 +27,7 @@ import {
 import { refreshAfterDecision, type SpeakerDecisionOutcome, shareById } from "./aiReview";
 import { SpeakerAiFilters } from "./SpeakerAiFilters";
 import { SpeakerAiRow } from "./SpeakerAiRow";
-import { passageLabel } from "./shared";
+import { firstWordOf, passageLabel } from "./shared";
 
 const NOTHING: ReadonlySet<number> = new Set();
 
@@ -151,7 +151,9 @@ export function SpeakerAiList() {
       const item = items.find((i) => i.id === r.id);
       if (r.status === "ok" || !item) return [];
       const why = t(`speakerReview.ai.list.results.${r.status}`);
-      return [{ id: r.id, text: `${referenceOf(item, books, language)}: ${why}` }];
+      const reference = referenceOf(item, books, language);
+      const speech = t("speakerReview.ai.list.speech", { reference, word: firstWordOf(item) });
+      return [{ id: r.id, text: `${speech}: ${why}` }];
     });
     setNotice({
       text:

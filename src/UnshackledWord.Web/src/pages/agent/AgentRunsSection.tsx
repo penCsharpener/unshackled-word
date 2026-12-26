@@ -21,6 +21,7 @@ import { describeApiErrors } from "@/lib/api";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { formatStamp } from "@/lib/format";
+import { SPEAKER_RUN_MODE } from "@/lib/speakerAi/api";
 
 const positive = (value: string): number | undefined =>
   Number(value) > 0 ? Number(value) : undefined;
@@ -142,9 +143,12 @@ function RunActions({
             {t("agent.runs.resume")}
           </Button>
         ) : null}
-        <Button size="sm" aria-pressed={scoring} onClick={onToggleScore}>
-          {t("agent.score.toggle")}
-        </Button>
+        {/* the reference set has no speakers */}
+        {run.mode === SPEAKER_RUN_MODE ? null : (
+          <Button size="sm" aria-pressed={scoring} onClick={onToggleScore}>
+            {t("agent.score.toggle")}
+          </Button>
+        )}
         {run.proposedVerses > 0 ? (
           <Link
             to={`/edit/proposals/${run.id}`}

@@ -140,12 +140,16 @@ function Calibration({
         {(["matching", "wrong", "border", "unknown"] as const).map((key) => (
           <StatTile
             key={key}
-            title={t(`speakerReview.ai.calibration.${key}`)}
+            title={
+              <span className="whitespace-normal">{t(`speakerReview.ai.calibration.${key}`)}</span>
+            }
             value={number(calibration[key])}
           />
         ))}
         <StatTile
-          title={t("speakerReview.ai.calibration.right")}
+          title={
+            <span className="whitespace-normal">{t("speakerReview.ai.calibration.right")}</span>
+          }
           value={t("speakerReview.ai.calibration.ofAll", {
             right: number(calibration.speechesRight),
             all: number(calibration.speeches),

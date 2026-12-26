@@ -20,6 +20,8 @@ export interface SpeakerPickerProps {
   onChange: (value: SpeakerChoice) => void;
   /** Offers "Neu anlegen …" (Admin/Maintainer). */
   canCreate: boolean;
+  /** The colours the chapter of `speakers` gives them; off when they come from several chapters. */
+  colored?: boolean;
 }
 
 const SEARCH_DELAY = 250;
@@ -32,7 +34,13 @@ const STEPS: Record<string, number> = {
 };
 
 /** Who speaks (roadmap 0041.6f): a radio group of chips, a search over all speakers and, for maintainers, a new one. */
-export function SpeakerPicker({ speakers, value, onChange, canCreate }: SpeakerPickerProps) {
+export function SpeakerPicker({
+  speakers,
+  value,
+  onChange,
+  canCreate,
+  colored = true,
+}: SpeakerPickerProps) {
   const { t, i18n } = useTranslation();
   const german = i18n.language.startsWith("de");
   const nameOf = (speaker: Speaker) => (german ? speaker.nameDe : speaker.nameEn);
@@ -135,7 +143,10 @@ export function SpeakerPicker({ speakers, value, onChange, canCreate }: SpeakerP
             {option === "narrator" ? (
               t("bible.speakers.edit.narrator")
             ) : (
-              <SpeakerName name={nameOf(option)} color={colors.get(option.id)} />
+              <SpeakerName
+                name={nameOf(option)}
+                color={colored ? colors.get(option.id) : undefined}
+              />
             )}
           </Button>
         ))}
