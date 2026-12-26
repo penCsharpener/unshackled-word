@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
-import { bibleApi } from "@/lib/bible/api";
 import { useChapterWords } from "@/lib/bible/queries";
 import { useChapterOriginals } from "@/lib/bible/sidePanel";
 import { assignSpeakerColors, type SpeakerColor } from "@/lib/bible/speakerColors";
@@ -11,7 +10,8 @@ import { originalSpeakerIds, speakingIds } from "@/lib/bible/speakers";
 import type {
   GetSpeakerChapterResponse,
   Speaker,
-  SpeakerProposalReviewItem,
+  SpeakerProposalPreview as SpeakerPreviewData,
+  SpeakerProposalWord,
 } from "@/lib/bible/types";
 import { speakerName } from "./shared";
 
@@ -60,21 +60,34 @@ function Run({
 }
 
 export interface SpeakerProposalPreviewProps {
-  item: SpeakerProposalReviewItem;
+  bookId: number;
+  chapter: number;
+  /** The words of the suggestion: their verses are shown, they are marked. */
+  words: readonly SpeakerProposalWord[];
   /** Level of the German text. */
   level: number;
+  /** Cache key of the preview, without the level. */
+  queryKey: readonly unknown[];
+  load: (signal: AbortSignal) => Promise<SpeakerPreviewData>;
 }
 
 /**
  * The verses of a pending suggestion before and after, in the reader colours (preview endpoint), the original words
  * beside the German text. Mounted only when opened, so nothing is loaded for the other rows.
  */
-export function SpeakerProposalPreview({ item, level }: SpeakerProposalPreviewProps) {
+export function SpeakerProposalPreview({
+  bookId,
+  chapter: chapterNumber,
+  words: suggested,
+  level,
+  queryKey,
+  load,
+}: SpeakerProposalPreviewProps) {
   const { t } = useTranslation();
-  const chapter = { bookId: item.bibleBookId, chapter: item.chapter };
+  const chapter = { bookId, chapter: chapterNumber };
   const preview = useQuery({
-    queryKey: ["speakerReviewPreview", item.id, level],
-    queryFn: ({ signal }) => bibleApi.speakerProposalPreview(item.id, level, signal),
+    queryKey: [...queryKey, level],
+    queryFn: ({ signal }) => load(signal),
     staleTime: 0,
     retry: false,
   });
@@ -117,11 +130,12 @@ export function SpeakerProposalPreview({ item, level }: SpeakerProposalPreviewPr
   const speaking = new Set([...speakingIds(before), ...speakingIds(after)]);
   const speakers = [...all.values()];
   const colors = assignSpeakerColors(speakers.filter((s) => speaking.has(s.id)));
-  const marked = new Set(item.words.map((w) => `${w.verse}:${w.position}:${w.occurrence ?? 0}`));
+  const marked = new Set(suggested.map((w) => `${w.verse}:${w.position}:${w.occurrence ?? 0}`));
   const hebrew = originals.data.language === "hebrew";
-  const numbers = [...verses.keys()]
-    .filter((n) => n >= item.from.verse && n <= item.to.verse)
-    .sort((a, b) => a - b);
+  const asked = suggested.map((w) => w.verse);
+  const first = Math.min(...asked);
+  const last = Math.max(...asked);
+  const numbers = [...verses.keys()].filter((n) => n >= first && n <= last).sort((a, b) => a - b);
 
   const side = (data: GetSpeakerChapterResponse, key: "before" | "after") => {
     const originalId = originalSpeakerIds(data);

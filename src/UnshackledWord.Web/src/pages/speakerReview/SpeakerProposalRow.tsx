@@ -232,7 +232,16 @@ export const SpeakerProposalRow = memo(function SpeakerProposalRow({
               reject.isError ? describeApiError(reject.error, t("speakerReview.actionError")) : ""
             }
           />
-          {compare && <SpeakerProposalPreview item={item} level={level} />}
+          {compare && (
+            <SpeakerProposalPreview
+              bookId={item.bibleBookId}
+              chapter={item.chapter}
+              words={item.words}
+              level={level}
+              queryKey={["speakerReviewPreview", item.id]}
+              load={(signal) => bibleApi.speakerProposalPreview(item.id, level, signal)}
+            />
+          )}
         </>
       )}
     </li>

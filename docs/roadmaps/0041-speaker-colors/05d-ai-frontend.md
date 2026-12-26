@@ -129,3 +129,17 @@ Where the build differs from the plan above:
 - The status note, refusal and failure reasons and the key warnings are the server's texts, partly English. The dialog words the cap and price warnings itself.
 - Shorter tile titles than in the plan, so nothing is cut at 390 px ("Gleich", "Verschoben", "Unverändert").
 - No new shared component, no new dependency.
+
+## Built in 0041.8g
+
+Where the build differs from the plan above:
+
+- The list is `SpeakerAiList` beside `SpeakerRunCard`; filters (`SpeakerAiFilters`), list and row are three parts. The URL keys are `state`, `book`, `run`, `confidence`, `page`.
+- Outcomes of decisions, also of single rows, are announced above the list with the reference ("Matthäus 17,26: Bereits entschieden."), because a decided row has already left the pending list.
+- Rows are kept by id across reloads (`shareById`): React Query compares by index, which would render every row after a removed one again.
+- Speeches of one verse share their reference, so their checkbox and button labels are the same.
+- A row names the speakers without colour dots: the colours depend on the whole chapter and are shown in the comparison and the reader.
+- The run card shows of the server's status note only what follows the counts, once the report is there (for example a stop reason).
+- New texts are under `speakerReview.ai.list.*`.
+- Checked in a browser against imported data (Matthew, Luke) with a local fake provider; no real provider was called.
+

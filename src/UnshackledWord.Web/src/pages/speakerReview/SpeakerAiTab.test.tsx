@@ -186,6 +186,9 @@ function stubFetch() {
         const answer = estimateOf(body);
         return typeof answer === "number" ? json({}, answer) : json(answer);
       }
+      if (url.includes("/speakers/ai/proposals")) {
+        return json({ proposals: [], speakers: [], total: 0, pending: 0, page: 1, pageSize: 20 });
+      }
       if (url.includes("/report")) return json(reportData);
       if (url.endsWith("/speakers/ai/runs")) {
         if (startAnswer.status === 202) runs = [run({ id: 8, status: "running" })];
@@ -461,6 +464,32 @@ describe("SpeakerAiTab: run and report", () => {
     await userEvent.click(card.getByRole("button", { name: "Abbrechen" }));
     expect(await screen.findByText("Abgebrochen")).toBeInTheDocument();
     expect(calls.some((c) => c.url.endsWith("/agent-runs/7/cancel"))).toBe(true);
+  });
+
+  it("shows of the status note only what the report does not say", async () => {
+    runs = [
+      run({
+        status: "budget-exceeded",
+        statusNote:
+          "Proposed 12 speeches in 17 passages, 2 unknown, 1 refused, 1 passages not answered. Stopped before 1:4:1: the next call would exceed a cap.",
+      }),
+    ];
+    show();
+    await screen.findByTestId("speaker-run-report");
+    expect(screen.getByText(/^Stopped before 1:4:1/)).toBeInTheDocument();
+    expect(screen.queryByText(/Proposed 12 speeches/)).toBeNull();
+  });
+
+  it("shows no status note that only repeats the report", async () => {
+    runs = [
+      run({
+        statusNote:
+          "Calibrated 100 of 100 verses: 94.9 % agreement, 1.6 % unknown, not passed, 0 passages not answered.",
+      }),
+    ];
+    show();
+    await screen.findByTestId("speaker-run-report");
+    expect(screen.queryByText(/Calibrated 100/)).toBeNull();
   });
 
   it("resumes a cancelled run", async () => {

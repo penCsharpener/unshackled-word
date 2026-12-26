@@ -24,6 +24,10 @@ import { ResumeForm } from "../agent/AgentRunsSection";
 import { SpeakerRunDialog } from "./SpeakerRunDialog";
 import { SpeakerRunReport } from "./SpeakerRunReport";
 
+/** The counts the finished run writes in front of its note (English); the report below says the same. */
+const NOTE_COUNTS =
+  /^(Proposed \d+ speeches in \d+ passages, \d+ unknown, \d+ refused, \d+ passages not answered\.|Calibrated \d+ of \d+ verses: [\d.,]+ % agreement, [\d.,]+ % unknown, (not )?passed, \d+ passages not answered\.)\s*/;
+
 /** Progress, cancel, resume and report of one run; the report is polled beside the run for the passage counts. */
 function SpeakerRunStatus({ run }: { run: AgentRun }) {
   const { t, i18n } = useTranslation();
@@ -39,6 +43,8 @@ function SpeakerRunStatus({ run }: { run: AgentRun }) {
   const resume = useResumeAgentRun();
   const [capForm, setCapForm] = useState(false);
   const data = report.data;
+  // without the report (running, not loaded) the note stays whole
+  const note = data && !active ? run.statusNote?.replace(NOTE_COUNTS, "") : run.statusNote;
   const name = (id: number) => {
     const book = books?.find((b) => b.id === id);
     return book ? bookName(book, i18n.language) : `#${id}`;
@@ -94,7 +100,7 @@ function SpeakerRunStatus({ run }: { run: AgentRun }) {
           ? t("speakerReview.ai.estimate.noPrice")
           : formatCost(run.costUsd, i18n.language)}
       </p>
-      {run.statusNote ? <p className="break-words text-fg-muted">{run.statusNote}</p> : null}
+      {note ? <p className="break-words text-fg-muted">{note}</p> : null}
       <div className="flex flex-wrap gap-2 empty:hidden">
         {active ? (
           <Button size="sm" disabled={cancel.isPending} onClick={() => cancel.mutate(run.id)}>
@@ -124,8 +130,8 @@ function SpeakerRunStatus({ run }: { run: AgentRun }) {
 }
 
 /**
- * Newest `speaker-tag` run and the button that opens the start dialog (roadmap 0041.8f). It polls, so the list of
- * 0041.8g is its sibling, never its child.
+ * Newest `speaker-tag` run and the button that opens the start dialog (roadmap 0041.8f). It polls, so the list
+ * (`SpeakerAiList`) is its sibling, never its child.
  */
 export function SpeakerRunCard() {
   const { t } = useTranslation();
