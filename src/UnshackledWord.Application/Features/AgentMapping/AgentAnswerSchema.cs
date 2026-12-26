@@ -69,6 +69,14 @@ public static class AgentAnswerSchema
         {"type":"object","properties":{"slots":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"form":{"type":["string","null"]}},"required":["code","form"]}}},"required":["slots"]}
         """;
 
+    /// <summary>
+    /// Run mode <c>speaker-tag</c> (roadmap 0041.8): per task (<c>id</c>) ranges of word numbers with <c>speaker</c> (key, <c>narrator</c> or
+    /// <c>unknown</c>), <c>confidence</c> and a short <c>reason</c>. Checked by <see cref="Speakers.AiRun.SpeakerAnswerValidator"/>.
+    /// </summary>
+    public const string SpeakerTagJson = """
+        {"type":"object","properties":{"tasks":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"ranges":{"type":"array","items":{"type":"object","properties":{"from":{"type":"integer"},"to":{"type":"integer"},"speaker":{"type":"string"},"name":{"type":"string"},"confidence":{"type":"string","enum":["high","low"]},"reason":{"type":"string"}},"required":["from","to","speaker","confidence","reason"]}}},"required":["id","ranges"]}}},"required":["tasks"]}
+        """;
+
     /// <summary>The schema of a run mode.</summary>
     public static string For(AgentMode mode) => mode switch
     {
@@ -87,5 +95,6 @@ public static class AgentAnswerSchema
         : language == AgentPromptProvider.StrongsGermanLanguage ? StrongsGermanJson
         : language == AgentPromptProvider.FormGlossLanguage ? FormGlossJson
         : language == AgentPromptProvider.FormFillLanguage ? FormFillJson
+        : language == AgentPromptProvider.SpeakerTagLanguage ? SpeakerTagJson
         : Json;
 }

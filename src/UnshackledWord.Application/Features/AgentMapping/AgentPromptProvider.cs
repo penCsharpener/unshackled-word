@@ -56,6 +56,9 @@ public sealed partial class AgentPromptProvider : IAgentPromptProvider
     /// <summary>Prompt language of the AI proposals for empty slots of the Grammatik tables (roadmap 0037.11; file <c>form-fill-v1.md</c>).</summary>
     public const string FormFillLanguage = "form-fill";
 
+    /// <summary>Prompt language of the AI proposals for speakers (roadmap 0041.8; file <c>speaker-tag-v1.md</c>).</summary>
+    public const string SpeakerTagLanguage = "speaker-tag";
+
     /// <summary>Prompt language of the LXX tagging mode (roadmap 0028.7; files <c>lxx-tag-v1.md</c>, <c>lxx-tag-v2.md</c>).</summary>
     public const string LxxTagLanguage = "lxx-tag";
 

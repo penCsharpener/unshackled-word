@@ -99,6 +99,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Speakers.SpeakerProposalService>();
         services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerOpenRepository, UnshackledWord.Infrastructure.Speakers.SpeakerOpenRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Speakers.SpeakerOpenService>();
+        // AI mode speaker-tag (roadmap 0041.8a): reads and packages; no run can be started yet
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.AiRun.ISpeakerRunDataRepository, UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerRunDataRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.AiRun.SpeakerPackageLoader>();
 
         // Word composition of Strong's entries (roadmap 0034)
         services.AddScoped<UnshackledWord.Application.Features.Composition.IStrongsCompositionRepository, UnshackledWord.Infrastructure.Composition.StrongsCompositionRepository>();

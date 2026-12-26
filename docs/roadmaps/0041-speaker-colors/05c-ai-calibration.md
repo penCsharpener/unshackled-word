@@ -69,7 +69,7 @@ Today this gives 100 verses with 1,268 quoted words and 173 speeches in 25 books
 The estimate builds the real packages, as in the other modes, so estimate and run use the same plan. `SpeakerRunDataRepository` reads words, values, German text and speakers for 100 passages at a time (existing `GetOriginalWordsOfVersesAsync` and `GetStepValuesAsync`), not chapter by chapter.
 
 - Tokens: ASCII characters 1, all others 2, divided by 3.5 (the rule of `AgentPackageBuilder` and `LxxAgentPackageBuilder`). The rule "four characters per token" of `form-fill` is far too low for Greek and Hebrew.
-- Output per request: `20 + 15 × tasks + 70 × speeches`; expected speeches per task = the larger of asked blocks and asked words / 25.
+- Output per request: `20 + 15 × tasks + 70 × speeches`; expected speeches per task = the larger of asked blocks and asked words / 25, rounded up.
 - Input = prompt + package per request; the prompt counts as cached from the second request on. Everything × `AgentRunBudget.RetryMargin` (1.3). Cost through `AgentProfile.Cost`.
 
 With the prompt draft (2,188 tokens) and the prices in `src/UnshackledWord.Tooling.WebApi/appsettings.json`, profile `ollama`:

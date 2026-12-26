@@ -6,8 +6,10 @@ Agent mode `speaker-tag` (0041.8a and 0041.8b). It copies `form-fill` (roadmap 0
 
 | Place | Content |
 |---|---|
-| `Application/Features/Speakers/AiRun` (pure) | `SpeakerRunSelections`, `SpeakerRunPassages` (grouping), `SpeakerCandidates`, `SpeakerPackage` (text, JSON, number map, batches, token estimate), `SpeakerAnswerValidator` (parse and check), `SpeakerCalibrationSet`, `SpeakerCalibrationScore`, the interfaces |
+| `Application/Features/Speakers/AiRun` (pure) | `SpeakerRunSelections`, `SpeakerRunPassages` (grouping), `SpeakerCandidates`, `SpeakerPackage` (text, JSON, number map, batches, token estimate), `SpeakerAnswerValidator` (parse and check), `SpeakerPackageLoader` (fresh data for 100 passages at a time), `SpeakerCalibrationSet`, `SpeakerCalibrationScore`, the interfaces |
 | `Infrastructure/Speakers/AiRun` | `SpeakerRunDataRepository` (reads), `SpeakerRunRepository` (writes), `SpeakerTagger` (one batch with its retry, as `FormFiller`), `SpeakerRunService` (estimate, start), `SpeakerRunExecutor` |
+
+Built in 0041.8a: the mode name, the prompt language, the schema and the two services of the reads. The dispatch (`AgentRunManager`, `ScopeOf`, `Tooling.AgentWorker`) comes with the executor in 0041.8b; until then no run can be started.
 
 Registration, each beside `FormFill`: `AgentModes.SpeakerTag = "speaker-tag"`, `AgentPromptProvider.SpeakerTagLanguage = "speaker-tag"`, `AgentAnswerSchema.SpeakerTagJson` and `ForLanguage`, `AgentRunManager` (dispatch and `ScopeOf`), `Tooling.AgentWorker/Program.cs` (dispatch and the list of modes without verse counters), `ServiceCollectionExtensions` in `Infrastructure/Repositories`. Starting is only possible through the API of 05b; the CLI can resume.
 
@@ -130,6 +132,8 @@ Within a group the order is `ColorRank`, so it says nothing about the answer. Me
 **Batches**: tasks are added in order until six tasks or 4,000 estimated package tokens would be exceeded; a larger task goes alone (largest: about 2,800). Small enough that a broken answer costs little; a typical request has about 3,600 tokens plus the prompt. Requests run one after the other.
 
 **Cacheable prefix**: the prompt file with the schema, about 2,200 tokens, identical for every request. Intro and tasks come after it. No date, run id, book or selection in the prefix.
+
+**Built in 0041.8a:** where one Elberfelder verse shows two STEP verses, the words follow each other (STEP verse, position, id). Every word of every verse of the passage is numbered, also of a verse that has lost its asked words since the run was planned. Joined ranges keep the lower confidence.
 
 ## Prompt
 

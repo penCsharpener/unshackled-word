@@ -116,6 +116,12 @@ public static class AgentModes
     /// </summary>
     public const string FormFill = "form-fill";
 
+    /// <summary>
+    /// Run mode of the AI proposals for speakers (roadmap 0041.8); no <see cref="AgentMode"/> value. <c>BibleBookId</c> is the book of the selection
+    /// (0 = whole Bible), <c>From/ToHebRefId</c> the range, <c>IncludeConfirmed</c> = also ask words answered before. No run can be started before 0041.8b.
+    /// </summary>
+    public const string SpeakerTag = "speaker-tag";
+
     public static string ToDb(this AgentMode mode) => mode switch
     {
         AgentMode.Redo => Redo,

@@ -9,7 +9,7 @@ namespace UnshackledWord.Infrastructure.Speakers;
 public sealed class SpeakerOpenRepository : ISpeakerOpenRepository
 {
     // The Elberfelder verse of a STEP verse, the reverse of the chapter queries (VerseMappingSql): the first reader verse that shows it.
-    private const string ReaderVerses = """
+    internal const string ReaderVerses = """
                                         reader AS (SELECT r."StepRef"
                                                         , min(r."ReaderRef") "HebRefId"
                                                    FROM (SELECT m."LxxRefId" "StepRef"
