@@ -1,7 +1,9 @@
 using System.Data;
 using Dapper;
 using Npgsql;
+using UnshackledWord.Application.Features.Speakers;
 using UnshackledWord.Infrastructure.Seed.Speakers;
+using UnshackledWord.Infrastructure.Speakers;
 
 namespace UnshackledWord.Infrastructure.Tests;
 
@@ -22,6 +24,7 @@ public class SpeakerSeedDatabaseTests
         using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerWordTags" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerSourceWords" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerSourceNames" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."Speakers" """, transaction: transaction);
@@ -73,5 +76,44 @@ public class SpeakerSeedDatabaseTests
         report.Lists[SpeakerSeed.SpeakersNotInFile].Items.ShouldBe(["test-gone"]);
         report.Lists[SpeakerSeed.SourceNamesNotInFile].Items.ShouldBe(["Test Gone"]);
         (await IdsAsync(c, t)).ShouldBe(ids, ignoreOrder: true);
+    });
+
+    [Fact]
+    public Task A_speaker_created_in_the_app_is_neither_changed_nor_renumbered() => WithTransactionAsync(async (c, t) =>
+    {
+        var token = TestContext.Current.CancellationToken;
+        var userId = await c.ExecuteScalarAsync<int>("""
+            INSERT INTO "unshackled-word"."Users" ("Email", "EmailNormalized", "DisplayName")
+            VALUES ('speaker-test@example.org', 'speaker-test@example.org', 'speaker-test')
+            RETURNING "Id"
+            """, transaction: t);
+        await Should.ThrowAsync<SpeakersNotImportedException>(() => SpeakerTagRepository.CreateAsync(c, t, "Neu", "test-new", userId, token));
+        await SpeakerSeed.ImportAsync(c, t, [Speaker("test-a", 0)], [], token);
+
+        var created = await SpeakerTagRepository.CreateAsync(c, t, "Neu", "test-new", userId, token);
+        var duplicate = await SpeakerTagRepository.CreateAsync(c, t, "NEU", "Test-New", userId, token);
+        var sameKey = await SpeakerTagRepository.CreateAsync(c, t, "Anders", "test new", userId, token);
+
+        created!.Key.ShouldBe("test-new");
+        created.ColorRank.ShouldBe(1);
+        duplicate.ShouldBeNull();
+        sameKey!.Key.ShouldBe("test-new-2");
+        sameKey.ColorRank.ShouldBe(2);
+
+        // the list appends speakers with the ranks the created ones hold
+        SpeakerSeedLine[] appended = [Speaker("test-a", 0), Speaker("test-b", 1), Speaker("test-c", 2)];
+        var first = await SpeakerSeed.ImportAsync(c, t, appended, [], token);
+        var second = await SpeakerSeed.ImportAsync(c, t, appended, [], token);
+        await c.ExecuteAsync("SET CONSTRAINTS ALL IMMEDIATE", transaction: t);
+
+        var ranks = (await c.QueryAsync<(string Key, int? Rank)>("""SELECT "Key", "ColorRank" FROM "unshackled-word"."Speakers" """, transaction: t))
+            .ToDictionary(x => x.Key, x => x.Rank);
+        ranks.ShouldBe(new Dictionary<string, int?> { ["test-a"] = 0, ["test-new"] = 1, ["test-new-2"] = 2, ["test-b"] = 3, ["test-c"] = 4 }, ignoreOrder: true);
+        first.Lists[SpeakerSeed.SpeakersNotInFile].Items.ShouldBeEmpty();
+        second.Counts.Values.ShouldAllBe(v => v == 0);
+
+        var found = await SpeakerTagRepository.SearchAsync(c, t, "test-new", 10, token);
+        found.Select(s => s.Key).ShouldBe(["test-new", "test-new-2"]);
+        (await c.ExecuteScalarAsync<long>("""SELECT count(*) FROM "unshackled-word"."SpeakerTagAudit" WHERE "UserId" = @userId""", new { userId }, t)).ShouldBe(2);
     });
 }

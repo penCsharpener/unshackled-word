@@ -40,7 +40,16 @@ The editor stands below its verse in a `ReaderWide`, like `MappingEditor`. From 
 
 ### Endpoints
 
-`PUT api/speakers/tags` (range and speaker; 202 with a suggestion for users; `dryRun`), `DELETE api/speakers/tags`, `GET/POST api/speakers`. Every write goes to `SpeakerTagAudit`. Suggestions copy the TSK pattern: one pending suggestion per user and range, accept, reject with a reason, refused as stale when the range has changed meanwhile.
+Built in 0041.6, contracts in `Domain.WebApi/Speakers`:
+
+- `PUT api/speakers/tags[?dryRun=true]`: `bibleBookId`, `chapter`, `from` and `to` (`verse`, `position`, `occurrence?`), either `speakerId` or `narrator: true`, `tagVersion?`, `level` (200). Answers with the chapter as `GET api/speakers/chapter`. Admin/Maintainer only; others get 403 until 0041.7 adds the 202 suggestion.
+- `DELETE api/speakers/tags`: the same without speaker, with a JSON body. Restores the source.
+- `GET api/speakers?q=&limit=` (login; `limit` 1..50, default 20) and `POST api/speakers` (Admin/Maintainer, `nameDe`, `nameEn`, 201; 409 when both names exist or before the step `speakers`).
+- **Positions** are those of `chapterOriginals`. Where two words share a position, `occurrence` 0 or 1 picks one; without it `from` means the first and `to` the last. The `original` ranges of the chapter answer still omit a position whose two words differ.
+- **Stale:** `tagVersion` is a hash of the confirmed tags of the chapter (not of the range, so the browser computes nothing). The editor sends the value of the answer it shows, omitted when there is none; a difference is 409. A `dryRun` answers with the stored version, not the previewed one.
+- **Write rules:** where the source says the same and names no alternative, no tag is stored and an existing one is removed. Alternatives or an open speaker make the tag stay. Proposed rows are left alone.
+
+Every write goes to `SpeakerTagAudit`. Suggestions copy the TSK pattern: one pending suggestion per user and range, accept, reject with a reason, refused as stale when the range has changed meanwhile.
 
 ## AI run, mode `speaker-tag`
 

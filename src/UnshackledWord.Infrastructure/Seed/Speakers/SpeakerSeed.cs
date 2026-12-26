@@ -6,7 +6,8 @@ namespace UnshackledWord.Infrastructure.Seed.Speakers;
 
 /// <summary>
 /// Applies the speaker files to <c>Speakers</c> and <c>SpeakerSourceNames</c> (roadmap 0041.2): upsert by <c>Key</c> and <c>SourceName</c>, so existing ids never
-/// change and a second run writes nothing. Rows the files no longer hold are kept and listed.
+/// change and a second run writes nothing. Rows the files no longer hold are kept and listed. Speakers created in the app (<c>CreatedByUserId</c>) are never changed;
+/// a speaker of the files whose rank one of them holds gets the next free rank instead.
 /// </summary>
 public static class SpeakerSeed
 {
@@ -52,17 +53,23 @@ public static class SpeakerSeed
     {
         Validate(speakers, sourceNames);
 
-        var local = (await connection.QueryAsync<(int Id, string Key, string NameDe, string NameEn, int? ColorRank)>(Command("""
-            SELECT "Id", "Key", "NameDe", "NameEn", "ColorRank"
+        var local = (await connection.QueryAsync<(int Id, string Key, string NameDe, string NameEn, int? ColorRank, int? CreatedByUserId)>(Command("""
+            SELECT "Id", "Key", "NameDe", "NameEn", "ColorRank", "CreatedByUserId"
             FROM "unshackled-word"."Speakers"
             """, null, transaction, token))).ToDictionary(s => s.Key, StringComparer.Ordinal);
+
+        var created = local.Values.Where(s => s.CreatedByUserId is not null).ToList();
+        speakers = AroundCreatedRanks(speakers, created.Where(c => c.ColorRank is not null).Select(c => c.ColorRank!.Value).ToHashSet(),
+            local.Values.Where(s => s.CreatedByUserId is null && s.ColorRank is not null).ToDictionary(s => s.Key, s => s.ColorRank!.Value, StringComparer.Ordinal),
+            local.Values.Max(s => s.ColorRank) ?? -1);
+        speakers = speakers.Where(s => !local.TryGetValue(s.Key, out var row) || row.CreatedByUserId is null).ToList();
 
         var inserts = speakers.Where(s => !local.ContainsKey(s.Key)).ToList();
         var updates = speakers
             .Where(s => local.TryGetValue(s.Key, out var row) && (row.NameDe != s.NameDe || row.NameEn != s.NameEn || row.ColorRank != s.ColorRank))
             .ToList();
         var keys = speakers.Select(s => s.Key).ToHashSet(StringComparer.Ordinal);
-        var removed = local.Values.Where(s => !keys.Contains(s.Key)).OrderBy(s => s.Key, StringComparer.Ordinal).ToList();
+        var removed = local.Values.Where(s => s.CreatedByUserId is null && !keys.Contains(s.Key)).OrderBy(s => s.Key, StringComparer.Ordinal).ToList();
 
         // a kept speaker that the files no longer hold must give up a rank that a speaker of the files now has
         var ranks = speakers.Where(s => s.ColorRank is not null).Select(s => s.ColorRank!.Value).ToHashSet();
@@ -120,6 +127,35 @@ public static class SpeakerSeed
             .WithCount(SourceNamesUpdated, nameUpdates.Count)
             .AddList(SpeakersNotInFile, removed, s => s.Key)
             .AddList(SourceNamesNotInFile, removedNames, n => n);
+    }
+
+    /// <summary>
+    /// Speakers of the files that want a rank of a speaker created in the app: they keep the rank they have here, a new one gets the next free rank.
+    /// </summary>
+    private static IReadOnlyList<SpeakerSeedLine> AroundCreatedRanks(IReadOnlyList<SpeakerSeedLine> speakers, IReadOnlySet<int> createdRanks,
+        IReadOnlyDictionary<string, int> localRanks, int highestLocalRank)
+    {
+        if (createdRanks.Count == 0)
+        {
+            return speakers;
+        }
+
+        var next = Math.Max(highestLocalRank, speakers.Max(s => s.ColorRank) ?? -1);
+        var result = new List<SpeakerSeedLine>(speakers.Count);
+        foreach (var line in speakers)
+        {
+            if (line.ColorRank is { } rank && createdRanks.Contains(rank))
+            {
+                var kept = localRanks.TryGetValue(line.Key, out var own) ? own : ++next;
+                result.Add(new SpeakerSeedLine { Key = line.Key, NameDe = line.NameDe, NameEn = line.NameEn, ColorRank = kept });
+            }
+            else
+            {
+                result.Add(line);
+            }
+        }
+
+        return result;
     }
 
     private static CommandDefinition Command(string sql, object? parameters, IDbTransaction transaction, CancellationToken token) =>

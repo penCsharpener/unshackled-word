@@ -1,0 +1,26 @@
+meta {
+  name: CreateSpeaker
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}speakers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "nameDe": "Der Lieblingsjünger",
+    "nameEn": "The beloved disciple"
+  }
+}
+
+docs {
+  Admin/Maintainer: 201 with the new speaker (key from the English name, next free colour rank). 409 when both names exist already.
+}
+
+settings {
+  encodeUrl: true
+}

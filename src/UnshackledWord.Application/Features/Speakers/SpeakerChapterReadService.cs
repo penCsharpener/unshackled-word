@@ -1,4 +1,5 @@
 using UnshackledWord.Application.Features.Revision;
+using UnshackledWord.Application.Features.Seed.Anchoring;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Study;
 using UnshackledWord.Domain.WebApi.Speakers;
@@ -8,7 +9,9 @@ namespace UnshackledWord.Application.Features.Speakers;
 public interface ISpeakerChapterReadService
 {
     /// <summary>Null when the book is not one of the 66 books of the Old and New Testament.</summary>
-    Task<GetSpeakerChapterResponse?> GetChapterAsync(int bibleBookId, int chapter, int level, CancellationToken token = default);
+    /// <param name="preview">Changes of own tags that are shown as if they were stored, keyed by STEP word id (null = no tag).</param>
+    Task<GetSpeakerChapterResponse?> GetChapterAsync(int bibleBookId, int chapter, int level,
+        IReadOnlyDictionary<int, SpeakerTagValue?>? preview = null, CancellationToken token = default);
 }
 
 /// <summary>Who speaks in one Elberfelder chapter, for the German words of a level and for the original words (roadmap 0041.4).</summary>
@@ -16,6 +19,7 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
 {
     public const string SourceOrigin = "source";
     public const string FilledOrigin = "filled";
+    public const string OwnOrigin = "own";
 
     private readonly ISpeakerChapterRepository _repository;
     private readonly IVerseMappingRepository _originals;
@@ -26,7 +30,8 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
         _originals = originals;
     }
 
-    public async Task<GetSpeakerChapterResponse?> GetChapterAsync(int bibleBookId, int chapter, int level, CancellationToken token = default)
+    public async Task<GetSpeakerChapterResponse?> GetChapterAsync(int bibleBookId, int chapter, int level,
+        IReadOnlyDictionary<int, SpeakerTagValue?>? preview = null, CancellationToken token = default)
     {
         if (bibleBookId is < 1 or > 66)
         {
@@ -40,14 +45,15 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
 
         var stepIds = originals.Select(o => o.Id).Concat(germanRows.Where(r => r.StepWordId is not null).Select(r => r.StepWordId!.Value)).Distinct().ToArray();
         var steps = (await _repository.GetStepValuesAsync(hebrew, stepIds, token)).ToDictionary(r => r.StepWordId);
-        // 0041.6: the confirmed own tags (SpeakerWordTags) replace the values of their STEP words here, with origin "own"
-        var values = steps.Values.ToDictionary(r => r.StepWordId, ToValue);
+        var values = steps.Values.ToDictionary(r => r.StepWordId, r => ToValue(Previewed(r, preview)));
 
         var (from, to) = RevisionSql.ChapterRange(bibleBookId, chapter);
         var german = ToRanges(GermanWords(germanRows, steps, values).Where(w => w.HebRefId >= from && w.HebRefId <= to));
         var original = ToRanges(OriginalWords(originals, values));
 
-        var response = new GetSpeakerChapterResponse { BibleBookId = bibleBookId, Chapter = chapter, German = german, Original = original };
+        // the version is that of the stored tags, also in a preview, so that the client can send it with the save
+        var version = SpeakerTagRules.Version(originals.Select(o => o.Id).Where(steps.ContainsKey).Select(id => steps[id]));
+        var response = new GetSpeakerChapterResponse { BibleBookId = bibleBookId, Chapter = chapter, German = german, Original = original, TagVersion = version };
         var ids = german.Concat(original).Select(r => r.SpeakerId)
             .Concat(german.Concat(original).SelectMany(r => r.Alternatives ?? []))
             .Distinct()
@@ -63,9 +69,23 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
         return response;
     }
 
-    private static SpeakerValue? ToValue(SpeakerStepValueRow row) => row.Origin is null
-        ? null
-        : new SpeakerValue(row.SpeakerId, row.AltSpeakerIds ?? [], row.Origin == SpeakerOrigins.Verse ? FilledOrigin : SourceOrigin);
+    private static SpeakerStepValueRow Previewed(SpeakerStepValueRow row, IReadOnlyDictionary<int, SpeakerTagValue?>? preview) =>
+        preview is null || !preview.TryGetValue(row.StepWordId, out var tag)
+            ? row
+            : row with { HasTag = tag is not null, TagSpeakerId = tag?.SpeakerId, TagWordHash = tag?.WordHash };
+
+    /// <summary>A confirmed own tag replaces the source, unless its word changed with a STEP import.</summary>
+    private static SpeakerValue? ToValue(SpeakerStepValueRow row)
+    {
+        if (row.HasTag && row.TagWordHash == SourceKey.Hash(row.Text))
+        {
+            return row.TagSpeakerId is { } speaker ? new SpeakerValue(speaker, [], OwnOrigin) : null;
+        }
+
+        return row.Origin is null
+            ? null
+            : new SpeakerValue(row.SpeakerId, row.AltSpeakerIds ?? [], row.Origin == SpeakerOrigins.Verse ? FilledOrigin : SourceOrigin);
+    }
 
     private static IEnumerable<(int HebRefId, int Position, SpeakerValue? Value)> GermanWords(IReadOnlyList<SpeakerGermanRow> rows,
         IReadOnlyDictionary<int, SpeakerStepValueRow> steps, IReadOnlyDictionary<int, SpeakerValue?> values)

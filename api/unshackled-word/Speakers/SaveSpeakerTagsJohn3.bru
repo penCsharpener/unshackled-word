@@ -1,0 +1,29 @@
+meta {
+  name: SaveSpeakerTagsJohn3
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{url}}speakers/tags
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "bibleBookId": 43,
+    "chapter": 3,
+    "from": { "verse": 16, "position": 1 },
+    "to": { "verse": 21, "position": 23 },
+    "narrator": true
+  }
+}
+
+docs {
+  Admin/Maintainer: John 3:16-21 is spoken by nobody. Instead of `narrator` give `speakerId`. When the chapter answer has a `tagVersion`, send it, else 409.
+}
+
+settings {
+  encodeUrl: true
+}

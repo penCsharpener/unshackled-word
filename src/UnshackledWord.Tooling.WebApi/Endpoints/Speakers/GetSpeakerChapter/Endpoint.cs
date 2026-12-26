@@ -31,7 +31,7 @@ public class Endpoint : Ep.Req<GetSpeakerChapterRequest>.Res<GetSpeakerChapterRe
 
     public override async Task HandleAsync(GetSpeakerChapterRequest req, CancellationToken ct)
     {
-        var response = await _service.GetChapterAsync(req.BibleBookId, req.Chapter, req.Level, ct);
+        var response = await _service.GetChapterAsync(req.BibleBookId, req.Chapter, req.Level, token: ct);
         if (response is null)
         {
             await Send.NotFoundAsync(ct);

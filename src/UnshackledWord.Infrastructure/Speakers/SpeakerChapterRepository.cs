@@ -148,46 +148,68 @@ public static class SpeakerChapterSql
                                              {RevisedTail}
                                          """;
 
-    // SpeakerSourceWords."Occurrence" numbers the STEP words sharing reference and position in id order (migration 0082)
+    // "Occurrence" of SpeakerSourceWords and SpeakerWordTags numbers the STEP words sharing reference and position in id order (migrations 0082, 0083)
     public const string GreekValues = """
-                                      SELECT w."Id" "StepWordId"
-                                           , w."LxxRefId"
-                                           , w."PositionInVerse" "Position"
-                                           , s."SpeakerId"
-                                           , s."AltSpeakerIds"
-                                           , s."Origin"
-                                      FROM "unshackled-word"."StepGreekWords" w
-                                          LEFT JOIN "unshackled-word"."SpeakerSourceWords" s ON s."LxxRefId" = w."LxxRefId"
-                                              AND s."Position" = w."PositionInVerse"
-                                              AND s."Occurrence" = (SELECT count(*)
-                                                                    FROM "unshackled-word"."StepGreekWords" o
-                                                                    WHERE 1=1
-                                                                        AND o."LxxRefId" = w."LxxRefId"
-                                                                        AND o."PositionInVerse" = w."PositionInVerse"
-                                                                        AND o."Id" < w."Id")
-                                      WHERE 1=1
-                                          AND w."Id" = ANY(@Ids)
-                                      """;
+                                         SELECT w."Id" "StepWordId"
+                                              , w."LxxRefId"
+                                              , w."PositionInVerse" "Position"
+                                              , w."Greek" "Text"
+                                              , o."Occurrence"
+                                              , s."SpeakerId"
+                                              , s."AltSpeakerIds"
+                                              , s."Origin"
+                                              , t."LxxRefId" IS NOT NULL "HasTag"
+                                              , t."SpeakerId" "TagSpeakerId"
+                                              , t."WordHash" "TagWordHash"
+                                              , t."Source" "TagSource"
+                                         FROM "unshackled-word"."StepGreekWords" w
+                                             CROSS JOIN LATERAL (SELECT count(*)::int2 "Occurrence"
+                                                                 FROM "unshackled-word"."StepGreekWords" e
+                                                                 WHERE 1=1
+                                                                     AND e."LxxRefId" = w."LxxRefId"
+                                                                     AND e."PositionInVerse" = w."PositionInVerse"
+                                                                     AND e."Id" < w."Id") o
+                                             LEFT JOIN "unshackled-word"."SpeakerSourceWords" s ON s."LxxRefId" = w."LxxRefId"
+                                                 AND s."Position" = w."PositionInVerse"
+                                                 AND s."Occurrence" = o."Occurrence"
+                                             LEFT JOIN "unshackled-word"."SpeakerWordTags" t ON t."LxxRefId" = w."LxxRefId"
+                                                 AND t."Position" = w."PositionInVerse"
+                                                 AND t."Occurrence" = o."Occurrence"
+                                                 AND t."Status" = 'confirmed'
+                                         WHERE 1=1
+                                             AND w."Id" = ANY(@Ids)
+                                         """;
 
     public const string HebrewValues = """
-                                       SELECT w."Id" "StepWordId"
-                                            , w."LxxRefId"
-                                            , w."PositionInVerse" "Position"
-                                            , s."SpeakerId"
-                                            , s."AltSpeakerIds"
-                                            , s."Origin"
-                                       FROM "unshackled-word"."StepHebrewWords" w
-                                           LEFT JOIN "unshackled-word"."SpeakerSourceWords" s ON s."LxxRefId" = w."LxxRefId"
-                                               AND s."Position" = w."PositionInVerse"
-                                               AND s."Occurrence" = (SELECT count(*)
-                                                                     FROM "unshackled-word"."StepHebrewWords" o
-                                                                     WHERE 1=1
-                                                                         AND o."LxxRefId" = w."LxxRefId"
-                                                                         AND o."PositionInVerse" = w."PositionInVerse"
-                                                                         AND o."Id" < w."Id")
-                                       WHERE 1=1
-                                           AND w."Id" = ANY(@Ids)
-                                       """;
+                                          SELECT w."Id" "StepWordId"
+                                               , w."LxxRefId"
+                                               , w."PositionInVerse" "Position"
+                                               , w."Hebrew" "Text"
+                                               , o."Occurrence"
+                                               , s."SpeakerId"
+                                               , s."AltSpeakerIds"
+                                               , s."Origin"
+                                               , t."LxxRefId" IS NOT NULL "HasTag"
+                                               , t."SpeakerId" "TagSpeakerId"
+                                               , t."WordHash" "TagWordHash"
+                                               , t."Source" "TagSource"
+                                          FROM "unshackled-word"."StepHebrewWords" w
+                                              CROSS JOIN LATERAL (SELECT count(*)::int2 "Occurrence"
+                                                                  FROM "unshackled-word"."StepHebrewWords" e
+                                                                  WHERE 1=1
+                                                                      AND e."LxxRefId" = w."LxxRefId"
+                                                                      AND e."PositionInVerse" = w."PositionInVerse"
+                                                                      AND e."Id" < w."Id") o
+                                              LEFT JOIN "unshackled-word"."SpeakerSourceWords" s ON s."LxxRefId" = w."LxxRefId"
+                                                  AND s."Position" = w."PositionInVerse"
+                                                  AND s."Occurrence" = o."Occurrence"
+                                              LEFT JOIN "unshackled-word"."SpeakerWordTags" t ON t."LxxRefId" = w."LxxRefId"
+                                                  AND t."Position" = w."PositionInVerse"
+                                                  AND t."Occurrence" = o."Occurrence"
+                                                  AND t."Status" = 'confirmed'
+                                          WHERE 1=1
+                                              AND w."Id" = ANY(@Ids)
+                                          """;
 
     public const string Speakers = """
                                    SELECT "Id"

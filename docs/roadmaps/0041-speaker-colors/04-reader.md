@@ -73,9 +73,9 @@ Details fixed in 0041.4:
 - `from`/`to` are `positionInVerse` of `chapterWords` and `position` of `chapterOriginals`. Where STEP has two words at one position, the position has a speaker only if both have the same one.
 - Book outside 1–66: 404; chapter or level out of range: 400. Without speaker data the three lists are empty.
 - The response is not compressed by the API (under 10 KB for the largest chapters checked).
-- The proposed tags come with 0041.6/0041.8, not with 0041.4.
-
-Maintainers also get the proposed tags (`private, no-store`).
+- Confirmed own tags replace the source, with `origin` `own` and no alternatives; a word set to the narrator has no range. A tag whose word hash no longer matches is not applied.
+- `tagVersion` (0041.6) is present while the chapter has confirmed tags; writes send it back.
+- Proposed tags are not in this answer. Showing them to maintainers comes with 0041.8.
 
 ## UI
 

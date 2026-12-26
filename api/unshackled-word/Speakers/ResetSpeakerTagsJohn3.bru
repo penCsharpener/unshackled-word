@@ -1,0 +1,29 @@
+meta {
+  name: ResetSpeakerTagsJohn3
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{url}}speakers/tags
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "bibleBookId": 43,
+    "chapter": 3,
+    "from": { "verse": 16, "position": 1 },
+    "to": { "verse": 21, "position": 23 },
+    "tagVersion": "<tagVersion of the chapter answer>"
+  }
+}
+
+docs {
+  Admin/Maintainer: removes the own tags of the range; the source shows again.
+}
+
+settings {
+  encodeUrl: true
+}

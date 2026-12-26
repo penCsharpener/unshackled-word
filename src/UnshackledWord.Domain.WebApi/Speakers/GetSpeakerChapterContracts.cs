@@ -27,6 +27,11 @@ public sealed class GetSpeakerChapterResponse
 
     /// <summary>Ranges of original word positions, the positions of <c>chapterOriginals</c>.</summary>
     public List<SpeakerRangeResponse> Original { get; set; } = [];
+
+    /// <summary>
+    /// Version of the own tags of the chapter (roadmap 0041.6), sent back with <c>PUT</c>/<c>DELETE api/speakers/tags</c>; omitted while the chapter has none.
+    /// </summary>
+    public string? TagVersion { get; set; }
 }
 
 public sealed class SpeakerResponse

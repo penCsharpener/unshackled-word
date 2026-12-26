@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."SpeakerWordTags"
 (
     "LxxRefId"        int4        NOT NULL,
     "Position"        int4        NOT NULL,
+    "Occurrence"      int2        NOT NULL,      -- as in SpeakerSourceWords
     "Status"          varchar(9)  NOT NULL,      -- proposed | confirmed
     "SpeakerId"       int4        NULL,          -- NULL = the narrator
     "WordHash"        char(8)     NOT NULL,      -- as in assets/seed/lxx/links.csv
@@ -98,16 +99,18 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."SpeakerWordTags"
     "AgentRunId"      int4        NULL,
     "UpdatedByUserId" int4        NULL,
     "UpdatedAt"       timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT "SpeakerWordTags_PK" PRIMARY KEY ("LxxRefId", "Position", "Status"),
+    CONSTRAINT "SpeakerWordTags_PK" PRIMARY KEY ("LxxRefId", "Position", "Occurrence", "Status"),
     CONSTRAINT "SpeakerWordTags_Speakers_FK" FOREIGN KEY ("SpeakerId") REFERENCES "unshackled-word"."Speakers" ("Id"),
     CONSTRAINT "SpeakerWordTags_Status_CK" CHECK ("Status" IN ('proposed', 'confirmed')),
     CONSTRAINT "SpeakerWordTags_Source_CK" CHECK ("Source" IN ('human', 'ai'))
 );
 ```
 
-Also `SpeakerImports` (commit per source, like `MaculaImports`), and with the editor `SpeakerTagAudit` (append-only) and `SpeakerTagProposals` (suggestions of users, the pattern of `TskCurationProposals`).
+Also `SpeakerImports` (commit per source, like `MaculaImports`), `SpeakerTagAudit` (append-only, one row per write with the words before and after; migration 0083) and, with 0041.7, `SpeakerTagProposals` (suggestions of users, the pattern of `TskCurationProposals`).
 
-`LxxRefId` and `Position` do not identify every STEP word: 75 Hebrew positions hold two words (two Hebrew verses in one English verse, and Deuteronomy 30:16). `Occurrence` counts them in id order. **`SpeakerWordTags` (0041.6) has the same problem** and must include the occurrence or the word hash in its key.
+0083 also adds `Speakers.CreatedByUserId`: set for speakers created in the app. The step `speakers` never changes them; a speaker of the files that wants a rank one of them holds gets the next free rank. Their keys are not in `speakers.csv`, so the seed of 0041.9 must export them too.
+
+`LxxRefId` and `Position` do not identify every STEP word: 75 Hebrew positions hold two words (two Hebrew verses in one English verse, and Deuteronomy 30:16). `Occurrence` counts them in id order and is part of the key of both tables.
 
 **What a word shows:** its confirmed tag, else the source. Proposed tags are visible to maintainers only. A tag whose `WordHash` no longer matches the STEP word is not applied and is listed in the review.
 

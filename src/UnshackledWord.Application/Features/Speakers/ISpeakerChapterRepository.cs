@@ -14,8 +14,11 @@ public sealed class SpeakerGermanRow
     public int? ParentPosition { get; set; }
 }
 
-/// <summary>A STEP word and its row of <c>SpeakerSourceWords</c>; <see cref="Origin"/> null = no row, the narrator.</summary>
-public sealed class SpeakerStepValueRow
+/// <summary>
+/// A STEP word with its row of <c>SpeakerSourceWords</c> (<see cref="Origin"/> null = no row, the narrator) and its confirmed row of
+/// <c>SpeakerWordTags</c> (<see cref="HasTag"/>; <see cref="TagSpeakerId"/> null = the narrator).
+/// </summary>
+public sealed record SpeakerStepValueRow
 {
     public int StepWordId { get; set; }
     public int LxxRefId { get; set; }
@@ -23,6 +26,12 @@ public sealed class SpeakerStepValueRow
     public int? SpeakerId { get; set; }
     public int[]? AltSpeakerIds { get; set; }
     public string? Origin { get; set; }
+    public string Text { get; set; } = string.Empty;
+    public short Occurrence { get; set; }
+    public bool HasTag { get; set; }
+    public int? TagSpeakerId { get; set; }
+    public string? TagWordHash { get; set; }
+    public string? TagSource { get; set; }
 }
 
 public sealed class SpeakerRow
