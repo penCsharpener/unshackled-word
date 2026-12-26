@@ -33,6 +33,8 @@ The maintainer paused the roadmap after 0041.5f and resumed it on 2026-12-26. 00
 
 0041.8a (0.26.11): migration 0085, selection, passages, speaker list, package, validator and prompt registration; no run can be started yet. Measured on imported data: 522 passages for `gaps`, 292 for `uncertain`, 134 and 109 requests as in [05c](05c-ai-calibration.md#estimate).
 
-Designed on 2026-12-26, not built: 0041.8b to 0041.8g, AI mode `speaker-tag` ([05a](05a-ai-run.md)), with a prompt draft in `assets/agent-prompts/speaker-tag-v1.md`. No provider has been called yet.
+0041.8b (0.26.13): executor, storage, calibration, estimate and the endpoints `runs/estimate`, `runs`, `runs/{runId}/report`; checked against imported data with a local fake provider (estimates within 1 % of [05c](05c-ai-calibration.md#estimate)).
+
+Designed on 2026-12-26, not built: 0041.8c to 0041.8g, AI mode `speaker-tag` ([05a](05a-ai-run.md)), with a prompt draft in `assets/agent-prompts/speaker-tag-v1.md`. No provider has been called yet.
 
 Not started: 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).

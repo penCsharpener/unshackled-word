@@ -53,6 +53,8 @@ Today this gives 100 verses with 1,268 quoted words and 173 speeches in 25 books
 
 **A calibration counts** for the same model and prompt version, if the run is `completed`; the newest one is taken.
 
+Built in 0041.8b: the examples of the plan excluded are John 8:41, 1 Samuel 17:37 and Matthew 22:42 (`PlanVerses`). The set on imported data is 100 verses, 1,268 words, 173 speeches in 25 books, as above. The package shows `[open]` only for context words of the same speech; open words between do not end it.
+
 ## What the 95 % mean, and what not
 
 - It is agreement with a source that itself errs, not correctness. On 72 fresh hand-checked speeches the source was wrong in none of the 37 it still decides. With so few cases, up to 8 % errors are still possible. A deviation may be an error of the source: read the list before changing the prompt.

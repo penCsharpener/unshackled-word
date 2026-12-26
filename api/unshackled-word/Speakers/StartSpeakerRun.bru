@@ -1,0 +1,26 @@
+meta {
+  name: StartSpeakerRun
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{url}}maintainer/speakers/ai/runs
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "selection": "calibration",
+    "profile": "ollama"
+  }
+}
+
+docs {
+  Maintainer: starts a run and calls the provider of the profile (costs money). 409 while a speaker-tag run is active.
+}
+
+settings {
+  encodeUrl: true
+}

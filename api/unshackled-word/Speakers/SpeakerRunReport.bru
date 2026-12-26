@@ -1,0 +1,19 @@
+meta {
+  name: SpeakerRunReport
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{url}}maintainer/speakers/ai/runs/1/report
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: report of a speaker-tag run.
+}
+
+settings {
+  encodeUrl: true
+}

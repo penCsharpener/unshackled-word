@@ -159,6 +159,13 @@ public sealed class AgentRunService : IAgentRunService
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Conflict, Error = $"Run {run.Id} is {(activeInProcess ? "still running" : run.Status)}; only failed, cancelled or budget-exceeded runs can be resumed." };
         }
 
+        // roadmap 0041.8b: only one speaker-tag run is active at a time, also after a resume
+        if (run.Mode == AgentModes.SpeakerTag
+            && (await _runs.ListRunsAsync(200, token)).Any(r => r.Id != run.Id && r.Mode == AgentModes.SpeakerTag && AgentRunStatuses.IsActive(r.Status)))
+        {
+            return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.Conflict, Error = "A speaker-tag run is already active." };
+        }
+
         if (request.MaxTokens is <= 0 || request.MaxCostUsd is <= 0)
         {
             return new AgentRunPrepareResult { Outcome = AgentRunPrepareOutcome.BadRequest, Error = "maxTokens and maxCostUsd must be positive." };

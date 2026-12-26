@@ -9,7 +9,7 @@ Agent mode `speaker-tag` (0041.8a and 0041.8b). It copies `form-fill` (roadmap 0
 | `Application/Features/Speakers/AiRun` (pure) | `SpeakerRunSelections`, `SpeakerRunPassages` (grouping), `SpeakerCandidates`, `SpeakerPackage` (text, JSON, number map, batches, token estimate), `SpeakerAnswerValidator` (parse and check), `SpeakerPackageLoader` (fresh data for 100 passages at a time), `SpeakerCalibrationSet`, `SpeakerCalibrationScore`, the interfaces |
 | `Infrastructure/Speakers/AiRun` | `SpeakerRunDataRepository` (reads), `SpeakerRunRepository` (writes), `SpeakerTagger` (one batch with its retry, as `FormFiller`), `SpeakerRunService` (estimate, start), `SpeakerRunExecutor` |
 
-Built in 0041.8a: the mode name, the prompt language, the schema and the two services of the reads. The dispatch (`AgentRunManager`, `ScopeOf`, `Tooling.AgentWorker`) comes with the executor in 0041.8b; until then no run can be started.
+Built in 0041.8a: the mode name, the prompt language, the schema and the two services of the reads. Built in 0041.8b: the dispatch (`AgentRunManager`, `Tooling.AgentWorker`); `ScopeOf` answers `speakers` (whole Bible) or `speakers:<book>`. Also pure in `Application`: `SpeakerItemPlanner` (what an answer amounts to).
 
 Registration, each beside `FormFill`: `AgentModes.SpeakerTag = "speaker-tag"`, `AgentPromptProvider.SpeakerTagLanguage = "speaker-tag"`, `AgentAnswerSchema.SpeakerTagJson` and `ForLanguage`, `AgentRunManager` (dispatch and `ScopeOf`), `Tooling.AgentWorker/Program.cs` (dispatch and the list of modes without verse counters), `ServiceCollectionExtensions` in `Infrastructure/Repositories`. Starting is only possible through the API of 05b; the CLI can resume.
 
@@ -170,7 +170,8 @@ For each batch: check cancellation, caps and key; build the package from fresh d
 
 - **Cancel** works between two requests. **Restart**: `MarkInterruptedRunsAsync` already marks the run failed; resume takes the passages in state `planned` and `failed`.
 - Only one `speaker-tag` run may be active; starting a second one is 409.
-- Status note: "Proposed {n} speeches in {n} passages, {n} unknown, {n} refused, {n} passages not answered."
+- Status note: "Proposed {n} speeches in {n} passages, {n} unknown, {n} refused, {n} passages not answered."; a calibration: "Calibrated {n} of {n} verses: {p} % agreement, {p} % unknown, passed|not passed, {n} passages not answered."
+- Built in 0041.8b: a calibration with failed passages ends `failed` (not `completed`), so it does not count until it is resumed. A resume is 409 while another `speaker-tag` run is active. When the retry may not be made (cap, cancel), the refused passages stay `planned`.
 
 ## Safety
 

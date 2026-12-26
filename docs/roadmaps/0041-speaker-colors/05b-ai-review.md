@@ -104,6 +104,8 @@ Per task, one transaction with `SpeakerTagRepository.LockChapterAsync`:
 4. Insert the item (`pending`; `unknown` and `invalid` without state) and one proposed row per word of its changes.
 5. Set the passage to `answered` with the counts (`words`, `proposed`, `unknown`, `invalid`, `same`, `overtaken`).
 
+Built in 0041.8b: `words` and `same` count words; `proposed`, `unknown`, `invalid` and `overtaken` count items. Only a `speaker` or `narrator` item supersedes. A word whose text or source value changed during the call is left out like a confirmed one. `estimatedCostUsd` is omitted for a model without price. Contracts: `Domain.WebApi/Speakers/SpeakerRunContracts.cs`.
+
 Proposals are not written to `SpeakerTagAudit`: they change nothing visible, and the item is their record.
 
 ## Decisions

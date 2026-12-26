@@ -1,0 +1,27 @@
+meta {
+  name: EstimateSpeakerRun
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{url}}maintainer/speakers/ai/runs/estimate
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "selection": "gaps",
+    "bibleBookId": 40,
+    "profile": "ollama"
+  }
+}
+
+docs {
+  Maintainer: dry run of a speaker-tag run; no model is called.
+}
+
+settings {
+  encodeUrl: true
+}

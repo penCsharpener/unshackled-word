@@ -31,7 +31,7 @@ namespace UnshackledWord.Tooling.AgentWorker;
 ///          [--include-checked] --profile ... [--model tag] [--user 4] [--max-tokens N] [--max-cost USD]; no --book/--from/--to
 /// strongs-german (roadmap 0036.2): estimate|run --mode strongs-german [--limit N (entry cap, default 100)] [--include-rejected] --profile ... [--model tag] [--user 4]
 ///          [--max-tokens N] [--max-cost USD]; entries without German text, most frequent first; no --book/--from/--to
-/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]; picks the executor by the mode of the run (vocab-form, vocab-root, composition, strongs-german, else the verse runs)
+/// resume   --run 12 --user 4 (whose key pays) [--max-tokens N] [--max-cost USD]; picks the executor by the mode of the run (vocab-form, vocab-root, composition, strongs-german, speaker-tag, else the verse runs)
 /// list
 /// </code>
 /// </summary>
@@ -279,7 +279,7 @@ public partial class Program
         await RunExecutorAsync(services, mode, runId, cts.Token);
         var run = (await runs.GetRunAsync(runId))!;
 
-        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition or AgentModes.StrongsGerman or AgentModes.FormGloss or AgentModes.FormFill)
+        if (mode is AgentModes.VocabForm or AgentModes.VocabRoot or AgentModes.Composition or AgentModes.StrongsGerman or AgentModes.FormGloss or AgentModes.FormFill or AgentModes.SpeakerTag)
         {
             // these modes have no verse counters; the status note holds their counts
             Console.WriteLine($"run #{runId} {run.Status}: tokens in {run.InputTokens} (cached {run.CachedInputTokens}) out {run.OutputTokens}, cost {run.CostUsd} USD");
@@ -309,6 +309,7 @@ public partial class Program
         AgentModes.StrongsGerman => services.GetRequiredService<StrongsGermanRunExecutor>().RunAsync(runId, token),
         AgentModes.FormGloss => services.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.Glosses.FormGlossRunExecutor>().RunAsync(runId, token),
         AgentModes.FormFill => services.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRunExecutor>().RunAsync(runId, token),
+        AgentModes.SpeakerTag => services.GetRequiredService<UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerRunExecutor>().RunAsync(runId, token),
         _ => services.GetRequiredService<AgentRunExecutor>().RunAsync(runId, token),
     };
 

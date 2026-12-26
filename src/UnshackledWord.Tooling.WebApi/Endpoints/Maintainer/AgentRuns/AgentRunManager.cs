@@ -72,6 +72,11 @@ public sealed class AgentRunManager : IHostedService
                     // Roadmap 0037.11: AI proposals for empty slots of the Grammatik tables; start, cancel, resume and status are the ones of every run.
                     await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.GrammarForms.FormFill.FormFillRunExecutor>().RunAsync(runId, _shutdown.Token);
                 }
+                else if (run?.Mode == AgentModes.SpeakerTag)
+                {
+                    // Roadmap 0041.8b: proposals for who speaks; start, cancel, resume and status are the ones of every run.
+                    await scope.ServiceProvider.GetRequiredService<UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerRunExecutor>().RunAsync(runId, _shutdown.Token);
+                }
                 else
                 {
                     await scope.ServiceProvider.GetRequiredService<AgentRunExecutor>().RunAsync(runId, _shutdown.Token);
@@ -174,7 +179,7 @@ public static class AgentRunMapper
 
     /// <summary>
     /// What <c>BibleBookId</c> means for the non-verse modes, as a key the frontend translates: <c>form-gloss</c> <c>grc</c> or <c>grc/verb</c> (language, part of
-    /// speech; <c>forms:</c> before it for form-fill), <c>composition</c> a language code, <c>vocab-form</c>/<c>vocab-root</c> <c>course:ID</c>; null for verse modes and <c>strongs-german</c>.
+    /// speech; <c>forms:</c> before it for form-fill), <c>composition</c> a language code, <c>vocab-form</c>/<c>vocab-root</c> <c>course:ID</c>; <c>speakers</c> or <c>speakers:book</c> for speaker-tag; null for verse modes and <c>strongs-german</c>.
     /// </summary>
     public static string? ScopeOf(AgentRunRecord r)
     {
@@ -193,6 +198,9 @@ public static class AgentRunMapper
                     "aramaic" => "arc",
                     _ => "hbo",
                 };
+            case AgentModes.SpeakerTag:
+                // "speakers" for the whole Bible, else "speakers:<book>"; the selection is in the report (roadmap 0041.8b)
+                return r.BibleBookId == 0 ? "speakers" : $"speakers:{r.BibleBookId}";
             case AgentModes.VocabForm or AgentModes.VocabRoot:
                 return $"course:{r.BibleBookId}";
             default:
