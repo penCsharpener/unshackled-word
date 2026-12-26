@@ -33,6 +33,9 @@ export interface EditorTextProps {
   autoFocus?: boolean;
 }
 
+/** `.`, `?`, `!` or `:` at the end of a word, also before closing quotes or brackets. */
+const SENTENCE_END = /[.?!:]["'“”‘’«»›‹)\]]*$/;
+
 const keyOf = (word: BookWord) => (word.hebRefId ?? 0) * 1000 + (word.position ?? 0);
 
 /**
@@ -120,6 +123,7 @@ export const EditorText = memo(function EditorText({
         const newChapter =
           offset === 0 || before?.book !== word.book || before?.chapter !== word.chapter;
         const newVerse = newChapter || before?.verse !== word.verse;
+        const newLine = newVerse || (!!before && SENTENCE_END.test(before.text));
         const key = keyOf(word);
         const mark = marks.get(key);
         return (
@@ -129,6 +133,8 @@ export const EditorText = memo(function EditorText({
                 {chapterName(word.book ?? 0, word.chapter)}
               </h3>
             )}
+            {/* every verse and sentence on its own line; a chapter heading breaks already */}
+            {newLine && !newChapter && <br />}
             {newVerse && <sup className="mr-0.5 font-sans text-accent">{word.verse}</sup>}
             <EditorWord
               wordKey={key}
