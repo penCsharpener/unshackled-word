@@ -80,6 +80,49 @@ public class SpeakerChapterReadServiceTests
         response!.German.Select(r => (r.From, r.To, r.SpeakerId)).ShouldBe([(2, 2, 7)]);
     }
 
+    /// <summary>Roadmap 0041.5g: a mapping row into another verse must not outweigh the word of the verse itself.</summary>
+    [Fact]
+    public async Task A_link_into_another_verse_counts_only_without_one_in_the_own_verse()
+    {
+        var repository = new FakeRepository();
+        repository.German.AddRange([German(2, 1, 1), German(2, 1, 2), German(2, 2, 1)]);
+        repository.Values.AddRange([Value(1, 7, "span"), Value(2, null, null)]);
+
+        var response = await Service(repository, Original(1, 1, 1), Original(2, 2, 2)).GetChapterAsync(40, 22, 200);
+
+        response!.German.Select(r => (r.Verse, r.From, r.To, r.SpeakerId)).ShouldBe([(2, 2, 2, 7)]);
+    }
+
+    [Fact]
+    public async Task An_added_link_in_the_own_verse_beats_a_direct_link_into_another_verse()
+    {
+        var repository = new FakeRepository();
+        var added = German(2, 1, 2);
+        added.IsAddedWord = true;
+        repository.German.AddRange([German(2, 1, 1), added]);
+        repository.Values.AddRange([Value(1, 7, "span"), Value(2, null, null)]);
+
+        var response = await Service(repository, Original(1, 1, 1), Original(2, 2, 2)).GetChapterAsync(40, 22, 200);
+
+        response!.German.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_added_word_whose_parent_is_no_shown_word_takes_the_original_word_it_names()
+    {
+        var repository = new FakeRepository();
+        var added = German(1, 2, 2);
+        added.IsAddedWord = true;
+        added.ParentHebRefId = 40030002;
+        added.ParentPosition = 12;
+        repository.German.AddRange([German(1, 1, 1), added]);
+        repository.Values.AddRange([Value(1, null, null), Value(2, 7, "span")]);
+
+        var response = await Service(repository).GetChapterAsync(40, 22, 200);
+
+        response!.German.Select(r => (r.From, r.To, r.SpeakerId)).ShouldBe([(2, 2, 7)]);
+    }
+
     [Fact]
     public async Task Two_original_words_at_one_position_need_the_same_speaker()
     {

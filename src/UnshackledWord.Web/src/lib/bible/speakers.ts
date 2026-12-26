@@ -1,4 +1,5 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import { bibleApi } from "./api";
 import { assignSpeakerColors, type SpeakerColor } from "./speakerColors";
 import type { SpeakerSetting } from "./speakerSetting";
@@ -209,6 +210,17 @@ export class SpeakerStore {
   };
 
   colorOf = (key: string): SpeakerColor | undefined => this.words.get(key)?.color;
+  /**
+   * Colour of a word that renders several original words (Septuagint): only when all of them are shown with the same
+   * speaker; none without words.
+   */
+  colorOfAll = (keys: readonly string[]): SpeakerColor | undefined => {
+    const [first, ...rest] = keys.map((key) => this.words.get(key));
+    const same = rest.every(
+      (w) => w?.speaker.id === first?.speaker.id && w?.color === first?.color,
+    );
+    return same ? first?.color : undefined;
+  };
   speakerOf = (key: string): Speaker | undefined => this.words.get(key)?.speaker;
 
   /** The shown chapters; without speakers (not loaded) a chapter has no colours. */
@@ -253,4 +265,19 @@ export class SpeakerStore {
     this.words = words;
     for (const listener of this.listeners) listener();
   }
+}
+
+const subscribeNothing = () => () => {};
+
+/**
+ * Speaker colour of one original word, or of the original words a Septuagint word renders; the component renders again
+ * only when this colour changes. Without a store there is none.
+ */
+export function useOriginalSpeaker(
+  store: SpeakerStore | undefined,
+  id: number | readonly number[],
+): SpeakerColor | undefined {
+  return useSyncExternalStore(store?.subscribe ?? subscribeNothing, () =>
+    store?.colorOfAll((typeof id === "number" ? [id] : id).map(originalSpeakerKey)),
+  );
 }

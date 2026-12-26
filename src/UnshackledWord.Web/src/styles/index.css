@@ -1017,6 +1017,12 @@
  * switching renders no word. Only the colour changes, never weight or spacing.
  */
 @layer components {
+  /* Satzbau: a word without MACULA data is muted; a shown speaker colour replaces the grey, the dotted line stays. */
+  .syntax-muted {
+    color: var(--color-fg-muted);
+    opacity: 0.7;
+  }
+
   [data-speakers] [data-speaker="jesus"] {
     color: var(--color-speaker-jesus);
   }
@@ -1068,9 +1074,16 @@
       .bg-mark-search,
       .bg-mark-note,
       .bg-mark-link,
-      :hover
-    ) {
+      :hover,
+      :focus-visible
+    ),
+  [data-speakers] .map-word:is(.bg-mark-linked, .bg-mark-search, :hover) > [data-speaker] {
     color: var(--color-fg);
+  }
+
+  [data-speakers="all"] .syntax-muted[data-speaker]:not([data-speaker="none"]),
+  [data-speakers="jesus"] .syntax-muted[data-speaker="jesus"] {
+    opacity: 1;
   }
 
   /* Speaker editor (roadmap 0041.6f): the German text stands beside the original words from 40rem of its own width. */

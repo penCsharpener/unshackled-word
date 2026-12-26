@@ -8,6 +8,10 @@ public sealed class SpeakerGermanRow
 {
     public int HebRefId { get; set; }
     public int Position { get; set; }
+
+    /// <summary>The German word as shown; only the consistency report reads it.</summary>
+    public string Text { get; set; } = string.Empty;
+
     public int? StepWordId { get; set; }
     public bool IsAddedWord { get; set; }
     public int? ParentHebRefId { get; set; }

@@ -50,6 +50,8 @@ Resolved on the server (`SpeakerTextResolver`, pure), for the chosen level with 
 3. Any other word without mapping takes the speaker of the nearest mapped words before and after it in the verse if both agree. At the edge of a verse, the one neighbour decides, together with the last or first word of the adjacent verse.
 4. If they do not agree, it has no speaker.
 
+Mapping rows into other verses (0041.5g): where a German word names original words of its own verse, only those count; rows into another verse give a speaker only to a word without any of them. A parent that is none of the loaded words counts as none.
+
 Rule 2 is needed at the borders of a speech. In Matthew 22:15–46, without it 6 of 527 words lose their speaker ("**Des** Kaisers", "wessen Sohn ist **er?**", "**Du sollst den** Herrn"); with it every word is right (checked for the click dummy with speakers set by hand).
 
 Details fixed in 0041.4:
@@ -162,7 +164,33 @@ Book view, "Grundtext", word detail and About page. Differences and details:
 
 - The word detail always belongs to a German word (an original word opens the detail of its German word), so the line "Sprecher: …" is that of the German word.
 - Words that are open but have candidates are not delivered as ranges by the endpoint: they have no line, so "unsicher, auch: …" appears only where a speaker is set and alternatives exist. The backend was not changed.
-- Not coloured: the eye panel under a verse (original text of the mapping), syntax and Septuagint words, and, with a printed edition, the words of another Bible book on a shared page.
+- Not coloured, superseded for the first three by 0041.5g: the eye panel under a verse (original text of the mapping), syntax and Septuagint words. Still not coloured: with a printed edition, the words of another Bible book on a shared page.
 - The study sheet below 80rem colours its "Grundtext" like the chapter.
 - The legend in the page bar counts speakers, not entries; the position in the bar is cut with "…" if it does not fit beside the legend button.
 - The short sheet grows from 12rem to 17rem while the word has a speaker line, so that the line is seen.
+
+## Built in 0041.5g
+
+"Satzbau", "LXX" and the eye view, with the same `SpeakerStore` as "Grundtext", so "Aus", "Nur Jesus" and "Alle Sprecher", own tags and a save in the editor apply without a reload.
+
+- **Septuagint, computed in the browser:** the LXX answer has the linked Hebrew word ids (`hebrewWordIds`, the proposed ones named apart) and the store has the speaker of every Hebrew word of the chapter, so no field, request or server rule was needed. A word is coloured only when all its linked words are shown with the same speaker. Only confirmed links count, also for maintainers, so the colour is the same for everyone. A link to a word of another chapter gives no colour. The rule in C# (`SpeakerConsistency.Lxx`) serves the report.
+- **Satzbau:** hover, focus, selection and the role marks win (`fg` on every `mark-*`, `:focus-visible` added to the rule). The panel used grey text for "no MACULA word": with a shown speaker colour the grey goes, the dotted line, the tooltip and the screen reader text stay (`.syntax-muted`). Chips show the speaker colour when their word is one of the chapter; words of other chapters stay uncoloured.
+- **Eye view:** with the colours on it loads `chapterOriginals` (no request with "Aus").
+- **Contrast** is now also tested on `surface-muted` (eye panel, chips, Septuagint addition).
+- **The seed has hardly any confirmed Septuagint link** (30 of 5,554; only Genesis and Ruth have links at all), so readers see no colour in "LXX" until links are confirmed.
+
+### Consistency check
+
+`SeedDb speaker-check` ([commands](../../claude/commands.md)) on imported data, base level. German words that differ from their linked original words:
+
+| | OT before | OT after | NT before and after |
+|---|---|---|---|
+| (a) coloured, a linked word shows another speaker or none | 11 | 7 | 1 |
+| (b) uncoloured, all linked words have one speaker | 1 | 0 | 0 |
+| (c) coloured, no linked word has a speaker | 5 | 5 | 4 |
+| uncoloured, linked words disagree | 20 | 24 | 0 |
+| coloured German words | 255,004 | 255,001 | 62,560 |
+
+All 42 cases of the first run were judged. Errors, fixed: Exodus 16:34 "So" and three "die" of Joshua 22:30 took a speaker over a mapping row into another verse; Genesis 47:9 "Die" lost it over a parent in another chapter (5 words changed in the whole Bible). Right as they are: added words that follow their parent (Genesis 37:21–27, Mark 5:23, Acts 10:43 and others), ties (rule 1). Left, caused by the data: mapping rows to the first word of Genesis or to other verses (Genesis 31:27, Acts 5:23, Joshua 22:30, 1 Chronicles 28:19 "sprach David", coloured David), source spans that stop short (Job 19:29, Ezekiel 48:18), and Jeremiah 1:13 "Ich sehe", which the source gives to God instead of Jeremiah.
+
+Septuagint (486,313 words): with the confirmed links 0 coloured, 28 narrator, 486,285 without a link. If every proposed link were confirmed: 2,197 coloured, 3,277 narrator, 1 disagreement, 480,838 without a link.

@@ -8,6 +8,7 @@
 | Scope | Whole Bible in the first version |
 | Colours | Per chapter. Jesus is always red. The others are ranked by the number of words they speak, so that frequent speakers keep their colour; a colour is free for rarer speakers where its owner does not appear |
 | Editing | Users suggest, maintainers merge |
+| Original text (2026-12-26) | The original text has the speaker colours of the German everywhere: also "Satzbau", "LXX" and the eye view below a verse. Septuagint words without a link to the Hebrew stay uncoloured, as do words whose linked Hebrew words have different speakers (0041.5g) |
 | Design (2026-12-26) | The nine colours, the place of the legend and the components `SpeakerLegend`, `SpeakerName`, `SpeakerEditor`, `SpeakerVerse` and `SpeakerPicker` are approved as in [04](04-reader.md) and [05](05-editing-and-ai.md) |
 
 ## Assumptions (change them here if they are wrong)

@@ -2,7 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { bibleApi } from "./api";
 import { bookAbbreviation } from "./books";
-import type { BibleStructureBook, LxxElbVerse, LxxUnit, VerseMappingOriginalWord } from "./types";
+import type {
+  BibleStructureBook,
+  LxxElbVerse,
+  LxxUnit,
+  LxxWord,
+  VerseMappingOriginalWord,
+} from "./types";
 
 /** Daniel's two Greek text forms: Old Greek and Theodotion (roadmap 0028). */
 export type LxxForm = "og" | "th";
@@ -100,9 +106,18 @@ export function lxxOriginalWords(
           morphologyCode: w.tag.morphology.code,
           morphology: w.tag.morphology,
         }),
-        lxx: { ref, status: w.tag?.status },
+        lxx: { ref, status: w.tag?.status, hebrewWordIds: confirmedHebrewWordIds(w) },
       }));
   });
+}
+
+/**
+ * The links every reader sees: a maintainer also gets the proposed ones, which give no speaker colour, so that the colour is
+ * the same for everyone.
+ */
+export function confirmedHebrewWordIds(word: LxxWord): number[] {
+  const proposed = new Set(word.proposedHebrewWordIds);
+  return (word.hebrewWordIds ?? []).filter((id) => !proposed.has(id));
 }
 
 /** STEP Hebrew word ids linked to one LXX word of an Elb verse (roadmap 0028.10f); empty when the word is unknown or has no link. */

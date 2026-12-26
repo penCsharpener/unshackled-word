@@ -42,7 +42,8 @@ describe.each([
 ])("speaker colours, %s", (_, selector) => {
   const theme = tokens(selector);
   it.each(SPEAKERS)("speaker-%s is readable on every ground", (name) => {
-    for (const ground of ["bg", "surface", "mark-passage"]) {
+    // surface-muted: the eye panel, the chips of Satzbau and the frame of a Septuagint addition (0041.5g)
+    for (const ground of ["bg", "surface", "surface-muted", "mark-passage"]) {
       const color = theme.get(`speaker-${name}`);
       const background = theme.get(ground);
       expect(color && background, ground).toBeDefined();

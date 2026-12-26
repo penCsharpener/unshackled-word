@@ -274,6 +274,7 @@ function FlowChapterPage() {
     canRevise,
     colRef,
     eyeOriginalOpen,
+    speakerColors: speakerSetting !== "off",
     words,
     activeVerse,
     sheetTools,
@@ -1057,6 +1058,7 @@ function FlowChapterPage() {
                             linkedIds={linked.original}
                             searchIds={searchMarks.original.get(v.verse)}
                             onHoverWord={setHoveredOriginalId}
+                            speakers={speakerStore}
                             showLemma={showLemma}
                             onToggleLemma={() => setShowLemma(!showLemma)}
                             showStrongs={showStrongs}

@@ -953,7 +953,12 @@ export interface VerseMappingOriginalWord {
   /** Greek, chapter originals: the word stands elsewhere in at least one edition; no mark in the Grundtext panel (word box only) */
   hasShift?: boolean;
   /** Septuagint words (roadmap 0028.5f, `language: "lxx"`): Rahlfs label of the word's unit and the tag status; `status` absent = untagged */
-  lxx?: { ref: string; status?: "confirmed" | "proposed" };
+  lxx?: {
+    ref: string;
+    status?: "confirmed" | "proposed";
+    /** STEP Hebrew word ids of the confirmed links: they give the word its speaker colour (roadmap 0041.5g). */
+    hebrewWordIds: readonly number[];
+  };
 }
 /** One morpheme of a Hebrew word (roadmap 0018); a link picks one with `strongsNumber`. */
 export interface VerseMappingMorpheme {

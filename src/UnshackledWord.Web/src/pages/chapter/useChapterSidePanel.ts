@@ -133,6 +133,8 @@ export interface ChapterSidePanelOptions {
   colRef: RefObject<HTMLDivElement | null>;
   /** The eye panel of a verse shows its original text: it lists the verse's TSK too, so the TSK is fetched. */
   eyeOriginalOpen: boolean;
+  /** Speaker colours are on: the eye panel needs the chapter originals for them. */
+  speakerColors?: boolean;
   /** Open and hovered word; the page follows the hovered one only while the TSK stands under the verses. */
   words: WordSelectionStore;
   activeVerse: ActiveVerseStore;
@@ -162,6 +164,7 @@ export function useChapterSidePanel({
   canRevise,
   colRef,
   eyeOriginalOpen,
+  speakerColors = false,
   words,
   activeVerse,
   sheetTools = NO_SHEET_TOOLS,
@@ -248,7 +251,10 @@ export function useChapterSidePanel({
     level,
   );
   // the LXX panel also needs the Hebrew word links of the chapter (no request on hover): Hebrew word -> Elb1871 German word
-  const originals = useChapterOriginals(ref, wants("original") || wants("lxx") || wants("syntax"));
+  const originals = useChapterOriginals(
+    ref,
+    wants("original") || wants("lxx") || wants("syntax") || (eyeOriginalOpen && speakerColors),
+  );
   // similar verses (roadmap 0027.3f): fetched only while that mode is shown
   const similar = useChapterSimilarVerses(ref, wants("similar"));
   const similarByVerse = useMemo(

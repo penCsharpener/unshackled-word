@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { editionVariant, filterWordsByEdition, mainEditionCodes } from "@/lib/bible/greekEditions";
@@ -6,7 +6,7 @@ import { useLxxWord } from "@/lib/bible/lxx";
 import { formatMorphology } from "@/lib/bible/morphology";
 import { type OriginalSelectHandler, useOriginalWord } from "@/lib/bible/originalMark";
 import { useGreekEditions } from "@/lib/bible/queries";
-import { originalSpeakerKey, type SpeakerStore } from "@/lib/bible/speakers";
+import { type SpeakerStore, useOriginalSpeaker } from "@/lib/bible/speakers";
 import type {
   ChapterLexiconEntry,
   GetVerseMappingResponse,
@@ -44,7 +44,7 @@ export interface OriginalVerseProps {
   selection?: WordSelectionStore;
   /** `margin`: a click on a word; the words are buttons then and no links to their Strong's page. */
   onSelectWord?: OriginalSelectHandler;
-  /** `margin`: speaker colours; each original word subscribes to its own. */
+  /** Speaker colours; each original word subscribes to its own (Septuagint: that of its linked Hebrew words). */
   speakers?: SpeakerStore;
   /** `panel`: original words to highlight (linked to the hovered German word). */
   linkedIds?: ReadonlySet<number>;
@@ -99,8 +99,6 @@ interface MarginWordProps {
   events: MarginWordEvents;
 }
 
-const subscribeNothing = () => () => {};
-
 /** One word of the `margin` variant. It subscribes to its own mark, so a selection re-renders only the words it touches. */
 const MarginWord = memo(function MarginWord({
   word,
@@ -118,9 +116,7 @@ const MarginWord = memo(function MarginWord({
   const { id, original } = word;
   // Septuagint words have ids of their own
   const { mark, mapped } = useOriginalWord(isLxx ? undefined : selection, id);
-  const speaker = useSyncExternalStore(speakers?.subscribe ?? subscribeNothing, () =>
-    speakers?.colorOf(originalSpeakerKey(id)),
-  );
+  const speaker = useOriginalSpeaker(speakers, word.lxx ? word.lxx.hebrewWordIds : id);
   const strongs = word.strongs ? normalizeStrongs(word.strongs) : undefined;
   const highlight =
     mark === "open"
@@ -158,6 +154,7 @@ const MarginWord = memo(function MarginWord({
   ) : isLxx && !strongs ? (
     <Button
       variant="inline"
+      data-speaker={speaker}
       aria-label={t("bible.sidePanel.lxx.untaggedLink", { original })}
       aria-expanded={pinned}
       className={`hover:underline ${highlight}`}
@@ -206,6 +203,31 @@ const MarginWord = memo(function MarginWord({
         </span>
       )}
       {separatorAfter(original)}
+    </span>
+  );
+});
+
+/** The word of the eye panel itself: arriving speakers render only this. */
+const PanelText = memo(function PanelText({
+  id,
+  original,
+  noteId,
+  speakers,
+}: {
+  id: number;
+  original: string;
+  /** set for a Greek word that is not in all main editions */
+  noteId?: string;
+  speakers?: SpeakerStore;
+}) {
+  const speaker = useOriginalSpeaker(speakers, id);
+  return (
+    <span
+      data-speaker={speaker}
+      aria-describedby={noteId}
+      className={noteId ? VARIANT_MARK : undefined}
+    >
+      {original}
     </span>
   );
 });
@@ -459,7 +481,7 @@ export function OriginalVerse({
               // biome-ignore lint/a11y/noStaticElementInteractions: mouse-only hover hint; the same data is in the word popover
               <span
                 key={word.id}
-                className={`inline-flex flex-col items-center rounded-sm ${linkedIds?.has(word.id) ? "bg-mark-linked" : searchIds?.has(word.id) ? "bg-mark-search" : ""}`}
+                className={`map-word inline-flex flex-col items-center rounded-sm ${linkedIds?.has(word.id) ? "bg-mark-linked" : searchIds?.has(word.id) ? "bg-mark-search" : ""}`}
                 onMouseEnter={(event) => {
                   onHoverWord?.(word.id);
                   setPanelTip({
@@ -475,9 +497,12 @@ export function OriginalVerse({
                   setPanelTip(undefined);
                 }}
               >
-                <span aria-describedby={noteId} className={note ? VARIANT_MARK : undefined}>
-                  {word.original}
-                </span>
+                <PanelText
+                  id={word.id}
+                  original={word.original}
+                  noteId={noteId}
+                  speakers={speakers}
+                />
                 {note && (
                   <span id={noteId} hidden>
                     {note}

@@ -10,6 +10,7 @@ dotnet run --project src/UnshackledWord.Tooling.Postgres.Migration   # 1. schema
 dotnet run --project src/UnshackledWord.Tooling.SeedDb               # 2. download + import data (run-db-setup.ps1); downloads cached in ./temp
 dotnet watch run --project src/UnshackledWord.Tooling.WebApi         # 3. API (run-api.ps1)
 dotnet watch run --project src/UnshackledWord.Tooling.BibleTagger    # Blazor tagging UI (run-web.ps1)
+dotnet run --project src/UnshackledWord.Tooling.SeedDb -- speaker-check   # speaker colours of German and Septuagint words against the original words, report in temp/speakers/consistency-*.tsv (--dump: every coloured German word, --level N); needs the speaker data
 dotnet build UnshackledWord.slnx
 dotnet test                                                          # tests use Microsoft Testing Platform (see tests/Directory.Build.props)
 dotnet test tests/UnshackledWord.Domain.Tests                        # single project (this SDK rejects `dotnet test --project`)

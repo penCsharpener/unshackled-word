@@ -2,6 +2,7 @@ import { memo, useCallback, useId, useLayoutEffect, useMemo, useState } from "re
 import { useTranslation } from "react-i18next";
 import { lxxReference } from "@/lib/bible/lxx";
 import { type OriginalSelectHandler, useOriginalWord } from "@/lib/bible/originalMark";
+import { type SpeakerStore, useOriginalSpeaker } from "@/lib/bible/speakers";
 import {
   type ArcEdge,
   type ArcPath,
@@ -44,6 +45,8 @@ export interface SyntaxVerseProps {
   selection?: WordSelectionStore;
   /** A click on a word; stable. */
   onSelectWord?: OriginalSelectHandler;
+  /** Speaker colours; each word and chip subscribes to its own. */
+  speakers?: SpeakerStore;
 }
 
 /** Trailing punctuation of a form ("Χριστοῦ," → "Χριστοῦ"). */
@@ -74,6 +77,7 @@ interface CellProps {
   onHover: (id: number | undefined, muted: boolean) => void;
   selection?: WordSelectionStore;
   onSelect?: OriginalSelectHandler;
+  speakers?: SpeakerStore;
 }
 
 /** One word with its relation label. Memoised: only the cells whose role changes re-render on a hover. */
@@ -91,8 +95,10 @@ const SyntaxWordCell = memo(function SyntaxWordCell({
   onHover,
   selection,
   onSelect,
+  speakers,
 }: CellProps) {
   const open = useOriginalWord(selection, id).mark === "open";
+  const speaker = useOriginalSpeaker(speakers, id);
   const enter = () => onHover(id, muted);
   const leave = () => onHover(undefined, muted);
   return (
@@ -100,6 +106,7 @@ const SyntaxWordCell = memo(function SyntaxWordCell({
       <Button
         variant="inline"
         data-syntax-word-id={id}
+        data-speaker={speaker}
         lang={lang}
         aria-label={ariaLabel}
         aria-describedby={noteId}
@@ -109,7 +116,7 @@ const SyntaxWordCell = memo(function SyntaxWordCell({
         onFocus={enter}
         onBlur={leave}
         onClick={onSelect && ((event) => onSelect(id, event))}
-        className={`px-1 ${muted ? `${VARIANT_MARK} text-fg-muted opacity-70` : ""} ${role ? ROLE_CLASSES[role] : open ? "bg-mark-same" : ""}`}
+        className={`px-1 ${muted ? `${VARIANT_MARK} syntax-muted` : ""} ${role ? ROLE_CLASSES[role] : open ? "bg-mark-same" : ""}`}
       >
         {text}
       </Button>
@@ -127,6 +134,28 @@ const SyntaxWordCell = memo(function SyntaxWordCell({
     </span>
   );
 });
+
+/** Form of a word in another place of the panel; coloured where the word is one of a loaded chapter. */
+const ChipForm = memo(function ChipForm({
+  id,
+  form,
+  lang,
+  speakers,
+}: {
+  id: number | undefined;
+  form: string;
+  lang: string;
+  speakers?: SpeakerStore;
+}) {
+  const speaker = useOriginalSpeaker(speakers, id ?? NO_WORD);
+  return (
+    <bdi lang={lang} data-speaker={speaker} className="font-original text-sm">
+      {form}
+    </bdi>
+  );
+});
+
+const NO_WORD: readonly number[] = [];
 
 interface ArcsProps {
   /** The word line; `null` until it is mounted (a child's layout effect runs before the parent's ref is set). */
@@ -225,6 +254,7 @@ export const SyntaxVerse = memo(function SyntaxVerse({
   onNavigate,
   selection,
   onSelectWord,
+  speakers,
 }: SyntaxVerseProps) {
   const { t, i18n } = useTranslation();
   const rtl = language === "hebrew";
@@ -292,9 +322,12 @@ export const SyntaxVerse = memo(function SyntaxVerse({
             <span>{reference}</span>
           </>
         )}{" "}
-        <bdi lang={lang} className="font-original text-sm">
-          {bareForm(target.form)}
-        </bdi>
+        <ChipForm
+          id={target.stepWordId}
+          form={bareForm(target.form)}
+          lang={lang}
+          speakers={speakers}
+        />
       </Button>
     );
   };
@@ -378,6 +411,7 @@ export const SyntaxVerse = memo(function SyntaxVerse({
                 onHover={onHover}
                 selection={selection}
                 onSelect={onSelectWord}
+                speakers={speakers}
               />
               {word?.head && outside(word.head) ? chip("head", word.head, "head") : null}
               {word?.referents

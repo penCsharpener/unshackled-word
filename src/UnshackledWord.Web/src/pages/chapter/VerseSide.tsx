@@ -44,7 +44,7 @@ export interface VerseSideProps {
   words: WordSelectionStore;
   /** A click on an original word (`original`, `syntax`); absent = the words link to their Strong's page. Stable. */
   onSelectOriginal?: OriginalSelectHandler;
-  /** `original`: speaker colours of the words. */
+  /** Speaker colours of the Hebrew and Greek words, and through their links of the Septuagint words. */
   speakers?: SpeakerStore;
   /** original word ids matched by the marked search (roadmap 0029.2f) */
   searchIds?: ReadonlySet<number>;
@@ -121,6 +121,7 @@ export const VerseSide = memo(function VerseSide({
             onNavigate={onSyntaxNavigate}
             selection={words}
             onSelectWord={onSelectOriginal}
+            speakers={speakers}
           />
         ) : (
           <p className="text-fg-muted">{t("bible.sidePanel.noOriginal")}</p>
@@ -158,6 +159,7 @@ export const VerseSide = memo(function VerseSide({
                       originalWords: lxxOriginalWords(block.units, books, i18n.language),
                     }}
                     reference={reference}
+                    speakers={speakers}
                     onHoverWord={hoverLxxWord}
                   />
                 </section>
@@ -177,6 +179,7 @@ export const VerseSide = memo(function VerseSide({
                       originalWords: lxxOriginalWords([block.unit], books, i18n.language),
                     }}
                     reference={reference}
+                    speakers={speakers}
                     onHoverWord={hoverLxxWord}
                   />
                 </div>

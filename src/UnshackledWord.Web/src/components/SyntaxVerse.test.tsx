@@ -153,7 +153,7 @@ describe("SyntaxVerse", () => {
   it("shows a word without a MACULA counterpart muted, with the note", () => {
     setup(3);
     const muted = wordBtn("τε");
-    expect(muted.className).toContain("text-fg-muted");
+    expect(muted.className).toContain("syntax-muted");
     expect(muted.className).toContain("decoration-mark-variant");
     expect(muted).toHaveAccessibleDescription("nicht in MACULA (Nestle 1904)");
   });
@@ -173,7 +173,7 @@ describe("SyntaxVerse", () => {
       />,
     );
     expect(screen.getByText("Für diesen Vers liegen keine Satzbau-Daten vor.")).toBeInTheDocument();
-    expect(wordBtn("Ἡ").className).toContain("text-fg-muted");
+    expect(wordBtn("Ἡ").className).toContain("syntax-muted");
   });
 
   it("marks head and self on hover, with the tip below the sticky header", async () => {
