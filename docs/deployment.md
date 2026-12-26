@@ -34,13 +34,9 @@ Serve the SPA and the API from **one origin**. The frontend calls the relative `
 
 ```bash
 git clone <repo-url> unshackled-word && cd unshackled-word
-mkdir -p temp
-# The API container runs as UID 1654 (the aspnet image's $APP_UID), the setup jobs run inside it, so the folders below must be writable for it.
-# The maintainer page ("Wartung") writes assets/seed and temp/seed-report, so both folders must be writable.
-sudo chown -R 1000:1000 assets temp && sudo chmod -R g+w assets temp
+# The containers write to bind-mounted folders (assets, temp, src/UnshackledWord.Web) as UID 1000; this sets owner and mode (uses sudo if needed).
+./set-permissions.sh
 ```
-
-If you would rather not juggle UIDs, add `user: "1000:1000"` to the `webapi` service.
 
 ## 4. Configuration
 

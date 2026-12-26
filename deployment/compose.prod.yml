@@ -18,14 +18,6 @@ services:
       unshackledword.tooling.database:
         condition: service_healthy
 
-  unshackledword.tooling.seed-db:
-    restart: "no"
-    depends_on:
-      unshackledword.tooling.database:
-        condition: service_healthy
-      unshackledword.tooling.db-migration:
-        condition: service_completed_successfully
-
   unshackledword.tooling.webapi:
     restart: unless-stopped
     ports: !reset []                 # the proxy reaches it as unshackledword.tooling.webapi:8080
@@ -33,8 +25,6 @@ services:
       unshackledword.tooling.database:
         condition: service_healthy
       unshackledword.tooling.db-migration:
-        condition: service_completed_successfully
-      unshackledword.tooling.seed-db:
         condition: service_completed_successfully
       mailpit: !reset null
     environment:
