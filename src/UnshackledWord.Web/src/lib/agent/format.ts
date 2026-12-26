@@ -58,9 +58,17 @@ export function runKeyLabel(
   });
 }
 
-/** Scope of a non-verse run (`grc`, `grc/verb`, `forms:grc/verb`, `course:12`); "–" when the mode stores none. */
-export function formatRunScope(scope: string | undefined, t: TFunction): string {
+/** Scope of a non-verse run (`grc`, `grc/verb`, `forms:grc/verb`, `course:12`, `speakers:40`); "–" when the mode stores none. */
+export function formatRunScope(
+  scope: string | undefined,
+  t: TFunction,
+  book: (id: number) => string = (id) => `#${id}`,
+): string {
   if (!scope) return "–";
+  if (scope === "speakers" || scope.startsWith("speakers:")) {
+    const id = Number(scope.slice(9));
+    return `${t("agent.runs.scopeSpeakers")} · ${id ? book(id) : t("agent.runs.scopeAllBooks")}`;
+  }
   if (scope.startsWith("course:")) return t("agent.runs.scopeCourse", { id: scope.slice(7) });
   if (scope.startsWith("forms:")) {
     return `${t("agent.runs.scopeForms")} · ${formatRunScope(scope.slice(6), t)}`;

@@ -116,3 +116,16 @@ A row shows: reference (link to the reader), confidence badge, the words in the 
 - **0041.8f**: estimate request per selection; start disabled in the cases above; the calibration switch resets; no price shows no 0; progress, cancel and resume; report with a calibration; 409.
 - **0041.8g**: accept, change to another speaker and to the narrator, reject, several with one stale; "Ohne Antwort" has no accept; render counts; a reason containing `<b>` appears as text.
 - By hand with a fake provider and imported data, in light and dark, 320 px and desktop: the acceptance of [06](06-tasks.md).
+
+## Built in 0041.8f
+
+Where the build differs from the plan above:
+
+- The tab holds only `SpeakerRunCard`. The line "Neue Vorschläge laden", the empty state "Kein Vorschlag wartet auf Prüfung." and the filters come with the list in 0041.8g.
+- `SpeakerRunReport` is a child of the card; it shows once the run is no longer active. "unchanged" counts words, not speeches.
+- The mode label is `agent.mode.speaker-tag` (not `agent.modes`), the scope labels `agent.runs.scopeSpeakers` / `scopeAllBooks`.
+- The preselection asks the `gaps` estimate once; touching a field pins the selection.
+- A run stopped at a cap resumes through `ResumeForm` of the runs list (exported from `AgentRunsSection`), which asks for higher caps.
+- The status note, refusal and failure reasons and the key warnings are the server's texts, partly English. The dialog words the cap and price warnings itself.
+- Shorter tile titles than in the plan, so nothing is cut at 390 px ("Gleich", "Verschoben", "Unverändert").
+- No new shared component, no new dependency.

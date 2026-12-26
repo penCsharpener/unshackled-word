@@ -164,7 +164,7 @@ function stubFetch() {
   );
 }
 
-function show(entry = "/edit/speakers") {
+function show(entry = "/edit/speakers?tab=proposals") {
   const router = createMemoryRouter(
     [
       { path: "/edit/speakers", element: <SpeakerReviewPage /> },
@@ -290,7 +290,7 @@ describe("SpeakerReviewPage", () => {
   });
 
   it.each([
-    ["", "Die Vorschläge konnten nicht geladen werden."],
+    ["?tab=proposals", "Die Vorschläge konnten nicht geladen werden."],
     ["?tab=open", "Die offenen Stellen konnten nicht geladen werden."],
   ])("reports a load error (%s)", async (query, text) => {
     failing = true;

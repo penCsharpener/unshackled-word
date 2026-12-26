@@ -26,7 +26,7 @@ const positive = (value: string): number | undefined =>
   Number(value) > 0 ? Number(value) : undefined;
 
 /** Cap mini-form of a budget-stopped run: raise one or both caps (empty keeps the stored cap), then continue. */
-function ResumeForm({ run, onDone }: { run: AgentRun; onDone: () => void }) {
+export function ResumeForm({ run, onDone }: { run: AgentRun; onDone: () => void }) {
   const { t, i18n } = useTranslation();
   const resume = useResumeAgentRun();
   const [maxTokens, setMaxTokens] = useState("");
@@ -217,7 +217,7 @@ export function AgentRunsSection() {
                     <td className="whitespace-nowrap px-2 py-2">
                       {isVerseMode(run.mode)
                         ? formatRunRange(run, name(run.book))
-                        : formatRunScope(run.scope, t)}
+                        : formatRunScope(run.scope, t, name)}
                       <p className="text-xs text-fg-muted">
                         {t(`agent.mode.${run.mode}`, { defaultValue: run.mode })}
                       </p>

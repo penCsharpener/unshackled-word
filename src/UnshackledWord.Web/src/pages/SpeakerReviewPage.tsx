@@ -3,13 +3,13 @@ import { Navigate, useSearchParams } from "react-router";
 import { Tabs } from "@/components/Tabs";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
+import { SpeakerAiTab } from "./speakerReview/SpeakerAiTab";
 import { SpeakerOpenTab } from "./speakerReview/SpeakerOpenTab";
 import { SpeakerProposalsTab } from "./speakerReview/SpeakerProposalsTab";
 
-/** 0041.8f adds `ai` ("KI-Vorschläge") in front. */
-const TABS = ["proposals", "open"] as const;
+const TABS = ["ai", "proposals", "open"] as const;
 
-/** "Sprecher prüfen" (`/edit/speakers`, Admin/Maintainer, roadmap 0041.7f). The tab, page and book are in the URL. */
+/** "Sprecher prüfen" (`/edit/speakers`, Admin/Maintainer, roadmaps 0041.7f and 0041.8f). The tab, page and book are in the URL. */
 export function SpeakerReviewPage() {
   const { t } = useTranslation();
   const { status, user } = useAuth();
@@ -39,7 +39,13 @@ export function SpeakerReviewPage() {
         active={active}
         onChange={(tab) => setParams({ tab }, { replace: true })}
       >
-        {active === "proposals" ? <SpeakerProposalsTab /> : <SpeakerOpenTab />}
+        {active === "ai" ? (
+          <SpeakerAiTab />
+        ) : active === "proposals" ? (
+          <SpeakerProposalsTab />
+        ) : (
+          <SpeakerOpenTab />
+        )}
       </Tabs>
     </section>
   );
