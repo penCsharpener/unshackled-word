@@ -1,0 +1,20 @@
+meta {
+  name: AcceptSpeakerProposal
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{url}}maintainer/speakers/proposals/1/accept
+  body: none
+  auth: inherit
+}
+
+
+docs {
+  Maintainer: accept; 409 when the range changed meanwhile.
+}
+
+settings {
+  encodeUrl: true
+}

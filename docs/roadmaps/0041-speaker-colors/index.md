@@ -21,4 +21,6 @@ Done: 0041.1f click dummy (approved by the maintainer on 2026-12-26), 0041.2 spe
 
 The maintainer paused the roadmap after 0041.5f and resumed it on 2026-12-26. 0041.6f editor for maintainers (0.26.8): verse action "Sprecher bearbeiten", checked in a browser against imported data ([deviations](05-editing-and-ai.md#built-in-00416f)).
 
-Not started: 0041.7/7f suggestions, 0041.8/8f AI mode `speaker-tag`, 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).
+0041.7 suggestions, backend (0.26.9): users suggest through the same endpoints, review endpoints and "Offen" ([contracts](05-editing-and-ai.md#built-in-00417-backend)); run `speaker-source` once more to fill its report counts.
+
+Not started: 0041.7f suggestion UI, 0041.8/8f AI mode `speaker-tag`, 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).

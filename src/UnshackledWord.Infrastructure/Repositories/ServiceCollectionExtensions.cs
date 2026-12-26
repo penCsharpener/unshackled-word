@@ -95,6 +95,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerChapterReadService, UnshackledWord.Application.Features.Speakers.SpeakerChapterReadService>();
         services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerTagRepository, UnshackledWord.Infrastructure.Speakers.SpeakerTagRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Speakers.SpeakerTagService>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerProposalRepository, UnshackledWord.Infrastructure.Speakers.SpeakerProposalRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.SpeakerProposalService>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerOpenRepository, UnshackledWord.Infrastructure.Speakers.SpeakerOpenRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.SpeakerOpenService>();
 
         // Word composition of Strong's entries (roadmap 0034)
         services.AddScoped<UnshackledWord.Application.Features.Composition.IStrongsCompositionRepository, UnshackledWord.Infrastructure.Composition.StrongsCompositionRepository>();

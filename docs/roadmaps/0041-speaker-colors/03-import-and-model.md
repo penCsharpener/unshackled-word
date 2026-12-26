@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS "unshackled-word"."SpeakerWordTags"
 );
 ```
 
-Also `SpeakerImports` (commit per source, like `MaculaImports`), `SpeakerTagAudit` (append-only, one row per write with the words before and after; migration 0083) and, with 0041.7, `SpeakerTagProposals` (suggestions of users, the pattern of `TskCurationProposals`).
+Also `SpeakerImports` (commit per source, like `MaculaImports`), `SpeakerTagAudit` (append-only, one row per write with the words before and after; migration 0083) and, from 0041.7 (migration 0084), `SpeakerTagProposals` (suggestions of users, the pattern of `TskCurationProposals`) and `SpeakerImportBooks` (the report counts per book, rewritten by every run of `speaker-source`).
 
 0083 also adds `Speakers.CreatedByUserId`: set for speakers created in the app. The step `speakers` never changes them; a speaker of the files that wants a rank one of them holds gets the next free rank. Their keys are not in `speakers.csv`, so the seed of 0041.9 must export them too.
 

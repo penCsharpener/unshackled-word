@@ -1,0 +1,23 @@
+meta {
+  name: RejectSpeakerProposal
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{url}}maintainer/speakers/proposals/1/reject
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "reason": "Die Quelle ist hier eindeutig." }
+}
+
+docs {
+  Maintainer: reject; the reason is required.
+}
+
+settings {
+  encodeUrl: true
+}

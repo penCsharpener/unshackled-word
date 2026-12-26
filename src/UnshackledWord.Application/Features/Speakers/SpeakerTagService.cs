@@ -58,8 +58,7 @@ public sealed class SpeakerTagService
             .OrderBy(o => o.HebRefId).ThenBy(o => o.Position).ThenBy(o => o.Id)
             .ToList();
 
-        var first = IndexOf(originals, request.From!, last: false);
-        var end = IndexOf(originals, request.To!, last: true);
+        var (first, end) = Locate(originals, request);
         if (first < 0 || end < 0)
         {
             return new SpeakerTagOutcome(SpeakerTagStatus.NotFound, Message: "The chapter has no such original word.");
@@ -99,6 +98,10 @@ public sealed class SpeakerTagService
         var chapter = await _reader.GetChapterAsync(request.BibleBookId, request.Chapter, request.Level, preview, token);
         return new SpeakerTagOutcome(SpeakerTagStatus.Ok, chapter);
     }
+
+    /// <summary>Indexes of both ends in <paramref name="originals"/> (ordered by verse, position, id); -1 = no such word.</summary>
+    public static (int First, int End) Locate(List<ChapterOriginalWordRow> originals, SpeakerTagRangeRequest request) =>
+        (IndexOf(originals, request.From!, last: false), IndexOf(originals, request.To!, last: true));
 
     private static int IndexOf(List<ChapterOriginalWordRow> originals, SpeakerWordAddress address, bool last)
     {

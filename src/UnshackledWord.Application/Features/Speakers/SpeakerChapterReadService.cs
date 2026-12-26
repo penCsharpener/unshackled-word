@@ -45,7 +45,7 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
 
         var stepIds = originals.Select(o => o.Id).Concat(germanRows.Where(r => r.StepWordId is not null).Select(r => r.StepWordId!.Value)).Distinct().ToArray();
         var steps = (await _repository.GetStepValuesAsync(hebrew, stepIds, token)).ToDictionary(r => r.StepWordId);
-        var values = steps.Values.ToDictionary(r => r.StepWordId, r => ToValue(Previewed(r, preview)));
+        var values = steps.Values.ToDictionary(r => r.StepWordId, r => ValueOf(r, preview));
 
         var (from, to) = RevisionSql.ChapterRange(bibleBookId, chapter);
         var german = ToRanges(GermanWords(germanRows, steps, values).Where(w => w.HebRefId >= from && w.HebRefId <= to));
@@ -75,6 +75,9 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
 
         return response;
     }
+
+    /// <summary>What a word shows, with the changes of <paramref name="preview"/> applied.</summary>
+    public static SpeakerValue? ValueOf(SpeakerStepValueRow row, IReadOnlyDictionary<int, SpeakerTagValue?>? preview = null) => ToValue(Previewed(row, preview));
 
     private static SpeakerStepValueRow Previewed(SpeakerStepValueRow row, IReadOnlyDictionary<int, SpeakerTagValue?>? preview) =>
         preview is null || !preview.TryGetValue(row.StepWordId, out var tag)

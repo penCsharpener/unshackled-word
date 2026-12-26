@@ -14,6 +14,13 @@ public static class SpeakerTagHttp
         SpeakerTagStatus.Stale => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status400BadRequest,
     };
+
+    public static int StatusCode(SpeakerProposalStatus status) => status switch
+    {
+        SpeakerProposalStatus.NotFound => StatusCodes.Status404NotFound,
+        SpeakerProposalStatus.Stale => StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status400BadRequest,
+    };
 }
 
 /// <summary>Book, chapter and both ends of a range; a range never leaves its chapter, which bounds its size.</summary>

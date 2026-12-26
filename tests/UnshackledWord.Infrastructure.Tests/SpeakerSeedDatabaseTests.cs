@@ -24,6 +24,7 @@ public class SpeakerSeedDatabaseTests
         using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerTagProposals" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerWordTags" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerSourceWords" """, transaction: transaction);
         await connection.ExecuteAsync("""DELETE FROM "unshackled-word"."SpeakerSourceNames" """, transaction: transaction);

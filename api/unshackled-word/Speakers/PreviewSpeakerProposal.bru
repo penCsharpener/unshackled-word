@@ -1,0 +1,20 @@
+meta {
+  name: PreviewSpeakerProposal
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{url}}maintainer/speakers/proposals/1/preview?level=200
+  body: none
+  auth: inherit
+}
+
+
+docs {
+  Maintainer: the chapter before and after a pending suggestion.
+}
+
+settings {
+  encodeUrl: true
+}

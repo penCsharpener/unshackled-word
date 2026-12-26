@@ -42,7 +42,7 @@ The editor stands below its verse in a `ReaderWide`, like `MappingEditor`. From 
 
 Built in 0041.6, contracts in `Domain.WebApi/Speakers`:
 
-- `PUT api/speakers/tags[?dryRun=true]`: `bibleBookId`, `chapter`, `from` and `to` (`verse`, `position`, `occurrence?`), either `speakerId` or `narrator: true`, `tagVersion?`, `level` (200). Answers with the chapter as `GET api/speakers/chapter`. Admin/Maintainer only; others get 403 until 0041.7 adds the 202 suggestion.
+- `PUT api/speakers/tags[?dryRun=true]`: `bibleBookId`, `chapter`, `from` and `to` (`verse`, `position`, `occurrence?`), either `speakerId` or `narrator: true`, `tagVersion?`, `level` (200). Answers with the chapter as `GET api/speakers/chapter`. Admin/Maintainer write; other logged-in users suggest (0041.7, below).
 - `DELETE api/speakers/tags`: the same without speaker, with a JSON body. Restores the source.
 - `GET api/speakers?q=&limit=` (login; `limit` 1..50, default 20) and `POST api/speakers` (Admin/Maintainer, `nameDe`, `nameEn`, 201; 409 when both names exist or before the step `speakers`).
 - **Positions** are those of `chapterOriginals`. Where two words share a position, `occurrence` 0 or 1 picks one; without it `from` means the first and `to` the last. The `original` ranges of the chapter answer still omit a position whose two words differ.
@@ -60,6 +60,18 @@ Built in 0041.6, contracts in `Domain.WebApi/Speakers`:
 - Escape first clears the selection, then closes. Opening the editor closes the mapping editor.
 
 Every write goes to `SpeakerTagAudit`. Suggestions copy the TSK pattern: one pending suggestion per user and range, accept, reject with a reason, refused as stale when the range has changed meanwhile.
+
+## Built in 0041.7 (backend)
+
+Contracts in `Domain.WebApi/Speakers/SpeakerProposalContracts.cs`.
+
+- **Users** use the same `PUT`/`DELETE api/speakers/tags`: 202 `{ proposal }`; `?dryRun=true` previews. When nothing would change: 400, or, if the own pending suggestion has exactly this range, it is withdrawn (state `superseded`) and the answer is 200 with the chapter. No comment field (TSK suggestions have none).
+- **Own:** `GET api/speakers/proposals/mine?bibleBookId=&chapter=` (both or none, newest first, at most 200).
+- **Review** (`api/maintainer/speakers/…`): `GET proposals?page=&pageSize=` (pending first, superseded left out; per word `before`/`after`, `stale`), `GET proposals/{id}/preview?level=` (chapter before and after, pending only), `POST proposals/{id}/accept` (409 stale, 400 not pending, 404), `POST proposals/{id}/reject` (`reason` required, max 500), `GET open?bibleBookId=&page=&pageSize=`.
+- **Stale** is a hash over the words of the range (word, source value, own tag); changes elsewhere in the chapter do not count. There is no forced accept.
+- A rejected, accepted or stale suggestion stays in the lists. A deactivated user's suggestions stay, as in TSK.
+- Audit action `proposal_accepted` (user = the maintainer); admin log `speaker_proposal_accepted`/`_rejected` (target = the author).
+- "Offen": `passages` are consecutive verses with open words and no confirmed tag (with `candidates`), `staleTags` (`changed`/`gone`, at most 200), `report` from `SpeakerImportBooks`, empty until the step `speaker-source` ran once more.
 
 ## AI run, mode `speaker-tag`
 

@@ -131,6 +131,23 @@ public sealed class SpeakerSourceRepository : ISpeakerSourceRepository
         return true;
     }
 
+    public async Task ReplaceReportAsync(IReadOnlyList<SpeakerImportBook> books, CancellationToken token = default)
+    {
+        const string delete = """
+                              DELETE FROM "unshackled-word"."SpeakerImportBooks"
+                              """;
+        const string insert = """
+                              INSERT INTO "unshackled-word"."SpeakerImportBooks" ("BibleBookId", "SourceWords", "Aligned", "WithSpeaker", "Filled", "Open", "SpansKept", "SpansCorrected", "SpansOpened")
+                              VALUES (@BibleBookId, @SourceWords, @Aligned, @WithSpeaker, @Filled, @Open, @SpansKept, @SpansCorrected, @SpansOpened)
+                              """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        await connection.ExecuteAsync(new CommandDefinition(delete, null, transaction, cancellationToken: token));
+        await connection.ExecuteAsync(new CommandDefinition(insert, books, transaction, cancellationToken: token));
+        transaction.Commit();
+    }
+
     /// <summary>The text Postgres prints for an <c>int4[]</c>, or null for none.</summary>
     private static string? ArrayLiteral(IReadOnlyList<int> ids) =>
         ids.Count == 0 ? null : "{" + string.Join(',', ids.Select(i => i.ToString(CultureInfo.InvariantCulture))) + "}";

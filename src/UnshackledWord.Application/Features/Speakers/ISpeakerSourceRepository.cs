@@ -9,6 +9,10 @@ public sealed record SpeakerSourceRow(int LxxRefId, int Position, int Occurrence
 /// <summary>The commit of one downloaded source (<c>SpeakerImports</c>).</summary>
 public sealed record SpeakerImportMarker(string Source, string Commit);
 
+/// <summary>The counts of one book of the import report (<c>SpeakerImportBooks</c>, roadmap 0041.7).</summary>
+public sealed record SpeakerImportBook(int BibleBookId, int SourceWords, int Aligned, int WithSpeaker, int Filled, int Open, int SpansKept, int SpansCorrected,
+    int SpansOpened);
+
 public static class SpeakerOrigins
 {
     public const string Span = "span";
@@ -27,6 +31,9 @@ public interface ISpeakerSourceRepository
 
     /// <summary>True when the cache was built before.</summary>
     Task<bool> HasImportAsync(CancellationToken token = default);
+
+    /// <summary>Replaces the stored counts of the import report.</summary>
+    Task ReplaceReportAsync(IReadOnlyList<SpeakerImportBook> books, CancellationToken token = default);
 
     /// <summary>
     /// Truncates and reloads the cache and records the commits, in one transaction. Writes nothing when rows and commits are already the stored ones;

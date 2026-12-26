@@ -72,10 +72,8 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
     public static async Task ApplyAsync(IDbConnection connection, IDbTransaction transaction, SpeakerTagWrite write, IReadOnlyCollection<int> stepWordIds,
         Func<IReadOnlyList<SpeakerStepValueRow>, IReadOnlyList<SpeakerTagChange>?> plan, CancellationToken token = default)
     {
-        await LockAsync(connection, transaction, write.BibleBookId * 1000 + write.Chapter, token);
-        var words = (await connection.QueryAsync<SpeakerStepValueRow>(new CommandDefinition(
-            write.Hebrew ? SpeakerChapterSql.HebrewValues : SpeakerChapterSql.GreekValues,
-            new { Ids = stepWordIds.ToArray() }, transaction, cancellationToken: token))).AsList();
+        await LockChapterAsync(connection, transaction, write.BibleBookId, write.Chapter, token);
+        var words = await ReadValuesAsync(connection, transaction, write.Hebrew, stepWordIds, token);
 
         var changes = plan(words);
         if (changes is null || changes.Count == 0)
@@ -114,6 +112,15 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
         await AuditAsync(connection, transaction, write.Action, write.BibleBookId, write.Chapter,
             AuditJson(changes, c => c.Before), AuditJson(changes, c => c.After), write.UserId, token);
     }
+
+    /// <summary>The lock every write of a chapter takes, until the end of the transaction.</summary>
+    public static Task LockChapterAsync(IDbConnection connection, IDbTransaction transaction, int bibleBookId, int chapter, CancellationToken token = default) =>
+        LockAsync(connection, transaction, bibleBookId * 1000 + chapter, token);
+
+    public static async Task<IReadOnlyList<SpeakerStepValueRow>> ReadValuesAsync(IDbConnection connection, IDbTransaction transaction, bool hebrew,
+        IReadOnlyCollection<int> stepWordIds, CancellationToken token = default) =>
+        (await connection.QueryAsync<SpeakerStepValueRow>(new CommandDefinition(hebrew ? SpeakerChapterSql.HebrewValues : SpeakerChapterSql.GreekValues,
+            new { Ids = stepWordIds.ToArray() }, transaction, cancellationToken: token))).AsList();
 
     public static async Task<IReadOnlyList<SpeakerRow>> SearchAsync(IDbConnection connection, IDbTransaction? transaction, string? query, int limit,
         CancellationToken token = default)

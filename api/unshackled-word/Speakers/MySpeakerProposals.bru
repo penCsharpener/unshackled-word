@@ -1,0 +1,20 @@
+meta {
+  name: MySpeakerProposals
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}speakers/proposals/mine?bibleBookId=43&chapter=3
+  body: none
+  auth: inherit
+}
+
+
+docs {
+  Own speaker suggestions of a chapter (login). A suggestion is made with PUT/DELETE speakers/tags as a user without maintainer role (202).
+}
+
+settings {
+  encodeUrl: true
+}

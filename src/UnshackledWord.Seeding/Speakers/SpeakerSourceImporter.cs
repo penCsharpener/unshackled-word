@@ -91,6 +91,8 @@ public sealed class SpeakerSourceImporter : IRunner
             new SpeakerImportMarker(SpeakerDownloader.Quotations, files.QuotationsCommit),
             new SpeakerImportMarker(SpeakerDownloader.Glyssen, files.GlyssenCommit),
         ], token);
+        await _repository.ReplaceReportAsync(reports.Select(r => new SpeakerImportBook(r.BibleBookId, r.SourceWords, r.Aligned, r.WithSpeaker, r.Filled, r.Open,
+            r.SpansKept, r.SpansCorrected, r.SpansOpened)).ToList(), token);
 
         var directory = _fileService.Combine(_settings.SolutionTempPath, "speakers");
         _fileService.CreateDirectoryIfNotExists(directory);
