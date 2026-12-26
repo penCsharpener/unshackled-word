@@ -1,0 +1,19 @@
+meta {
+  name: ListSpeakerAiProposals
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{url}}maintainer/speakers/ai/proposals?state=pending&page=1&pageSize=20
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: AI proposals; state pending, decided or unknown; optional bibleBookId, runId, confidence.
+}
+
+settings {
+  encodeUrl: true
+}

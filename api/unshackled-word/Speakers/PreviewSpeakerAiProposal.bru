@@ -1,0 +1,19 @@
+meta {
+  name: PreviewSpeakerAiProposal
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{url}}maintainer/speakers/ai/proposals/1/preview?level=200
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: the chapter before and after a pending AI proposal.
+}
+
+settings {
+  encodeUrl: true
+}

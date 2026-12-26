@@ -106,6 +106,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerTagger>();
         services.AddScoped<UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerRunService>();
         services.AddScoped<UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerRunExecutor>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.AiRun.ISpeakerReviewRepository, UnshackledWord.Infrastructure.Speakers.AiRun.SpeakerReviewRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Speakers.AiRun.SpeakerReviewService>();
 
         // Word composition of Strong's entries (roadmap 0034)
         services.AddScoped<UnshackledWord.Application.Features.Composition.IStrongsCompositionRepository, UnshackledWord.Infrastructure.Composition.StrongsCompositionRepository>();

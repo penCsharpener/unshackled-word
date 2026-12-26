@@ -82,13 +82,13 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
         }
 
         const string upsert = """
-                              INSERT INTO "unshackled-word"."SpeakerWordTags" ("LxxRefId", "Position", "Occurrence", "Status", "SpeakerId", "WordHash", "Source", "UpdatedByUserId")
-                              VALUES (@LxxRefId, @Position, @Occurrence, 'confirmed', @SpeakerId, @WordHash, @Source, @UserId)
+                              INSERT INTO "unshackled-word"."SpeakerWordTags" ("LxxRefId", "Position", "Occurrence", "Status", "SpeakerId", "WordHash", "Source", "AgentRunId", "UpdatedByUserId")
+                              VALUES (@LxxRefId, @Position, @Occurrence, 'confirmed', @SpeakerId, @WordHash, @Source, @AgentRunId, @UserId)
                               ON CONFLICT ("LxxRefId", "Position", "Occurrence", "Status") DO UPDATE
                                   SET "SpeakerId" = EXCLUDED."SpeakerId"
                                     , "WordHash" = EXCLUDED."WordHash"
                                     , "Source" = EXCLUDED."Source"
-                                    , "AgentRunId" = NULL
+                                    , "AgentRunId" = EXCLUDED."AgentRunId"
                                     , "UpdatedByUserId" = EXCLUDED."UpdatedByUserId"
                                     , "UpdatedAt" = now()
                               """;
@@ -103,7 +103,7 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
                               """;
 
         var upserts = changes.Where(c => c.After is not null)
-            .Select(c => new { c.LxxRefId, c.Position, c.Occurrence, c.After!.SpeakerId, c.After.WordHash, c.After.Source, write.UserId })
+            .Select(c => new { c.LxxRefId, c.Position, c.Occurrence, c.After!.SpeakerId, c.After.WordHash, c.After.Source, write.AgentRunId, write.UserId })
             .ToList();
         await connection.ExecuteAsync(new CommandDefinition(upsert, upserts, transaction, cancellationToken: token));
         await connection.ExecuteAsync(new CommandDefinition(delete,

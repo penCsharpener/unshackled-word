@@ -142,9 +142,9 @@ Group `api/maintainer/speakers/ai`, `[RequiresLogin]`, `Roles(Admin, Maintainer)
 | `POST proposals/decide` | `ids` (1 to 50, distinct), `action` (`accept`, `change`, `reject`), for `change` either `speakerId` or `narrator: true` and exactly one id | 200 `results[]`: `id`, `status` (`ok`, `stale`, `notPending`, `notFound`), `pending` |
 
 - A row of `proposals[]`: `id`, `runId?`, `model?`, `bibleBookId`, `chapter`, `kind`, `speakerId?`, `name?`, `suggestedSpeakerId?` (the speaker whose name equals `name`), `confidence?`, `reason?`, `state?`, `finalSpeakerId?`, `stale`, `words[]` (`SpeakerProposalWordResponse`), `createdAt`, `decidedAt?`, `decidedByDisplayName?`. Order: book, chapter, verse, id; decided ones newest first.
-- `state=unknown` lists `unknown` and `invalid` items whose words have no confirmed tag yet.
+- `state=unknown` lists `unknown` and `invalid` items of whose words none has a confirmed tag yet; `state=decided` lists accepted, changed and rejected ones.
 - `calibration` (also in the estimate): `runId`, `model`, `promptVersion`, `finishedAt`, `verses`, `words`, `matching`, `wrong`, `unknown`, `border`, `speeches`, `speechesRight`, `agreement`, `unknownShare`, `passed`; in the report also `differences[]` ([05c](05c-ai-calibration.md)).
-- `decide` treats the ids one after the other, each in its own transaction: one stale row does not stop the others. The answer names each result.
+- `decide` treats the ids one after the other, each in its own transaction: one stale row does not stop the others. The answer names each result; its `pending` (beside `results[]`, not per id) counts all pending items afterwards. `change` with an unknown `speakerId` is a 400. Built in 0041.8c.
 - Validators: `selection` is one of the four values, book 1 to 66, `range` in one book, `limit` 1 to 2,000, caps positive.
 - Bruno: one request per endpoint in `api/unshackled-word/Speakers`.
 

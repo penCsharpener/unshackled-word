@@ -1,0 +1,26 @@
+meta {
+  name: DecideSpeakerAiProposals
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}maintainer/speakers/ai/proposals/decide
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "ids": [1],
+    "action": "accept"
+  }
+}
+
+docs {
+  Maintainer: accept, change (one id, speakerId or narrator) or reject up to 50 proposals.
+}
+
+settings {
+  encodeUrl: true
+}

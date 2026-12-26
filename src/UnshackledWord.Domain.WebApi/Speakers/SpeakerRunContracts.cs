@@ -196,3 +196,119 @@ public sealed class SpeakerRunReportResponse
     /// <summary>The speakers the items and differences name.</summary>
     public List<SpeakerResponse> Speakers { get; set; } = [];
 }
+
+/// <summary><c>GET api/maintainer/speakers/ai/proposals?state=&amp;bibleBookId=&amp;runId=&amp;confidence=&amp;page=&amp;pageSize=</c> (roadmap 0041.8c).</summary>
+public sealed class ListSpeakerRunProposalsRequest
+{
+    /// <summary><c>pending</c>, <c>decided</c> or <c>unknown</c>.</summary>
+    public string State { get; set; } = "pending";
+
+    public int? BibleBookId { get; set; }
+    public int? RunId { get; set; }
+
+    /// <summary><c>high</c> or <c>low</c>.</summary>
+    public string? Confidence { get; set; }
+
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+}
+
+/// <summary>One answered speech of an AI run.</summary>
+public sealed class SpeakerRunProposalResponse
+{
+    public int Id { get; set; }
+
+    /// <summary>Omitted for an item without run (seed, deleted run).</summary>
+    public int? RunId { get; set; }
+
+    public string? Model { get; set; }
+    public int BibleBookId { get; set; }
+    public int Chapter { get; set; }
+
+    /// <summary><c>speaker</c>, <c>narrator</c>, <c>unknown</c> or <c>invalid</c>.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>What the AI proposed; only for kind <c>speaker</c>.</summary>
+    public int? SpeakerId { get; set; }
+
+    /// <summary><c>unknown</c>: who it is, when not in the list.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The one speaker whose name or key equals <see cref="Name"/>.</summary>
+    public int? SuggestedSpeakerId { get; set; }
+
+    public string? Confidence { get; set; }
+
+    /// <summary>Of the AI; <c>invalid</c>: what was refused.</summary>
+    public string? Reason { get; set; }
+
+    /// <summary><c>pending</c>, <c>accepted</c>, <c>changed</c>, <c>rejected</c> or <c>superseded</c>; omitted for <c>unknown</c> and <c>invalid</c>.</summary>
+    public string? State { get; set; }
+
+    /// <summary>State <c>changed</c>: the maintainer's speaker; omitted = narrator.</summary>
+    public int? FinalSpeakerId { get; set; }
+
+    /// <summary>Pending only: the words changed since the answer; only rejecting is possible.</summary>
+    public bool Stale { get; set; }
+
+    public List<SpeakerProposalWordResponse> Words { get; set; } = [];
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public string? DecidedByDisplayName { get; set; }
+}
+
+public sealed class SpeakerRunProposalListResponse
+{
+    public List<SpeakerRunProposalResponse> Proposals { get; set; } = [];
+
+    /// <summary>Every speaker named above.</summary>
+    public List<SpeakerResponse> Speakers { get; set; } = [];
+
+    /// <summary>Items matching the filters.</summary>
+    public int Total { get; set; }
+
+    /// <summary>All pending items, whatever the filters.</summary>
+    public int Pending { get; set; }
+
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+}
+
+/// <summary><c>POST api/maintainer/speakers/ai/proposals/decide</c>.</summary>
+public sealed class DecideSpeakerRunProposalsRequest
+{
+    /// <summary>1 to 50, distinct; exactly one for <c>change</c>.</summary>
+    public List<int> Ids { get; set; } = [];
+
+    /// <summary><c>accept</c>, <c>change</c> or <c>reject</c>.</summary>
+    public string Action { get; set; } = string.Empty;
+
+    /// <summary><c>change</c>: this speaker or <see cref="Narrator"/>.</summary>
+    public int? SpeakerId { get; set; }
+
+    public bool Narrator { get; set; }
+}
+
+public sealed class SpeakerRunDecisionResult
+{
+    public int Id { get; set; }
+
+    /// <summary><c>ok</c>, <c>stale</c>, <c>notPending</c> or <c>notFound</c>.</summary>
+    public string Status { get; set; } = string.Empty;
+}
+
+public sealed class DecideSpeakerRunProposalsResponse
+{
+    /// <summary>In the order of the ids.</summary>
+    public List<SpeakerRunDecisionResult> Results { get; set; } = [];
+
+    /// <summary>Pending items after the decisions.</summary>
+    public int Pending { get; set; }
+}
+
+/// <summary><c>GET api/maintainer/speakers/ai/proposals/{id}/preview?level=</c>; answers <see cref="SpeakerProposalPreviewResponse"/>.</summary>
+public sealed class SpeakerRunProposalPreviewRequest
+{
+    public int Id { get; set; }
+    public int Level { get; set; } = 200;
+}

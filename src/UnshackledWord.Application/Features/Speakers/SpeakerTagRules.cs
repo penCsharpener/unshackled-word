@@ -14,18 +14,19 @@ public sealed record SpeakerTagChange(int StepWordId, int LxxRefId, int Position
 public static class SpeakerTagRules
 {
     public const string HumanSource = "human";
+    public const string AiSource = "ai";
 
     /// <summary>
     /// Sets a speaker (null = narrator). A word whose source already says so needs no tag, so an existing one is removed; where the source names
     /// alternatives or leaves the speaker open, the tag is stored and settles the question.
     /// </summary>
-    public static List<SpeakerTagChange> Set(IEnumerable<SpeakerStepValueRow> words, int? speakerId) =>
+    public static List<SpeakerTagChange> Set(IEnumerable<SpeakerStepValueRow> words, int? speakerId, string source = HumanSource) =>
         words.Select(word =>
             {
                 var sourceSaysSo = word.Origin is null
                     ? speakerId is null
                     : word.Origin != SpeakerOrigins.Open && word.SpeakerId == speakerId && (word.AltSpeakerIds?.Length ?? 0) == 0;
-                return Change(word, sourceSaysSo ? null : new SpeakerTagValue(speakerId, SourceKey.Hash(word.Text), HumanSource));
+                return Change(word, sourceSaysSo ? null : new SpeakerTagValue(speakerId, SourceKey.Hash(word.Text), source));
             })
             .Where(c => c.Before != c.After)
             .ToList();

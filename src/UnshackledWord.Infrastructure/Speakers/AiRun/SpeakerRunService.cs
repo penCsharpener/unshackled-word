@@ -173,7 +173,7 @@ public sealed class SpeakerRunService
             .Select(i => new SpeakerRunReportItem
             {
                 Kind = i.Kind, Id = i.Id, BibleBookId = i.BibleBookId, Chapter = i.Chapter, Verse = i.FirstVerse, Name = i.Name,
-                SuggestedSpeakerId = Suggested(i.Name, speakers.Values), Confidence = i.Confidence, Reason = i.Reason,
+                SuggestedSpeakerId = SpeakerSuggestion.ByName(i.Name, speakers.Values), Confidence = i.Confidence, Reason = i.Reason,
             })
             .Concat(passages.Where(p => p.State == "failed").Select(p => new SpeakerRunReportItem
             {
@@ -217,18 +217,6 @@ public sealed class SpeakerRunService
                 .Select(s => new SpeakerResponse { Id = s.Id, Key = s.Key, NameDe = s.NameDe, NameEn = s.NameEn, ColorRank = s.ColorRank })
                 .ToList(),
         };
-    }
-
-    private static int? Suggested(string? name, IEnumerable<SpeakerRow> speakers)
-    {
-        if (name is null)
-        {
-            return null;
-        }
-
-        var matches = speakers.Where(s => new[] { s.NameDe, s.NameEn, s.Key }.Contains(name, StringComparer.OrdinalIgnoreCase)).Take(2).ToList();
-
-        return matches.Count == 1 ? matches[0].Id : null;
     }
 
     private static SpeakerCalibrationResponse Calibration(AgentRunRecord run, IReadOnlyList<SpeakerStoredPassage> passages, bool differences)

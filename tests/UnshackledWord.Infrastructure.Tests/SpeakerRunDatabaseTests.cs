@@ -22,7 +22,7 @@ namespace UnshackledWord.Infrastructure.Tests;
 /// <c>speaker-tag</c>. Needs a database without own tags and items; it removes what it writes. Skipped without <c>UNSHACKLEDWORD_TEST_POSTGRES</c>.
 /// </summary>
 [Collection("speaker-database")]
-public class SpeakerRunDatabaseTests : IAsyncLifetime
+public partial class SpeakerRunDatabaseTests : IAsyncLifetime
 {
     private const string EnvVar = "UNSHACKLEDWORD_TEST_POSTGRES";
     private const string Model = "speaker-run-test";
@@ -98,6 +98,7 @@ public class SpeakerRunDatabaseTests : IAsyncLifetime
         await connection.ExecuteAsync("""
             DELETE FROM "unshackled-word"."SpeakerWordTags";
             DELETE FROM "unshackled-word"."SpeakerRunItems";
+            DELETE FROM "unshackled-word"."SpeakerTagProposals" WHERE "UserId" = @UserId;
             DELETE FROM "unshackled-word"."SpeakerTagAudit" WHERE "UserId" = @UserId;
             DELETE FROM "unshackled-word"."AgentRuns" WHERE "Mode" = 'speaker-tag';
             """, new { UserId = _userId });
