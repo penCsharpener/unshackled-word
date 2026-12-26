@@ -15,6 +15,7 @@ import {
   useSeedStatus,
   useStartSeedJob,
 } from "@/lib/maintainer/seedJobs";
+import { useStartSpeakerTagSeedJob } from "@/lib/maintainer/speakerSeedJobs";
 import { useStartTskJob } from "@/lib/maintainer/tskSeedJobs";
 import { SeedJobResultView } from "./SeedJobResultView";
 
@@ -76,13 +77,15 @@ export function SeedRoundTripSection() {
   const tskStart = useStartTskJob();
   const lxxStart = useStartLxxSeedJob();
   const printStart = useStartPrintLayoutJob();
+  const speakerStart = useStartSpeakerTagSeedJob();
   const job = status.data?.job;
   const running =
     job?.status === "running" ||
     start.isPending ||
     tskStart.isPending ||
     lxxStart.isPending ||
-    printStart.isPending;
+    printStart.isPending ||
+    speakerStart.isPending;
   const assetsProblem = status.data?.assetsProblem;
   const blocked = running || Boolean(assetsProblem);
 
@@ -105,7 +108,7 @@ export function SeedRoundTripSection() {
     setBackupConfirmed(false);
   }
 
-  const startError = start.error ?? tskStart.error ?? lxxStart.error;
+  const startError = start.error ?? tskStart.error ?? lxxStart.error ?? speakerStart.error;
   const startMessage = printStart.error
     ? printLayoutSeedError(printStart.error, t, t("maintainer.seedJobs.startFailed"))
     : !startError
@@ -165,6 +168,14 @@ export function SeedRoundTripSection() {
           onClick={() => lxxStart.mutate({ operation: "export" })}
         >
           {t("maintainer.seedJobs.operations.lxxSeedExport")}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={blocked}
+          title={t("maintainer.seedJobs.hints.speakerTagsSeedExport")}
+          onClick={() => speakerStart.mutate("export")}
+        >
+          {t("maintainer.seedJobs.operations.speakerTagsSeedExport")}
         </Button>
         <Button
           variant="secondary"

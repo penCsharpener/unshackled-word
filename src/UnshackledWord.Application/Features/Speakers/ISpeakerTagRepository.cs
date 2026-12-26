@@ -1,7 +1,7 @@
 namespace UnshackledWord.Application.Features.Speakers;
 
-/// <summary>Where a write of tags belongs, for the lock and the audit.</summary>
-public sealed record SpeakerTagWrite(bool Hebrew, int BibleBookId, int Chapter, int UserId, string Action, int? AgentRunId = null);
+/// <summary>Where a write of tags belongs, for the lock and the audit; no user for a seed import.</summary>
+public sealed record SpeakerTagWrite(bool Hebrew, int BibleBookId, int Chapter, int? UserId, string Action, int? AgentRunId = null);
 
 /// <summary>Writes of own speaker tags and speakers (roadmap 0041.6). Every write is audited in its transaction.</summary>
 public interface ISpeakerTagRepository

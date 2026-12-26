@@ -24,6 +24,8 @@ export type SeedOperation =
   | "grammarGlossesSeedImport"
   | "strongsGermanSeedExport"
   | "strongsGermanSeedImport"
+  | "speakerTagsSeedExport"
+  | "speakerTagsSeedImport"
   | "verseSimilarity"
   | "grammarForms"
   | "lxxPrefill";
@@ -104,7 +106,8 @@ export interface SeedJob {
     | "composition"
     | "strongs-german"
     | "grammar-form-additions"
-    | "grammar-form-glosses";
+    | "grammar-form-glosses"
+    | "speaker-tags";
   status: SeedJobState;
   startedAt: string;
   finishedAt?: string;

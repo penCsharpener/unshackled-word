@@ -28,6 +28,7 @@ import { LxxSeedJobsSection } from "./LxxSeedJobsSection";
 import { NotesJobsSection } from "./NotesJobsSection";
 import { PrintLayoutSeedJobsSection } from "./PrintLayoutSeedJobsSection";
 import { SeedJobResultView } from "./SeedJobResultView";
+import { SpeakerTagSeedCard } from "./SpeakerTagSeedCard";
 import { TskCurationJobsSection } from "./TskCurationJobsSection";
 
 type ImportKind = Exclude<SeedKind, "all">;
@@ -435,6 +436,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <StrongsGermanSeedCard blocked={blocked} />
+        </li>
+        <li>
+          <SpeakerTagSeedCard blocked={blocked} />
         </li>
       </ul>
 

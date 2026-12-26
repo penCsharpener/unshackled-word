@@ -2333,6 +2333,7 @@ export const de = {
         lxx: "LXX-Tags",
         composition: "Wortbildung",
         "strongs-german": "Deutsche Strong-Texte",
+        "speaker-tags": "Sprecher-Markierungen",
         "grammar-form-additions": "Ergänzte Grammatikformen",
       },
       export: "Seed exportieren",
@@ -2530,6 +2531,8 @@ export const de = {
         compositionSeedImport: "Wortbildung importieren",
         strongsGermanSeedExport: "Deutsche Strong-Texte exportieren",
         strongsGermanSeedImport: "Deutsche Strong-Texte importieren",
+        speakerTagsSeedExport: "Sprecher-Markierungen exportieren",
+        speakerTagsSeedImport: "Sprecher-Markierungen importieren",
         grammarAdditionsSeedExport: "Ergänzte Grammatikformen exportieren",
         grammarAdditionsSeedImport: "Ergänzte Grammatikformen importieren",
         grammarGlossesSeedExport: "Formen-Glossen exportieren",
@@ -2552,6 +2555,8 @@ export const de = {
           "Schreibt alle TSK-Kuratierungen (Bewertungen, Kommentare, Wortverknüpfungen, ergänzte Verweise) nach assets/seed/tsk/curations.csv, ohne Nutzerdaten.",
         lxxSeedExport:
           "Schreibt alle bestätigten LXX-Tags und Hebräisch-Verknüpfungen nach assets/seed/lxx/tags.csv und links.csv, ohne Griechisch-Text und ohne Nutzerdaten. Vorschläge werden nicht exportiert.",
+        speakerTagsSeedExport:
+          "Schreibt die eigenen Sprecher-Markierungen, offenen und entschiedenen KI-Antworten und in der App angelegten Sprecher nach assets/seed/speakers, ohne Quelldaten und ohne Nutzerdaten.",
       },
       actions: {
         import: "Import",
@@ -2573,6 +2578,8 @@ export const de = {
         "unsupported-format": "Das Seed-Format wird hier nicht unterstützt.",
         "update-unsupported": "Die Morphologie wird nach dem ersten Import nie aktualisiert.",
         "no-file": "In temp/notes liegt keine Exportdatei.",
+        "speakers-missing":
+          "Die Sprecherliste oder die Quelldaten fehlen: erst die Einrichtungsschritte „Sprecher“ und „Wer spricht (Quelldaten)“ ausführen.",
       },
       counts: {
         editions: "Ausgaben",
@@ -2627,6 +2634,13 @@ export const de = {
         keptLocalProposal: "lokaler Vorschlag behalten",
         skippedProposal: "Vorschlag verworfen (bestätigter Satz vorhanden)",
         unknownKeys: "Schlüssel nicht im Lexikon",
+        items: "KI-Antworten",
+        speakers: "Sprecher",
+        itemsInserted: "KI-Antworten neu",
+        itemsUpdated: "KI-Antworten geändert",
+        itemsUnchanged: "KI-Antworten unverändert",
+        itemsKept: "KI-Antworten lokal behalten",
+        speakersInserted: "Sprecher neu",
       },
       lists: {
         conflicts: "Hier geändert und behalten",
@@ -2743,6 +2757,19 @@ export const de = {
     },
   },
   imports: {
+    speakerTags: {
+      title: "Wer spricht",
+      what: "Spielt die eigenen Sprecher-Markierungen aus assets/seed/speakers ein: bestätigte und vorgeschlagene Wörter, die KI-Antworten samt Stand der Prüfung und in der App angelegte Sprecher. Exportiert wird hier oder unter „Wartung“.",
+      rules:
+        "Entscheidungen von Personen in dieser Datenbank bleiben erhalten, auch Entferntes. Wörter, die es nicht mehr gibt oder deren Text sich geändert hat, werden übersprungen und gelistet. Was nur in der Datenbank steht, wird nicht gelöscht.",
+      preview:
+        "Vorschau: Wörter {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{kept}} lokal behalten, {{skipped}} übersprungen; offene Vorschläge {{proposalsInserted}} neu, {{proposalsKept}} nicht übernommen; KI-Antworten {{itemsInserted}} neu, {{itemsUpdated}} geändert, {{itemsUnchanged}} unverändert, {{itemsKept}} lokal behalten; neue Sprecher {{speakersInserted}}.",
+      previewFailed: "Die Vorschau konnte nicht geladen werden.",
+      noSeed: "Im Seed-Ordner liegen noch keine Sprecher-Markierungen.",
+      import: "Sprecher-Markierungen importieren",
+      export: "Sprecher-Markierungen exportieren",
+      startFailed: "Der Auftrag konnte nicht gestartet werden.",
+    },
     printLayouts: {
       title: "Druckausgaben",
       what: "Spielt die Seitenaufteilungen aus assets/seed/print-layouts (editions.csv, pages.csv, breaks.csv) ein: Ausgaben mit ISBN, erfasste Seiten, Spaltenanfänge, Absätze und Zeilenzahlen. Exportiert werden sie unter „Wartung“.",
@@ -3029,6 +3056,7 @@ export const de = {
       "composition-seed": "Wortbildung (Seed)",
       speakers: "Sprecher",
       "speaker-source": "Wer spricht (Quelldaten)",
+      "speaker-tags-seed": "Sprecher-Markierungen (Seed)",
       "strongs-german-seed": "Deutsche Strong-Texte (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",

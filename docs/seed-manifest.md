@@ -57,6 +57,10 @@ Take either side, then run the check. The file hashes decide which side was righ
 
 `assets/seed/speakers/speakers.csv` (`Key,NameDe,NameEn,ColorRank`, ordered by rank, Jesus first; CC0) and `source-names.csv` (`SourceName,Key`, ordered by source name; MIT, `LICENSE-Glyssen.txt`). Both are edited by hand, there is no export: after an edit update `rows` of the section and run the check with `--fix`. The setup step `speakers` upserts by `Key` (ids stay, names the files no longer hold are kept and reported).
 
+## Speaker tags (`speakerTags`)
+
+`assets/seed/speakers/tags.csv`, `run-items.csv` and `app-speakers.csv` (CC0), written by the export ("Wartung", "Importe" or `speaker-tags-seed export`), which also writes the section; `rows` is the sum of the three files. Imported by the setup step `speaker-tags-seed`, "Importe" or the verb `speaker-tags-seed import`. Missing files count as empty; with none the step reports that there is no seed. See `docs/roadmaps/0041-speaker-colors/03b-seed.md`.
+
 ## Printed editions (`printLayouts`)
 
 `assets/seed/print-layouts/` records where the pages of printed Bibles begin (roadmap 0040.14), never their text. Only active editions; no user, no time, no suggestion.

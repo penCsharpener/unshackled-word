@@ -1,0 +1,19 @@
+meta {
+  name: ImportSpeakerTagSeed
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{url}}maintainer/speakers/seed/import
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: job that imports the speaker tag seed; local decisions are kept (202).
+}
+
+settings {
+  encodeUrl: true
+}

@@ -12,6 +12,9 @@ public static class SeedSkipReason
     public const string NoWords = "no-words";
     public const string UnsupportedFormat = "unsupported-format";
     public const string UpdateUnsupported = "update-unsupported";
+
+    /// <summary>The speaker list or the downloaded speaker source is not imported yet (roadmap 0041.9).</summary>
+    public const string SpeakersMissing = "speakers-missing";
 }
 
 /// <summary>Why a rebase was refused before anything was changed.</summary>

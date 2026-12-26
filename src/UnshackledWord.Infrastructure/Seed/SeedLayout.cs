@@ -65,6 +65,11 @@ public sealed class SeedLayout
     public const string SpeakersPath = SpeakersFolder + "/speakers.csv";
     public const string SpeakerSourceNamesPath = SpeakersFolder + "/source-names.csv";
 
+    /// <summary>Own speaker layer (roadmap 0041.9, CC0): tags, items of the AI runs and speakers created in the app; no user, nothing of the downloaded data.</summary>
+    public const string SpeakerTagsPath = SpeakersFolder + "/tags.csv";
+    public const string SpeakerRunItemsPath = SpeakersFolder + "/run-items.csv";
+    public const string AppSpeakersPath = SpeakersFolder + "/app-speakers.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

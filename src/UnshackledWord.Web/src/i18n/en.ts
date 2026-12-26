@@ -2307,6 +2307,7 @@ export const en: Translation = {
         lxx: "LXX tags",
         composition: "Word formation",
         "strongs-german": "German Strong's texts",
+        "speaker-tags": "Speaker tags",
         "grammar-form-additions": "Added grammar forms",
       },
       export: "Export seed",
@@ -2503,6 +2504,8 @@ export const en: Translation = {
         compositionSeedImport: "Import word formation",
         strongsGermanSeedExport: "Export German Strong's texts",
         strongsGermanSeedImport: "Import German Strong's texts",
+        speakerTagsSeedExport: "Export speaker tags",
+        speakerTagsSeedImport: "Import speaker tags",
         grammarAdditionsSeedExport: "Export added grammar forms",
         grammarAdditionsSeedImport: "Import added grammar forms",
         grammarGlossesSeedExport: "Export form glosses",
@@ -2525,6 +2528,8 @@ export const en: Translation = {
           "Writes every TSK curation (ratings, comments, word links, added references) to assets/seed/tsk/curations.csv, without user data.",
         lxxSeedExport:
           "Writes every confirmed LXX tag and Hebrew link to assets/seed/lxx/tags.csv and links.csv, without Greek text and without user data. Proposals are not exported.",
+        speakerTagsSeedExport:
+          "Writes the own speaker tags, the open and decided AI answers and the speakers created in the app to assets/seed/speakers, without source data and without user data.",
       },
       actions: {
         import: "Import",
@@ -2546,6 +2551,8 @@ export const en: Translation = {
         "unsupported-format": "This seed format is not supported here.",
         "update-unsupported": "Morphology is never updated after the first import.",
         "no-file": "There is no export file in temp/notes.",
+        "speakers-missing":
+          "The speaker list or the source data is missing: run the setup steps “Speakers” and “Who speaks (source data)” first.",
       },
       counts: {
         editions: "Editions",
@@ -2600,6 +2607,13 @@ export const en: Translation = {
         keptLocalProposal: "local proposal kept",
         skippedProposal: "proposal dropped (confirmed set exists)",
         unknownKeys: "keys not in the lexicon",
+        items: "AI answers",
+        speakers: "Speakers",
+        itemsInserted: "New AI answers",
+        itemsUpdated: "AI answers changed",
+        itemsUnchanged: "AI answers unchanged",
+        itemsKept: "AI answers kept as here",
+        speakersInserted: "New speakers",
       },
       lists: {
         conflicts: "Changed here and kept",
@@ -2715,6 +2729,19 @@ export const en: Translation = {
     },
   },
   imports: {
+    speakerTags: {
+      title: "Who speaks",
+      what: "Imports the own speaker tags from assets/seed/speakers: confirmed and proposed words, the AI answers with their review state and the speakers created in the app. Export here or under “Maintenance”.",
+      rules:
+        "Decisions people made in this database are kept, removals included. Words that no longer exist or whose text changed are skipped and listed. What only the database holds is not deleted.",
+      preview:
+        "Preview: words {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{kept}} kept as here, {{skipped}} skipped; open proposals {{proposalsInserted}} new, {{proposalsKept}} not taken over; AI answers {{itemsInserted}} new, {{itemsUpdated}} changed, {{itemsUnchanged}} unchanged, {{itemsKept}} kept as here; new speakers {{speakersInserted}}.",
+      previewFailed: "The preview could not be loaded.",
+      noSeed: "The seed folder holds no speaker tags yet.",
+      import: "Import speaker tags",
+      export: "Export speaker tags",
+      startFailed: "The job could not be started.",
+    },
     printLayouts: {
       title: "Printed editions",
       what: "Imports the page layouts from assets/seed/print-layouts (editions.csv, pages.csv, breaks.csv): editions with ISBN, recorded pages, column starts, paragraphs and line counts. They are exported under “Maintenance”.",
@@ -2996,6 +3023,7 @@ export const en: Translation = {
       "composition-seed": "Word composition (seed)",
       speakers: "Speakers",
       "speaker-source": "Who speaks (source data)",
+      "speaker-tags-seed": "Speaker tags (seed)",
       "strongs-german-seed": "German Strong's texts (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",

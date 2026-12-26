@@ -250,6 +250,17 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     ],
   ),
   spec(
+    "speaker-tags-seed",
+    "other",
+    "assets",
+    ["speaker-source"],
+    [
+      { name: "SpeakerWordTags", rows: 0 },
+      { name: "SpeakerRunItems", rows: 0 },
+    ],
+    { note: "nothingToImport" },
+  ),
+  spec(
     "strongs-german-seed",
     "other",
     "assets",

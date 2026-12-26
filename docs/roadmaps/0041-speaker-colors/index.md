@@ -7,6 +7,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | [01-goal.md](01-goal.md) | What is missing, end state, out of scope |
 | [02-decisions.md](02-decisions.md) | Maintainer decisions, assumptions, sources and licences, measurements |
 | [03-import-and-model.md](03-import-and-model.md) | Download, alignment, gap filling, tables, seed |
+| [03b-seed.md](03b-seed.md) | Seed of the own layer: files, what is exported, import rules |
 | [04-reader.md](04-reader.md) | Colour rule, German words, endpoint, reader UI |
 | [05-editing-and-ai.md](05-editing-and-ai.md) | Editor, suggestions, review |
 | [05a-ai-run.md](05a-ai-run.md) | AI run: selection, package, prompt, answer rules, executor |
@@ -43,4 +44,6 @@ The maintainer paused the roadmap after 0041.5f and resumed it on 2026-12-26. 00
 
 The AI mode `speaker-tag` ([05a](05a-ai-run.md)) uses the prompt draft in `assets/agent-prompts/speaker-tag-v1.md`. No provider has been called yet.
 
-Not started: 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).
+0041.9/9f (0.26.17): seed of the own layer, export and import ([03b](03b-seed.md)); checked with two fresh databases (all chapters equal after export and import) and in a browser.
+
+Not started: 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).

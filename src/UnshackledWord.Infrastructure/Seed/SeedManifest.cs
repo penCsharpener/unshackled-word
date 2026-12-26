@@ -48,6 +48,9 @@ public sealed class SeedManifest
     /// <summary>The speakers <c>assets/seed/speakers</c> (roadmap 0041.2); written by hand, no export.</summary>
     public SeedKind? Speakers { get; set; }
 
+    /// <summary>The own speaker layer <c>assets/seed/speakers/tags.csv</c>, <c>run-items.csv</c> and <c>app-speakers.csv</c> (roadmap 0041.9).</summary>
+    public SeedKind? SpeakerTags { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

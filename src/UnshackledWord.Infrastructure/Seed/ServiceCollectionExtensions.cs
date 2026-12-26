@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Infrastructure.Seed.Composition.CompositionSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.StrongsGerman.StrongsGermanSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.Speakers.SpeakerSeedService>();
+        services.AddScoped<UnshackledWord.Infrastructure.Seed.Speakers.SpeakerTagSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.GrammarForms.GrammarFormAdditionsSeedService>();
         services.AddScoped<UnshackledWord.Infrastructure.Seed.GrammarForms.GrammarFormGlossesSeedService>();
 

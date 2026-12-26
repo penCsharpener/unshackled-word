@@ -11,8 +11,8 @@ public class SeedCatalogTests
     [Fact]
     public void Has_34_steps_with_unique_keys()
     {
-        SeedCatalog.Steps.Count.ShouldBe(34);
-        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(34);
+        SeedCatalog.Steps.Count.ShouldBe(35);
+        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(35);
         SeedCatalog.Steps.ShouldAllBe(s => SetupGroups.All.Contains(s.Group));
     }
 
@@ -94,7 +94,7 @@ public class SeedCatalogTests
     [Fact]
     public void The_cli_runs_the_runners_in_catalog_order()
     {
-        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(33);
+        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(34);
         SeedCatalog.Steps.Where(s => s.Runner is null).Select(s => s.Key).ShouldBe(["books"]);
     }
 
@@ -102,15 +102,15 @@ public class SeedCatalogTests
     public void Other_steps_have_a_library_runner_and_only_sbl_is_resumable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Other).ToList();
-        steps.Count.ShouldBe(18);
+        steps.Count.ShouldBe(19);
         foreach (var step in steps)
         {
             step.Runner.ShouldNotBeNull(step.Key);
             step.Runner!.Namespace!.StartsWith("UnshackledWord.Seeding.").ShouldBeTrue(step.Key);
         }
 
-        steps.Where(s => s.Resumable).Select(s => s.Key).ShouldBe(["sbl", "lxx-tags", "composition-seed", "speakers", "speaker-source", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "revision-seed"], ignoreOrder: true);
-        steps.Where(s => s.Note is not null).Select(s => s.Key).ShouldBe(["tsk-curation", "print-layouts-seed", "lxx-tags", "composition-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "revision-seed"], ignoreOrder: true);
+        steps.Where(s => s.Resumable).Select(s => s.Key).ShouldBe(["sbl", "lxx-tags", "composition-seed", "speakers", "speaker-source", "speaker-tags-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "revision-seed"], ignoreOrder: true);
+        steps.Where(s => s.Note is not null).Select(s => s.Key).ShouldBe(["tsk-curation", "print-layouts-seed", "lxx-tags", "composition-seed", "speaker-tags-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "revision-seed"], ignoreOrder: true);
     }
 
     [Fact]

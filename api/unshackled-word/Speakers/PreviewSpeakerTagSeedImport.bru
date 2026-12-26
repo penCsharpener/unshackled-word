@@ -1,0 +1,19 @@
+meta {
+  name: PreviewSpeakerTagSeedImport
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{url}}maintainer/speakers/seed/import/preview
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: dry run of the speaker tag seed import, nothing is written.
+}
+
+settings {
+  encodeUrl: true
+}

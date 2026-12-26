@@ -117,6 +117,10 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
     public static Task LockChapterAsync(IDbConnection connection, IDbTransaction transaction, int bibleBookId, int chapter, CancellationToken token = default) =>
         LockAsync(connection, transaction, bibleBookId * 1000 + chapter, token);
 
+    /// <summary>The lock every creation of a speaker takes, until the end of the transaction.</summary>
+    public static Task LockSpeakersAsync(IDbConnection connection, IDbTransaction transaction, CancellationToken token = default) =>
+        LockAsync(connection, transaction, 0, token);
+
     public static async Task<IReadOnlyList<SpeakerStepValueRow>> ReadValuesAsync(IDbConnection connection, IDbTransaction transaction, bool hebrew,
         IReadOnlyCollection<int> stepWordIds, CancellationToken token = default) =>
         (await connection.QueryAsync<SpeakerStepValueRow>(new CommandDefinition(hebrew ? SpeakerChapterSql.HebrewValues : SpeakerChapterSql.GreekValues,
@@ -155,7 +159,7 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
         const string checks = """
                               SELECT EXISTS (SELECT 1
                                              FROM "unshackled-word"."Speakers" s
-                                             WHERE s."CreatedByUserId" IS NULL) "Imported"
+                                             WHERE NOT s."AppCreated") "Imported"
                                    , EXISTS (SELECT 1
                                              FROM "unshackled-word"."Speakers" s
                                              WHERE 1=1
@@ -183,12 +187,13 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
             """, new { Prefix = key + "%" }, transaction, cancellationToken: token))).ToHashSet(StringComparer.Ordinal);
 
         const string insert = """
-                              INSERT INTO "unshackled-word"."Speakers" ("Key", "NameDe", "NameEn", "ColorRank", "CreatedByUserId")
+                              INSERT INTO "unshackled-word"."Speakers" ("Key", "NameDe", "NameEn", "ColorRank", "CreatedByUserId", "AppCreated")
                               SELECT @Key
                                    , @NameDe
                                    , @NameEn
                                    , COALESCE(max(s."ColorRank"), -1) + 1
                                    , @UserId
+                                   , true
                               FROM "unshackled-word"."Speakers" s
                               RETURNING "Id", "Key", "NameDe", "NameEn", "ColorRank"
                               """;
@@ -208,7 +213,7 @@ public sealed class SpeakerTagRepository : ISpeakerTagRepository
     }
 
     private static Task AuditAsync(IDbConnection connection, IDbTransaction transaction, string action, int? bibleBookId, int? chapter, string? before,
-        string? after, int userId, CancellationToken token)
+        string? after, int? userId, CancellationToken token)
     {
         const string sql = """
                            INSERT INTO "unshackled-word"."SpeakerTagAudit" ("Action", "BibleBookId", "Chapter", "Before", "After", "UserId")

@@ -120,7 +120,7 @@ Also `SpeakerImports` (commit per source, like `MaculaImports`), `SpeakerTagAudi
 |---|---|---|
 | `speakers.csv` | `Key,NameDe,NameEn,ColorRank` | German names and ranks CC0; keys and English names follow Glyssen (MIT) |
 | `source-names.csv` | `SourceName,Key`, with the MIT notice beside it | MIT (Glyssen) |
-| `tags.csv` | our layer as ranges within a verse: `LxxRefId,From,To,WordsHash,Speaker,Status,Source` | CC0 |
+| `tags.csv`, `run-items.csv`, `app-speakers.csv` | our own layer, see [03b](03b-seed.md) | CC0 |
 
 - Names and ranks are written once from the measured list and then edited by hand. **`ColorRank` is fixed data**, not recomputed after a correction, so that colours never jump. New speakers are appended.
 - `tags.csv` follows the rule of 0034: confirmed rows and AI proposals, a proposal never replaces a confirmed row, no user ids, no dates. Suggestions of users are not exported.

@@ -1097,5 +1097,27 @@
       }
     ],
     "anchorFiles": []
+  },
+  "speakerTags": {
+    "seedVersion": "f35922593ccfb09b56be6fa4d5cdc0f1f810300cc02155714e928e2beb36cabe",
+    "rows": 0,
+    "files": [
+      {
+        "path": "speakers/tags.csv",
+        "rows": 0,
+        "sha256": "ceaa2d9531d85dbf1104db87987c57f4bda644cfb24f931e6ed2298e1cf3fab2"
+      },
+      {
+        "path": "speakers/run-items.csv",
+        "rows": 0,
+        "sha256": "4fd05762b54e53034addf7d85ea0c184d7a371a8821c67b0b1866be346badbb3"
+      },
+      {
+        "path": "speakers/app-speakers.csv",
+        "rows": 0,
+        "sha256": "6c208d22ad9691dc9f2817e46c6a21552cfa7713c18792ac3689d2ea9f94c336"
+      }
+    ],
+    "anchorFiles": []
   }
 }

@@ -73,6 +73,8 @@ public static class SeedCatalog
         Step("speakers", SetupGroups.Other, SetupSources.Assets, typeof(SpeakerSeedRunner), ["books"], ["Speakers", "SpeakerSourceNames"], wired: true, rerunnable: true),
         // who says which STEP word (roadmap 0041.3): about 35 MB, pinned commits, cached in temp/SeedData/Speakers; rebuilt after every STEP word import; re-runnable so corrected names or merges apply (writes nothing when unchanged)
         Step("speaker-source", SetupGroups.Other, SetupSources.Download, typeof(SpeakerSourceImporter), ["step-text", "speakers"], ["SpeakerSourceWords", "SpeakerImports"], sourceHost: GithubHost, wired: true, rerunnable: true),
+        // our own speaker tags, run items and app speakers (roadmap 0041.9); the files may hold only their header, the import is idempotent
+        Step("speaker-tags-seed", SetupGroups.Other, SetupSources.Assets, typeof(SpeakerTagSeedRunner), ["speaker-source"], ["SpeakerWordTags", "SpeakerRunItems"], wired: true, note: SetupNotes.NothingToImport),
         // the approved and proposed German Strong's texts of the repo seed (roadmap 0036); keyed by Strong's key, so no STEP data is needed; the file may be missing or empty
         Step("strongs-german-seed", SetupGroups.Other, SetupSources.Assets, typeof(StrongsGermanSeedRunner), ["books"], ["StrongsGermanTexts"], wired: true, note: SetupNotes.NothingToImport),
         // the added forms of the Grammatik page (roadmap 0037.6b); keyed by lemma key, so no STEP data is needed; the LemmaForms rows follow with the next forms rebuild

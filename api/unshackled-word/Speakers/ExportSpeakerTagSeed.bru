@@ -1,0 +1,19 @@
+meta {
+  name: ExportSpeakerTagSeed
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}maintainer/speakers/seed/export
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: job that writes the own speaker layer to assets/seed/speakers (202; poll maintainer/seed/status).
+}
+
+settings {
+  encodeUrl: true
+}
