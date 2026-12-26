@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "exportedAt": "2026-12-25T20:22:47Z",
+  "exportedAt": "2026-12-26T22:27:50Z",
   "baseText": {
     "file": "elberfelder1871-theword-export.txt",
     "sha256": "3fbc535f29413fb74f1625fc8a5954f3e5039f1b0bbeb1574465fccbde165068",
@@ -1060,8 +1060,8 @@
     "anchorFiles": []
   },
   "printLayouts": {
-    "seedVersion": "3c717830492f76b613372517d79d2a24febeec5ad8bd0e782446308a4a16e33d",
-    "rows": 43,
+    "seedVersion": "325177f43e397af01596a957a3275b609c8c79e922b77c709f9b0fe0390b74f1",
+    "rows": 159,
     "files": [
       {
         "path": "print-layouts/editions.csv",
@@ -1070,13 +1070,13 @@
       },
       {
         "path": "print-layouts/pages.csv",
-        "rows": 7,
-        "sha256": "82450b199bb9ebb418c4cdf74e4553968063aad1289040205196fca53c643ffc"
+        "rows": 23,
+        "sha256": "d4116305df2ead5d08a7e5b6a9ffe310e037cbacf5fcd2d7bfe095b735d80291"
       },
       {
         "path": "print-layouts/breaks.csv",
-        "rows": 35,
-        "sha256": "b223b2d20918ad6ff6ff46d9794431cc6c3c01463b92727641c9a8374e812720"
+        "rows": 135,
+        "sha256": "d08e581fe05fdad0423de2aa8e87cb887ef316bcfc1ee5eb4f013318b19cc3f7"
       }
     ],
     "anchorFiles": []
