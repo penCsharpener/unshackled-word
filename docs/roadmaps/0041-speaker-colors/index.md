@@ -19,4 +19,6 @@ Done: 0041.1f click dummy (approved by the maintainer on 2026-12-26), 0041.2 spe
 
 0041.6 own tags, backend (0.26.7): tables `SpeakerWordTags` and `SpeakerTagAudit`, `PUT`/`DELETE api/speakers/tags`, `GET/POST api/speakers`, confirmed tags win in the chapter answer ([contracts](05-editing-and-ai.md#endpoints)).
 
-The maintainer paused the roadmap after 0041.5f and resumed it on 2026-12-26. Not started: 0041.6f editor, 0041.7/7f suggestions, 0041.8/8f AI mode `speaker-tag`, 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. Until the editor exists speakers can only be corrected through the API, and the open speeches (768 verses) stay without colour. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).
+The maintainer paused the roadmap after 0041.5f and resumed it on 2026-12-26. 0041.6f editor for maintainers (0.26.8): verse action "Sprecher bearbeiten", checked in a browser against imported data ([deviations](05-editing-and-ai.md#built-in-00416f)).
+
+Not started: 0041.7/7f suggestions, 0041.8/8f AI mode `speaker-tag`, 0041.9/9f seed, 0041.10 the real AI run, 0041.11 final review and docs. The open speeches (768 verses) stay without colour until a maintainer sets them. Open: the seed of 0041.9 must carry speakers created in the app. Also open for the maintainer: whether keys and English names in `speakers.csv` stay labelled MIT (Glyssen).

@@ -399,9 +399,10 @@
 
 /* ReaderWide: a block (mapping editor) that leaves the column and uses the whole reader width; values are measured. */
 @media (min-width: 64rem) {
+  /* above the sticky heads and strip of the reader (10), which would cover the title of an editor; below the word detail */
   .reader-wide {
     position: relative;
-    z-index: 1;
+    z-index: 11;
     width: var(--reader-wide-w, 100%);
     margin-inline-start: var(--reader-wide-shift, 0);
   }
@@ -415,7 +416,7 @@
 .word-flyout {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: 12;
   pointer-events: none;
 }
 
@@ -1064,6 +1065,32 @@
       :hover
     ) {
     color: var(--color-fg);
+  }
+
+  /* Speaker editor (roadmap 0041.6f): the German text stands beside the original words from 40rem of its own width. */
+  .speaker-editor {
+    container: speaker-editor / inline-size;
+  }
+
+  .speaker-verse {
+    display: grid;
+    grid-template-columns: calc(var(--spacing) * 6) minmax(0, 1fr);
+    gap: var(--spacing) calc(var(--spacing) * 2);
+  }
+
+  .speaker-verse-text {
+    grid-column: 2;
+  }
+
+  @container speaker-editor (width >= 40rem) {
+    .speaker-verse {
+      grid-template-columns: calc(var(--spacing) * 6) minmax(0, 3fr) minmax(0, 2fr);
+      column-gap: calc(var(--spacing) * 4);
+    }
+
+    .speaker-verse-text {
+      grid-column: 3;
+    }
   }
 
   .speaker-legend {

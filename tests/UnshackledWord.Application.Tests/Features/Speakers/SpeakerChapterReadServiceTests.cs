@@ -89,6 +89,8 @@ public class SpeakerChapterReadServiceTests
         var response = await Service(repository, Original(1, 1, 1), Original(2, 1, 1), Original(3, 1, 2), Original(4, 1, 2)).GetChapterAsync(40, 22, 200);
 
         response!.Original.Select(r => (r.Verse, r.From, r.To)).ShouldBe([(1, 2, 2)]);
+        // the differing pair is answered word by word; the agreeing one only as a range
+        response.OriginalShared!.Select(w => (w.Verse, w.Position, w.Occurrence, w.SpeakerId)).ShouldBe([(1, 1, 0, 7)]);
     }
 
     [Fact]

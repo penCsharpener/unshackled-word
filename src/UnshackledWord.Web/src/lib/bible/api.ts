@@ -28,11 +28,15 @@ import type {
   OriginalsLookupOptions,
   OriginalsLookupResponse,
   ParseReferenceResponse,
+  SaveSpeakerTagsRequest,
   SaveTskCurationRequest,
   SaveTskWordLinkRequest,
+  SearchSpeakersResponse,
   SearchVersesOptions,
   SearchVersesResponse,
   SourceWordsResponse,
+  Speaker,
+  SpeakerTagRange,
   StrongsOccurrenceFilters,
   TskCurationResponse,
   TskProposal,
@@ -72,6 +76,20 @@ export const bibleApi = {
       `/speakers/chapter/${bookId}/${chapter}?level=${level}`,
       signal,
     ),
+  /** Maintainer: sets the speaker of a range; with `dryRun` nothing is written and the answer is the preview. */
+  saveSpeakerTags: (body: SaveSpeakerTagsRequest, dryRun = false, signal?: AbortSignal) =>
+    api.put<GetSpeakerChapterResponse>(
+      `/speakers/tags${dryRun ? "?dryRun=true" : ""}`,
+      body,
+      signal,
+    ),
+  /** Maintainer: restores the source for a range. */
+  resetSpeakerTags: (body: SpeakerTagRange) =>
+    api.delete<GetSpeakerChapterResponse>("/speakers/tags", undefined, body),
+  searchSpeakers: (q: string, signal?: AbortSignal) =>
+    api.get<SearchSpeakersResponse>(`/speakers?q=${encodeURIComponent(q)}&limit=20`, signal),
+  createSpeaker: (nameDe: string, nameEn: string) =>
+    api.post<Speaker>("/speakers", { nameDe, nameEn }),
   chapterWords: (bookId: number, chapter: number, level = BASE_LEVEL, signal?: AbortSignal) =>
     api.get<GetWordsOfChapterResponse>(
       `/elberfelder/chapterWords/bookId/${bookId}/chapterId/${chapter}${levelQuery(level)}`,

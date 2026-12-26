@@ -49,6 +49,16 @@ Built in 0041.6, contracts in `Domain.WebApi/Speakers`:
 - **Stale:** `tagVersion` is a hash of the confirmed tags of the chapter (not of the range, so the browser computes nothing). The editor sends the value of the answer it shows, omitted when there is none; a difference is 409. A `dryRun` answers with the stored version, not the previewed one.
 - **Write rules:** where the source says the same and names no alternative, no tag is stored and an existing one is removed. Alternatives or an open speaker make the tag stay. Proposed rows are left alone.
 
+## Built in 0041.6f
+
+- `SpeakerEditor` has the further prop `level` (the reader's German level). Its draft logic is pure, in `lib/bible/speakerDraft.ts`. The action exists for Admin/Maintainer only; `role="user"` has no save path yet.
+- The chapter answer got `originalShared` (`verse`, `position`, `occurrence`, `speakerId`, `alternatives`, `origin`): where two words share a position with different speakers, `original` has no range, so the editor could not show what it had saved. "Grundtext" colours these words too.
+- Selected words keep `mark-same` and normal text colour; once a speaker is chosen the original word stands on a `surface` chip in its new colour (a coloured word on `mark-same` would not be readable).
+- Each original word shows the German words linked to it below, as in the click dummy.
+- "Auswahl: …" shows the first three and last two words of a long speech.
+- Further texts `bible.speakers.edit.*`: `close`, `verse`, `hint`, `searchFailed`, `nameDe`, `nameEn`, `createSubmit`, `cancel`, `createFailed`, `resetDone`, `reload`, `failed`, `forbidden`, `previewFailed`, `loading`, `loadError`.
+- Escape first clears the selection, then closes. Opening the editor closes the mapping editor.
+
 Every write goes to `SpeakerTagAudit`. Suggestions copy the TSK pattern: one pending suggestion per user and range, accept, reject with a reason, refused as stale when the range has changed meanwhile.
 
 ## AI run, mode `speaker-tag`

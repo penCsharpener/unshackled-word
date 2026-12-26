@@ -85,6 +85,7 @@ import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
 import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
 import { SyntaxFooter } from "./chapter/SyntaxFooter";
+import { SpeakerEditor } from "./chapter/speakers/SpeakerEditor";
 import { TskLinkHint } from "./chapter/TskLinkHint";
 import { useActiveVerse } from "./chapter/useActiveVerse";
 import { useChapterOpenEvent } from "./chapter/useChapterOpenEvent";
@@ -204,6 +205,9 @@ function FlowChapterPage() {
   const [reviseVerse, setReviseVerse] = useState<number>();
   /** Range the "KI neu zuordnen" dialog was opened with (a verse from the mapping editor, the chapter from its header). */
   const [aiRange, setAiRange] = useState<{ fromVerse: number; toVerse?: number }>();
+  /** Verse whose speaker editor is open (roadmap 0041.6f). */
+  const [speakerVerse, setSpeakerVerse] = useState<number>();
+  const speakerTriggerRef = useRef<HTMLElement | null>(null);
   const [showLemma, setShowLemma] = useState(false);
   const [showStrongs, setShowStrongs] = useState(false);
   const [showMorphology, setShowMorphology] = useState(false);
@@ -441,6 +445,24 @@ function FlowChapterPage() {
     setReviseVerse(verse);
   }
 
+  /** Speech bubble: opens or closes the speaker editor below the verse; the mapping editor makes room for it. */
+  function toggleSpeakers(verse: number, trigger: HTMLElement) {
+    if (speakerVerse === verse) {
+      closeSpeakers();
+      return;
+    }
+    speakerTriggerRef.current = trigger;
+    words.close();
+    setEditingVerse(undefined);
+    saveMapping.reset();
+    setSpeakerVerse(verse);
+  }
+
+  function closeSpeakers() {
+    setSpeakerVerse(undefined);
+    speakerTriggerRef.current?.focus();
+  }
+
   function closeRevision() {
     setReviseVerse(undefined);
     revisionTriggerRef.current?.focus();
@@ -527,7 +549,7 @@ function FlowChapterPage() {
       // the mapping editor and open menus (version, "⋯") keep their keys
       if (
         event.target instanceof Element &&
-        event.target.closest('[data-mapping-editor], [role="menu"]')
+        event.target.closest('[data-mapping-editor], [data-speaker-editor], [role="menu"]')
       ) {
         return;
       }
@@ -588,6 +610,7 @@ function FlowChapterPage() {
     words.hoverOriginals([]);
     setEditingVerse(undefined);
     setReviseVerse(undefined);
+    setSpeakerVerse(undefined);
     noteActions.reset();
     noteSelection.reset();
     resetLink();
@@ -984,6 +1007,8 @@ function FlowChapterPage() {
                         onNote={startVerseNote}
                         onCycle={cycleVerse}
                         onRevise={toggleRevision}
+                        onSpeakers={canRevise ? toggleSpeakers : undefined}
+                        speaking={speakerVerse === v.verse}
                         reading={reading?.store}
                       />
                     </p>
@@ -1066,6 +1091,20 @@ function FlowChapterPage() {
                             />
                           </ReaderWide>
                         )}
+                      </div>
+                    )}
+                    {canRevise && speakerVerse === v.verse && (
+                      <div id={`speakers-v${v.verse}`}>
+                        <ReaderWide>
+                          <SpeakerEditor
+                            chapter={ref}
+                            verse={v.verse}
+                            level={reader.level}
+                            // biome-ignore lint/a11y/useValidAriaRole: the editor's role prop, not ARIA
+                            role="maintainer"
+                            onClose={closeSpeakers}
+                          />
+                        </ReaderWide>
                       </div>
                     )}
                     {revising && (

@@ -53,9 +53,16 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
 
         // the version is that of the stored tags, also in a preview, so that the client can send it with the save
         var version = SpeakerTagRules.Version(originals.Select(o => o.Id).Where(steps.ContainsKey).Select(id => steps[id]));
-        var response = new GetSpeakerChapterResponse { BibleBookId = bibleBookId, Chapter = chapter, German = german, Original = original, TagVersion = version };
+        var shared = SharedWords(originals, values);
+        var response = new GetSpeakerChapterResponse
+        {
+            BibleBookId = bibleBookId, Chapter = chapter, German = german, Original = original, OriginalShared = shared.Count == 0 ? null : shared,
+            TagVersion = version,
+        };
         var ids = german.Concat(original).Select(r => r.SpeakerId)
+            .Concat(shared.Select(w => w.SpeakerId))
             .Concat(german.Concat(original).SelectMany(r => r.Alternatives ?? []))
+            .Concat(shared.SelectMany(w => w.Alternatives ?? []))
             .Distinct()
             .ToList();
         if (ids.Count > 0)
@@ -134,9 +141,30 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
             .Select(g =>
             {
                 var found = g.Select(o => values.GetValueOrDefault(o.Id)).ToList();
-                var agreed = found.All(v => v?.SpeakerId == found[0]?.SpeakerId) ? found[0] : null;
+                var agreed = Agree(found) ? found[0] : null;
                 return (g.Key.HebRefId, g.Key.Position, agreed);
             });
+
+    private static bool Agree(IReadOnlyList<SpeakerValue?> values) => values.All(v => v?.SpeakerId == values[0]?.SpeakerId);
+
+    /// <summary>The words of the positions without a range because their words differ; occurrence counts by id, as the writes do.</summary>
+    private static List<SpeakerSharedWordResponse> SharedWords(IReadOnlyList<ChapterOriginalWordRow> originals, IReadOnlyDictionary<int, SpeakerValue?> values) =>
+        originals.GroupBy(o => (o.HebRefId, o.Position))
+            .OrderBy(g => g.Key.HebRefId).ThenBy(g => g.Key.Position)
+            .Select(g => g.OrderBy(o => o.Id).Select(o => (Word: o, Value: values.GetValueOrDefault(o.Id))).ToList())
+            .Where(words => !Agree(words.Select(w => w.Value).ToList()))
+            .SelectMany(words => words.Select((w, occurrence) => (w.Word, w.Value, Occurrence: occurrence)))
+            .Where(w => w.Value?.SpeakerId is not null)
+            .Select(w => new SpeakerSharedWordResponse
+            {
+                Verse = w.Word.HebRefId % 1000,
+                Position = w.Word.Position,
+                Occurrence = w.Occurrence,
+                SpeakerId = w.Value!.SpeakerId!.Value,
+                Alternatives = w.Value.AlternativeIds.Count == 0 ? null : w.Value.AlternativeIds.ToList(),
+                Origin = w.Value.Origin,
+            })
+            .ToList();
 
     /// <summary>Joins consecutive words of a verse with the same speaker, alternatives and origin. The words come in text order.</summary>
     private static List<SpeakerRangeResponse> ToRanges(IEnumerable<(int HebRefId, int Position, SpeakerValue? Value)> words)

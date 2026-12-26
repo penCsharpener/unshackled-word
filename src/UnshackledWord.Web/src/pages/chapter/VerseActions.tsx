@@ -32,6 +32,10 @@ export interface VerseActionsProps {
   /** eye icon; `direct` = Ctrl/Cmd+click (straight to the mapping) */
   onCycle: (verse: number, trigger: HTMLElement, direct: boolean) => void;
   onRevise: (verse: number, trigger: HTMLElement) => void;
+  /** "Sprecher bearbeiten" is offered (roadmap 0041.6f) */
+  onSpeakers?: (verse: number, trigger: HTMLElement) => void;
+  /** the speaker editor of this verse is open */
+  speaking?: boolean;
   /** reading progress is on: offers "Bis hier gelesen" */
   reading?: ChapterReadingStore;
 }
@@ -51,6 +55,8 @@ export function VerseActions({
   onNote,
   onCycle,
   onRevise,
+  onSpeakers,
+  speaking = false,
   reading,
 }: VerseActionsProps) {
   const { t } = useTranslation();
@@ -93,6 +99,22 @@ export function VerseActions({
           <circle cx="12" cy="12" r="3" />
         </svg>
       </Button>
+      {onSpeakers && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="map-trigger"
+          aria-expanded={speaking}
+          aria-controls={speaking ? `speakers-v${verse}` : undefined}
+          aria-label={t("bible.speakers.edit.action", { verse })}
+          title={t("bible.speakers.edit.action", { verse })}
+          onClick={(e) => onSpeakers(verse, e.currentTarget)}
+        >
+          <svg aria-hidden="true" {...ICON_PROPS}>
+            <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+          </svg>
+        </Button>
+      )}
       {canRevise && (
         <Button
           variant="ghost"

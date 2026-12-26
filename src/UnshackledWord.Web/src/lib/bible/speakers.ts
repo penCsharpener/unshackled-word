@@ -36,8 +36,15 @@ export function useChapterSpeakers(ref: ChapterRef | null, level: number, enable
 export function chapterSpeakerColors(
   data: GetSpeakerChapterResponse,
 ): ReadonlyMap<number, SpeakerColor> {
-  const speaking = new Set([...data.german, ...data.original].map((r) => r.speakerId));
+  const speaking = speakingIds(data);
   return assignSpeakerColors(data.speakers.filter((s) => speaking.has(s.id)));
+}
+
+/** Ids of the speakers with at least one German or original word. */
+export function speakingIds(data: GetSpeakerChapterResponse): ReadonlySet<number> {
+  return new Set(
+    [...data.german, ...data.original, ...(data.originalShared ?? [])].map((r) => r.speakerId),
+  );
 }
 
 /** Speakers of the running text in the order of their first appearance. */
@@ -146,6 +153,23 @@ interface WordSpeaker {
   color: SpeakerColor;
 }
 
+/** Speaker ids of original words: the ranges, and the words of a shared position one by one. */
+export function originalSpeakerIds(data: GetSpeakerChapterResponse | undefined) {
+  const ranges = new Map<number, SpeakerRange[]>();
+  for (const range of data?.original ?? []) {
+    const list = ranges.get(range.verse);
+    if (list) list.push(range);
+    else ranges.set(range.verse, [range]);
+  }
+  const shared = new Map(
+    data?.originalShared?.map((w) => [`${w.verse}:${w.position}:${w.occurrence}`, w.speakerId]),
+  );
+  /** `occurrence`: index of the word among those of its position. */
+  return (verse: number, position: number, occurrence: number): number | undefined =>
+    ranges.get(verse)?.find((r) => r.from <= position && position <= r.to)?.speakerId ??
+    shared.get(`${verse}:${position}:${occurrence}`);
+}
+
 /** The speaker of every position of the ranges, verse by verse. */
 function speakerAt(data: GetSpeakerChapterResponse, ranges: readonly SpeakerRange[]) {
   const colors = chapterSpeakerColors(data);
@@ -207,11 +231,18 @@ export class SpeakerStore {
           if (found) words.set(wordKey(word), found);
         }
       }
-      const original = speakerAt(data, data.original);
+      const original = originalSpeakerIds(data);
+      const colors = chapterSpeakerColors(data);
+      const speakers = new Map(data.speakers.map((s) => [s.id, s]));
       for (const { verse, words: tokens } of originals?.values() ?? []) {
+        const seen = new Map<number, number>();
         for (const word of tokens) {
-          const found = original(verse, word.position);
-          if (found) words.set(originalSpeakerKey(word.id), found);
+          const occurrence = seen.get(word.position) ?? 0;
+          seen.set(word.position, occurrence + 1);
+          const id = original(verse, word.position, occurrence);
+          const speaker = id === undefined ? undefined : speakers.get(id);
+          const color = id === undefined ? undefined : colors.get(id);
+          if (speaker && color) words.set(originalSpeakerKey(word.id), { speaker, color });
         }
       }
     }
