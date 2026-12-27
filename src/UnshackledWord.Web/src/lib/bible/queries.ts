@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { BASE_LEVEL, bibleApi } from "./api";
 import type { BookWord } from "./bookLayout";
+import type { LxxForm } from "./lxx";
 import type { ChapterRef, GetBookTextResponse, OriginalText } from "./types";
 import { groupWordsByVerse } from "./words";
 
@@ -13,7 +14,8 @@ export const bibleKeys = {
   chapterWords: (bookId: number, chapter: number, level = BASE_LEVEL) =>
     ["bible", "chapterWords", bookId, chapter, level] as const,
   bookText: (bookId: number, level = BASE_LEVEL) => ["bible", "bookText", bookId, level] as const,
-  originalText: (bookId: number) => ["bible", "originalText", bookId] as const,
+  originalText: (bookId: number, text: OriginalText["text"], form?: LxxForm) =>
+    ["bible", "originalText", bookId, text, form] as const,
   verseCrossReferenceTexts: (bookId: number, chapter: number, verse: number, level = BASE_LEVEL) =>
     ["bible", "crossReferenceTexts", bookId, chapter, verse, level] as const,
   /** Prefix of every level of one chapter. */
@@ -111,10 +113,11 @@ const withoutPilcrows = (response: OriginalText): OriginalText => ({
   })),
 });
 
-export const originalTextQuery = (bookId: number) =>
+/** `form`: the text form of Daniel, for `lxx` only. */
+export const originalTextQuery = (bookId: number, text: OriginalText["text"], form?: LxxForm) =>
   queryOptions({
-    queryKey: bibleKeys.originalText(bookId),
-    queryFn: ({ signal }) => bibleApi.originalText(bookId, signal),
+    queryKey: bibleKeys.originalText(bookId, text, form),
+    queryFn: ({ signal }) => bibleApi.originalText(bookId, text, form, signal),
     staleTime: Number.POSITIVE_INFINITY,
     select: withoutPilcrows,
   });

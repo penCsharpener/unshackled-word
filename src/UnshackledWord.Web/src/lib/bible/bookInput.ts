@@ -84,7 +84,8 @@ const ZOOM_KEYS: Record<string, -1 | 0 | 1> = { "+": 1, "-": -1, "0": 0 };
 function pans(target: EventTarget | null): boolean {
   if (!(target instanceof Element) || target.closest(".book-margin")) return false;
   const line = target.closest(".book-line");
-  if (line) return !line.closest('[lang="de"]');
+  // the nearest language: the document itself is `lang="de"` too
+  if (line) return line.closest("[lang]")?.getAttribute("lang") !== "de";
   return !target.closest("button, a");
 }
 

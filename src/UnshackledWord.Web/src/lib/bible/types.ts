@@ -1165,12 +1165,22 @@ export interface OriginalTextVerse {
   partial?: number[];
   /** Pairs of an Elb1871 `PositionInVerse` and an index in `words`. */
   links?: [position: number, word: number][];
+  /** LXX: units without a Hebrew counterpart, in reading order; they stand after the verse unless `before`. */
+  additions?: OriginalTextAddition[];
 }
 
-/** `GET originalText/{bibleBookId}?text=original` (roadmap 0042.4): the original text of a whole Bible book. */
+export interface OriginalTextAddition {
+  /** Rahlfs reference as in the source, e.g. `Est.1:1.1` (`lxxLabel` formats it). */
+  label: string;
+  ids: number[];
+  words: string[];
+  before?: true;
+}
+
+/** `GET originalText/{bibleBookId}?text=original|lxx` (roadmap 0042): the original text or the LXX of a whole Bible book. */
 export interface OriginalText {
   bibleBookId: number;
-  text: string;
+  text: "original" | "lxx";
   language: "hebrew" | "greek";
   /** Every Elb1871 verse, ordered by `hebRefId`. */
   verses: OriginalTextVerse[];

@@ -1,0 +1,92 @@
+import {
+  type FocusEvent,
+  type MouseEvent,
+  memo,
+  type PointerEvent,
+  useCallback,
+  useSyncExternalStore,
+} from "react";
+import { Button } from "@/components/Button";
+import { VARIANT_MARK } from "@/components/OriginalVerse";
+import type { BookLineItem } from "@/lib/bible/bookLayout";
+import type { OriginalCardStore } from "@/lib/bible/originalCard";
+import type { WordSelectionStore } from "@/lib/bible/wordSelection";
+
+/** Handlers of the reader; stable functions. */
+export interface BookOriginalEvents {
+  click: (event: MouseEvent<HTMLElement>, item: BookLineItem) => void;
+  hover: (event: PointerEvent | FocusEvent, item: BookLineItem) => void;
+  unhover: () => void;
+}
+
+/** Accessible names; stable until the language changes. */
+export interface OriginalLabels {
+  linked: (word: string) => string;
+  own: (word: string) => string;
+  partial: string;
+}
+
+export interface BookOriginalWordProps {
+  /** Item of the laid out line; it has an id. */
+  item: BookLineItem;
+  words: WordSelectionStore;
+  card: OriginalCardStore;
+  events: BookOriginalEvents;
+  labels: OriginalLabels;
+  /** Id of the word detail. */
+  detailId: string;
+  /** Id of the card of the word's own entry. */
+  cardId: string;
+}
+
+/**
+ * One word of the original text or the LXX on a page (roadmap 0042.6f). Like `BookWordButton` it takes no room of its own
+ * and subscribes to its own mark. With `data-word-key` the word detail finds it as it finds the German word.
+ */
+export const BookOriginalWord = memo(function BookOriginalWord({
+  item,
+  words,
+  card,
+  events,
+  labels,
+  detailId,
+  cardId,
+}: BookOriginalWordProps) {
+  const id = item.id ?? 0;
+  const lxx = item.verse?.lxx === true;
+  // LXX words have ids of their own and no German words
+  const key = useSyncExternalStore(words.subscribe, () =>
+    lxx ? undefined : words.germanKeyOf(id),
+  );
+  const mark = useSyncExternalStore(words.subscribe, () =>
+    lxx ? undefined : words.markOfOriginal(id),
+  );
+  const pinned = useSyncExternalStore(
+    card.subscribe,
+    useCallback(() => card.isOpen(id, lxx), [card, id, lxx]),
+  );
+  const linked = key !== undefined;
+  const open = mark === "open" || pinned;
+  const highlight = open ? "bg-mark-same" : mark === "linked" ? "bg-mark-linked" : "";
+  return (
+    <Button
+      variant="inline"
+      data-original-id={id}
+      data-word-key={key}
+      data-word-trigger={linked ? "" : undefined}
+      aria-haspopup={linked ? "dialog" : undefined}
+      aria-expanded={open}
+      aria-controls={open ? (pinned ? cardId : detailId) : undefined}
+      aria-label={linked ? labels.linked(item.text) : labels.own(item.text)}
+      title={item.partial && labels.partial}
+      className={`p-0! ${item.partial ? VARIANT_MARK : ""} ${highlight}`}
+      onClick={(event) => events.click(event, item)}
+      onPointerEnter={(event) => events.hover(event, item)}
+      onPointerLeave={events.unhover}
+      onFocus={(event) => events.hover(event, item)}
+      onBlur={events.unhover}
+    >
+      {item.text}
+    </Button>
+  );
+});

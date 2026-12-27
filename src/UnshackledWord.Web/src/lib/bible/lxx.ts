@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { bibleApi } from "./api";
 import { bookAbbreviation } from "./books";
 import type {
@@ -30,18 +30,30 @@ export function readLxxForm(): LxxForm {
   }
 }
 
-/** The reader's Daniel text form, global for all chapters and remembered in this browser. */
+/** The choice while storage is unavailable. */
+let unstored: LxxForm | undefined;
+const formListeners = new Set<() => void>();
+const subscribeForm = (listener: () => void) => {
+  formListeners.add(listener);
+  return () => {
+    formListeners.delete(listener);
+  };
+};
+
+function setLxxForm(next: LxxForm): void {
+  try {
+    localStorage.setItem(LXX_FORM_KEY, next);
+    unstored = undefined;
+  } catch {
+    unstored = next;
+  }
+  for (const listener of formListeners) listener();
+}
+
+/** The reader's Daniel text form, the same for the panel and the pages of the book view and remembered in this browser. */
 export function useLxxForm() {
-  const [form, setForm] = useState<LxxForm>(readLxxForm);
-  const update = useCallback((next: LxxForm) => {
-    try {
-      localStorage.setItem(LXX_FORM_KEY, next);
-    } catch {
-      // storage unavailable: the choice only lasts for this page view
-    }
-    setForm(next);
-  }, []);
-  return [form, update] as const;
+  const form = useSyncExternalStore(subscribeForm, () => unstored ?? readLxxForm());
+  return [form, setLxxForm] as const;
 }
 
 /** Units of the chosen text form; units without a form (every book but Daniel) always stay. */
@@ -78,6 +90,24 @@ export function lxxReference(
   const separator = language.startsWith("en") ? ":" : ",";
   const sub = unit.subverse > 0 ? `.${unit.subverse}` : "";
   return `${name} ${unit.chapter}${separator}${unit.verse}${sub}`;
+}
+
+/** A Rahlfs reference of the source (`Est.1:1.1`, always of the book it stands in) as `lxxReference` writes it. */
+export function lxxLabel(
+  label: string,
+  bibleBookId: number,
+  books: readonly BibleStructureBook[] | undefined,
+  language: string,
+): string {
+  const [, chapter, verse, subverse] = /\.(\d+):(\d+)(?:\.(\d+))?$/.exec(label) ?? [];
+  if (!chapter || !verse) return label;
+  const unit = {
+    bibleBookId,
+    chapter: Number(chapter),
+    verse: Number(verse),
+    subverse: Number(subverse ?? 0),
+  };
+  return lxxReference(unit, books, language);
 }
 
 /**

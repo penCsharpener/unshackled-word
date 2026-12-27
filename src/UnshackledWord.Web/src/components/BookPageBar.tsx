@@ -1,7 +1,12 @@
 import { memo, type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { type BookText, setBookText, useBookTextChoice } from "@/lib/bible/bookSettings";
+import {
+  type BookText,
+  setBookText,
+  shownBookText,
+  useBookTextChoice,
+} from "@/lib/bible/bookSettings";
 import { type BookZoom, MAX_ZOOM, stepZoom } from "@/lib/bible/bookZoom";
 import { Button, buttonClasses } from "./Button";
 import { Icon } from "./Icon";
@@ -63,10 +68,10 @@ function ZoomButtons({ zoom }: { zoom: BookZoom }) {
   );
 }
 
-/** Which text the pages show. Reads and stores `uw.book.text` itself. */
+/** Which text the pages show. Reads and stores `uw.book.text` itself; a choice the open book does not have stays stored. */
 function TextSwitch({ texts }: { texts: readonly BookText[] }) {
   const { t } = useTranslation();
-  const chosen = useBookTextChoice();
+  const shown = shownBookText(useBookTextChoice(), texts);
   return (
     <fieldset className="book-bar-text" title={t("bible.book.text.hint")}>
       <legend className="sr-only">{t("bible.book.text.label")}</legend>
@@ -75,8 +80,10 @@ function TextSwitch({ texts }: { texts: readonly BookText[] }) {
           key={text}
           variant="secondary"
           size="sm"
-          aria-pressed={chosen === text}
-          onClick={() => setBookText(text)}
+          aria-pressed={shown === text}
+          onClick={() => {
+            if (text !== shown) setBookText(text);
+          }}
         >
           {t(`bible.book.text.${text}`)}
         </Button>

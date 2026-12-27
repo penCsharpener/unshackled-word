@@ -1,5 +1,6 @@
 import { type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@/lib/api";
 import { useBookFont, useHebrewFont } from "@/lib/bible/bookFont";
 import {
@@ -12,6 +13,7 @@ import {
 import { measureBookText, measureOriginalText } from "@/lib/bible/bookMeasure";
 import { type BookText, useBookEdition, useBookGeometry } from "@/lib/bible/bookSettings";
 import { hyphenateGerman } from "@/lib/bible/hyphenation";
+import { DANIEL_BOOK_ID, hasLxx, lxxLabel, useLxxForm } from "@/lib/bible/lxx";
 import { layoutOriginal, type OriginalLayoutInput } from "@/lib/bible/originalPages";
 import { bookTextQuery, originalTextQuery } from "@/lib/bible/queries";
 import type { BibleStructureBook, OriginalText } from "@/lib/bible/types";
@@ -53,7 +55,10 @@ export interface BookPagesOptions {
   level: number;
   /** The literalness level is known. */
   ready: boolean;
-  /** What stands on the pages; the German ones are laid out in any case and shown until the others are there. */
+  /**
+   * What stands on the pages; the German ones are laid out in any case and shown until the others are there. `lxx`: the
+   * books of the New Testament show the original text.
+   */
   text?: BookText;
 }
 
@@ -99,9 +104,17 @@ export function useBookPages({ books, bookId, level, ready, text = "de" }: BookP
     return texts.length === 1 ? texts[0] : (texts as BookWord[][]).flat();
   }, [texts]);
 
-  const wantsOriginal = text === "original";
+  const wantsOriginal = text !== "de";
+  const [lxxForm] = useLxxForm();
+  const queryOf = useCallback(
+    (id: number) =>
+      text === "lxx" && hasLxx(id)
+        ? originalTextQuery(id, "lxx", id === DANIEL_BOOK_ID ? lxxForm : undefined)
+        : originalTextQuery(id, "original"),
+    [text, lxxForm],
+  );
   const { originals, failed, retryOriginals } = useQueries({
-    queries: (wanted && wantsOriginal ? ids : []).map((id) => originalTextQuery(id)),
+    queries: (wanted && wantsOriginal ? ids : []).map(queryOf),
     combine: combineOriginals,
   });
   const hebrew = originals.some((original) => original?.language === "hebrew");
@@ -114,9 +127,9 @@ export function useBookPages({ books, bookId, level, ready, text = "de" }: BookP
     for (const id of [window.firstBook - 1, window.lastBook + 1]) {
       if (!books.some((b) => b.id === id)) continue;
       void client.prefetchQuery(bookTextQuery(id, level));
-      if (wantsOriginal) void client.prefetchQuery(originalTextQuery(id));
+      if (wantsOriginal) void client.prefetchQuery(queryOf(id));
     }
-  }, [client, window, words, books, level, wantsOriginal]);
+  }, [client, window, words, books, level, wantsOriginal, queryOf]);
 
   const geometry = useMemo<BookGeometry>(
     () => (edition ? geometryOf(edition) : free),
@@ -156,6 +169,9 @@ export function useBookPages({ books, bookId, level, ready, text = "de" }: BookP
   }, [words, font.status, books, wantsEdition, window, data, geometry]);
 
   const fontReady = !hebrew || hebrewFont.status === "ready";
+  // only the references before the additions of the LXX are written in the language of the interface
+  const { i18n } = useTranslation();
+  const language = text === "lxx" ? i18n.language : "de";
   const original = useMemo(() => {
     if (!wantsOriginal || !german || !fontReady || originals.length === 0) return undefined;
     const texts = new Map<number, OriginalText>();
@@ -163,8 +179,14 @@ export function useBookPages({ books, bookId, level, ready, text = "de" }: BookP
       if (!one) return undefined;
       texts.set(one.bibleBookId, one);
     }
-    return layoutOriginal({ ...german, texts, geometry, measureOf: measureOriginalText });
-  }, [wantsOriginal, german, fontReady, originals, geometry]);
+    return layoutOriginal({
+      ...german,
+      texts,
+      geometry,
+      measureOf: measureOriginalText,
+      labelOf: (label, book) => lxxLabel(label, book, books, language),
+    });
+  }, [wantsOriginal, german, fontReady, originals, geometry, books, language]);
   const originalFailed = failed || (hebrew && hebrewFont.status === "error");
 
   const columnsFailed = wantsEdition && columns.isError;

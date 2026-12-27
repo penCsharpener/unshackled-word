@@ -8,11 +8,12 @@ import {
   DEFAULT_BOOK_GEOMETRY,
   layoutBook,
   layoutColumns,
+  MAX_LINE_VERSES,
   usedLines,
 } from "./bookLayout";
 import { lineTop, wordSpan } from "./bookStage";
 import { cutOriginal, layoutOriginal, NO_TEXT, ORIGINAL_SCRIPTS } from "./originalPages";
-import type { OriginalText, OriginalTextVerse } from "./types";
+import type { OriginalText, OriginalTextAddition, OriginalTextVerse } from "./types";
 
 type Links = OriginalTextVerse["links"];
 const MAQAF = "\u05BE";
@@ -353,5 +354,143 @@ describe("layoutOriginal", () => {
     expect(textOf(line).slice(span?.from, (span?.from ?? 0) + (span?.length ?? 0))).toBe(
       first?.text,
     );
+  });
+});
+
+describe("layoutOriginal with the LXX", () => {
+  const GERMAN = 10;
+  /** One page with the given borders between its columns; ten German words per verse. */
+  const lay = (
+    own: readonly (Partial<OriginalTextVerse> & { words: string[] })[],
+    borders: readonly number[],
+    text: OriginalText["text"] = "lxx",
+  ) => {
+    const words: BookWord[] = own.flatMap((_, v) =>
+      Array.from({ length: GERMAN }, (_, i) => ({
+        chapter: 1,
+        verse: v + 1,
+        text: "xxx",
+        book: 17,
+        hebRefId: 17_001_001 + v,
+        position: i + 1,
+      })),
+    );
+    const starts = [0, ...borders];
+    const geometry = DEFAULT_BOOK_GEOMETRY;
+    const pages = layoutColumns({
+      words,
+      titles: new Map(),
+      geometry,
+      measure,
+      breaks: new Map(),
+      pages: [
+        {
+          number: 1,
+          side: "left",
+          estimated: false,
+          columns: starts.map((start, i) => ({
+            start,
+            end: starts[i + 1] ?? words.length,
+            lines: 45,
+          })),
+        },
+      ],
+    });
+    const verses = own.map((verse, v) => ({ hebRefId: 17_001_001 + v, ids: [], ...verse }));
+    return layoutOriginal({
+      pages,
+      words,
+      titles: new Map(),
+      geometry,
+      measureOf,
+      texts: new Map([[17, { bibleBookId: 17, text, language: "greek", verses }]]),
+      labelOf: (label, book) => `${book}/${label}`,
+    });
+  };
+  const columnsOf = (pages: readonly BookPageLayout[]) =>
+    (pages[0]?.columns ?? []).map((column) =>
+      column.lines.flatMap((line) =>
+        line.kind === "text" ? line.items.filter((item) => item.word !== null) : [],
+      ),
+    );
+  const addition = (label: string, before?: true): OriginalTextAddition => ({
+    label,
+    ids: [90, 91],
+    words: [`${label}-a`, `${label}-b`],
+    ...(before && { before }),
+  });
+  const four = ["α", "β", "γ", "δ"];
+
+  it("puts additions with their label around the verse they belong to", () => {
+    const pages = lay(
+      [
+        { ids: [1], words: ["α"], additions: [addition("A1", true), addition("A2")] },
+        { ids: [2], words: ["β"] },
+      ],
+      [],
+    );
+    const items = columnsOf(pages)[0] ?? [];
+    expect(items.map((i) => [i.text, i.addition, i.id])).toEqual([
+      ["17/A1", "label", undefined],
+      ["A1-a", "word", 90],
+      ["A1-b", "word", 91],
+      ["α", undefined, 1],
+      ["17/A2", "label", undefined],
+      ["A2-a", "word", 90],
+      ["A2-b", "word", 91],
+      ["β", undefined, 2],
+    ]);
+    expect(items.every((i) => i.verse?.lxx)).toBe(true);
+    // the verse is named once, although its first word is an addition
+    const lines = textLines(pages);
+    expect(lines.filter((l) => l.chapter !== undefined)).toHaveLength(1);
+    expect(lines.flatMap((l) => l.verses)).toEqual([2]);
+  });
+
+  it("cuts by share and leaves additions in the column in which the verse ends", () => {
+    const [first, second] = columnsOf(
+      lay([{ words: four, additions: [addition("A")] }, { words: ["ε"] }], [5]),
+    );
+    expect(first?.map((i) => i.text)).toEqual(["α", "β"]);
+    expect(second?.map((i) => i.text)).toEqual(["γ", "δ", "17/A", "A-a", "A-b", "ε"]);
+  });
+
+  it("shows the dash of a verse without own words before its addition", () => {
+    const items = columnsOf(lay([{ words: ["α"] }, { words: [], additions: [addition("A")] }], []));
+    expect(items[0]?.map((i) => i.text)).toEqual(["α", NO_TEXT, "17/A", "A-a", "A-b"]);
+    expect(items[0]?.[1]?.verse?.missing).toBe(true);
+  });
+
+  it("begins a new line where the numbers of verses without text no longer fit the margin", () => {
+    const pages = lay(
+      Array.from({ length: 9 }, () => ({ words: [] })),
+      [],
+    );
+    const lines = textLines(pages);
+    expect(Math.max(...lines.map((l) => l.verses.length))).toBe(MAX_LINE_VERSES);
+    expect(lines.flatMap((l) => l.verses)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it("carries the ids and the words that are not in all editions", () => {
+    const items = columnsOf(
+      lay([{ ids: [7, 8], words: ["α", "β"], partial: [1] }], [], "original"),
+    );
+    expect(items[0]?.map((i) => [i.id, i.partial, i.verse?.lxx])).toEqual([
+      [7, undefined, undefined],
+      [8, true, undefined],
+    ]);
+  });
+
+  it("gives both columns of a page the smaller size one of them needs", () => {
+    const long = (count: number) => ({ words: Array.from({ length: count }, () => "αααααα") });
+    const sizes = (count: number) =>
+      (lay([long(count), long(20)], [GERMAN])[0]?.columns ?? []).map(
+        (column) => column.lines.find((l): l is BookTextLine => l.kind === "text")?.script?.size,
+      );
+    expect(sizes(20)).toEqual([1, 1]);
+    let count = 20;
+    while (sizes(count)[0] === 1) count += 5;
+    expect(sizes(count)[0]).toBeLessThan(1);
+    expect(sizes(count)[1]).toBe(sizes(count)[0]);
   });
 });

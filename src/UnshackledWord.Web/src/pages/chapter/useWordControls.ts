@@ -62,7 +62,7 @@ export function useWordControls(options: WordControlsOptions) {
 
   /** The detail was opened with Enter or by a screen reader: it takes the focus. */
   const detailTakesFocus = useRef(false);
-  function toggleWord(key: string, event: ReactMouseEvent) {
+  function toggleWord(key: string, event: Pick<ReactMouseEvent, "detail">) {
     words.toggle(key);
     detailTakesFocus.current = event.detail === 0 && words.selected()?.key === key;
   }

@@ -6,6 +6,7 @@ import {
   type BookColumn,
   type BookGeometry,
   type BookLine,
+  type BookLineItem,
   type BookPageLayout,
   type BookScript,
   type BookWord,
@@ -25,7 +26,7 @@ export const ORIGINAL_SCRIPTS = {
   hebrew: { lang: "he", size: 1.2, lineHeight: 1.5 },
 } as const satisfies Record<OriginalText["language"], BookScript>;
 
-/** Sizes tried for a column that does not fit, relative to its script; below the last one the page gets higher. */
+/** Sizes tried for a page with a column that does not fit, relative to the script; below the last one it gets higher. */
 export const ORIGINAL_SCALES = [1, 0.97, 0.94, 0.91, 0.88, 0.85] as const;
 
 /** Stands for a verse without original text. */
@@ -94,6 +95,8 @@ export function cutOriginal(
 interface OriginalWord extends BookWord {
   ref: OriginalVerseRef;
   script: BookScript;
+  /** What the item of the word carries besides its text. */
+  item: Pick<BookLineItem, "id" | "partial" | "addition">;
 }
 
 /** A German verse and where its original words begin in the stream. */
@@ -101,14 +104,22 @@ interface StreamVerse {
   start: number;
   end: number;
   from: number;
+  /** Where its own words begin and end: additions of the LXX stand around them. */
+  own: number;
+  ownEnd: number;
   verse?: OriginalTextVerse;
 }
 
 /** All original words in the order of the German verses. A verse without any has the dash as its only word. */
-function streamOf(words: readonly BookWord[], texts: ReadonlyMap<number, OriginalText>) {
+function streamOf({ words, texts, labelOf }: OriginalLayoutInput) {
   const stream: OriginalWord[] = [];
   const verses: StreamVerse[] = [];
-  const add = (text: string, word: Pick<BookWord, "chapter" | "book">, ref: OriginalVerseRef) => {
+  const add = (
+    text: string,
+    word: Pick<BookWord, "chapter" | "book">,
+    ref: OriginalVerseRef,
+    item: OriginalWord["item"] = {},
+  ) => {
     const language = texts.get(word.book ?? 0)?.language ?? "greek";
     stream.push({
       chapter: word.chapter,
@@ -117,17 +128,46 @@ function streamOf(words: readonly BookWord[], texts: ReadonlyMap<number, Origina
       book: word.book,
       ref,
       script: ORIGINAL_SCRIPTS[language],
+      item,
     });
+  };
+  /** The words of a verse with its additions; where its own ones begin and end. */
+  const addVerse = (
+    verse: OriginalTextVerse | undefined,
+    word: Pick<BookWord, "chapter" | "book">,
+    ref: OriginalVerseRef,
+  ) => {
+    const additions = (before: boolean) => {
+      for (const { label, ids, words, ...addition } of verse?.additions ?? []) {
+        if (!!addition.before !== before) continue;
+        add(labelOf?.(label, word.book ?? 0) ?? label, word, ref, { addition: "label" });
+        words.forEach((text, i) => {
+          add(text, word, ref, { id: ids[i], addition: "word" });
+        });
+      }
+    };
+    additions(true);
+    const own = stream.length;
+    if (ref.missing) add(NO_TEXT, word, ref);
+    const partial = new Set(verse?.partial);
+    verse?.words.forEach((text, i) => {
+      add(text, word, ref, { id: verse.ids[i], ...(partial.has(i) && { partial: true }) });
+    });
+    const ownEnd = stream.length;
+    additions(false);
+    return { own, ownEnd };
   };
   let source: readonly OriginalTextVerse[] = [];
   let next = 0;
   let book: number | undefined;
+  const lxx = () => texts.get(book ?? 0)?.text === "lxx" && { lxx: true as const };
   /** Verses that a revision left without a German word stand after the one before them. */
   const orphans = (before: number, at: number) => {
     for (; (source[next]?.hebRefId ?? before) < before; next++) {
-      const { hebRefId, words: own } = source[next] as OriginalTextVerse;
-      const ref = { verse: hebRefId % 1000, start: at, end: at };
-      for (const text of own) add(text, { chapter: Math.floor(hebRefId / 1000) % 1000, book }, ref);
+      const verse = source[next] as OriginalTextVerse;
+      const { hebRefId } = verse;
+      const ref = { verse: hebRefId % 1000, start: at, end: at, ...lxx() };
+      addVerse(verse, { chapter: Math.floor(hebRefId / 1000) % 1000, book }, ref);
     }
   };
   for (let start = 0; start < words.length; ) {
@@ -144,9 +184,9 @@ function streamOf(words: readonly BookWord[], texts: ReadonlyMap<number, Origina
     orphans(id, start);
     const verse = source[next]?.hebRefId === id ? source[next++] : undefined;
     const missing = !verse?.words.length;
-    const ref = { verse: word.verse, start, end, ...(missing && { missing }) };
-    verses.push({ start, end, from: stream.length, ...(!missing && { verse }) });
-    for (const text of missing ? [NO_TEXT] : (verse?.words ?? [])) add(text, word, ref);
+    const ref = { verse: word.verse, start, end, ...(missing && { missing }), ...lxx() };
+    const from = stream.length;
+    verses.push({ start, end, from, ...addVerse(verse, word, ref), ...(!missing && { verse }) });
     start = end;
   }
   orphans(Number.POSITIVE_INFINITY, words.length);
@@ -165,12 +205,14 @@ export interface OriginalLayoutInput {
   /** By German word index, as for the German layout. */
   titles: ReadonlyMap<number, string>;
   breaks?: ReadonlyMap<number, number>;
+  /** The reference before an addition of the LXX as it is printed; default: as in the source. */
+  labelOf?: (label: string, book: number) => string;
 }
 
 /** The same pages with the original text: `start` and `end` of the columns stay German word indexes. */
 export function layoutOriginal(input: OriginalLayoutInput): BookPageLayout[] {
-  const { pages, words, texts, geometry, measureOf } = input;
-  const { stream, verses } = streamOf(words, texts);
+  const { pages, words, geometry, measureOf } = input;
+  const { stream, verses } = streamOf(input);
 
   // German word index → original word index, for every place where a column or a paragraph begins
   const places = new Set([...input.titles.keys(), ...(input.breaks?.keys() ?? [])]);
@@ -189,11 +231,12 @@ export function layoutOriginal(input: OriginalLayoutInput): BookPageLayout[] {
     if (place <= 0) cuts.set(place, 0);
     else if (!verse) cuts.set(place, stream.length);
     else if (place <= verse.start) cuts.set(place, verse.from);
-    else if (!verse.verse) cuts.set(place, verse.from + 1);
+    // what follows the verse belongs to the column in which it ends
+    else if (!verse.verse) cuts.set(place, verse.ownEnd);
     else {
       const german = words.slice(verse.start, verse.end);
       min = cutOriginal(verse.verse, german, place - verse.start, min);
-      cuts.set(place, verse.from + min);
+      cuts.set(place, verse.own + min);
     }
   }
   const cutAt = (place: number) => cuts.get(place) ?? 0;
@@ -216,9 +259,14 @@ export function layoutOriginal(input: OriginalLayoutInput): BookPageLayout[] {
     return widthOf;
   };
 
-  let star = false;
   /** The original words `from` to `to`; where the Testaments meet, each part in its script. */
-  const breakColumn = (from: number, to: number, scale: number, wideTitle?: number) => {
+  const breakColumn = (
+    from: number,
+    to: number,
+    scale: number,
+    star: boolean,
+    wideTitle?: number,
+  ) => {
     const lines: BookLine[] = [];
     let open = star;
     for (let start = from; start < to; ) {
@@ -247,6 +295,8 @@ export function layoutOriginal(input: OriginalLayoutInput): BookPageLayout[] {
     return { lines, star: open };
   };
 
+  /** The asterisk after the last page still has to be set. */
+  let star = false;
   return pages.map((page) => {
     // where the German page is higher already, the original may use that height
     const capacity = Math.max(
@@ -254,31 +304,34 @@ export function layoutOriginal(input: OriginalLayoutInput): BookPageLayout[] {
       ...page.columns.map((column) => usedLines(column.lines)),
     );
     const wide = page.columns[0]?.lines.some((line) => line.kind === "title" && line.wide);
-    let beside = 0;
-    const columns = page.columns.map(({ start, end }, index): BookColumn => {
-      const from = cutAt(start);
-      const to = Math.max(from, cutAt(end));
-      const wideTitle = wide && index === 0 ? from : undefined;
-      let laid: ReturnType<typeof breakColumn> = { lines: [], star };
-      let over = 0;
-      for (const scale of ORIGINAL_SCALES) {
-        laid = breakColumn(from, to, scale, wideTitle);
+    let columns: BookColumn[] = [];
+    let open = star;
+    // a column that does not fit makes all of its page smaller, so that a page looks even
+    for (const scale of ORIGINAL_SCALES) {
+      open = star;
+      let beside = 0;
+      columns = page.columns.map(({ start, end }, index): BookColumn => {
+        const from = cutAt(start);
+        const to = Math.max(from, cutAt(end));
+        const laid = breakColumn(from, to, scale, open, wide && index === 0 ? from : undefined);
+        open = laid.star;
         if (beside > 0 && to > from) laid.lines.unshift({ kind: "space", height: beside });
-        over = usedLines(laid.lines) - capacity;
-        if (over <= 1e-9) break;
+        const over = usedLines(laid.lines) - capacity;
+        const column: BookColumn = { lines: laid.lines, start, end };
+        if (over > 1e-9) column.overflow = over;
+        if (index === 0 && wide) beside = titleLines(column);
+        return column;
+      });
+      if (columns.every((column) => column.overflow === undefined)) break;
+    }
+    star = open;
+    for (const line of columns.flatMap((column) => column.lines)) {
+      if (line.kind !== "text") continue;
+      for (const item of line.items) {
+        const word = item.word === null ? undefined : stream[item.word];
+        if (word) Object.assign(item, { verse: word.ref }, word.item);
       }
-      star = laid.star;
-      for (const line of laid.lines) {
-        if (line.kind !== "text") continue;
-        for (const item of line.items) {
-          if (item.word !== null) item.verse = stream[item.word]?.ref;
-        }
-      }
-      const column: BookColumn = { lines: laid.lines, start, end };
-      if (over > 1e-9) column.overflow = over;
-      if (index === 0 && wide) beside = titleLines(column);
-      return column;
-    });
+    }
     return { ...page, columns };
   });
 }

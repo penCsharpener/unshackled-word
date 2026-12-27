@@ -5,6 +5,7 @@ import {
   BOOK_GEOMETRY_KEY,
   BOOK_STAGE_KEY,
   BOOK_TEXT_KEY,
+  bookTextsOf,
   DEFAULT_BOOK_STAGE,
   nextBookText,
   parseBookGeometry,
@@ -13,6 +14,7 @@ import {
   resetBookSettings,
   setBookGeometry,
   setBookStage,
+  shownBookText,
   useBookGeometry,
   useBookStageSettings,
   useBookTextChoice,
@@ -101,13 +103,29 @@ describe("book settings", () => {
     localStorage.clear();
     const { result } = renderHook(() => useBookTextChoice());
     expect(result.current).toBe("de");
-    act(() => nextBookText());
+    act(() => nextBookText(bookTextsOf(40)));
     expect(result.current).toBe("original");
     expect(parseBookText(localStorage.getItem(BOOK_TEXT_KEY))).toBe("original");
-    act(() => nextBookText());
+    act(() => nextBookText(bookTextsOf(40)));
     expect(result.current).toBe("de");
     expect(localStorage.getItem(BOOK_TEXT_KEY)).toBeNull();
     for (const damaged of ["original", '"latin"', "3", "{"])
       expect(parseBookText(damaged)).toBe("de");
+  });
+
+  it("offers the LXX up to Malachi and keeps the choice in the New Testament", () => {
+    localStorage.clear();
+    const { result } = renderHook(() => useBookTextChoice());
+    expect(bookTextsOf(39)).toEqual(["de", "original", "lxx"]);
+    expect(bookTextsOf(40)).toEqual(["de", "original"]);
+    for (const next of ["original", "lxx"]) {
+      act(() => nextBookText(bookTextsOf(39)));
+      expect(result.current).toBe(next);
+    }
+    expect(shownBookText("lxx", bookTextsOf(39))).toBe("lxx");
+    expect(shownBookText("lxx", bookTextsOf(40))).toBe("original");
+    // what is shown there is the original text: the next one is German
+    act(() => nextBookText(bookTextsOf(40)));
+    expect(result.current).toBe("de");
   });
 });

@@ -12,6 +12,8 @@ export interface SearchMarkBarProps {
   /** Reference of the previous / next chapter with a hit ("Matthäus 23"); absent = none, the arrow is disabled. */
   previous?: string;
   next?: string;
+  /** Said beside the result, e.g. that the marks are not visible here. */
+  note?: string;
   onNavigate: (direction: "previous" | "next") => void;
   /** Opens the search overlay with the query. */
   onOpen: () => void;
@@ -46,6 +48,7 @@ export function SearchMarkBar({
   count = 0,
   previous,
   next,
+  note,
   onNavigate,
   onOpen,
   onOff,
@@ -90,6 +93,7 @@ export function SearchMarkBar({
           {result}
         </span>
       )}
+      {!incomplete && note && <span className="text-fg-muted">· {note}</span>}
       {!incomplete && (
         <span className="flex shrink-0 items-center">
           <Button

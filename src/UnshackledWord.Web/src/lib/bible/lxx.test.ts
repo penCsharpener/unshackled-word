@@ -1,12 +1,15 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   hasLxx,
   LXX_FORM_KEY,
   lxxBlocks,
+  lxxLabel,
   lxxOriginalWords,
   lxxReference,
   readLxxForm,
   unitsOfForm,
+  useLxxForm,
 } from "./lxx";
 import type { BibleStructureBook, LxxUnit } from "./types";
 
@@ -97,5 +100,20 @@ describe("lxx helpers", () => {
     expect(readLxxForm()).toBe("th");
     localStorage.setItem(LXX_FORM_KEY, "og");
     expect(readLxxForm()).toBe("og");
+  });
+
+  it("prints the reference of an addition like the panel does", () => {
+    expect(lxxLabel("1Ki.2:35.1", 11, books, "de")).toBe("1Kön 2,35.1");
+    expect(lxxLabel("1Ki.2:35.1", 11, books, "en")).toBe("1Kgs 2:35.1");
+  });
+
+  it("tells every reader of the Daniel form about a change", () => {
+    const panel = renderHook(() => useLxxForm());
+    const page = renderHook(() => useLxxForm());
+    expect(page.result.current[0]).toBe("th");
+    act(() => panel.result.current[1]("og"));
+    expect(page.result.current[0]).toBe("og");
+    expect(localStorage.getItem(LXX_FORM_KEY)).toBe("og");
+    act(() => panel.result.current[1]("th"));
   });
 });

@@ -30,18 +30,20 @@ import { hasWriteRole } from "@/lib/auth/roles";
 import { ActiveVerseStore, verseOfHash } from "@/lib/bible/activeVerse";
 import type { BookPageLayout, BookWord } from "@/lib/bible/bookLayout";
 import {
-  BOOK_TEXTS,
+  bookTextsOf,
   nextBookText,
   setBookEdition,
+  shownBookText,
   useBookStageSettings,
   useBookTextChoice,
 } from "@/lib/bible/bookSettings";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
 import { chapterId } from "@/lib/bible/chapterRanges";
 import { lxxHebrewWordIds } from "@/lib/bible/lxx";
+import { type OpenOriginal, OriginalCardStore } from "@/lib/bible/originalCard";
 import { isPaneTool, type ReaderSide, type StudyTool } from "@/lib/bible/readerLayout";
 import { setReaderView } from "@/lib/bible/readerView";
-import { revealWord, undoReveal, wordElement } from "@/lib/bible/revealWord";
+import { chooseWordElement, revealWord, undoReveal, wordElement } from "@/lib/bible/revealWord";
 import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
 import { SpeakerStore } from "@/lib/bible/speakers";
 import type {
@@ -64,6 +66,12 @@ import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
 import { useAfterPaint } from "@/lib/useAfterPaint";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
+import { BookOriginalCard } from "./chapter/BookOriginalCard";
+import {
+  type BookOriginalEvents,
+  BookOriginalWord,
+  type OriginalLabels,
+} from "./chapter/BookOriginalWord";
 import { BookVerseNumber, BookWordButton, REST_OF_WORD } from "./chapter/BookWordButton";
 import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
 import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bookReading";
@@ -133,6 +141,12 @@ const escapeTaken = (event: KeyboardEvent) =>
   (event.target instanceof Element &&
     !!event.target.closest('input:not([type="checkbox"]), textarea, select')) ||
   !!document.querySelector('dialog[open], [role="menu"]');
+
+/** A clicked word of the original text or the LXX. */
+type OriginalEntry = Omit<OpenOriginal, "element">;
+
+/** Not on the hidden neighbour of the shown page or column. */
+const isOnScreen = (element: HTMLElement | null) => !!element && !element.closest("[inert]");
 
 /** A side panel: the tools as tabs, the options of the chosen one and the verses on screen. */
 function BookPanel({
@@ -204,6 +218,10 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     text,
   });
   const { pages, geometry, printed } = laid;
+  const texts = bookTextsOf(ref.bookId);
+  /** The original text or the LXX is on the pages (not only chosen: until it is loaded they are German). */
+  const onOriginal = laid.shownText !== "de";
+  const chosenLxx = shownBookText(text, texts) === "lxx";
   /** The words of the laid out pages; with a printed edition they can reach into other Bible books. */
   const all = laid.words;
   /** Those of the open Bible book, which everything beside the page layout works on: they begin at `offset`. */
@@ -320,6 +338,10 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   );
 
   const { words: selection, sheet, sheetTools } = useReaderStores();
+  const [card] = useState(() => new OriginalCardStore());
+  const cardId = useId();
+  /** A clicked word of the original text whose links to the German words are not loaded yet. */
+  const pendingOriginal = useRef<OriginalEntry>(undefined);
   const activeIndex = typeof anchor === "number" ? anchor - offset : undefined;
   const activeAt = activeIndex === undefined ? undefined : words?.[activeIndex];
   const [reported, setReported] = useState<{ start: number; end: number; of: typeof all }>();
@@ -341,6 +363,14 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     const clip = (index: number) => Math.min(Math.max(index - offset, 0), words?.length ?? 0);
     return { start: clip(reported.start), end: clip(reported.end) };
   }, [reported, all, offset, words]);
+  /** The word nearest to `index` on the shown part, if that holds some of its verse. */
+  const shownWordOfVerse = (index: number) => {
+    const word = words?.[index];
+    if (!shown || !word) return index;
+    const near = Math.min(Math.max(index, shown.start), shown.end - 1);
+    const at = words?.[near];
+    return at?.chapter === word.chapter && at.verse === word.verse ? near : index;
+  };
   const noteSelection = useNoteSelection(
     selection,
     // a selection stays within its chapter
@@ -484,12 +514,6 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   }, [location.search, location.key, signedIn]);
   const { detailActions, detailTakesFocus, focusWord } = controls;
   useEffect(() => {
-    // the original text has no German words: what waits for one would come up after switching back
-    if (laid.shownText !== "de") {
-      pendingFocus.current = undefined;
-      pendingReveal.current = undefined;
-      return;
-    }
     const key = pendingFocus.current;
     const element = key === undefined ? null : wordElement(key);
     if (key !== undefined && element && !element.closest("[inert]")) {
@@ -498,30 +522,51 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       revealWord(element);
     }
     const index = pendingReveal.current;
-    const verse = document.querySelector<HTMLElement>(`[data-word-index="${index}"]`);
+    const first = index === undefined ? undefined : words?.[index];
+    // the first line of a verse of the original text is found by its number
+    const verse = document.querySelector<HTMLElement>(
+      onOriginal
+        ? `.book-number[data-verse="${first?.chapter}:${first?.verse}"]`
+        : `[data-word-index="${index}"]`,
+    );
     if (index !== undefined && verse && !verse.closest("[inert]")) {
       pendingReveal.current = undefined;
       revealWord(verse);
     }
   });
 
+  // what waits for a word of one text would come up after switching back to it
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every other text
+  useLayoutEffect(() => {
+    pendingFocus.current = undefined;
+    pendingReveal.current = undefined;
+    pendingOriginal.current = undefined;
+    card.close();
+  }, [laid.shownText]);
+
   // however a word was opened (click, step, "Zuletzt", original word): it becomes the active word, which stays visible
   const follow = useStableCallbacks({
     open: (key: string) => {
       const index = tokens.indexOf(key);
-      if (index !== undefined && index !== activeIndex) move(offset + index);
+      if (index === undefined) return;
+      // an original word can stand on this page and its German one on the next: the page stays
+      const target = onOriginal && isOnScreen(wordElement(key)) ? shownWordOfVerse(index) : index;
+      if (target !== activeIndex) move(offset + target);
     },
   }).open;
   useEffect(() => {
     let last = selection.selected()?.key;
     return selection.subscribe(() => {
       const key = selection.selected()?.key;
-      if (key !== undefined && key !== last) follow(key);
+      if (key !== undefined && key !== last) {
+        card.close();
+        follow(key);
+      }
       // the page goes back to where it was before the detail covered the word
       if (key === undefined && last !== undefined) undoReveal();
       last = key;
     });
-  }, [selection, follow]);
+  }, [selection, card, follow]);
   const clearNoteSelection = noteSelection.setSelection;
   /** A word of another Bible book on the page that was clicked: its book is opened, then the word. */
   const pendingOpen = useRef<{ bookId: number; index: number }>(undefined);
@@ -536,6 +581,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   });
   const turn = useCallback(
     (index: number) => {
+      pendingOriginal.current = undefined;
       selection.close();
       clearNoteSelection(undefined);
       move(index);
@@ -626,8 +672,14 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     bookId: ref.bookId,
     chapters: visibleChapters,
     level: reader.level,
-    tools: [...(leftMode ? [leftMode] : []), ...(rightMode ? [rightMode] : []), ...sheetTools],
-    showOriginal: leftMode === "original",
+    tools: [
+      ...(leftMode ? [leftMode] : []),
+      ...(rightMode ? [rightMode] : []),
+      ...sheetTools,
+      // the words on the pages lead to their German ones
+      ...(laid.shownText === "original" ? (["original"] as const) : []),
+    ],
+    showOriginal: leftMode === "original" || laid.shownText === "original",
     tskCurate: side.tskCurate,
     onlyHighlighted: side.onlyHighlighted,
     words: selection,
@@ -702,7 +754,11 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   });
   // what was hovered is gone with its page
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every other part shown
-  useEffect(() => marks.hover(), [marks, visible]);
+  useEffect(() => {
+    marks.hover();
+    selection.hoverOriginals([]);
+    card.close();
+  }, [marks, selection, card, visible]);
 
   /** A word of the laid out book as a point of the note selection: its verse as `bookVerseKey`. */
   const pointOf = (index: number): WordPoint | undefined => {
@@ -734,6 +790,81 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     contextMenu: noteSelection.contextMenu,
     hover: controls.hoverWord,
     unhover: () => selection.hover(undefined),
+  });
+  const openCard = (entry: OriginalEntry, element: HTMLElement) => {
+    selection.close();
+    card.toggle({ ...entry, element });
+    // its verse becomes the active one, on this page
+    if (!card.opened() || entry.bookId !== ref.bookId) return;
+    if (entry.chapter === activeAt?.chapter && entry.verse === activeAt.verse) return;
+    const first = firstWordOf(entry.chapter, entry.verse);
+    if (first >= 0) move(offset + shownWordOfVerse(first));
+  };
+  /** Opens the clicked original word as soon as it is known whether a German word is mapped to it. */
+  const openOriginal = () => {
+    const entry = pendingOriginal.current;
+    if (entry?.bookId !== ref.bookId) return;
+    const element = [
+      ...document.querySelectorAll<HTMLElement>(`[data-original-id="${entry.id}"]`),
+    ].find(isOnScreen);
+    if (!element) return;
+    const key = selection.germanKeyOf(entry.id);
+    const known =
+      study.statusOf("original") === "error" ||
+      (versesOf.has(entry.chapter) && study.studies.get(entry.chapter)?.ready.has("original"));
+    if (key === undefined && !known) return;
+    pendingOriginal.current = undefined;
+    if (key === undefined) openCard(entry, element);
+    else {
+      chooseWordElement(element);
+      controls.toggleWord(key, { detail: entry.focus ? 0 : 1 });
+    }
+  };
+  useEffect(openOriginal);
+  const originalEvents = useStableCallbacks<BookOriginalEvents>({
+    click: (event, item) => {
+      const at = item.verse?.start ?? 0;
+      const word = all?.[at];
+      if (item.id === undefined || !word) return;
+      const entry: OriginalEntry = {
+        id: item.id,
+        lxx: item.verse?.lxx === true,
+        text: item.text,
+        bookId: word.book ?? ref.bookId,
+        chapter: word.chapter,
+        verse: word.verse,
+        focus: event.detail === 0,
+      };
+      if (entry.lxx) {
+        openCard(entry, event.currentTarget);
+        return;
+      }
+      // a word of another Bible book on the page: its book is opened first
+      if (entry.bookId !== ref.bookId) turn(at);
+      pendingOriginal.current = entry;
+      openOriginal();
+    },
+    hover: (event, item) => {
+      if (item.id === undefined) return;
+      if (event.type === "focus") {
+        // after a click the focus says nothing
+        if (!event.currentTarget.matches(":focus-visible")) return;
+      } else if ("pointerType" in event && (event.pointerType === "touch" || event.buttons !== 0)) {
+        return;
+      }
+      const word = item.verse && all?.[item.verse.start];
+      if (!item.verse?.lxx) selection.hoverOriginals([item.id]);
+      else if (word?.book === ref.bookId) panel.hoverLxxWord(word.chapter, word.verse, item.id);
+    },
+    unhover: () => selection.hoverOriginals([]),
+  });
+  const { closeCard } = useStableCallbacks({
+    closeCard: () => {
+      const element = card.opened()?.element;
+      const inCard = document.activeElement?.closest(".book-original-card") != null;
+      card.close();
+      if (inCard) element?.focus({ preventScroll: true });
+    },
   });
   const { selectVerse, openNote, actOnSelection, cancelSelection } = useStableCallbacks({
     selectVerse: (index: number, verse: number) => {
@@ -811,6 +942,24 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       turn(index);
     },
   }).word;
+  const originalLabels = useMemo<OriginalLabels>(() => {
+    const named = (key: "bible.sidePanel.selectOriginal" | "bible.book.text.openWord") => {
+      const labels = new Map<string, string>();
+      return (original: string) => {
+        let label = labels.get(original);
+        if (label === undefined) {
+          label = t(key, { original });
+          labels.set(original, label);
+        }
+        return label;
+      };
+    };
+    return {
+      linked: named("bible.sidePanel.selectOriginal"),
+      own: named("bible.book.text.openWord"),
+      partial: t("bible.book.text.partial"),
+    };
+  }, [t]);
   const count = words?.length ?? 0;
   // the pages count the words of everything laid out, what hangs on them those of the open Bible book
   const content = useMemo<BookPageContent>(() => {
@@ -841,6 +990,17 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             {text}
           </Button>
         ),
+      renderOriginal: (item) => (
+        <BookOriginalWord
+          item={item}
+          words={selection}
+          card={card}
+          events={originalEvents}
+          labels={originalLabels}
+          detailId={detailId}
+          cardId={cardId}
+        />
+      ),
       renderNumber: (index, verse, label) =>
         own(index) ? (
           <BookVerseNumber
@@ -882,11 +1042,20 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     readingStore,
     selectVerse,
     openNote,
+    card,
+    cardId,
+    originalEvents,
+    originalLabels,
   ]);
 
   const keys = useStableCallbacks({
     escape: (event: KeyboardEvent) => {
       if (escapeTaken(event)) return;
+      if (event.key === "Escape" && card.opened()) {
+        event.preventDefault();
+        closeCard();
+        return;
+      }
       if (controls.escapeKey(event)) return;
       if (event.key === "Escape") {
         if (noteSelection.selection) noteSelection.setSelection(undefined);
@@ -896,7 +1065,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === "t") {
         event.preventDefault();
-        nextBookText();
+        nextBookText(texts);
         return;
       }
       // N: notes of the selected words, else of the chapter
@@ -1112,7 +1281,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           content={content}
           arrival={arrival.current}
           recordHref={recordHref}
-          texts={BOOK_TEXTS}
+          texts={texts}
           barStart={legend}
           onShow={onShow}
           onArrow={keys.arrow}
@@ -1128,7 +1297,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
                     </Button>
                   </div>
                 )}
-                {search.bar && <SearchMarkBar {...search.bar} />}
+                {search.bar && (
+                  <SearchMarkBar
+                    {...search.bar}
+                    note={onOriginal ? t("search.mark.germanOnly") : undefined}
+                  />
+                )}
                 <ReanchorNotice
                   notes={noteActions}
                   chapterLabel={`${bookName(book, i18n.language)} ${chosenChapter}`}
@@ -1142,12 +1316,15 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
                 {wordsFailed && retry(t("bible.chapter.error"), retryWords)}
                 {laid.originalLoading && (
                   <p role="status" className="book-overlay">
-                    {t("bible.book.text.loading")}
+                    {t(chosenLxx ? "bible.book.text.loadingLxx" : "bible.book.text.loading")}
                   </p>
                 )}
                 {laid.retryOriginal && (
                   <div className="book-overlay">
-                    {retry(t("bible.book.text.error"), laid.retryOriginal)}
+                    {retry(
+                      t(chosenLxx ? "bible.book.text.errorLxx" : "bible.book.text.error"),
+                      laid.retryOriginal,
+                    )}
                   </div>
                 )}
               </div>
@@ -1174,6 +1351,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         />
       </div>
       <WordHoverTip store={selection} />
+      <BookOriginalCard id={cardId} store={card} books={books} onClose={closeCard} />
       {tracked &&
         chapters.map((chapter) => (
           <BookChapterReading

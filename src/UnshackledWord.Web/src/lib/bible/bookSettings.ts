@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
 import { type BookGeometry, DEFAULT_BOOK_GEOMETRY } from "./bookLayout";
 import { MIN_BOOK_FONT } from "./bookStage";
 import { chaptersOf, rangesText } from "./chapterRanges";
+import { hasLxx } from "./lxx";
 
 export const BOOK_GEOMETRY_KEY = "uw.book.geometry";
 export const BOOK_STAGE_KEY = "uw.book.stage";
@@ -15,8 +16,17 @@ export const BOOK_EDITION_KEY = "uw.book.edition";
 export const BOOK_TEXT_KEY = "uw.book.text";
 
 /** What stands on the pages (roadmap 0042), in the order of the switch and of the key `t`. */
-export const BOOK_TEXTS = ["de", "original"] as const;
+export const BOOK_TEXTS = ["de", "original", "lxx"] as const;
 export type BookText = (typeof BOOK_TEXTS)[number];
+const NEW_TESTAMENT_TEXTS = ["de", "original"] as const satisfies readonly BookText[];
+
+/** The texts a Bible book has: the LXX ends with the Old Testament. Always the same arrays. */
+export const bookTextsOf = (bookId: number): readonly BookText[] =>
+  hasLxx(bookId) ? BOOK_TEXTS : NEW_TESTAMENT_TEXTS;
+
+/** What the choice shows among these texts: without the LXX the original text; the choice itself stays. */
+export const shownBookText = (chosen: BookText, texts: readonly BookText[]): BookText =>
+  texts.includes(chosen) ? chosen : "original";
 
 export interface BookStageSettings {
   /** Most pages at once. */
@@ -139,8 +149,8 @@ export const setBookEdition = edition.set;
 export const useBookTextChoice = text.use;
 export const setBookText = (value: BookText) => text.set(value === "de" ? undefined : value);
 
-export function nextBookText(): void {
-  setBookText(BOOK_TEXTS[(BOOK_TEXTS.indexOf(text.get()) + 1) % BOOK_TEXTS.length] ?? "de");
+export function nextBookText(texts: readonly BookText[]): void {
+  setBookText(texts[texts.indexOf(shownBookText(text.get(), texts)) + 1] ?? "de");
 }
 
 /** Another number of columns brings its own column width. */

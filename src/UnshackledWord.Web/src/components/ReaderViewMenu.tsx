@@ -4,12 +4,14 @@ import { pageSize } from "@/lib/bible/bookLayout";
 import {
   BOOK_LIMITS,
   BOOK_TEXTS,
+  bookTextsOf,
   resetBookSettings,
   resetBookStage,
   setBookEdition,
   setBookGeometry,
   setBookStage,
   setBookText,
+  shownBookText,
   useBookEdition,
   useBookGeometry,
   useBookStageSettings,
@@ -269,7 +271,8 @@ export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
   const { t } = useTranslation();
   const view = useReaderView();
   const speakers = useSpeakerSetting();
-  const text = useBookTextChoice();
+  const texts = chapter ? bookTextsOf(Math.floor(chapter.id / 1000)) : BOOK_TEXTS;
+  const text = shownBookText(useBookTextChoice(), texts);
   /** The page bar has no room for the choice there. */
   const phone = useMediaQuery("(width < 48rem)");
   return (
@@ -285,13 +288,15 @@ export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
           checked: view === key,
           onSelect: () => setReaderView(key),
         })),
-        ...(view === "book" && phone ? BOOK_TEXTS : []).map((key) => ({
+        ...(view === "book" && phone ? texts : []).map((key) => ({
           key: `text-${key}`,
           section: t("bible.book.text.label"),
           label: t(`bible.book.text.${key}`),
           role: "menuitemradio" as const,
           checked: text === key,
-          onSelect: () => setBookText(key),
+          onSelect: () => {
+            if (key !== text) setBookText(key);
+          },
         })),
         ...SPEAKER_SETTINGS.map((key) => ({
           key: `speakers-${key}`,

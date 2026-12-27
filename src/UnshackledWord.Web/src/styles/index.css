@@ -2624,6 +2624,9 @@ main:has(> .book-layout) {
   cursor: grabbing;
   user-select: none;
 }
+.book-area[data-panning] :where(button) {
+  cursor: inherit;
+}
 /* inside the area: at the window edge a ring outside it would be cut off */
 .book-area:focus-visible {
   outline-offset: -2px;
@@ -2972,6 +2975,26 @@ main:has(> .book-layout) {
   border: 1px solid var(--uw-border);
   border-radius: var(--radius-md);
   background: var(--uw-surface);
+}
+/*
+ * The own entry of a clicked original word (`BookOriginalCard`): above or below the word, on the side with more room, so
+ * that it never covers it. The measured places come from the component.
+ */
+.book-original-card {
+  --card-w: calc(var(--spacing) * 72);
+  position: fixed;
+  top: var(--card-y);
+  left: clamp(var(--spacing) * 2, var(--card-x), 100vw - var(--card-w) - var(--spacing) * 2);
+  z-index: 50;
+  width: var(--card-w);
+  max-height: var(--card-room);
+  overflow-y: auto;
+  padding-block: calc(var(--spacing) * 2);
+  font-family: var(--font-sans);
+}
+.book-original-card[data-above] {
+  top: auto;
+  bottom: var(--card-y);
 }
 .book-notices {
   display: flex;

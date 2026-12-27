@@ -78,8 +78,17 @@ export const bibleApi = {
     ),
   bookText: (bookId: number, level = BASE_LEVEL, signal?: AbortSignal) =>
     api.get<GetBookTextResponse>(`/elberfelder/bookText/${bookId}${levelQuery(level)}`, signal),
-  originalText: (bookId: number, signal?: AbortSignal) =>
-    api.get<OriginalText>(`/originalText/${bookId}?text=original`, signal),
+  /** `form` only matters for the LXX of Daniel. */
+  originalText: (
+    bookId: number,
+    text: OriginalText["text"],
+    form: "og" | "th" | undefined,
+    signal?: AbortSignal,
+  ) =>
+    api.get<OriginalText>(
+      `/originalText/${bookId}?text=${text}${form ? `&form=${form}` : ""}`,
+      signal,
+    ),
   speakerChapter: (bookId: number, chapter: number, level: number, signal?: AbortSignal) =>
     api.get<GetSpeakerChapterResponse>(
       `/speakers/chapter/${bookId}/${chapter}?level=${level}`,

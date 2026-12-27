@@ -7,8 +7,15 @@ export function visibleBottom(): number {
   return window.innerHeight - (sheet?.offsetHeight ?? 0);
 }
 
-/** The shown word with this `wordKey`. */
+/** The original word on a page that was clicked last: several can belong to one German word. */
+let chosen: HTMLElement | undefined;
+export function chooseWordElement(element: HTMLElement | undefined): void {
+  chosen = element;
+}
+
+/** The shown word with this `wordKey`; on a page with original text a word that is mapped to it. */
 export function wordElement(key: string): HTMLElement | null {
+  if (chosen?.isConnected && chosen.dataset.wordKey === key) return chosen;
   return document.querySelector<HTMLElement>(`[data-word-key="${key}"]`);
 }
 

@@ -156,7 +156,9 @@ describe("ChapterPage, original text in the book view", () => {
     expect(document.querySelector(".book-page")?.textContent).not.toContain("¶");
     expect(column("v120w2")).toBeUndefined();
 
-    // the key goes on to the next text, here back to the first
+    // the key goes on to the next text, after the LXX back to the first
+    fireEvent.keyDown(window, { key: "t" });
+    expect(choice("LXX")).toHaveAttribute("aria-pressed", "true");
     fireEvent.keyDown(window, { key: "t" });
     await shows("v120w2", "de");
     expect(position()).toBe(before);

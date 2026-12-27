@@ -22,7 +22,7 @@ Per verse, in German order (`HebRefId`):
 | `ids`, `words` | id and text per word: `StepHebrewWords`, `StepGreekWords` or `LxxWords` |
 | `partial` | indexes of Greek words that are not in all main editions; omitted if there are none |
 | `links` | pairs of German `PositionInVerse` and index in `words`; omitted for the LXX |
-| `additions` | LXX only: label and words of additions after this verse |
+| `additions` | LXX only: per unit label, ids and words of additions after this verse, or before it (`before`, only Esther 1:1) |
 
 A German verse without original text is present with empty `words`. Links use Elb1871 positions; revised verses reach them through `BookWord.position`.
 
@@ -38,7 +38,7 @@ A German verse without original text is present with empty `words`. Links use El
 
 A Hebrew word is never separated from the following one after a maqaf (`־`): the cut moves before the group.
 
-Additions of the LXX belong to the column in which their verse ends.
+Additions of the LXX belong to the column in which their verse ends; those before the verse (Esther 1:1) to the column in which it begins, after its number.
 
 ## Lines
 
@@ -49,12 +49,12 @@ Additions of the LXX belong to the column in which their verse ends.
 | Greek, LXX | EB Garamond | 1.0 | 1.25 | 45 |
 | Hebrew | open Hebrew font (0042.1f) | 1.2 | 1.5 | 31 |
 
-- One size per script for all pages, so that pages look alike. A column that does not fit is set smaller in steps down to 0.85 of the profile size, not tighter: letter spacing would disturb points and accents. If that is not enough, the page gets higher, like a German column that is too long.
+- One size per script for all pages, so that pages look alike. If a column does not fit, both columns of its page are set smaller by the same step, down to 0.85 of the profile size, so that a page looks even; not tighter: letter spacing would disturb points and accents. If that is not enough, the page gets higher, like a German column that is too long.
 - A column that is not full ends early. Nothing is stretched.
 - Words are not hyphenated. After a maqaf a line may break; without a break no space is drawn there.
 - Paragraphs, empty lines, "verse per line", chapter numbers and their place come from the edition or the free layout, as in German. A paragraph inside a verse uses the same cut rule.
 - The book title stays German. The asterisk between verses stays.
-- The verse number stands beside the line with the first original word of the verse. A verse without text shows its number in muted style with "–", so that a gap in the LXX is not mistaken for a loading error.
+- The verse number stands beside the line with the first original word of the verse. A verse without text shows its number in muted style with "–", so that a gap in the LXX is not mistaken for a loading error. At most two verses begin in one line of the original text: more numbers do not fit into the margin (1 Samuel 17:12–31).
 
 `BookPageLayout` keeps `start` and `end` as German indexes. The items of a line point to original words, so `lineTop` and `BookPageContent` get the verse of a line instead of guessing it from the item index.
 
@@ -70,6 +70,6 @@ The Hebrew font must be licensed under the OFL, contain points **and** cantillat
 
 - Three choices (Deutsch, Grundtext, LXX) in the page bar of the book view. On a phone they move into `ReaderViewMenu`. Key `t` goes to the next text (`g` is taken: next side tool).
 - Switching keeps the active word, the page and the zoom.
-- A click on an original word does what it does in the side panel "Grundtext" or "LXX": a linked word opens the detail of its German word, any other its own entry. The clicked word is marked on the page.
+- A click on an original word does what it does in the side panel "Grundtext" or "LXX": a linked word opens the detail of its German word, any other its own entry, in a card above or below the word that never covers it. The clicked word is marked on the page. Dragging the zoomed page opens no word.
 - Ticking verses by their number keeps working. Note markers, search marks and speaker colours are not drawn; the search bar says that its marks are only visible in German.
 - A failed or slow answer leaves the German page on screen with a notice and a retry button, never an empty book.

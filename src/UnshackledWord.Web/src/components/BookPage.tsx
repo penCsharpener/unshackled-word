@@ -23,7 +23,7 @@ const properties = (values: Record<`--${string}`, number>) => (element: HTMLElem
 
 /**
  * What the reader puts into a page instead of plain text (the word index is that of the laid out book, always a German
- * word). Words of the original text are plain; its numbers get the first word of their verse. Stable functions,
+ * word). Words of the original text have their own function; its numbers get the first word of their verse. Stable functions,
  * otherwise every render of the view renders the pages; what changes on them is subscribed to by what they return.
  */
 export interface BookPageContent {
@@ -31,6 +31,8 @@ export interface BookPageContent {
   renderWord: (index: number, text: string, part?: BookLineItem["part"]) => ReactNode;
   /** A verse number in the margin, or the chapter number that stands for verse 1; `index` is a word of the line. */
   renderNumber: (index: number, verse: number, label: number) => ReactNode;
+  /** A word of the original text or the LXX with an id; absent: plain text. */
+  renderOriginal?: (item: BookLineItem) => ReactNode;
   /** What else stands in the margin of a line holding the words `from` to `to` (both included): note markers. German only. */
   renderMargin?: (from: number, to: number) => ReactNode;
 }
@@ -41,18 +43,41 @@ const directionOf = (lang: string) => (lang === "he" ? "rtl" : "ltr");
 const languageOf = (column: BookColumn) =>
   column.lines.find((line) => line.kind === "text")?.script?.lang ?? "de";
 
+/** An item of a line of original text: a word, the dash of a verse without text, or what belongs to an addition. */
+function OriginalItem({ item, content }: { item: BookLineItem; content?: BookPageContent }) {
+  const { t } = useTranslation();
+  if (item.verse?.missing && item.id === undefined && !item.addition) {
+    return (
+      <span
+        title={t(item.verse.lxx ? "bible.sidePanel.lxx.absent" : "bible.book.text.missing")}
+        className="text-fg-muted"
+      >
+        {item.text}
+      </span>
+    );
+  }
+  const word = item.id === undefined ? item.text : (content?.renderOriginal?.(item) ?? item.text);
+  if (!item.addition) return word;
+  return (
+    <span
+      title={item.addition === "label" ? t("bible.sidePanel.lxx.addition") : undefined}
+      className={item.addition === "label" ? "text-accent" : "text-fg-muted"}
+      data-addition={item.addition}
+    >
+      {word}
+    </span>
+  );
+}
+
 function TextLine({
   line,
   lang,
-  missing,
   chapterInMargin,
   content,
 }: {
   line: BookTextLine;
   /** Language of the column. */
   lang: string;
-  /** Says what the dash of a verse without original text means. */
-  missing: string;
   chapterInMargin: boolean;
   content?: BookPageContent;
 }) {
@@ -107,15 +132,13 @@ function TextLine({
       {line.items.map((item, index) => (
         <Fragment key={item.word ?? `star-${index}`}>
           {index > 0 && !item.glued && " "}
-          {item.verse?.missing ? (
-            <span title={missing} className="text-fg-muted">
-              {item.text}
-            </span>
-          ) : item.word === null ? (
+          {item.word === null ? (
             <span aria-hidden="true" className="text-fg-muted">
               {item.text}
             </span>
-          ) : content && !script ? (
+          ) : script ? (
+            <OriginalItem item={item} content={content} />
+          ) : content ? (
             content.renderWord(item.word, item.text, item.part)
           ) : (
             item.text
@@ -165,7 +188,6 @@ export const BookPage = memo(function BookPage({
   const left = pageSide(page) === "left";
   // the title of a book stands above the text: its lines are counted, but not numbered
   const title = titleLines(page.columns[0]);
-  const missing = t("bible.book.text.missing");
   const number = <span className="font-semibold">{page.number}</span>;
   return (
     <section
@@ -219,7 +241,6 @@ export const BookPage = memo(function BookPage({
                   key={row}
                   line={line}
                   lang={lang}
-                  missing={missing}
                   chapterInMargin={geometry.chapterInMargin}
                   content={content}
                 />

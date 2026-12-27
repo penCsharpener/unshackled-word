@@ -64,6 +64,8 @@ export const MAX_GAP_SPACES = 4.2;
 export const HYPHENATE_FROM_SPACES = 2.5;
 /** Lines in a row that may end with a hyphen. */
 export const MAX_HYPHENS = 3;
+/** Original text: numbers of verses beginning in one line; more (verses without text) do not fit into the margin. */
+export const MAX_LINE_VERSES = 2;
 
 export function pageSize(geometry: BookGeometry): { width: number; height: number } {
   const { columns, columnWidth, linesPerColumn } = geometry;
@@ -106,6 +108,8 @@ export interface OriginalVerseRef {
   end: number;
   /** The verse has no original text: a dash stands for it. */
   missing?: boolean;
+  /** Its text is that of the LXX. */
+  lxx?: true;
 }
 
 /** A word of the line (`word` is its index in the input) or the asterisk between two verses (`word` null). */
@@ -118,6 +122,12 @@ export interface BookLineItem {
   glued?: true;
   /** Original text only: `word` then counts the original words, and this leads back to the German ones. */
   verse?: OriginalVerseRef;
+  /** Id of the original word (of an LXX word with `verse.lxx`). */
+  id?: number;
+  /** A Greek word that is not in all main editions. */
+  partial?: true;
+  /** Belongs to an addition of the LXX: one of its words, or the reference before them. */
+  addition?: "word" | "label";
 }
 
 export interface BookTitleLine {
@@ -390,8 +400,9 @@ export function breakLines(segment: Segment): { lines: BookLine[]; star: boolean
     // verse 1 of a chapter is named by the chapter number
     const named = newVerse && !(newChapter && word.verse === 1);
     const width = widthOf(word.text) + tracking * word.text.length;
-    if (line && line.items.length > 0 && (asterisk || !fits(width))) {
-      const broken = asterisk ? undefined : split(word.text);
+    const crowded = !!script && named && (line?.verses.length ?? 0) >= MAX_LINE_VERSES;
+    if (line && line.items.length > 0 && (asterisk || crowded || !fits(width))) {
+      const broken = asterisk || crowded ? undefined : split(word.text);
       if (broken) {
         add({ word: index, text: broken.head, part: "start" }, broken.width);
         if (named) line.verses.push(word.verse);
@@ -401,7 +412,7 @@ export function breakLines(segment: Segment): { lines: BookLine[]; star: boolean
         add({ word: index, text: broken.rest, part: "end" }, rest);
         continue;
       }
-      close(false);
+      close(crowded);
     }
     if (!line) open();
     if (asterisk) add({ word: null, text: "*" }, star);
