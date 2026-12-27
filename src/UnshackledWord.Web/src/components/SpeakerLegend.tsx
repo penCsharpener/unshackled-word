@@ -79,13 +79,12 @@ function LegendContent({ entries, status, mode, onRetry }: SpeakerLegendProps) {
 }
 
 /**
- * The legend of the book view. From `laptop` the names stand in the page bar, cut off by whole names; the button opens a
- * popover upwards with all of them. It never changes the height of the bar.
+ * The legend of the book view: a button in the page bar that opens a popover upwards with the names. It never changes the
+ * height of the bar.
  */
 function BarLegend(props: SpeakerLegendProps) {
   const { entries, status } = props;
   const { t } = useTranslation();
-  const nameOf = useEntryName();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -115,15 +114,6 @@ function BarLegend(props: SpeakerLegendProps) {
   const counted = count > 0 ? t("bible.speakers.button", { count }) : t("bible.speakers.menu");
   return (
     <div ref={root} className="speaker-bar">
-      {count > 0 && (
-        <ul aria-label={t("bible.speakers.legend")} className="speaker-bar-names">
-          {entries.map((e) => (
-            <li key={`${e.key}:${e.color}`}>
-              <SpeakerName name={nameOf(e)} color={e.color} />
-            </li>
-          ))}
-        </ul>
-      )}
       <Button
         ref={trigger}
         variant="ghost"

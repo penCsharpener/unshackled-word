@@ -463,7 +463,7 @@ describe("the LXX in the book view", () => {
   it("opens the entry of the LXX word, shows dashes and muted additions with their label", async () => {
     const user = userEvent.setup();
     await renderPage("lxx");
-    expect(texts()).toEqual(["Deutsch", "Grundtext", "LXX*"]);
+    expect(texts()).toEqual(["De", "א", "LXX*"]);
     expect(screen.getByTitle("In der LXX nicht vorhanden")).toHaveTextContent("–");
     const [label, added] = document.querySelectorAll(".book-page [data-addition]");
     expect(label).toHaveTextContent("Mal 1,4.1");
@@ -486,12 +486,12 @@ describe("the LXX in the book view", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     await waitFor(() => expect(router.state.location.pathname).toBe("/bible/40/1"));
     await waitFor(() => expect(word(1, 1)).toHaveTextContent("ω1.1"));
-    expect(texts()).toEqual(["Deutsch", "Grundtext*"]);
+    expect(texts()).toEqual(["De", "α*"]);
     expect(localStorage.getItem(BOOK_TEXT_KEY)).toBe('"lxx"');
     expect(asked.some((path) => path.startsWith("/originalText/40?text=lxx"))).toBe(false);
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     await waitFor(() => expect(word(1, 1)).toHaveTextContent("λ1.1"));
-    expect(texts()).toEqual(["Deutsch", "Grundtext", "LXX*"]);
+    expect(texts()).toEqual(["De", "א", "LXX*"]);
   });
 
   it("follows the text form of Daniel that is chosen in the panel", async () => {

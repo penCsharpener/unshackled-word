@@ -68,24 +68,34 @@ function ZoomButtons({ zoom }: { zoom: BookZoom }) {
   );
 }
 
+/** What the narrow bar writes on the buttons; the full names are their accessible names and tips. */
+const shortText = (text: BookText, hebrew: boolean) =>
+  text === "de" ? "De" : text === "lxx" ? "LXX" : hebrew ? "א" : "α";
+
 /** Which text the pages show. Reads and stores `uw.book.text` itself; a choice the open book does not have stays stored. */
 function TextSwitch({ texts }: { texts: readonly BookText[] }) {
   const { t } = useTranslation();
   const shown = shownBookText(useBookTextChoice(), texts);
+  // the LXX is offered in the Old Testament only
+  const hebrew = texts.includes("lxx");
   return (
-    <fieldset className="book-bar-text" title={t("bible.book.text.hint")}>
+    <fieldset className="book-bar-text">
       <legend className="sr-only">{t("bible.book.text.label")}</legend>
       {texts.map((text) => (
         <Button
           key={text}
           variant="secondary"
           size="sm"
+          aria-label={t(`bible.book.text.${text}`)}
+          title={`${t(`bible.book.text.${text}`)} (${t("bible.book.text.hint")})`}
           aria-pressed={shown === text}
           onClick={() => {
             if (text !== shown) setBookText(text);
           }}
         >
-          {t(`bible.book.text.${text}`)}
+          <span className={text === "original" ? "font-original" : undefined}>
+            {shortText(text, hebrew)}
+          </span>
         </Button>
       ))}
     </fieldset>

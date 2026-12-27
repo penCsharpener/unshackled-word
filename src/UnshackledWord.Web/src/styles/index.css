@@ -1128,31 +1128,13 @@
     font-size: var(--text-sm);
   }
 
-  /* The legend in the page bar of the book: names from `laptop`, cut off by whole names (they wrap out of sight). */
+  /* The legend in the page bar of the book: a button with a popover. */
   .speaker-bar {
     position: relative;
     display: flex;
     min-width: 0;
     align-items: center;
     gap: calc(var(--spacing) * 3);
-  }
-
-  .speaker-bar-names {
-    display: none;
-    /* takes the room that is left and asks for none, or the names would push the page buttons aside */
-    width: 0;
-    flex-grow: 1;
-    height: 1lh;
-    min-width: 0;
-    flex-wrap: wrap;
-    column-gap: calc(var(--spacing) * 4);
-    overflow: hidden;
-  }
-
-  @media (min-width: 75rem) {
-    .speaker-bar-names {
-      display: flex;
-    }
   }
 
   .speaker-popover {
