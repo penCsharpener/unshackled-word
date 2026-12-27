@@ -11,7 +11,8 @@ public static class MaculaLanguages
 /// One row of a MACULA TSV: a Greek word or a Hebrew morpheme (roadmap 0033.3). <see cref="Id"/> is the <c>xml:id</c>; the referent ids are normalized to
 /// <c>xml:id</c> (the Hebrew <c>participantref</c> drops the <c>o</c> prefix in the source). <see cref="HeadId"/>, <see cref="Relation"/> and
 /// <see cref="HeadElided"/> are derived from the syntax trees (roadmap 0033.4, <c>MaculaHeadResolver</c>); the STEP word follows from the alignment, which
-/// writes the column directly.
+/// writes the column directly. <see cref="Greek"/>, <see cref="GreekStrongs"/> (Hebrew only: MACULA's Septuagint equivalent, columns <c>greek</c> and
+/// <c>greekstrong</c> as delivered) and <see cref="Gloss"/> are empty when the TSV lacks the column; they are not imported yet (roadmap 0043.2).
 /// </summary>
 public sealed record MaculaToken(
     string Id,
@@ -26,7 +27,10 @@ public sealed record MaculaToken(
     IReadOnlyList<string> SubjectRefIds,
     string? HeadId = null,
     string Relation = MaculaRelations.Rel,
-    bool HeadElided = false);
+    bool HeadElided = false,
+    string Greek = "",
+    string GreekStrongs = "",
+    string Gloss = "");
 
 /// <summary>The derived label codes of <c>Relation</c> (roadmap 0033, 03-import-and-model.md).</summary>
 public static class MaculaRelations

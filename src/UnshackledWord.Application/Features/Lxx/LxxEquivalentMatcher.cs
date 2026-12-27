@@ -1,0 +1,158 @@
+using System.Globalization;
+using System.Text;
+
+namespace UnshackledWord.Application.Features.Lxx;
+
+/// <summary>One Hebrew morpheme with its MACULA <c>greek</c> cell and the LXX verse key of its aligned STEP word (roadmap 0043.2).</summary>
+public sealed record LxxEquivalentCell(string TokenId, int? LxxRefId, string Greek);
+
+/// <summary>One Swete word with the verse key of its <c>LxxVerses</c> row. The words of one key must come in reading order.</summary>
+public sealed record LxxEquivalentWord(int LxxWordId, int LxxRefId, string TextForm, string Greek);
+
+/// <summary>What the rule found for one cell. Only <see cref="Word"/> and <see cref="Form"/> are certain results.</summary>
+public enum LxxEquivalentOutcome
+{
+    /// <summary>The cell is empty or holds something that is not one Greek word.</summary>
+    NoCell,
+
+    /// <summary>No aligned STEP word, or no LXX verse for its key.</summary>
+    NoVerse,
+
+    /// <summary>The form is missing in Swete or occurs there less often than in MACULA.</summary>
+    Missing,
+
+    /// <summary>The form occurs often enough, but the Swete words with this key are spelled differently.</summary>
+    Ambiguous,
+
+    /// <summary>The Greek word is certain, its position in the verse is not.</summary>
+    Form,
+
+    /// <summary>Exactly this Swete word.</summary>
+    Word,
+}
+
+/// <param name="Form">Swete's spelling without punctuation; null unless <see cref="Outcome"/> is <c>Word</c> or <c>Form</c>.</param>
+/// <param name="LxxWordId">Set only for <see cref="LxxEquivalentOutcome.Word"/>.</param>
+public sealed record LxxEquivalentResult(string TokenId, LxxEquivalentOutcome Outcome, string? Form = null, int? LxxWordId = null);
+
+/// <summary>
+/// The matching rule of roadmap 0043 (03-matching-and-model.md): MACULA's Greek is only a pointer to a word of the Swete verse with the same
+/// <c>LxxRefId</c>. Daniel uses the Old Greek. No assignment by order, no guesses. Pure, thread-safe.
+/// </summary>
+public static class LxxEquivalentMatcher
+{
+    private const string OldGreek = "og";
+
+    /// <summary>One result per cell, in no particular order. Cells and words may span any number of verses.</summary>
+    public static IReadOnlyList<LxxEquivalentResult> Match(IReadOnlyList<LxxEquivalentCell> cells, IReadOnlyList<LxxEquivalentWord> words)
+    {
+        var verses = words.Where(w => w.TextForm is "" or OldGreek).ToLookup(w => w.LxxRefId);
+        var results = new List<LxxEquivalentResult>(cells.Count);
+        foreach (var verse in cells.GroupBy(c => c.LxxRefId))
+        {
+            var keyed = verse.Select(c => (Cell: c, Key: IsCountingCell(c.Greek) ? Key(c.Greek) : null)).ToList();
+            var cellCounts = keyed.Where(c => c.Key is not null).CountBy(c => c.Key!).ToDictionary(StringComparer.Ordinal);
+            var swete = verse.Key is int refId
+                ? verses[refId].ToLookup(w => Key(w.Greek), StringComparer.Ordinal)
+                : null;
+
+            foreach (var (cell, key) in keyed)
+            {
+                results.Add(key is null
+                    ? new LxxEquivalentResult(cell.TokenId, LxxEquivalentOutcome.NoCell)
+                    : swete is null || swete.Count == 0
+                        ? new LxxEquivalentResult(cell.TokenId, LxxEquivalentOutcome.NoVerse)
+                        : MatchCell(cell.TokenId, swete[key].ToList(), cellCounts[key]));
+            }
+        }
+
+        return results;
+    }
+
+    private static LxxEquivalentResult MatchCell(string tokenId, List<LxxEquivalentWord> candidates, int cellCount)
+    {
+        if (candidates.Count == 0 || candidates.Count < cellCount)
+        {
+            return new LxxEquivalentResult(tokenId, LxxEquivalentOutcome.Missing);
+        }
+
+        if (candidates.Count == 1 && cellCount == 1)
+        {
+            return new LxxEquivalentResult(tokenId, LxxEquivalentOutcome.Word, StripPunctuation(candidates[0].Greek), candidates[0].LxxWordId);
+        }
+
+        var normal = LxxFormNormalizer.Normalize(candidates[0].Greek);
+        if (candidates.Any(c => LxxFormNormalizer.Normalize(c.Greek) != normal))
+        {
+            return new LxxEquivalentResult(tokenId, LxxEquivalentOutcome.Ambiguous);
+        }
+
+        // Identical spellings are kept as written; otherwise (grave, capital) the normal form is the common one.
+        var first = StripPunctuation(candidates[0].Greek);
+        var form = candidates.All(c => StripPunctuation(c.Greek) == first) ? first : normal;
+        return new LxxEquivalentResult(tokenId, LxxEquivalentOutcome.Form, form);
+    }
+
+    /// <summary>Only Greek letters, accents and the elision mark, with at least one letter.</summary>
+    public static bool IsCountingCell(string? greek)
+    {
+        if (string.IsNullOrEmpty(greek))
+        {
+            return false;
+        }
+
+        var hasLetter = false;
+        foreach (var c in greek.Normalize(NormalizationForm.FormD))
+        {
+            if (IsGreekLetter(c))
+            {
+                hasLetter = true;
+            }
+            else if (!IsElision(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            {
+                return false;
+            }
+        }
+
+        return hasLetter;
+    }
+
+    /// <summary>The comparison key: letters only, no accents or breathings, lower case, ς = σ and ξ = χ (MACULA writes χ as ξ). Never shown.</summary>
+    public static string Key(string greek)
+    {
+        var builder = new StringBuilder(greek.Length);
+        foreach (var c in greek.Normalize(NormalizationForm.FormD))
+        {
+            if (char.IsLetter(c) && !IsElision(c))
+            {
+                builder.Append(char.ToLowerInvariant(c) switch
+                {
+                    'ς' => 'σ',
+                    'ξ' => 'χ',
+                    var lower => lower,
+                });
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static string StripPunctuation(string greek)
+    {
+        var builder = new StringBuilder(greek.Length);
+        foreach (var c in greek.Normalize(NormalizationForm.FormD))
+        {
+            if (char.IsLetter(c) || IsElision(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString().Normalize(NormalizationForm.FormC);
+    }
+
+    private static bool IsGreekLetter(char c) => char.IsLetter(c) && c is (>= '\u0370' and <= '\u03FF') or (>= '\u1F00' and <= '\u1FFF') && !IsElision(c);
+
+    // Koronis, psili, right single quote, modifier apostrophe, apostrophe
+    private static bool IsElision(char c) => c is '\u1FBD' or '\u1FBF' or '\u2019' or '\u02BC' or '\'';
+}

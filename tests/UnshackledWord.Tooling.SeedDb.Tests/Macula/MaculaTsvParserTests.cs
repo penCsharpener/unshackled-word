@@ -60,6 +60,17 @@ public class MaculaTsvParserTests
     }
 
     [Fact]
+    public void Hebrew_rows_carry_the_greek_equivalent_and_the_gloss()
+    {
+        const string tsv = "xml:id\tref\tclass\ttext\tsubjref\tparticipantref\tgreek\tgreekstrong\tgloss\n"
+                           + "o010010010012\tGEN 1:1!1\tnoun\tרֵאשִׁית\t\t\tἀρξῇ\t746\tbeginning\n";
+
+        var token = MaculaTsvParser.ParseHebrew(new StringReader(tsv)).Single();
+
+        (token.Greek, token.GreekStrongs, token.Gloss).ShouldBe(("ἀρξῇ", "746", "beginning"));
+    }
+
+    [Fact]
     public void A_bad_ref_names_its_line()
     {
         const string bad = "xml:id\tref\tclass\ttext\tsubjref\treferent\nn1\tXXX 1:1!1\tnoun\ta\t\t\n";

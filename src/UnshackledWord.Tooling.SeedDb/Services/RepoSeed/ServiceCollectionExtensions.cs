@@ -36,6 +36,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ISeedVerb, CompositionFromVocabVerb>();
         services.AddScoped<ISeedVerb, CompositionToVocabVerb>();
         services.AddScoped<ISeedVerb, SyntaxCheckVerb>();
+        services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxEquivalentRepository, UnshackledWord.Infrastructure.Lxx.LxxEquivalentRepository>();
+        services.AddScoped<ISeedVerb, LxxEquivalentsCheckVerb>();
         services.TryAddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerChapterRepository, UnshackledWord.Infrastructure.Speakers.SpeakerChapterRepository>();
         services.TryAddScoped<UnshackledWord.Application.Repositories.IVerseMappingRepository, UnshackledWord.Infrastructure.Repositories.VerseMappingRepository>();
         services.TryAddScoped<UnshackledWord.Application.Features.Lxx.ILxxReadRepository, UnshackledWord.Infrastructure.Lxx.LxxReadRepository>();

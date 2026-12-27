@@ -15,4 +15,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-27)
 
-Planned, nothing implemented. 0043.1 decided on 2026-12-27: the maintainer accepts MACULA's stated CC BY 4.0 licence for `greek`/`greekstrong`, although the edition and alignment behind them are unknown (possibly CATSS). Next is 0043.2.
+0043.2 implemented (0.28.0), waiting for the maintainer to tick the sample (`temp/lxx/lxx-equivalents-sample.tsv`); no 0043.3 before the error rate is in [02a](02a-measurements.md). 0043.1 decided on 2026-12-27: the maintainer accepts MACULA's stated CC BY 4.0 licence for `greek`/`greekstrong`, although the edition and alignment behind them are unknown (possibly CATSS).

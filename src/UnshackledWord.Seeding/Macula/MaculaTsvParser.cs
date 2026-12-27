@@ -23,6 +23,11 @@ public static class MaculaTsvParser
 
         int Column(string name) => columns.TryGetValue(name, out var index) ? index : throw new FormatException($"MACULA TSV has no column '{name}'.");
 
+        int OptionalColumn(string name) => columns.GetValueOrDefault(name, -1);
+
+        var greekColumn = OptionalColumn("greek");
+        var greekStrongsColumn = OptionalColumn("greekstrong");
+        var glossColumn = OptionalColumn("gloss");
         var idColumn = Column("xml:id");
         var refColumn = Column("ref");
         var classColumn = Column("class");
@@ -40,7 +45,7 @@ public static class MaculaTsvParser
             }
 
             var cells = line.Split(Tab);
-            string Cell(int index) => index < cells.Length ? cells[index] : string.Empty;
+            string Cell(int index) => index >= 0 && index < cells.Length ? cells[index] : string.Empty;
 
             var id = Cell(idColumn);
             if (id.Length == 0 || !TryParseRef(Cell(refColumn), out var bookId, out var chapter, out var verse, out var wordNo))
@@ -56,7 +61,8 @@ public static class MaculaTsvParser
             }
 
             yield return new MaculaToken(id, bookId, chapter, verse, wordNo, morphemeNo, Cell(textColumn), Cell(classColumn),
-                SplitIds(Cell(referentColumn), hebrew), SplitIds(Cell(subjectColumn), hebrew));
+                SplitIds(Cell(referentColumn), hebrew), SplitIds(Cell(subjectColumn), hebrew),
+                Greek: Cell(greekColumn), GreekStrongs: Cell(greekStrongsColumn), Gloss: Cell(glossColumn));
         }
     }
 
