@@ -93,7 +93,7 @@ function TextSwitch({ texts }: { texts: readonly BookText[] }) {
             if (text !== shown) setBookText(text);
           }}
         >
-          <span className={text === "original" ? "font-original" : undefined}>
+          <span className={text === "original" ? "font-original text-xl leading-none" : undefined}>
             {shortText(text, hebrew)}
           </span>
         </Button>
