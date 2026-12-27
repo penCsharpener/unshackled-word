@@ -145,7 +145,6 @@ public static class LxxReadSql
                                   ORDER BY l."SortOrder", w."Position"
                                   """;
 
-
     /// <summary>One word with its unit and tag (any status). Parameter LxxWordId.</summary>
     public const string Word = """
                                SELECT w."Id"

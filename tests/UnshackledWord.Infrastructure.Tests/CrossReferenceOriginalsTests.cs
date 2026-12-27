@@ -25,10 +25,11 @@ public class CrossReferenceOriginalsTests
         new() { Id = id, HebRefId = refId, Position = position, Original = text, MorphologyCode = code };
 
     [Fact]
-    public void Build_JoinsWordsInReadingOrder_AndMarksGreek()
+    public void Build_KeepsTheReadingOrder_AndMarksGreek()
     {
+        // two STEP verses in one reader verse: the positions begin again
         var result = CrossReferenceOriginals.Build(
-            [Word(2, Joh11, 2, "ἦν", "V-IAI-3S"), Word(1, Joh11, 1, "Ἐν", "PREP"), Word(3, Joh11, 3, "ὁ", "T-NSM")], hebrew: false);
+            [Word(1, Joh11, 1, "Ἐν", "PREP"), Word(2, Joh11, 2, "ἦν", "V-IAI-3S"), Word(3, Joh11, 1, "ὁ", "T-NSM")], hebrew: false);
 
         result[Joh11].Language.ShouldBe("greek");
         result[Joh11].Text.ShouldBe("Ἐν ἦν ὁ");
@@ -62,7 +63,7 @@ public class CrossReferenceOriginalsTests
     public void BuildStrongs_ReturnsDistinctKeysInReadingOrder_AndIgnoresWordsWithoutStrongs()
     {
         var result = CrossReferenceOriginals.BuildStrongs(
-            [Keyed(3, Joh11, 3, "G2316"), Keyed(1, Joh11, 1, "G0746"), Keyed(2, Joh11, 2, null), Keyed(4, Joh11, 4, "G0746"), Keyed(5, Spr822, 1, null)],
+            [Keyed(1, Joh11, 1, "G0746"), Keyed(2, Joh11, 2, null), Keyed(3, Joh11, 1, "G2316"), Keyed(4, Joh11, 2, "G0746"), Keyed(5, Spr822, 1, null)],
             new HashSet<string>());
 
         result[Joh11].ShouldBe(["G0746", "G2316"]);

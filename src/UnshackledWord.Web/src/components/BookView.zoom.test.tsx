@@ -47,16 +47,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The same pages laid out anew, as after a switch of the text. */
+const otherPages = pages.map((page) => ({ ...page }));
+let switchText: () => void = () => undefined;
+
 const renderWord = vi.fn((_: number, text: string) => <span>{text}</span>);
 const content = { renderWord, renderNumber: (_: number, verse: number) => verse };
 
 function Book() {
   const [anchor, setAnchor] = useState<number | "end">(0);
+  const [other, setOther] = useState(false);
+  switchText = () => setOther((now) => !now);
   return (
     <BookView
       bookId={50}
       geometry={DEFAULT_BOOK_GEOMETRY}
-      pages={pages}
+      pages={other ? otherPages : pages}
       words={words}
       anchor={anchor}
       rangeOf={rangeOf}
@@ -142,6 +148,20 @@ describe("BookView zoom", () => {
     expect(percent()).toBe("125 %");
     fireEvent.click(screen.getByRole("button", { name: "Zurückblättern" }));
     expect(percent()).toBe("125 %");
+  });
+
+  it("keeps the view where it is when the text of the zoomed page is switched", () => {
+    render(<Book />);
+    key("+");
+    region().scrollTop = 700;
+    act(() => switchText());
+    expect(region().scrollTop).toBe(700);
+    expect(percent()).toBe("125 %");
+    // at 100 % the active word is brought into view as ever
+    key("0");
+    region().scrollTop = 700;
+    act(() => switchText());
+    expect(region().scrollTop).toBeLessThan(700);
   });
 
   it("goes back to 100 % when the stage changes, not on a resize within it", () => {

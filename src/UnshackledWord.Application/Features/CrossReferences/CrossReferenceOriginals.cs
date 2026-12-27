@@ -14,6 +14,7 @@ public static class CrossReferenceOriginals
     /// <summary>
     /// One entry per verse that has words. Greek is "greek". OT verses are "hebrew", or "aramaic" when more than half of the
     /// verse's words have an Aramaic grammar code (STEP codes start with <c>A</c>, Hebrew ones with <c>H</c>).
+    /// <paramref name="words"/> are in reading order: where one reader verse holds two STEP verses, the positions begin again.
     /// </summary>
     public static Dictionary<int, VerseOriginalTextResponse> Build(IEnumerable<ChapterOriginalWordRow> words, bool hebrew)
     {
@@ -23,12 +24,12 @@ public static class CrossReferenceOriginals
                 g => g.Key,
                 g =>
                 {
-                    var ordered = g.OrderBy(w => w.Position).ThenBy(w => w.Id).ToList();
-                    var aramaic = hebrew && ordered.Count(w => w.MorphologyCode?.TrimStart().StartsWith('A') == true) * 2 > ordered.Count;
+                    var verse = g.ToList();
+                    var aramaic = hebrew && verse.Count(w => w.MorphologyCode?.TrimStart().StartsWith('A') == true) * 2 > verse.Count;
                     return new VerseOriginalTextResponse
                     {
                         Language = !hebrew ? "greek" : aramaic ? "aramaic" : "hebrew",
-                        Text = JoinWords(ordered.Select(w => w.Original.Trim()).Where(t => t.Length > 0)),
+                        Text = JoinWords(verse.Select(w => w.Original.Trim()).Where(t => t.Length > 0)),
                     };
                 });
     }
@@ -54,7 +55,7 @@ public static class CrossReferenceOriginals
     private static readonly Regex BaseNumberPattern = new(@"[GH]\d+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Distinct Strong's keys per verse in order of first position. Words without a Strong's number and keys whose base number is
+    /// Distinct Strong's keys per verse in the order of <paramref name="words"/> (reading order). Words without a Strong's number and keys whose base number is
     /// in <paramref name="frequentBases"/> (see <see cref="BaseNumber"/>) are left out; a verse without keys has no entry.
     /// </summary>
     public static Dictionary<int, List<string>> BuildStrongs(IEnumerable<ChapterOriginalWordRow> words, IReadOnlySet<string> frequentBases)
@@ -63,8 +64,6 @@ public static class CrossReferenceOriginals
         foreach (var group in words.GroupBy(w => w.HebRefId))
         {
             var keys = group
-                .OrderBy(w => w.Position)
-                .ThenBy(w => w.Id)
                 .Select(w => w.Strongs?.Trim())
                 .Where(k => !string.IsNullOrEmpty(k))
                 .Select(k => k!)

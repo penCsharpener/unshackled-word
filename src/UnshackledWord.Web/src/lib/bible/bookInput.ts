@@ -157,7 +157,8 @@ function listenZoom(element: HTMLElement, zoom: BookZoom): () => void {
   const onUp = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.id) return;
     // the click that ends a drag opens nothing
-    if (drag.moved) element.addEventListener("click", swallow, { capture: true, once: true });
+    if (drag.moved && event.type === "pointerup")
+      element.addEventListener("click", swallow, { capture: true, once: true });
     element.removeAttribute("data-panning");
     drag = undefined;
   };

@@ -337,6 +337,8 @@ export function BookView({
   );
 
   const shown = position && `${stage}:${position.page}:${position.column}`;
+  /** The shown part and the active word of the last rendering. */
+  const before = useRef<string>(undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when another part is shown
   useLayoutEffect(() => {
     const { position } = latest.current;
@@ -374,8 +376,12 @@ export function BookView({
       element.scrollTop = 0;
       element.scrollLeft = left;
     } else if (turn) area.current.scrollTop = turn > 0 ? 0 : area.current.scrollHeight;
-    else reveal(true);
+    // another text on the same zoomed page: the view stays where the reader has moved it
+    else if (zoom.get() === 1 || before.current !== `${shown}:${anchor}`) reveal(true);
   }, [shown, pages]);
+  useLayoutEffect(() => {
+    before.current = `${shown}:${anchor}`;
+  });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per followed link
   useLayoutEffect(() => {

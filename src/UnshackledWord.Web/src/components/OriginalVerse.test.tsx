@@ -54,6 +54,24 @@ function renderMargin() {
 
 const word = () => screen.getAllByRole("link")[0] as HTMLElement;
 
+it("keeps the order of the server where a verse holds two source verses, whose positions begin again", () => {
+  const words = ["אחד", "שנים", "שלשה"].map((original, i) => ({
+    id: i + 1,
+    position: [1, 2, 1][i] ?? 0,
+    original,
+  })) as VerseMappingOriginalWord[];
+  const { container } = render(
+    <Providers>
+      <OriginalVerse
+        variant="margin"
+        reference="Psalm 34,22"
+        data={{ language: "hebrew", originalWords: words }}
+      />
+    </Providers>,
+  );
+  expect(container.textContent).toMatch(/אחד\s*שנים\s*שלשה/);
+});
+
 describe("OriginalVerse margin", () => {
   afterEach(() => vi.restoreAllMocks());
 

@@ -6,7 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import { BOOK_EDITION_KEY, resetBookSettings, setBookEdition } from "@/lib/bible/bookSettings";
+import {
+  BOOK_EDITION_KEY,
+  resetBookSettings,
+  setBookEdition,
+  setBookText,
+} from "@/lib/bible/bookSettings";
 import { setReaderView } from "@/lib/bible/readerView";
 import type {
   BibleStructureBook,
@@ -19,6 +24,7 @@ import { ChapterPage } from "./ChapterPage";
 
 vi.mock("@/lib/bible/bookMeasure", async () => ({
   measureBookText: (await import("@/test/fixtures/bookMeasure")).measureFromTable,
+  measureOriginalText: () => (text: string) => text.length * 0.5,
 }));
 vi.mock("@mdxeditor/editor", () => import("@/test/mdxEditorMock"));
 
@@ -57,6 +63,39 @@ const chapterWords = (bibleBookId: number): GetWordsOfChapterResponse => ({
       wordInContext: word,
     })),
   ),
+});
+/** Two Greek words per verse, mapped to its first and its last German word. */
+const originalWords = (bookId: number, verse: number) =>
+  [0, 1].map((at) => ({
+    id: bookId * 100 + verse * 2 + at,
+    original: `ω${bookId}.${verse}.${at}`,
+  }));
+const originalText = (bibleBookId: number) => ({
+  bibleBookId,
+  text: "original",
+  language: "greek",
+  verses: textOf(bibleBookId).verses.map((v) => ({
+    hebRefId: v.hebRefId,
+    ids: originalWords(bibleBookId, v.verse).map((w) => w.id),
+    words: originalWords(bibleBookId, v.verse).map((w) => w.original),
+    links: [
+      [1, 0],
+      [20, 1],
+    ],
+  })),
+});
+const chapterOriginals = (bibleBookId: number) => ({
+  bibleBookId,
+  chapter: 1,
+  language: "greek",
+  verses: textOf(bibleBookId).verses.map(({ verse }) => ({
+    verse,
+    words: originalWords(bibleBookId, verse).map((w, i) => ({ ...w, position: i + 1 })),
+    links: originalWords(bibleBookId, verse).map((w, i) => ({
+      germanId: bibleBookId * 10_000 + verse * 100 + i * 19,
+      originalId: w.id,
+    })),
+  })),
 });
 
 const edition: PrintLayout = {
@@ -120,6 +159,10 @@ function stubFetch() {
       if (text) return json(textOf(Number(text[1])));
       const words = path.match(/^\/elberfelder\/chapterWords\/bookId\/(\d+)\/chapterId\/1$/);
       if (words) return json(chapterWords(Number(words[1])));
+      const original = path.match(/^\/originalText\/(\d+)$/);
+      if (original) return json(originalText(Number(original[1])));
+      const originals = path.match(/^\/elberfelder\/chapterOriginals\/bookId\/(\d+)\//);
+      if (originals) return json(chapterOriginals(Number(originals[1])));
       if (path.startsWith("/notes/chapter/")) return json({ notes: [] });
       return new Response("{}", { status: 404 });
     }),
@@ -152,6 +195,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   setReaderView("flow");
+  setBookText("de");
   resetBookSettings();
   setBookEdition(undefined);
   localStorage.clear();
@@ -270,6 +314,30 @@ describe("book view with a printed edition", () => {
     );
     // the same page stays open
     expect(await page(101)).toBeInTheDocument();
+  });
+
+  it("opens an original word of another book whose verse began on the page before", async () => {
+    // page 102, on another spread than 101, begins in the middle of Epheser 1,9
+    columns = columnsOf([0, 3, 8, 15, 22, 25]);
+    for (const column of columns.columns) if (column.page === 102) column.position = 11;
+    setBookText("original");
+    const user = userEvent.setup();
+    const router = renderPage();
+    await page(102);
+    const original = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-original-id="4919"]')].find(
+        (element) => !element.closest("[inert]"),
+      ) as HTMLElement;
+    await waitFor(() => expect(original()).toHaveTextContent("ω49.9.1"));
+    // the shown part is reported after its painting: the words of the open book are linked then
+    await waitFor(() =>
+      expect(document.querySelector('[data-original-id="5002"]')).toHaveAttribute("data-word-key"),
+    );
+    await user.click(original());
+    await waitFor(() => expect(router.state.location.pathname).toBe("/bible/49/1"));
+    await waitFor(() => expect(original()).toHaveAttribute("aria-expanded", "true"));
+    expect(screen.getAllByRole("dialog")[0]).toHaveTextContent("Epheser 1,9");
+    expect(await page(102)).toBeInTheDocument();
   });
 
   it("tells recorded pages from estimated ones and follows the side of even pages", async () => {

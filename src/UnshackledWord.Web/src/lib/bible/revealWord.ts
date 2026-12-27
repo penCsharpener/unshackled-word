@@ -16,7 +16,9 @@ export function chooseWordElement(element: HTMLElement | undefined): void {
 /** The shown word with this `wordKey`; on a page with original text a word that is mapped to it. */
 export function wordElement(key: string): HTMLElement | null {
   if (chosen?.isConnected && chosen.dataset.wordKey === key) return chosen;
-  return document.querySelector<HTMLElement>(`[data-word-key="${key}"]`);
+  const found = [...document.querySelectorAll<HTMLElement>(`[data-word-key="${key}"]`)];
+  // not on the hidden neighbour of the shown page or column, if it is on the shown one too
+  return found.find((element) => !element.closest("[inert]")) ?? found[0] ?? null;
 }
 
 /** What bringing words into view has scrolled a book area, to give it back. */

@@ -41,6 +41,8 @@ export interface WordDetailPanelProps {
   placement: FlyoutPlacement;
   /** e.g. "Philipper 4" */
   chapterLabel: string;
+  /** Where several chapters are shown: the label of the open word's own one, before the address has followed it. Stable. */
+  chapterName?: (chapter: number) => string;
   actions: WordDetailActions;
   canEditMapping: boolean;
   /** the word was opened with the keyboard: the detail takes the focus, as it is far away in the tab order */
@@ -99,7 +101,8 @@ function OpenWord({
   id,
   store,
   placement,
-  chapterLabel,
+  chapterLabel: shownChapter,
+  chapterName,
   actions,
   canEditMapping,
   takesFocus,
@@ -117,7 +120,9 @@ function OpenWord({
   const recent = useSyncExternalStore(store.subscribe, store.recent);
   const detail = useWordDetail(open.word, open.verseWords);
   const speakerSetting = useSpeakerSetting();
-  const speakers = useChapterSpeakers(chapterOf(open.key), level, true);
+  const chapterRef = chapterOf(open.key);
+  const chapterLabel = (chapterRef && chapterName?.(chapterRef.chapter)) ?? shownChapter;
+  const speakers = useChapterSpeakers(chapterRef, level, true);
   const speaker =
     speakers.data && open.word.position !== undefined
       ? wordSpeaker(speakers.data, open.verse, open.word.position, speakerSetting, i18n.language)

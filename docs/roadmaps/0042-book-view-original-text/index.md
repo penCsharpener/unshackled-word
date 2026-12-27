@@ -30,7 +30,10 @@ Implemented. Only checks by the maintainer are open.
 - Zoom: in the column stage a turned page starts where the lines of the column begin, not at its outer edge, which would cut them off.
 - The interim hint of 0042.4f for the Old Testament was not needed.
 - `GET api/originalText/{book}`: Psalms is 1.56 MB uncompressed; brotli (what browsers get) 301 KB original and 257 KB LXX, gzip 246 KB and 244 KB. A request takes about 0.2 s, a 304 about 0.15 s (dev build).
-- Found on the way and fixed (0.27.1): where one Elb1871 verse holds two STEP verses (Num 7:88, Ps 13:6, 34:22, Isa 63:19, 2 Cor 13:12), "Grundtext" mixed the words of both by position. They now follow each other.
+- Found on the way and fixed (0.27.1): where one Elb1871 verse holds two STEP verses (Num 7:88, Ps 13:6, 34:22, Isa 63:19, 2 Cor 13:12), "Grundtext" mixed the words of both by position. They now follow each other. The review found that the panel "Grundtext" and the texts of cross references still sorted them by position (Ps 34:22, 2 Cor 13:12); both now keep the order of the server. The queries of the mapping editor and of the mapping agents were not touched.
+- 1 Samuel 20:42 and 21:1 share one STEP verse, so its 27 words stand in both verses, as in the chapter view. It is the only such place.
+- Two original words mapped to the same German word share one detail: a click on the second one closes it, as in the side panel.
+- Fixed in the review: with "LXX" chosen, clicks in the New Testament did nothing unless the panel "Grundtext" was open; a word of another Bible book on the same pages turned to the page where its verse begins and did not open; the title of the word detail briefly named the chapter before; switching the text of a zoomed page scrolled away to the active word; key `t` lost the keyboard focus; a card opened right after loading closed again.
 - Checked in Firefox on the test database: Psalm 3:2 opens "Jahwe", page 1300 opens in Greek, pages 591–596 show the same verses in the LXX as in German, 1 Samuel 17:12–31 has dashes, Malachi to Matthew and back. Ticking is covered by tests only (needs an account).
 
 ### Fit report (0042.8)

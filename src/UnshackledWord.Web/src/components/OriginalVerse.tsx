@@ -257,10 +257,9 @@ export function OriginalVerse({
   const [panelTip, setPanelTip] = useState<{ id: number; position: WordTipPosition }>();
   const isRtl = data.language === "hebrew";
   const lang = isRtl ? "he" : "grc";
-  const sorted = [...data.originalWords].sort((a, b) => a.position - b.position);
   // the edition filter only applies to the side panel and to Greek (Hebrew words carry no editionCodes)
   const { visible: words, hidden } = filterWordsByEdition(
-    sorted,
+    data.originalWords,
     variant === "margin" && data.language === "greek" ? edition : null,
   );
   // edition facts of Greek words (chapter originals); the catalog only loads when a word carries them

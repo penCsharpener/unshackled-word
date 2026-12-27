@@ -256,6 +256,39 @@ describe("words of the original text in the book view", () => {
     expect(word(2, 1)).toBeInTheDocument();
   });
 
+  it("opens every word in its own verse, also where the LXX is chosen for the New Testament", async () => {
+    const user = userEvent.setup();
+    await renderPage("lxx", "/bible/40/1");
+    expect(word(1, 1)).toHaveTextContent("ω1.1");
+    await linked();
+    for (const verse of [5, 2, 6, 1]) {
+      await user.click(word(verse, 1));
+      await waitFor(() => expect(word(verse, 1)).toHaveAttribute("aria-expanded", "true"));
+      const detail = screen.getAllByRole("dialog")[0];
+      expect(detail).toHaveTextContent(`Matthäus 1,${verse}`);
+      expect(detail).toHaveTextContent(`d40v${verse}w2`);
+      await waitFor(() => expect(active()).toBe(String(verse)));
+    }
+    await user.click(word(3, 2));
+    await waitFor(() => expect(card()).toHaveTextContent("Vater-Eintrag"));
+  });
+
+  it("keeps the focus in the book when the key T replaces the focused word", async () => {
+    const user = userEvent.setup();
+    await renderPage("original");
+    word(2, 2).focus();
+    await user.keyboard("t");
+    await waitFor(() => expect(word(2, 2)).toHaveTextContent("λ"));
+    expect(document.querySelector(".book-area")).toHaveFocus();
+    // typed text is no key
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    await user.keyboard("t");
+    expect(field).toHaveValue("t");
+    expect(localStorage.getItem(BOOK_TEXT_KEY)).toBe('"lxx"');
+    field.remove();
+  });
+
   it("opens the own entry of a word without a German one, by keyboard too", async () => {
     const user = userEvent.setup();
     await renderPage("original");

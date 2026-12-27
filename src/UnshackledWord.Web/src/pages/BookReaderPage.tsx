@@ -144,6 +144,8 @@ const escapeTaken = (event: KeyboardEvent) =>
 
 /** A clicked word of the original text or the LXX. */
 type OriginalEntry = Omit<OpenOriginal, "element">;
+/** One that waits, with the element that was clicked. */
+type PendingOriginal = OriginalEntry & { clicked: HTMLElement };
 
 /** Not on the hidden neighbour of the shown page or column. */
 const isOnScreen = (element: HTMLElement | null) => !!element && !element.closest("[inert]");
@@ -222,6 +224,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   /** The original text or the LXX is on the pages (not only chosen: until it is loaded they are German). */
   const onOriginal = laid.shownText !== "de";
   const chosenLxx = shownBookText(text, texts) === "lxx";
+  /** The open Bible book is shown in Hebrew or Greek: also in the New Testament while the LXX is chosen. */
+  const ownOriginal = onOriginal && !chosenLxx;
   /** The words of the laid out pages; with a printed edition they can reach into other Bible books. */
   const all = laid.words;
   /** Those of the open Bible book, which everything beside the page layout works on: they begin at `offset`. */
@@ -341,7 +345,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const [card] = useState(() => new OriginalCardStore());
   const cardId = useId();
   /** A clicked word of the original text whose links to the German words are not loaded yet. */
-  const pendingOriginal = useRef<OriginalEntry>(undefined);
+  const pendingOriginal = useRef<PendingOriginal>(undefined);
   const activeIndex = typeof anchor === "number" ? anchor - offset : undefined;
   const activeAt = activeIndex === undefined ? undefined : words?.[activeIndex];
   const [reported, setReported] = useState<{ start: number; end: number; of: typeof all }>();
@@ -535,14 +539,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     }
   });
 
-  // what waits for a word of one text would come up after switching back to it
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every other text
+  // what waits for a word of one text would come up after switching back to it; German pages shown while another book
+  // is loading end nothing
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for every other choice
   useLayoutEffect(() => {
     pendingFocus.current = undefined;
     pendingReveal.current = undefined;
     pendingOriginal.current = undefined;
-    card.close();
-  }, [laid.shownText]);
+  }, [text]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the word of the card is gone with its text
+  useLayoutEffect(() => card.close(), [laid.shownText]);
 
   // however a word was opened (click, step, "Zuletzt", original word): it becomes the active word, which stays visible
   const follow = useStableCallbacks({
@@ -677,9 +683,9 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       ...(rightMode ? [rightMode] : []),
       ...sheetTools,
       // the words on the pages lead to their German ones
-      ...(laid.shownText === "original" ? (["original"] as const) : []),
+      ...(ownOriginal ? (["original"] as const) : []),
     ],
-    showOriginal: leftMode === "original" || laid.shownText === "original",
+    showOriginal: leftMode === "original" || ownOriginal,
     tskCurate: side.tskCurate,
     onlyHighlighted: side.onlyHighlighted,
     words: selection,
@@ -757,7 +763,9 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   useEffect(() => {
     marks.hover();
     selection.hoverOriginals([]);
-    card.close();
+    // the shown part is reported after its painting: a word that was clicked before stays open
+    const element = card.opened()?.element;
+    if (element && !(element.isConnected && isOnScreen(element))) card.close();
   }, [marks, selection, card, visible]);
 
   /** A word of the laid out book as a point of the note selection: its verse as `bookVerseKey`. */
@@ -802,11 +810,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   };
   /** Opens the clicked original word as soon as it is known whether a German word is mapped to it. */
   const openOriginal = () => {
-    const entry = pendingOriginal.current;
-    if (entry?.bookId !== ref.bookId) return;
-    const element = [
-      ...document.querySelectorAll<HTMLElement>(`[data-original-id="${entry.id}"]`),
-    ].find(isOnScreen);
+    const pending = pendingOriginal.current;
+    if (pending?.bookId !== ref.bookId) return;
+    const { clicked, ...entry } = pending;
+    // the pages can have been laid out anew; two verses can share a word (1 Samuel 20:42 and 21:1)
+    const same = clicked.isConnected && clicked.dataset.originalId === String(entry.id);
+    const element = same
+      ? clicked
+      : [...document.querySelectorAll<HTMLElement>(`[data-original-id="${entry.id}"]`)].find(
+          isOnScreen,
+        );
     if (!element) return;
     const key = selection.germanKeyOf(entry.id);
     const known =
@@ -839,9 +852,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         openCard(entry, event.currentTarget);
         return;
       }
-      // a word of another Bible book on the page: its book is opened first
-      if (entry.bookId !== ref.bookId) turn(at);
-      pendingOriginal.current = entry;
+      // a word of another Bible book on the page: its book is opened first, at the part of the verse that is shown
+      if (entry.bookId !== ref.bookId) {
+        const near = reported?.of === all ? Math.max(at, reported?.start ?? 0) : at;
+        turn(near < (item.verse?.end ?? 0) ? near : at);
+      }
+      pendingOriginal.current = { ...entry, clicked: event.currentTarget };
       openOriginal();
     },
     hover: (event, item) => {
@@ -1065,6 +1081,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === "t") {
         event.preventDefault();
+        // a focused word is gone with its text
+        const area = document.querySelector<HTMLElement>(".book-area");
+        const focused = document.activeElement;
+        if (area?.contains(focused) || focused?.closest(".book-original-card")) {
+          area?.focus({ preventScroll: true });
+        }
         nextBookText(texts);
         return;
       }
@@ -1339,6 +1361,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           store={selection}
           placement={placement}
           chapterLabel={chapterLabel}
+          chapterName={chapterName}
           actions={detailActions}
           canEditMapping={signedIn}
           takesFocus={detailTakesFocus}
