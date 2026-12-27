@@ -19,3 +19,11 @@ public sealed class ChapterMappingRow
     public int StepWordId { get; set; }
     public int GermanVerse { get; set; }
 }
+
+/// <summary>A stored link of a book query: verse and position of the German word to an original word, added words excluded.</summary>
+public sealed class BookMappingRow
+{
+    public int HebRefId { get; set; }
+    public int GermanPosition { get; set; }
+    public int StepWordId { get; set; }
+}

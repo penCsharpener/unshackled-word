@@ -16,3 +16,5 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 In progress.
 
 - 0042.2f, 0042.3f: zoom implemented (0.27.0). Pinch was tried with synthetic touch events only, not on a real phone. In the column stage a turned page starts where the lines of the column begin, not at its outer edge, which would cut them off.
+- 0042.4, 0042.7: `GET api/originalText/{book}` implemented. Psalms is 1.56 MB uncompressed; brotli (what browsers get) 301 KB original and 257 KB LXX, gzip 246 KB and 244 KB. A request takes about 0.2 s, a 304 about 0.15 s (dev build).
+- Found on the way and fixed (0.27.1): where one Elb1871 verse holds two STEP verses (Num 7:88, Ps 13:6, 34:22, Isa 63:19, 2 Cor 13:12), "Grundtext" mixed the words of both by position. They now follow each other.

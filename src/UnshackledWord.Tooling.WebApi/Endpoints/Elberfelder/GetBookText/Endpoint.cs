@@ -1,10 +1,8 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using FastEndpoints;
 using FluentValidation;
-using Microsoft.Net.Http.Headers;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetBookText;
+using UnshackledWord.Tooling.WebApi.Extensions;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.Elberfelder.GetBookText;
 
@@ -31,13 +29,8 @@ public class Endpoint : Ep.Req<GetBookTextRequest>.Res<GetBookTextResponse>
             Verses = await BookTextQuery.ReadAsync(_reader, req.BibleBookId, req.Level)
         };
 
-        // The text changes with revision saves, maintainer jobs and CLI imports (another process), so nothing is kept on the server:
-        // the client keeps its copy and revalidates it each time against a hash of the content. Weak, since the bytes differ per encoding.
-        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(response)))}\"", isWeak: true);
-        HttpContext.Response.Headers.CacheControl = "public, no-cache";
-        HttpContext.Response.Headers.ETag = etag.ToString();
-
-        if (HttpContext.Request.GetTypedHeaders().IfNoneMatch.Any(x => x.Compare(etag, useStrongComparison: false)))
+        // The text changes with revision saves, maintainer jobs and CLI imports (another process).
+        if (HttpContext.MatchesContentETag(response))
         {
             await Send.ResultAsync(TypedResults.StatusCode(StatusCodes.Status304NotModified));
             return;

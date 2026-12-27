@@ -12,4 +12,7 @@ public interface IGreekEditionRepository
     /// <c>ReadingEditionsBuilder</c>). Words without any edition row (not imported) are not returned.
     /// </summary>
     Task<IReadOnlyList<ChapterWordEditionMarkRow>> GetChapterEditionMarksAsync(int bibleBookId, int chapter, CancellationToken token = default);
+
+    /// <summary>Those of the given words that are not in all main editions (roadmap 0042).</summary>
+    Task<IReadOnlyList<int>> GetPartialWordIdsAsync(IReadOnlyCollection<int> stepWordIds, CancellationToken token = default);
 }

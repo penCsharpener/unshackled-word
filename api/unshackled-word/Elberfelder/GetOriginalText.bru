@@ -1,0 +1,26 @@
+meta {
+  name: GetOriginalText
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}originalText/:bookId?text=original
+  body: none
+  auth: inherit
+}
+
+params:query {
+  text: original
+  ~text: lxx
+  ~form: og
+}
+
+params:path {
+  bookId: 19
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

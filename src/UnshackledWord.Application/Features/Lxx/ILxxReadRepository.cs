@@ -10,6 +10,12 @@ public interface ILxxReadRepository
     /// </summary>
     Task<LxxChapterRows> GetByHebRangeAsync(int fromHebRefId, int toHebRefId, CancellationToken token = default);
 
+    /// <summary>
+    /// The verse ids, units and words of <see cref="GetByHebRangeAsync"/> for a large range (a whole book, roadmap 0042); the words carry only id,
+    /// unit, position and text, no tags or links.
+    /// </summary>
+    Task<LxxChapterRows> GetTextByHebRangeAsync(int fromHebRefId, int toHebRefId, CancellationToken token = default);
+
     /// <summary>One word with its unit and its tag of any status; null when no LXX word has this id.</summary>
     Task<LxxWordDetailRow?> GetWordAsync(int lxxWordId, CancellationToken token = default);
 }

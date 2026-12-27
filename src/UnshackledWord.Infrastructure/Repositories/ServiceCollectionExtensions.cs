@@ -55,6 +55,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.LinkRoles.Backfill.LinkRoleBackfillService>();
         services.AddScoped<IChapterCrossReferenceService, ChapterCrossReferenceService>();
         services.AddScoped<IChapterOriginalsService, ChapterOriginalsService>();
+        services.AddScoped<UnshackledWord.Application.Features.OriginalText.IOriginalTextService, UnshackledWord.Application.Features.OriginalText.OriginalTextService>();
         services.AddScoped<IStrongsOccurrenceService, StrongsOccurrenceService>();
         services.AddScoped<IStrongsStatsRepository, StrongsStatsRepository>();
         services.AddScoped<IStrongsSummaryService, StrongsSummaryService>();

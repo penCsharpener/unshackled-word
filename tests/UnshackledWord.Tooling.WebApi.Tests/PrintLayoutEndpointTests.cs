@@ -190,6 +190,7 @@ public class PrintLayoutEndpointTests
     [Theory]
     [InlineData("/api/printLayouts/3/columns", true)]
     [InlineData("/api/elberfelder/bookText/19", true)]
+    [InlineData("/api/originalText/19", true)]
     [InlineData("/api/printLayouts/3", false)]
     [InlineData("/api/auth/me/columns", false)]
     public void Compression_ShouldCoverTheLargeBookViewReadsOnly(string path, bool compressed) =>

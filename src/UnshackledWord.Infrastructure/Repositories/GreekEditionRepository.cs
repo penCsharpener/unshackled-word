@@ -38,6 +38,22 @@ public sealed class GreekEditionRepository : IGreekEditionRepository
         return rows.ToList();
     }
 
+    public async Task<IReadOnlyList<int>> GetPartialWordIdsAsync(IReadOnlyCollection<int> stepWordIds, CancellationToken token = default)
+    {
+        var rows = await _dbReader.ReadAsListAsync<int>(PartialWordIdsSql, new { StepWordIds = stepWordIds.ToArray() });
+        return rows.ToList();
+    }
+
+    public const string PartialWordIdsSql = """
+                                            SELECT swe."StepWordId"
+                                            FROM "unshackled-word"."StepGreekWordEditions" swe
+                                                JOIN "unshackled-word"."GreekEditions" ge ON ge."Id" = swe."EditionId"
+                                            WHERE 1=1
+                                                AND swe."StepWordId" = ANY(@StepWordIds)
+                                            GROUP BY swe."StepWordId"
+                                            HAVING COUNT(*) FILTER (WHERE ge."IsMain") < (SELECT COUNT(*) FROM "unshackled-word"."GreekEditions" m WHERE m."IsMain")
+                                            """;
+
     /// <summary>Public so the database test can run it.</summary>
     public const string ChapterEditionMarksSql = """
                                                  SELECT swe."StepWordId"

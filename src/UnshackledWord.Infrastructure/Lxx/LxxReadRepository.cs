@@ -29,6 +29,18 @@ public sealed class LxxReadRepository : ILxxReadRepository
         };
     }
 
+    public async Task<LxxChapterRows> GetTextByHebRangeAsync(int fromHebRefId, int toHebRefId, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var grid = await connection.QueryMultipleAsync(new CommandDefinition(LxxReadSql.Text, new { FromHebRefId = fromHebRefId, ToHebRefId = toHebRefId }, cancellationToken: token));
+        return new LxxChapterRows
+        {
+            ElbHebRefIds = (await grid.ReadAsync<int>()).ToList(),
+            Units = (await grid.ReadAsync<LxxUnitRow>()).ToList(),
+            Words = (await grid.ReadAsync<LxxWordRow>()).ToList(),
+        };
+    }
+
     public async Task<LxxWordDetailRow?> GetWordAsync(int lxxWordId, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
@@ -39,11 +51,7 @@ public sealed class LxxReadRepository : ILxxReadRepository
 /// <summary>The SQL of <see cref="LxxReadRepository"/>, public so the database tests can run it inside a rolled-back transaction.</summary>
 public static class LxxReadSql
 {
-    /// <summary>
-    /// The unit's "HebRefId" is the READER verse: the lowest <c>BibleVerseCountingMapping."HebRefId"</c> of the unit's English <c>LxxRefId</c> (the table comes from the
-    /// Elb1871 export, so it follows Elb's counting, e.g. Jes 9,6 = Rahlfs 9:5), falling back to the TVTMS Hebrew ref of the unit.
-    /// Three result sets: Elb1871 verse ids, LXX units, words with tag (any status), TBESG gloss and Hebrew link ids (confirmed / proposed arrays, 0028.10). Parameters FromHebRefId, ToHebRefId.</summary>
-    public const string Chapter = """
+    private const string VerseIdsAndUnits = """
                                   SELECT v."HebRefId"
                                   FROM "unshackled-word"."Elb1871Verses" v
                                   WHERE 1=1
@@ -68,6 +76,14 @@ public static class LxxReadSql
                                       AND (COALESCE(rm."HebRefId", l."HebRefId") BETWEEN @FromHebRefId AND @ToHebRefId
                                            OR l."AfterHebRefId" BETWEEN @FromHebRefId AND @ToHebRefId)
                                   ORDER BY l."SortOrder";
+                                  """;
+
+    /// <summary>
+    /// The unit's "HebRefId" is the READER verse: the lowest <c>BibleVerseCountingMapping."HebRefId"</c> of the unit's English <c>LxxRefId</c> (the table comes from the
+    /// Elb1871 export, so it follows Elb's counting, e.g. Jes 9,6 = Rahlfs 9:5), falling back to the TVTMS Hebrew ref of the unit.
+    /// Three result sets: Elb1871 verse ids, LXX units, words with tag (any status), TBESG gloss and Hebrew link ids (confirmed / proposed arrays, 0028.10). Parameters FromHebRefId, ToHebRefId.</summary>
+    public const string Chapter = $$"""
+                                  {{VerseIdsAndUnits}}
 
                                   SELECT w."Id"
                                        , w."LxxVerseId"
@@ -109,6 +125,26 @@ public static class LxxReadSql
                                            OR l."AfterHebRefId" BETWEEN @FromHebRefId AND @ToHebRefId)
                                   ORDER BY l."SortOrder", w."Position"
                                   """;
+
+    /// <summary><see cref="Chapter"/> without tags, glosses and links (roadmap 0042).</summary>
+    public const string Text = $"""
+                                  {VerseIdsAndUnits}
+
+                                  SELECT w."Id"
+                                       , w."LxxVerseId"
+                                       , w."Position"
+                                       , w."Greek"
+                                  FROM "unshackled-word"."LxxVerses" l
+                                  LEFT JOIN LATERAL (SELECT MIN(m."HebRefId") AS "HebRefId"
+                                                     FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                     WHERE m."LxxRefId" = l."LxxRefId") rm ON TRUE
+                                  JOIN "unshackled-word"."LxxWords" w ON w."LxxVerseId" = l."Id"
+                                  WHERE 1=1
+                                      AND (COALESCE(rm."HebRefId", l."HebRefId") BETWEEN @FromHebRefId AND @ToHebRefId
+                                           OR l."AfterHebRefId" BETWEEN @FromHebRefId AND @ToHebRefId)
+                                  ORDER BY l."SortOrder", w."Position"
+                                  """;
+
 
     /// <summary>One word with its unit and tag (any status). Parameter LxxWordId.</summary>
     public const string Word = """
