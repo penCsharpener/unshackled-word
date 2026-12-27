@@ -34,6 +34,15 @@
   src: url("../assets/fonts/eb-garamond/EBGaramond-SemiBold.woff2") format("woff2");
 }
 
+/* Hebrew words of the book view (roadmap 0042, SIL OFL: public/licenses/NotoSerifHebrew-OFL.txt); loaded only with them. */
+@font-face {
+  font-family: "Noto Serif Hebrew";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/noto-serif-hebrew/NotoSerifHebrew-Regular.woff2") format("woff2");
+}
+
 /* Design tokens. Components use only these semantic names (bg-surface, text-fg, ...), never raw colors. */
 :root {
   /* Mobile: one menu row. */
@@ -815,6 +824,7 @@
   --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 
   --font-book: "EB Garamond";
+  --font-book-hebrew: "Noto Serif Hebrew", "EB Garamond";
   --font-original:
     "SBL BibLit", "Noto Serif Hebrew", "Noto Serif", "Iowan Old Style", "Palatino Linotype",
     "Times New Roman", serif;
@@ -2672,6 +2682,18 @@ main:has(> .book-layout) {
   justify-content: center;
   gap: calc(var(--spacing) * 3);
 }
+/* at the left: the choice of the text, the speaker legend */
+.book-bar-start {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+}
+.book-bar-text {
+  display: flex;
+  flex: none;
+  gap: var(--spacing);
+}
 .book-bar-label {
   min-width: calc(var(--spacing) * 32);
   text-align: center;
@@ -2687,7 +2709,8 @@ main:has(> .book-layout) {
   font-variant-numeric: tabular-nums;
 }
 /* With something at the left: equal sides keep the navigation centred; a long position is cut, the bar never grows. */
-.book-bar[data-start] {
+.book-bar[data-start],
+.book-bar[data-texts] {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
 }
@@ -2696,12 +2719,29 @@ main:has(> .book-layout) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+@media (min-width: 48rem) {
+  .book-bar[data-texts] .book-bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 @media (min-width: 75rem) {
   .book-bar[data-start] {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 }
 @media (max-width: 47.99rem) {
+  /* the choice of the text is in the menu "Aa" there */
+  .book-bar-text {
+    display: none;
+  }
+  .book-bar[data-texts]:not([data-start]) {
+    display: flex;
+  }
+  .book-bar[data-texts]:not([data-start]) .book-bar-start {
+    display: none;
+  }
   .book-bar[data-start],
   .book-bar[data-start] .book-bar-turn {
     gap: var(--spacing);
@@ -2793,7 +2833,7 @@ main:has(> .book-layout) {
 .book-line {
   position: relative;
   height: calc(var(--book-lines) * 1.25em);
-  padding-left: calc(var(--book-indent) * 1em);
+  padding-inline-start: calc(var(--book-indent) * 1em);
   white-space: nowrap;
   word-spacing: calc(var(--book-word-spacing) * 1em);
 }
@@ -2802,7 +2842,7 @@ main:has(> .book-layout) {
   /* two lines high: above the second line, so that all of the number is its target */
   z-index: 1;
   top: -0.04em;
-  left: 0;
+  inset-inline-start: 0;
   color: var(--uw-accent);
   font-size: 2.35em;
   font-weight: 600;
@@ -2835,6 +2875,30 @@ main:has(> .book-layout) {
 }
 .book-column[data-margin="right"] .book-notes {
   order: 1;
+}
+/*
+ * Original text (roadmap 0042): size and line height of the script. The lines are counted in lines of the page
+ * (`BookScript`), their lengths in em of their own size; the margin keeps the size it has beside German lines.
+ */
+.book-line[data-script] {
+  height: calc(var(--book-lines) * 1.25em / var(--book-text-size));
+  font-size: calc(var(--book-text-size) * 1em);
+  line-height: var(--book-text-line);
+}
+.book-line[data-script="he"] {
+  font-family: var(--font-book-hebrew);
+}
+.book-line[data-script] .book-chapter {
+  /* as high as two lines */
+  line-height: calc(2 * var(--book-text-line) / 2.35);
+}
+.book-line[data-script] .book-margin {
+  direction: ltr;
+  font-size: calc(0.62em / var(--book-text-size));
+  line-height: calc(var(--book-text-size) * var(--book-text-line) / 0.62);
+}
+.book-page .book-missing {
+  color: var(--uw-fg-muted);
 }
 /* a chapter number beside its first line: 1.3 em of the text, no higher than a line */
 .book-margin-chapter {
@@ -2901,6 +2965,14 @@ main:has(> .book-layout) {
   translate: var(--book-shift, 0px) 0;
   word-spacing: 0;
 }
+/* a notice over the pages, which stay readable below it */
+.book-overlay {
+  margin: calc(var(--spacing) * 2);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+  border: 1px solid var(--uw-border);
+  border-radius: var(--radius-md);
+  background: var(--uw-surface);
+}
 .book-notices {
   display: flex;
   flex: none;
@@ -2917,6 +2989,13 @@ main:has(> .book-layout) {
   font-weight: 600;
   letter-spacing: normal;
   white-space: nowrap;
+}
+/* where lines run to the left, a title that is wider than its column would run out on the left */
+.book-column[dir="rtl"] .book-title[data-wide] {
+  margin-right: calc(-1 * (var(--book-column-w) + 2.9) * 1em);
+}
+.book-strip[data-stage="column"] .book-column[dir="rtl"] .book-title[data-wide] {
+  margin-right: 0;
 }
 /* over both columns, unless only one of them is shown */
 .book-title[data-wide] {

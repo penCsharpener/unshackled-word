@@ -1155,6 +1155,27 @@ export interface GetBookTextResponse {
   }[];
 }
 
+export interface OriginalTextVerse {
+  /** Elb1871 verse. */
+  hebRefId: number;
+  ids: number[];
+  /** Empty: there is no original text for this verse. */
+  words: string[];
+  /** Indexes of Greek words that are not in all main editions. */
+  partial?: number[];
+  /** Pairs of an Elb1871 `PositionInVerse` and an index in `words`. */
+  links?: [position: number, word: number][];
+}
+
+/** `GET originalText/{bibleBookId}?text=original` (roadmap 0042.4): the original text of a whole Bible book. */
+export interface OriginalText {
+  bibleBookId: number;
+  text: string;
+  language: "hebrew" | "greek";
+  /** Every Elb1871 verse, ordered by `hebRefId`. */
+  verses: OriginalTextVerse[];
+}
+
 /** `GET /api/speakers/chapter/{bibleBookId}/{chapter}?level=` (roadmap 0041.4). */
 export interface Speaker {
   id: number;

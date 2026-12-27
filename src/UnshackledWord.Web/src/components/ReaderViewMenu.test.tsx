@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -257,5 +257,24 @@ describe("ReaderViewMenu", () => {
     expect(localStorage.getItem(BOOK_EDITION_KEY)).toBeNull();
     expect(lines()).toHaveValue(61);
     expect(lines()).toBeEnabled();
+  });
+
+  it("offers the text of the pages on a phone, where the page bar has no room", () => {
+    openBook();
+    expect(screen.queryByRole("menuitemradio", { name: "Grundtext" })).not.toBeInTheDocument();
+    cleanup();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(width < 48rem)",
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    openBook();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Grundtext" }));
+    expect(localStorage.getItem("uw.book.text")).toBe('"original"');
+    open();
+    expect(screen.getByRole("menuitemradio", { name: "Grundtext" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 });

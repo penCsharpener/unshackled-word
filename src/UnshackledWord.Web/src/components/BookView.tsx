@@ -17,6 +17,7 @@ import {
   PAGE_METRICS,
   pageSide,
 } from "@/lib/bible/bookLayout";
+import type { BookText } from "@/lib/bible/bookSettings";
 import {
   alignsRight,
   type BookPosition,
@@ -80,6 +81,8 @@ export interface BookViewProps {
   content?: BookPageContent;
   /** Where a shown printed page is recorded, for the link in the page bar. */
   recordHref?: (page: number) => string;
+  /** Texts to choose from in the page bar (`uw.book.text`); absent: no switch. Stable. */
+  texts?: readonly BookText[];
   /** At the left of the page bar; stable, the bar is memoised. */
   barStart?: ReactNode;
   /** Laid over the view, never part of its layout: notices. */
@@ -160,6 +163,7 @@ export function BookView({
   content,
   overlay,
   recordHref,
+  texts,
   barStart,
   arrival,
   onShow,
@@ -353,7 +357,14 @@ export function BookView({
       const right = alignsRight(stage, position, geometry, spreadShift(pages ?? []));
       const font = (size.current?.font ?? 0) * zoom.get();
       let left = 0;
-      if (stage === "two") {
+      const shownColumn = strip.current.children
+        .item(position.page - spreadStart(position.page, spreadShift(pages ?? [])))
+        ?.querySelectorAll(".book-column")[position.column];
+      if (stage === "column" && shownColumn?.getAttribute("dir") === "rtl") {
+        // the lines begin at the right: up to one em behind the column, or with its outer margin
+        const end = (PAGE_METRICS.margin + geometry.columnWidth + 1) * font;
+        left = right ? element.scrollWidth : Math.max(0, end - element.clientWidth);
+      } else if (stage === "two") {
         left = Math.max(0, parseFloat(strip.current.style.getPropertyValue("--book-x")) || 0);
       } else if (right && stage === "column") {
         // one em before the column; its verse numbers stand at the other side
@@ -505,6 +516,7 @@ export function BookView({
         canNext={canTurn(1)}
         onTurn={step}
         zoom={zoom}
+        texts={texts}
         start={barStart}
         recordHref={
           position && recordHref?.((pages as BookPageLayout[])[position.page]?.number ?? 1)

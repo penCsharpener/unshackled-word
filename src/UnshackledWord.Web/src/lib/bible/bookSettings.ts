@@ -1,6 +1,7 @@
 /**
  * The reader's own page and window settings of the book view (roadmap 0040), per browser: `uw.book.geometry` (the free
- * layout), `uw.book.stage` (what is shown of it) and `uw.book.edition` (the id of a printed edition; absent = free).
+ * layout), `uw.book.stage` (what is shown of it), `uw.book.edition` (the id of a printed edition; absent = free) and
+ * `uw.book.text` (the text on the pages; absent = German).
  * A stored value that is damaged or out of range counts as not set: its default applies.
  */
 import { useSyncExternalStore } from "react";
@@ -11,6 +12,11 @@ import { chaptersOf, rangesText } from "./chapterRanges";
 export const BOOK_GEOMETRY_KEY = "uw.book.geometry";
 export const BOOK_STAGE_KEY = "uw.book.stage";
 export const BOOK_EDITION_KEY = "uw.book.edition";
+export const BOOK_TEXT_KEY = "uw.book.text";
+
+/** What stands on the pages (roadmap 0042), in the order of the switch and of the key `t`. */
+export const BOOK_TEXTS = ["de", "original"] as const;
+export type BookText = (typeof BOOK_TEXTS)[number];
 
 export interface BookStageSettings {
   /** Most pages at once. */
@@ -78,6 +84,10 @@ export function parseBookEdition(raw: string | null): number | undefined {
   return raw && /^[1-9]\d{0,8}$/.test(raw) ? Number(raw) : undefined;
 }
 
+export function parseBookText(raw: string | null): BookText {
+  return BOOK_TEXTS.find((text) => JSON.stringify(text) === raw) ?? "de";
+}
+
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -119,11 +129,19 @@ const geometry = stored(BOOK_GEOMETRY_KEY, parseBookGeometry);
 const stage = stored(BOOK_STAGE_KEY, parseBookStage);
 const edition = stored<number | undefined>(BOOK_EDITION_KEY, parseBookEdition);
 
+const text = stored(BOOK_TEXT_KEY, parseBookText);
+
 export const useBookGeometry = geometry.use;
 export const useBookStageSettings = stage.use;
 /** The chosen printed edition; undefined = free layout. */
 export const useBookEdition = edition.use;
 export const setBookEdition = edition.set;
+export const useBookTextChoice = text.use;
+export const setBookText = (value: BookText) => text.set(value === "de" ? undefined : value);
+
+export function nextBookText(): void {
+  setBookText(BOOK_TEXTS[(BOOK_TEXTS.indexOf(text.get()) + 1) % BOOK_TEXTS.length] ?? "de");
+}
 
 /** Another number of columns brings its own column width. */
 export function setBookGeometry(change: Partial<BookGeometry>): void {

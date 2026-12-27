@@ -5,6 +5,7 @@
 
 import { chapterId, chaptersOf } from "./chapterRanges";
 import type { Hyphenate } from "./hyphenation";
+import { separatorAfter } from "./words";
 
 export interface BookWord {
   chapter: number;
@@ -85,12 +86,38 @@ export interface BookLayoutInput {
   hyphenate?: Hyphenate;
 }
 
+/**
+ * How the original text is set (roadmap 0042). Its lines are broken in em of their own size, but counted in lines of the
+ * German page (`BookLine.height`), so that everything placed by lines stays right.
+ */
+export interface BookScript {
+  lang: "he" | "grc";
+  /** Size relative to the German text. */
+  size: number;
+  /** In em of its own size. */
+  lineHeight: number;
+}
+
+/** The verse an original word belongs to, as the page knows it: by the German words of the laid out book. */
+export interface OriginalVerseRef {
+  verse: number;
+  /** German word indexes `start` (inclusive) to `end` (exclusive). */
+  start: number;
+  end: number;
+  /** The verse has no original text: a dash stands for it. */
+  missing?: boolean;
+}
+
 /** A word of the line (`word` is its index in the input) or the asterisk between two verses (`word` null). */
 export interface BookLineItem {
   word: number | null;
   text: string;
   /** Set for a word broken over two lines of a column: its beginning with the hyphen, or its rest. */
   part?: "start" | "end";
+  /** Written together with the item before it, without a space (after a maqaf). */
+  glued?: true;
+  /** Original text only: `word` then counts the original words, and this leads back to the German ones. */
+  verse?: OriginalVerseRef;
 }
 
 export interface BookTitleLine {
@@ -119,6 +146,8 @@ export interface BookTextLine {
   /** Added to every space of the line to justify it. */
   wordSpacing: number;
   items: BookLineItem[];
+  /** Absent: German text. */
+  script?: BookScript;
 }
 
 export type BookLine = BookTitleLine | BookSpaceLine | BookTextLine;
@@ -146,13 +175,15 @@ export interface BookPageLayout {
 
 interface OpenLine extends BookTextLine {
   width: number;
+  /** Spaces that are widened to justify the line. */
+  gaps: number;
 }
 
 export const pageSide = (page: Pick<BookPageLayout, "number" | "side">): "left" | "right" =>
   page.side ?? (page.number % 2 === 1 ? "left" : "right");
 
 /** Measured widths, one measurement per distinct text. */
-function measurer(measure: MeasureText) {
+export function measurer(measure: MeasureText) {
   const widths = new Map<string, number>();
   return (text: string) => {
     let width = widths.get(text);
@@ -165,7 +196,7 @@ function measurer(measure: MeasureText) {
 }
 
 /** Whether the verses of a word's chapter each start a new line. */
-function verseLines({ versePerLine, versePerLineChapters }: BookGeometry) {
+export function verseLines({ versePerLine, versePerLineChapters }: BookGeometry) {
   const chapters = chaptersOf(versePerLineChapters);
   return (word: BookWord | undefined) =>
     versePerLine || (!!word && chapters.has(chapterId(word.book ?? 0, word.chapter)));
@@ -177,7 +208,7 @@ const neededLines = (line: BookLine, { chapterInMargin }: BookGeometry) =>
     ? Math.max(CHAPTER_LINES, line.height)
     : line.height;
 
-interface Segment {
+export interface Segment {
   words: readonly BookWord[];
   /** Word indexes `from` (inclusive) to `to` (exclusive). */
   from: number;
@@ -199,14 +230,19 @@ interface Segment {
   star?: boolean;
   /** Word index whose title stands over both columns. */
   wideTitle?: number;
+  /** Original text; its words are measured in its own font. Absent: German. */
+  script?: BookScript;
 }
 
 /** The words `from` to `to` as lines; `star`: the asterisk before the word `to` still has to be set. */
-function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
+export function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   const { words, from, to, titles, geometry, ownLines, measure, widthOf, tracking, breaks } =
     segment;
-  const { hyphenate, linesPerColumn = Number.POSITIVE_INFINITY } = segment;
-  const { columnWidth, chapterInMargin, indentParagraphs } = geometry;
+  const { hyphenate, linesPerColumn = Number.POSITIVE_INFINITY, script } = segment;
+  const { chapterInMargin, indentParagraphs } = geometry;
+  const columnWidth = geometry.columnWidth / (script?.size ?? 1);
+  /** Height of a text line in lines of the page. */
+  const lineUnit = script ? (script.size * script.lineHeight) / PAGE_METRICS.lineHeight : 1;
   const space = widthOf(" ") + tracking;
   const star = widthOf("*") + tracking;
 
@@ -238,20 +274,21 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   const open = () => {
     line = {
       kind: "text",
-      height: 1,
+      height: lineUnit,
       verses: [],
       indent: (indented > 0 ? indent : 0) + (paragraph ? PARAGRAPH_INDENT : 0),
       wordSpacing: 0,
       items: [],
+      ...(script && { script }),
       width: 0,
+      gaps: 0,
     };
     if (indented > 0) indented--;
     paragraph = false;
   };
   const close = (lastOfParagraph: boolean) => {
     if (!line) return;
-    const { width, ...done } = line;
-    const gaps = done.items.length - 1;
+    const { width, gaps, ...done } = line;
     const free = columnWidth - done.indent - width;
     const extra = gaps > 0 ? free / gaps : 0;
     if (!lastOfParagraph && extra > 0 && space + extra <= MAX_GAP_SPACES * space) {
@@ -264,11 +301,23 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
   };
   const add = (item: BookLineItem, width: number) => {
     if (!line) return;
-    line.width += (line.items.length > 0 ? space : 0) + width;
-    line.items.push(item);
+    const glued = isGlued();
+    if (line.items.length > 0 && !glued) {
+      line.width += space;
+      line.gaps++;
+    }
+    // some Hebrew words hold a space (before a paseq or a paragraph sign), which is widened as well
+    if (script) line.gaps += item.text.split(" ").length - 1;
+    line.width += width;
+    line.items.push(glued ? { ...item, glued } : item);
+  };
+  /** The next item follows a maqaf: no space between them. */
+  const isGlued = () => {
+    const before = script && line?.items.at(-1);
+    return !!before && separatorAfter(before.text) === "";
   };
   const fits = (width: number) =>
-    !!line && line.width + space + width <= columnWidth - line.indent + 1e-9;
+    !!line && line.width + (isGlued() ? 0 : space) + width <= columnWidth - line.indent + 1e-9;
   /** The longest beginning of a word that fits into the line, if the line needs it and goes on in this column. */
   const split = (text: string) => {
     if (!hyphenate || !line || hyphens >= MAX_HYPHENS || startOf(line) + 1 >= linesPerColumn)
@@ -287,7 +336,7 @@ function breakLines(segment: Segment): { lines: BookLine[]; star: boolean } {
     if (chapterInMargin) return;
     const last = lines[lines.length - 1];
     if (chapterLines === 1 && last?.kind === "text" && last.chapter !== undefined) {
-      last.height = CHAPTER_LINES;
+      last.height = CHAPTER_LINES * lineUnit;
       used += CHAPTER_LINES - 1;
     }
   };

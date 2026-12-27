@@ -1,7 +1,7 @@
 import { type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { ApiError } from "@/lib/api";
-import { useBookFont } from "@/lib/bible/bookFont";
+import { useBookFont, useHebrewFont } from "@/lib/bible/bookFont";
 import {
   type BookGeometry,
   type BookPageLayout,
@@ -9,11 +9,12 @@ import {
   layoutBook,
   layoutColumns,
 } from "@/lib/bible/bookLayout";
-import { measureBookText } from "@/lib/bible/bookMeasure";
-import { useBookEdition, useBookGeometry } from "@/lib/bible/bookSettings";
+import { measureBookText, measureOriginalText } from "@/lib/bible/bookMeasure";
+import { type BookText, useBookEdition, useBookGeometry } from "@/lib/bible/bookSettings";
 import { hyphenateGerman } from "@/lib/bible/hyphenation";
-import { bookTextQuery } from "@/lib/bible/queries";
-import type { BibleStructureBook } from "@/lib/bible/types";
+import { layoutOriginal, type OriginalLayoutInput } from "@/lib/bible/originalPages";
+import { bookTextQuery, originalTextQuery } from "@/lib/bible/queries";
+import type { BibleStructureBook, OriginalText } from "@/lib/bible/types";
 import {
   editionWindow,
   geometryOf,
@@ -30,7 +31,20 @@ const combine = (results: UseQueryResult<BookWord[]>[]) => ({
   },
 });
 
+const combineOriginals = (results: UseQueryResult<OriginalText>[]) => ({
+  originals: results.map((r) => r.data),
+  failed: results.some((r) => r.isError),
+  retryOriginals: () => {
+    for (const r of results) if (r.isError) void r.refetch();
+  },
+});
+
 const missing = (error: unknown) => error instanceof ApiError && error.status === 404;
+
+/** The German pages and what the original ones are derived from. */
+type GermanLayout = Pick<OriginalLayoutInput, "words" | "titles" | "breaks"> & {
+  pages: BookPageLayout[];
+};
 
 export interface BookPagesOptions {
   /** All Bible books, by id. */
@@ -39,13 +53,16 @@ export interface BookPagesOptions {
   level: number;
   /** The literalness level is known. */
   ready: boolean;
+  /** What stands on the pages; the German ones are laid out in any case and shown until the others are there. */
+  text?: BookText;
 }
 
 /**
  * The laid out pages of the book view: of the open Bible book in the free layout; with a printed edition (`uw.book.edition`,
- * roadmap 0040.9f) the pages that hold words of it, together with the other Bible books on those pages.
+ * roadmap 0040.9f) the pages that hold words of it, together with the other Bible books on those pages. With the original
+ * text (roadmap 0042) `words` and the columns still count the German words.
  */
-export function useBookPages({ books, bookId, level, ready }: BookPagesOptions) {
+export function useBookPages({ books, bookId, level, ready, text = "de" }: BookPagesOptions) {
   const font = useBookFont();
   const chosen = useBookEdition();
   const free = useBookGeometry();
@@ -82,53 +99,89 @@ export function useBookPages({ books, bookId, level, ready }: BookPagesOptions) 
     return texts.length === 1 ? texts[0] : (texts as BookWord[][]).flat();
   }, [texts]);
 
+  const wantsOriginal = text === "original";
+  const { originals, failed, retryOriginals } = useQueries({
+    queries: (wanted && wantsOriginal ? ids : []).map((id) => originalTextQuery(id)),
+    combine: combineOriginals,
+  });
+  const hebrew = originals.some((original) => original?.language === "hebrew");
+  const hebrewFont = useHebrewFont(hebrew);
+
   // the books next to the pages: turning over a border does not wait for them
   const client = useQueryClient();
   useEffect(() => {
     if (!window || !words) return;
     for (const id of [window.firstBook - 1, window.lastBook + 1]) {
-      if (books.some((b) => b.id === id)) void client.prefetchQuery(bookTextQuery(id, level));
+      if (!books.some((b) => b.id === id)) continue;
+      void client.prefetchQuery(bookTextQuery(id, level));
+      if (wantsOriginal) void client.prefetchQuery(originalTextQuery(id));
     }
-  }, [client, window, words, books, level]);
+  }, [client, window, words, books, level, wantsOriginal]);
 
   const geometry = useMemo<BookGeometry>(
     () => (edition ? geometryOf(edition) : free),
     [edition, free],
   );
 
-  const pages = useMemo<BookPageLayout[] | undefined>(() => {
+  const german = useMemo<GermanLayout | undefined>(() => {
     if (!words || font.status !== "ready") return undefined;
     // the printed book is German, whatever the language of the interface
     const titleOf = (id?: number) => books.find((b) => b.id === id)?.nameDe ?? "";
     if (!wantsEdition) {
-      return layoutBook({
-        title: titleOf(words[0]?.book),
+      const title = titleOf(words[0]?.book);
+      const pages = layoutBook({
+        title,
         words,
         geometry,
         measure: measureBookText,
         hyphenate: hyphenateGerman,
       });
+      return { pages, words, titles: new Map([[0, title]]) };
     }
     if (!window || !data) return undefined;
     const titles = new Map<number, string>();
     words.forEach((word, index) => {
       if (words[index - 1]?.book !== word.book) titles.set(index, titleOf(word.book));
     });
-    return layoutColumns({
+    const placed = placeColumns(window, data, geometry.linesPerColumn, words);
+    const pages = layoutColumns({
       words,
       titles,
       geometry,
       measure: measureBookText,
       hyphenate: hyphenateGerman,
-      ...placeColumns(window, data, geometry.linesPerColumn, words),
+      ...placed,
     });
+    return { pages, words, titles, breaks: placed.breaks };
   }, [words, font.status, books, wantsEdition, window, data, geometry]);
+
+  const fontReady = !hebrew || hebrewFont.status === "ready";
+  const original = useMemo(() => {
+    if (!wantsOriginal || !german || !fontReady || originals.length === 0) return undefined;
+    const texts = new Map<number, OriginalText>();
+    for (const one of originals) {
+      if (!one) return undefined;
+      texts.set(one.bibleBookId, one);
+    }
+    return layoutOriginal({ ...german, texts, geometry, measureOf: measureOriginalText });
+  }, [wantsOriginal, german, fontReady, originals, geometry]);
+  const originalFailed = failed || (hebrew && hebrewFont.status === "error");
 
   const columnsFailed = wantsEdition && columns.isError;
   const listFailed = chosen !== undefined && list.isError;
   return {
     words,
-    pages,
+    pages: original ?? german?.pages,
+    /** What `pages` show: German also while the original text is on its way or has failed. */
+    shownText: original ? text : ("de" as const),
+    originalLoading: wantsOriginal && !!german && !original && !originalFailed,
+    retryOriginal:
+      wantsOriginal && !original && originalFailed
+        ? () => {
+            retryOriginals();
+            if (hebrewFont.status === "error") hebrewFont.retry();
+          }
+        : undefined,
     geometry,
     /** The chosen edition while it applies. */
     edition,

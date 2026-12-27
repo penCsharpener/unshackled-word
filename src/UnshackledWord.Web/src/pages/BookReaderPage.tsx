@@ -29,7 +29,13 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
 import { ActiveVerseStore, verseOfHash } from "@/lib/bible/activeVerse";
 import type { BookPageLayout, BookWord } from "@/lib/bible/bookLayout";
-import { setBookEdition, useBookStageSettings } from "@/lib/bible/bookSettings";
+import {
+  BOOK_TEXTS,
+  nextBookText,
+  setBookEdition,
+  useBookStageSettings,
+  useBookTextChoice,
+} from "@/lib/bible/bookSettings";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
 import { chapterId } from "@/lib/bible/chapterRanges";
 import { lxxHebrewWordIds } from "@/lib/bible/lxx";
@@ -189,11 +195,13 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   const previousBook = sorted[at - 1];
   const nextBook = sorted[at + 1];
   const { maxPages, minFont } = useBookStageSettings();
+  const text = useBookTextChoice();
   const laid = useBookPages({
     books: sorted,
     bookId: ref.bookId,
     level: reader.level,
     ready: reader.ready,
+    text,
   });
   const { pages, geometry, printed } = laid;
   /** The words of the laid out pages; with a printed edition they can reach into other Bible books. */
@@ -476,6 +484,12 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   }, [location.search, location.key, signedIn]);
   const { detailActions, detailTakesFocus, focusWord } = controls;
   useEffect(() => {
+    // the original text has no German words: what waits for one would come up after switching back
+    if (laid.shownText !== "de") {
+      pendingFocus.current = undefined;
+      pendingReveal.current = undefined;
+      return;
+    }
     const key = pendingFocus.current;
     const element = key === undefined ? null : wordElement(key);
     if (key !== undefined && element && !element.closest("[inert]")) {
@@ -879,10 +893,14 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         else if (noteActions.reanchor) noteActions.setReanchor(undefined);
         return;
       }
-      // N: notes of the selected words, else of the chapter
-      if (event.key !== "n" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === "t") {
+        event.preventDefault();
+        nextBookText();
         return;
       }
+      // N: notes of the selected words, else of the chapter
+      if (event.key !== "n") return;
       event.preventDefault();
       const target =
         noteSelection.selection &&
@@ -1094,6 +1112,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           content={content}
           arrival={arrival.current}
           recordHref={recordHref}
+          texts={BOOK_TEXTS}
           barStart={legend}
           onShow={onShow}
           onArrow={keys.arrow}
@@ -1118,9 +1137,19 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             ) : undefined
           }
           overlay={
-            wordsFailed && (
-              <div className="absolute inset-x-0 top-0 flex justify-center">
-                {retry(t("bible.chapter.error"), retryWords)}
+            (wordsFailed || laid.originalLoading || laid.retryOriginal) && (
+              <div className="absolute inset-x-0 top-0 flex flex-col items-center">
+                {wordsFailed && retry(t("bible.chapter.error"), retryWords)}
+                {laid.originalLoading && (
+                  <p role="status" className="book-overlay">
+                    {t("bible.book.text.loading")}
+                  </p>
+                )}
+                {laid.retryOriginal && (
+                  <div className="book-overlay">
+                    {retry(t("bible.book.text.error"), laid.retryOriginal)}
+                  </div>
+                )}
               </div>
             )
           }

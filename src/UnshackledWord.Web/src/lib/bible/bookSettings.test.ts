@@ -4,14 +4,18 @@ import { DEFAULT_BOOK_GEOMETRY } from "./bookLayout";
 import {
   BOOK_GEOMETRY_KEY,
   BOOK_STAGE_KEY,
+  BOOK_TEXT_KEY,
   DEFAULT_BOOK_STAGE,
+  nextBookText,
   parseBookGeometry,
   parseBookStage,
+  parseBookText,
   resetBookSettings,
   setBookGeometry,
   setBookStage,
   useBookGeometry,
   useBookStageSettings,
+  useBookTextChoice,
 } from "./bookSettings";
 
 afterEach(() => {
@@ -91,5 +95,19 @@ describe("book settings", () => {
     const { result } = renderHook(() => useBookGeometry());
     act(() => setBookGeometry({ linesPerColumn: 33 }));
     expect(result.current.linesPerColumn).toBe(33);
+  });
+
+  it("stores the text of the pages and goes through the texts", () => {
+    localStorage.clear();
+    const { result } = renderHook(() => useBookTextChoice());
+    expect(result.current).toBe("de");
+    act(() => nextBookText());
+    expect(result.current).toBe("original");
+    expect(parseBookText(localStorage.getItem(BOOK_TEXT_KEY))).toBe("original");
+    act(() => nextBookText());
+    expect(result.current).toBe("de");
+    expect(localStorage.getItem(BOOK_TEXT_KEY)).toBeNull();
+    for (const damaged of ["original", '"latin"', "3", "{"])
+      expect(parseBookText(damaged)).toBe("de");
   });
 });

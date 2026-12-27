@@ -1,6 +1,7 @@
 import { Fragment, memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  type BookColumn,
   type BookGeometry,
   type BookLineItem,
   type BookPageLayout,
@@ -21,7 +22,8 @@ const properties = (values: Record<`--${string}`, number>) => (element: HTMLElem
 };
 
 /**
- * What the reader puts into a page instead of plain text (the word index is that of the laid out book). Stable functions,
+ * What the reader puts into a page instead of plain text (the word index is that of the laid out book, always a German
+ * word). Words of the original text are plain; its numbers get the first word of their verse. Stable functions,
  * otherwise every render of the view renders the pages; what changes on them is subscribed to by what they return.
  */
 export interface BookPageContent {
@@ -29,47 +31,73 @@ export interface BookPageContent {
   renderWord: (index: number, text: string, part?: BookLineItem["part"]) => ReactNode;
   /** A verse number in the margin, or the chapter number that stands for verse 1; `index` is a word of the line. */
   renderNumber: (index: number, verse: number, label: number) => ReactNode;
-  /** What else stands in the margin of a line holding the words `from` to `to` (both included): note markers. */
+  /** What else stands in the margin of a line holding the words `from` to `to` (both included): note markers. German only. */
   renderMargin?: (from: number, to: number) => ReactNode;
 }
 
+const directionOf = (lang: string) => (lang === "he" ? "rtl" : "ltr");
+
+/** Language of a column: that of its first line of text. */
+const languageOf = (column: BookColumn) =>
+  column.lines.find((line) => line.kind === "text")?.script?.lang ?? "de";
+
 function TextLine({
   line,
+  lang,
+  missing,
   chapterInMargin,
   content,
 }: {
   line: BookTextLine;
+  /** Language of the column. */
+  lang: string;
+  /** Says what the dash of a verse without original text means. */
+  missing: string;
   chapterInMargin: boolean;
   content?: BookPageContent;
 }) {
-  const first = line.items.find((item) => item.word !== null)?.word ?? 0;
-  const last = line.items.findLast((item) => item.word !== null)?.word ?? first;
+  const { script } = line;
+  // in the original text the items count other words: the German ones are known by the verse
+  const wordOf = (item?: BookLineItem) => item?.verse?.start ?? item?.word;
+  const first = wordOf(line.items.find((item) => item.word !== null)) ?? 0;
+  const last = wordOf(line.items.findLast((item) => item.word !== null)) ?? first;
   // what hangs on a broken word stands beside its beginning
   const own = line.items[0]?.part === "end" ? first + 1 : first;
   const chapter =
     line.chapter !== undefined &&
     (content ? content.renderNumber(first, 1, line.chapter) : line.chapter);
   const outside = chapterInMargin && line.chapter !== undefined;
+  const markers = script ? undefined : content?.renderMargin;
+  const numberOf = (verse: number) => {
+    const own = line.items.find((item) => item.verse?.verse === verse)?.verse;
+    const number = content ? content.renderNumber(own?.start ?? first, verse, verse) : verse;
+    return own?.missing ? <span className="book-missing">{number}</span> : number;
+  };
   return (
     <div
       ref={properties({
         "--book-indent": line.indent,
         "--book-word-spacing": line.wordSpacing,
         "--book-lines": line.height,
+        ...(script && { "--book-text-size": script.size, "--book-text-line": script.lineHeight }),
       })}
       className="book-line"
+      data-script={script?.lang}
+      // where the Testaments meet, a column holds lines of both languages
+      lang={script && script.lang !== lang ? script.lang : undefined}
+      dir={script && script.lang !== lang ? directionOf(script.lang) : undefined}
     >
       {line.chapter !== undefined && !outside && <span className="book-chapter">{chapter}</span>}
-      {(line.verses.length > 0 || outside || content?.renderMargin) && (
+      {(line.verses.length > 0 || outside || markers) && (
         <span className="book-margin">
-          {own <= last && content?.renderMargin?.(own, last)}
+          {own <= last && markers?.(own, last)}
           {outside && <span className="book-margin-chapter">{chapter}</span>}
           {line.verses.length > 0 && (
             <span className="book-verses">
               {line.verses.map((verse, index) => (
                 <Fragment key={verse}>
                   {index > 0 && " "}
-                  {content ? content.renderNumber(first, verse, verse) : verse}
+                  {numberOf(verse)}
                 </Fragment>
               ))}
             </span>
@@ -78,12 +106,16 @@ function TextLine({
       )}
       {line.items.map((item, index) => (
         <Fragment key={item.word ?? `star-${index}`}>
-          {index > 0 && " "}
-          {item.word === null ? (
+          {index > 0 && !item.glued && " "}
+          {item.verse?.missing ? (
+            <span title={missing} className="text-fg-muted">
+              {item.text}
+            </span>
+          ) : item.word === null ? (
             <span aria-hidden="true" className="text-fg-muted">
               {item.text}
             </span>
-          ) : content ? (
+          ) : content && !script ? (
             content.renderWord(item.word, item.text, item.part)
           ) : (
             item.text
@@ -133,6 +165,7 @@ export const BookPage = memo(function BookPage({
   const left = pageSide(page) === "left";
   // the title of a book stands above the text: its lines are counted, but not numbered
   const title = titleLines(page.columns[0]);
+  const missing = t("bible.book.text.missing");
   const number = <span className="font-semibold">{page.number}</span>;
   return (
     <section
@@ -146,43 +179,55 @@ export const BookPage = memo(function BookPage({
         <span className="book-range">{range}</span>
         {!left && number}
       </p>
-      {page.columns.map((column, index) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: a page has its columns in place
-          key={index}
-          lang="de"
-          ref={properties({ "--book-column": index, "--book-tracking": column.tracking ?? 0 })}
-          className="book-column"
-          // verse numbers stand in the outer margin
-          data-margin={
-            geometry.columns === 2 ? (index === 0 ? "left" : "right") : left ? "left" : "right"
-          }
-        >
-          {column.lines.map((line, row) =>
-            line.kind === "space" ? (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
-                key={row}
-                ref={properties({ "--book-lines": line.height })}
-                className="book-gap"
-              />
-            ) : line.kind === "title" ? (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
-              <h2 key={row} className="book-title" data-wide={line.wide ? "" : undefined}>
-                <span>{line.text}</span>
-              </h2>
-            ) : (
-              <TextLine
-                // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
-                key={row}
-                line={line}
-                chapterInMargin={geometry.chapterInMargin}
-                content={content}
-              />
-            ),
-          )}
-        </div>
-      ))}
+      {page.columns.map((column, index) => {
+        const lang = languageOf(column);
+        return (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: a page has its columns in place
+            key={index}
+            lang={lang}
+            dir={lang === "he" ? "rtl" : undefined}
+            ref={properties({ "--book-column": index, "--book-tracking": column.tracking ?? 0 })}
+            className="book-column"
+            // verse numbers stand in the outer margin
+            data-margin={
+              geometry.columns === 2 ? (index === 0 ? "left" : "right") : left ? "left" : "right"
+            }
+          >
+            {column.lines.map((line, row) =>
+              line.kind === "space" ? (
+                <div
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
+                  key={row}
+                  ref={properties({ "--book-lines": line.height })}
+                  className="book-gap"
+                />
+              ) : line.kind === "title" ? (
+                <h2
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
+                  key={row}
+                  // the title stays German
+                  {...(lang !== "de" && { lang: "de", dir: "ltr" })}
+                  className="book-title"
+                  data-wide={line.wide ? "" : undefined}
+                >
+                  <span>{line.text}</span>
+                </h2>
+              ) : (
+                <TextLine
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the lines of a column never move
+                  key={row}
+                  line={line}
+                  lang={lang}
+                  missing={missing}
+                  chapterInMargin={geometry.chapterInMargin}
+                  content={content}
+                />
+              ),
+            )}
+          </div>
+        );
+      })}
       {ruler && (
         <div
           aria-hidden="true"

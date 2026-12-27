@@ -29,6 +29,7 @@ import type {
   OpenSpeakersResponse,
   OriginalsLookupOptions,
   OriginalsLookupResponse,
+  OriginalText,
   ParseReferenceResponse,
   SaveSpeakerTagsRequest,
   SaveTskCurationRequest,
@@ -77,6 +78,8 @@ export const bibleApi = {
     ),
   bookText: (bookId: number, level = BASE_LEVEL, signal?: AbortSignal) =>
     api.get<GetBookTextResponse>(`/elberfelder/bookText/${bookId}${levelQuery(level)}`, signal),
+  originalText: (bookId: number, signal?: AbortSignal) =>
+    api.get<OriginalText>(`/originalText/${bookId}?text=original`, signal),
   speakerChapter: (bookId: number, chapter: number, level: number, signal?: AbortSignal) =>
     api.get<GetSpeakerChapterResponse>(
       `/speakers/chapter/${bookId}/${chapter}?level=${level}`,

@@ -22,6 +22,7 @@ const SOURCES = [
   { key: "stepLexicon", href: "https://www.stepbible.org" },
   { key: "strongsGerman", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
   { key: "ebGaramond", href: "/licenses/EBGaramond-OFL.txt" },
+  { key: "notoSerifHebrew", href: "/licenses/NotoSerifHebrew-OFL.txt" },
   { key: "hyphenation", href: "/licenses/hyph-de-1996-MIT.txt" },
 ] as const;
 

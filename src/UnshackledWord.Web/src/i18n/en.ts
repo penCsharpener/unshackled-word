@@ -283,6 +283,10 @@ export const en: Translation = {
         name: "EB Garamond (font of the book view)",
         text: "The font by Georg Duffner and Octavio Pardo is licensed under the SIL Open Font License 1.1 and ships with the app. Licence text:",
       },
+      notoSerifHebrew: {
+        name: "Noto Serif Hebrew (Hebrew font of the book view)",
+        text: "The font by Google is licensed under the SIL Open Font License 1.1 and ships with the app. Licence text:",
+      },
       hyphenation: {
         name: "German hyphenation patterns (book view)",
         text: "The patterns by the Deutschsprachige Trennmustermannschaft (hyph-de-1996) are under the MIT licence and ship with the app. Licence text:",
@@ -1021,6 +1025,15 @@ export const en: Translation = {
       positionLeft: "Page {{page}}, left",
       positionRight: "Page {{page}}, right",
       fontError: "The font of the book view could not be loaded.",
+      text: {
+        label: "Text on the page",
+        hint: "Key T: next text",
+        de: "German",
+        original: "Original text",
+        loading: "Loading the original text …",
+        error: "The original text could not be loaded. The page shows the German text.",
+        missing: "There is no original text for this verse",
+      },
       reviseActive: "Revise the active verse",
     },
     chapter: {

@@ -285,6 +285,10 @@ export const de = {
         name: "EB Garamond (Schrift der Buchansicht)",
         text: "Die Schrift von Georg Duffner und Octavio Pardo steht unter der SIL Open Font License 1.1 und wird mit der Anwendung ausgeliefert. Lizenztext:",
       },
+      notoSerifHebrew: {
+        name: "Noto Serif Hebrew (hebräische Schrift der Buchansicht)",
+        text: "Die Schrift von Google steht unter der SIL Open Font License 1.1 und wird mit der Anwendung ausgeliefert. Lizenztext:",
+      },
       hyphenation: {
         name: "Deutsche Trennmuster (Silbentrennung der Buchansicht)",
         text: "Die Trennmuster der Deutschsprachigen Trennmustermannschaft (hyph-de-1996) stehen unter der MIT-Lizenz und werden mit der Anwendung ausgeliefert. Lizenztext:",
@@ -1023,6 +1027,15 @@ export const de = {
       positionLeft: "Seite {{page}}, links",
       positionRight: "Seite {{page}}, rechts",
       fontError: "Die Schrift der Buchansicht konnte nicht geladen werden.",
+      text: {
+        label: "Text der Seite",
+        hint: "Taste T: nächster Text",
+        de: "Deutsch",
+        original: "Grundtext",
+        loading: "Der Grundtext wird geladen …",
+        error: "Der Grundtext konnte nicht geladen werden. Die Seite zeigt den deutschen Text.",
+        missing: "Zu diesem Vers gibt es keinen Grundtext",
+      },
       reviseActive: "Aktiven Vers überarbeiten",
     },
     chapter: {

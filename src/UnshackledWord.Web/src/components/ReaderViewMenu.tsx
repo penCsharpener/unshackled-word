@@ -3,20 +3,24 @@ import { useTranslation } from "react-i18next";
 import { pageSize } from "@/lib/bible/bookLayout";
 import {
   BOOK_LIMITS,
+  BOOK_TEXTS,
   resetBookSettings,
   resetBookStage,
   setBookEdition,
   setBookGeometry,
   setBookStage,
+  setBookText,
   useBookEdition,
   useBookGeometry,
   useBookStageSettings,
+  useBookTextChoice,
 } from "@/lib/bible/bookSettings";
 import { chaptersOf, withChapter } from "@/lib/bible/chapterRanges";
 import { setReaderView, useReaderView } from "@/lib/bible/readerView";
 import { SPEAKER_SETTINGS, setSpeakerSetting, useSpeakerSetting } from "@/lib/bible/speakerSetting";
 import { geometryOf } from "@/lib/printLayouts/editionPages";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { Button } from "./Button";
 import { HeaderMenu } from "./HeaderMenu";
 import { Select } from "./Select";
@@ -258,13 +262,16 @@ function BookSettings({ chapter }: { chapter?: OpenChapter }) {
 }
 
 /**
- * Header menu "Aa" of the reader: running text or book, the speaker colours, and in the book view its page settings.
- * Reads and stores `uw.reader.view`, `uw.reader.speakers`, `uw.book.geometry` and `uw.book.stage` itself.
+ * Header menu "Aa" of the reader: running text or book, the speaker colours, and in the book view its page settings and,
+ * on a phone, the text of the pages. Reads and stores `uw.reader.view`, `uw.reader.speakers`, `uw.book.text`, `uw.book.geometry` and `uw.book.stage` itself.
  */
 export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
   const { t } = useTranslation();
   const view = useReaderView();
   const speakers = useSpeakerSetting();
+  const text = useBookTextChoice();
+  /** The page bar has no room for the choice there. */
+  const phone = useMediaQuery("(width < 48rem)");
   return (
     <HeaderMenu
       label={t("bible.view.menu")}
@@ -277,6 +284,14 @@ export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
           role: "menuitemradio" as const,
           checked: view === key,
           onSelect: () => setReaderView(key),
+        })),
+        ...(view === "book" && phone ? BOOK_TEXTS : []).map((key) => ({
+          key: `text-${key}`,
+          section: t("bible.book.text.label"),
+          label: t(`bible.book.text.${key}`),
+          role: "menuitemradio" as const,
+          checked: text === key,
+          onSelect: () => setBookText(key),
         })),
         ...SPEAKER_SETTINGS.map((key) => ({
           key: `speakers-${key}`,

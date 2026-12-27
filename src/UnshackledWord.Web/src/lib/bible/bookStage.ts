@@ -4,6 +4,7 @@
  */
 import {
   type BookGeometry,
+  type BookLineItem,
   type BookPageLayout,
   PAGE_METRICS,
   pageSide,
@@ -195,7 +196,10 @@ export function alignsRight(
   return geometry.columns === 2 ? position.column !== 0 : onRight;
 }
 
-/** The place of a word in the text of its line (the items joined by spaces), to find it on the screen. */
+/**
+ * The place of a word in the text of its line (the items joined by spaces), to find it on the screen. `word` is always a
+ * German word; in the original text the first word of its verse in the column stands for it.
+ */
 export function wordSpan(
   pages: readonly BookPageLayout[],
   position: BookPosition,
@@ -206,13 +210,17 @@ export function wordSpan(
     if (line.kind !== "text") continue;
     let from = 0;
     for (const item of line.items) {
-      if (item.word === word) return { row, from, length: item.text.length };
-      from += item.text.length + 1;
+      if (from > 0 && !item.glued) from++;
+      const found = item.verse
+        ? word >= item.verse.start && word < item.verse.end
+        : item.word === word;
+      if (found) return { row, from, length: item.text.length };
+      from += item.text.length;
     }
   }
 }
 
-/** Distance in em from the top of the page to the line holding a word. */
+/** Distance in em from the top of the page to the line holding a word; in the original text to its verse. */
 export function lineTop(
   pages: readonly BookPageLayout[],
   position: BookPosition,
@@ -220,7 +228,9 @@ export function lineTop(
 ): number {
   let lines = 0;
   for (const line of pages[position.page]?.columns[position.column]?.lines ?? []) {
-    if (line.kind === "text" && line.items.some((item) => (item.word ?? -1) >= word)) break;
+    const reached = (item: BookLineItem) =>
+      item.verse ? item.verse.end > word : (item.word ?? -1) >= word;
+    if (line.kind === "text" && line.items.some(reached)) break;
     lines += line.height;
   }
   return PAGE_METRICS.top + lines * PAGE_METRICS.lineHeight;

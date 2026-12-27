@@ -1,6 +1,7 @@
 import { memo, type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { type BookText, setBookText, useBookTextChoice } from "@/lib/bible/bookSettings";
 import { type BookZoom, MAX_ZOOM, stepZoom } from "@/lib/bible/bookZoom";
 import { Button, buttonClasses } from "./Button";
 import { Icon } from "./Icon";
@@ -15,6 +16,8 @@ export interface BookPageBarProps {
   recordHref?: string;
   /** At the left, e.g. the speaker legend; the navigation stays centred and the bar keeps its height. */
   start?: ReactNode;
+  /** Texts to choose from (roadmap 0042); the choice is stored by the switch itself. On a phone it is in `ReaderViewMenu`. */
+  texts?: readonly BookText[];
   /** Zoom of the book view: its buttons stand beside the navigation. */
   zoom?: BookZoom;
 }
@@ -60,6 +63,28 @@ function ZoomButtons({ zoom }: { zoom: BookZoom }) {
   );
 }
 
+/** Which text the pages show. Reads and stores `uw.book.text` itself. */
+function TextSwitch({ texts }: { texts: readonly BookText[] }) {
+  const { t } = useTranslation();
+  const chosen = useBookTextChoice();
+  return (
+    <fieldset className="book-bar-text" title={t("bible.book.text.hint")}>
+      <legend className="sr-only">{t("bible.book.text.label")}</legend>
+      {texts.map((text) => (
+        <Button
+          key={text}
+          variant="secondary"
+          size="sm"
+          aria-pressed={chosen === text}
+          onClick={() => setBookText(text)}
+        >
+          {t(`bible.book.text.${text}`)}
+        </Button>
+      ))}
+    </fieldset>
+  );
+}
+
 /** Bar below the book: turn back, position, turn forward. */
 export const BookPageBar = memo(function BookPageBar({
   label,
@@ -68,6 +93,7 @@ export const BookPageBar = memo(function BookPageBar({
   onTurn,
   recordHref,
   start,
+  texts,
   zoom,
 }: BookPageBarProps) {
   const { t } = useTranslation();
@@ -76,8 +102,14 @@ export const BookPageBar = memo(function BookPageBar({
       aria-label={t("bible.book.pageBar")}
       className="book-bar"
       data-start={start ? "" : undefined}
+      data-texts={texts ? "" : undefined}
     >
-      {start && <div className="min-w-0">{start}</div>}
+      {(start || texts) && (
+        <div className="book-bar-start">
+          {texts && <TextSwitch texts={texts} />}
+          {start && <div className="min-w-0">{start}</div>}
+        </div>
+      )}
       <div className="book-bar-turn">
         <Button
           variant="ghost"

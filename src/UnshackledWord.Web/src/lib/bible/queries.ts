@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { BASE_LEVEL, bibleApi } from "./api";
 import type { BookWord } from "./bookLayout";
-import type { ChapterRef, GetBookTextResponse } from "./types";
+import type { ChapterRef, GetBookTextResponse, OriginalText } from "./types";
 import { groupWordsByVerse } from "./words";
 
 export const bibleKeys = {
@@ -13,6 +13,7 @@ export const bibleKeys = {
   chapterWords: (bookId: number, chapter: number, level = BASE_LEVEL) =>
     ["bible", "chapterWords", bookId, chapter, level] as const,
   bookText: (bookId: number, level = BASE_LEVEL) => ["bible", "bookText", bookId, level] as const,
+  originalText: (bookId: number) => ["bible", "originalText", bookId] as const,
   verseCrossReferenceTexts: (bookId: number, chapter: number, verse: number, level = BASE_LEVEL) =>
     ["bible", "crossReferenceTexts", bookId, chapter, verse, level] as const,
   /** Prefix of every level of one chapter. */
@@ -99,6 +100,23 @@ export const bookTextQuery = (bookId: number, level = BASE_LEVEL) =>
     queryFn: ({ signal }) => bibleApi.bookText(bookId, level, signal),
     staleTime: Number.POSITIVE_INFINITY,
     select: toBookWords,
+  });
+
+/** STEP glues its paragraph mark to the word; no view shows it (`lib/api.ts` drops it elsewhere). */
+const withoutPilcrows = (response: OriginalText): OriginalText => ({
+  ...response,
+  verses: response.verses.map((verse) => ({
+    ...verse,
+    words: verse.words.map((word) => word.replaceAll("¶", "")),
+  })),
+});
+
+export const originalTextQuery = (bookId: number) =>
+  queryOptions({
+    queryKey: bibleKeys.originalText(bookId),
+    queryFn: ({ signal }) => bibleApi.originalText(bookId, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    select: withoutPilcrows,
   });
 
 export function useBookText(bookId: number | null, level = BASE_LEVEL) {
