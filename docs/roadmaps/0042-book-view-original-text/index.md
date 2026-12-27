@@ -13,10 +13,44 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-27)
 
-In progress.
+Implemented. Only checks by the maintainer are open.
 
-- 0042.2f, 0042.3f: zoom implemented (0.27.0). Pinch was tried with synthetic touch events only, not on a real phone. In the column stage a turned page starts where the lines of the column begin, not at its outer edge, which would cut them off.
-- 0042.4, 0042.7: `GET api/originalText/{book}` implemented. Psalms is 1.56 MB uncompressed; brotli (what browsers get) 301 KB original and 257 KB LXX, gzip 246 KB and 244 KB. A request takes about 0.2 s, a 304 about 0.15 s (dev build).
+| Rows | State |
+|---|---|
+| 0042.2f, 0042.3f (zoom) | done, 0.27.0 |
+| 0042.4, 0042.7 (endpoint) | done, 0.27.1 |
+| 0042.1f, 0042.4f, 0042.5f (Greek and Hebrew pages) | done, 0.27.2 |
+| 0042.6f, 0042.7f (clicks, LXX) | done, 0.27.3 |
+| 0042.8 (fit report), 0042.10 (docs) | done, no code change |
+| 0042.1 (import of the 37 test pages) | **open, maintainer**: done on the test database only; run "Importe" on your own database and read the conflicts with the 7 pages there |
+| 0042.9f (devices) | **open, maintainer**: real phone (pinch was tried with synthetic touch events only), Safari, 4K screen, light and dark, German and English, reading Psalms 1–11 and Revelation 1–3, placement of points and accents |
+
+### Deviations and findings
+
+- Zoom: in the column stage a turned page starts where the lines of the column begin, not at its outer edge, which would cut them off.
+- The interim hint of 0042.4f for the Old Testament was not needed.
+- `GET api/originalText/{book}`: Psalms is 1.56 MB uncompressed; brotli (what browsers get) 301 KB original and 257 KB LXX, gzip 246 KB and 244 KB. A request takes about 0.2 s, a 304 about 0.15 s (dev build).
 - Found on the way and fixed (0.27.1): where one Elb1871 verse holds two STEP verses (Num 7:88, Ps 13:6, 34:22, Isa 63:19, 2 Cor 13:12), "Grundtext" mixed the words of both by position. They now follow each other.
-- 0042.1f, 0042.4f, 0042.5f: Greek and Hebrew pages implemented (0.27.2), font Noto Serif Hebrew. The interim hint of 0042.4f for the Old Testament was not needed. Of the recorded pages turned through, none is higher than normal; the estimated page 5 (Genesis 5) is.
-- 0042.6f, 0042.7f: clicks on original words and the LXX implemented (0.27.3). Checked in Firefox on the test database: Psalm 3:2 opens "Jahwe", page 1300 opens in Greek, pages 591–596 show the same verses in the LXX as in German, 1 Samuel 17:12–31 has dashes, Malachi to Matthew and back. Ticking is covered by tests only (needs an account). Pages with long additions become much higher (Daniel 3, Esther 1).
+- Checked in Firefox on the test database: Psalm 3:2 opens "Jahwe", page 1300 opens in Greek, pages 591–596 show the same verses in the LXX as in German, 1 Samuel 17:12–31 has dashes, Malachi to Matthew and back. Ticking is covered by tests only (needs an account).
+
+### Fit report (0042.8)
+
+At most one test column in twenty may be too high; none of the 71 recorded columns is, in any text. The profiles stay as they are.
+
+| Pages, text | Columns | On pages set smaller (smallest) | Too high | Links separated at mid-verse cuts |
+|---|---|---|---|---|
+| Recorded, Hebrew | 16 | 2 (0.97) | 0 | 6 of 108 (5.6 %) |
+| Recorded, Greek NT | 55 | 4 (0.97) | 0 | 12 of 1117 (1.1 %) |
+| Recorded, LXX | 16 | 0 | 0 | no links |
+| Free, Psalms, Hebrew | 104 | 14 (0.94) | 0 | 82 of 1290 (6.4 %) |
+| Free, Psalms, LXX | 104 | 6 (0.94) | 0 | no links |
+| Free, Jeremiah, Hebrew | 101 | 66 (0.88) | 0 | 110 of 2774 (4.0 %) |
+| Free, Jeremiah, LXX | 101 | 0 | 0 | no links |
+| Free, Esther, Hebrew | 15 | 14 (0.94) | 0 | 13 of 425 (3.1 %) |
+| Free, Esther, LXX | 15 | 8 (0.85) | 4 (median 27, up to 57 lines over) | no links |
+
+In long prose in the free layout Hebrew is often a little smaller than its profile size (Jeremiah, Esther), though still larger than the German.
+
+**Known open point:** pages with long LXX additions become much higher than the others: Esther up to 107 lines and Daniel 3 (addition of 1,064 words after 3:23) 140 lines, against 50. Behaviour unchanged.
+
+How the numbers were made: a throwaway script in the console of the Vite dev server (Chromium, API with all 37 pages of edition 1) imported the app's own modules (`editionWindow`, `placeColumns`, `layoutColumns` or `layoutBook`, `layoutOriginal`, `cutOriginal`) and measured with the shipped fonts; it takes a few seconds. Recorded pages are those of the edition as `useBookPages` lays them out, counting only recorded columns; the free layout uses the default geometry (two columns, 50 lines, 19 em), Daniel in the Theodotion form. "Too high" is `BookColumn.overflow`, "set smaller" a line size below the profile.
