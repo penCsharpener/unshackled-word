@@ -7,6 +7,8 @@ const ICON_PATHS = {
   check: ["M20 6 9 17l-5-5"],
   close: ["M6 6l12 12M18 6 6 18"],
   previous: ["m15 6-6 6 6 6"],
+  minus: ["M5 12h14"],
+  plus: ["M12 5v14M5 12h14"],
   next: ["m9 6 6 6-6 6"],
   up: ["m6 15 6-6 6 6"],
   down: ["m6 9 6 6 6-6"],

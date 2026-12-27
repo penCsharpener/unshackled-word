@@ -10,7 +10,7 @@
 | Pinch on a touch screen | Continuous, 100 to 300 %, around the fingers |
 
 - **Panning:** `.book-area` scrolls in both directions while zoomed. Wheel and one finger pan. The mouse can drag the page from its margins, in the original text also from the words; in the German text dragging over words keeps selecting them for a note.
-- **Turning while zoomed:** only by buttons, arrow and page keys. Wheel and swipes never turn, not even at the end. After turning, the view starts at the top of the page on its outer edge; for a column stage at the top of that column.
+- **Turning while zoomed:** by buttons and arrow keys at once; the page keys scroll down the page first and turn at its end. Wheel and swipes never turn, not even at the end. After turning, the view starts at the top of the page on its outer edge; for a column stage at the top of that column.
 - **At 100 %** wheel, swipes and `touch-action` behave exactly as today.
 - **Active word:** `reveal` scrolls in both directions, so stepping through words and page search keep the word visible.
 - **Browser zoom** stays available: Ctrl with `+`/`-` is not touched, and Ctrl+wheel outside the page neither.

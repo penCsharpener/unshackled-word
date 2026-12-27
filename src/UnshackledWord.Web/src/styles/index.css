@@ -2595,6 +2595,25 @@ main:has(> .book-layout) {
   /* sideways swipes turn the page, they are not the browser's */
   touch-action: pan-y pinch-zoom;
 }
+/*
+ * Zoomed (`BookView`, roadmap 0042): the page is larger than the area, which scrolls in both directions; one finger pans
+ * it and the mouse drags it from the margins. Two fingers change the zoom.
+ */
+.book-area[data-zoom] {
+  overflow: auto;
+  touch-action: pan-x pan-y;
+  cursor: grab;
+}
+.book-area[data-zoom] .book-sheet {
+  flex: none;
+}
+.book-area[data-zoom] [lang="de"] .book-line {
+  cursor: auto;
+}
+.book-area[data-panning] {
+  cursor: grabbing;
+  user-select: none;
+}
 /* inside the area: at the window edge a ring outside it would be cut off */
 .book-area:focus-visible {
   outline-offset: -2px;
@@ -2657,6 +2676,16 @@ main:has(> .book-layout) {
   min-width: calc(var(--spacing) * 32);
   text-align: center;
 }
+.book-bar-zoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+/* wide enough for three digits: the buttons beside it stay where they are */
+.book-bar-percent {
+  min-width: calc(var(--spacing) * 14);
+  font-variant-numeric: tabular-nums;
+}
 /* With something at the left: equal sides keep the navigation centred; a long position is cut, the bar never grows. */
 .book-bar[data-start] {
   display: grid;
@@ -2676,6 +2705,13 @@ main:has(> .book-layout) {
   .book-bar[data-start],
   .book-bar[data-start] .book-bar-turn {
     gap: var(--spacing);
+  }
+  /* a phone has no room to spare beside the position */
+  .book-bar-turn {
+    gap: var(--spacing);
+  }
+  .book-bar-label {
+    min-width: 0;
   }
 }
 .book-page {

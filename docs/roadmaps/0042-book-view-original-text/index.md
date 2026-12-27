@@ -13,4 +13,6 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-27)
 
-Planned, nothing is implemented. Written against 0.26.24.
+In progress.
+
+- 0042.2f, 0042.3f: zoom implemented (0.27.0). Pinch was tried with synthetic touch events only, not on a real phone. In the column stage a turned page starts where the lines of the column begin, not at its outer edge, which would cut them off.

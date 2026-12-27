@@ -18,6 +18,7 @@ import {
   pageSide,
 } from "@/lib/bible/bookLayout";
 import {
+  alignsRight,
   type BookPosition,
   type BookStage,
   bookFontSize,
@@ -32,7 +33,9 @@ import {
   spreadStart,
   stepBook,
   visibleWords,
+  wordSpan,
 } from "@/lib/bible/bookStage";
+import { anchorShift, createBookZoom, type ZoomAnchor } from "@/lib/bible/bookZoom";
 import { visibleBottom } from "@/lib/bible/revealWord";
 import { BookPage, type BookPageContent } from "./BookPage";
 import { BookPageBar } from "./BookPageBar";
@@ -94,6 +97,30 @@ export interface BookViewProps {
   children?: ReactNode;
 }
 
+/** Box on the screen of the characters of a line's text, without what hangs in its margin. */
+function textBox(line: Element, from: number, length: number): DOMRect | undefined {
+  const range = document.createRange();
+  const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, (node) =>
+    node.parentElement?.closest(".book-margin, .book-chapter")
+      ? NodeFilter.FILTER_REJECT
+      : NodeFilter.FILTER_ACCEPT,
+  );
+  let seen = 0;
+  let started = false;
+  for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+    const size = node.textContent?.length ?? 0;
+    if (!started && from < seen + size) {
+      range.setStart(node, from - seen);
+      started = true;
+    }
+    if (started && from + length <= seen + size) {
+      range.setEnd(node, from + length - seen);
+      return range.getBoundingClientRect?.();
+    }
+    seen += size;
+  }
+}
+
 function positionOf(pages: readonly BookPageLayout[], anchor: BookViewProps["anchor"]) {
   if (typeof anchor === "number") return positionOfWord(pages, anchor);
   if (anchor === "end") return lastPosition(pages);
@@ -114,7 +141,8 @@ function spreadNumber(pages: readonly BookPageLayout[], page: number) {
 /**
  * The book view (roadmap 0040): as high as the window below the header, two pages, one page or one column as large as
  * the area allows (`pickBookStage`), turning and the page bar. Size and position are written to CSS custom properties,
- * so resizing within a stage renders nothing anew.
+ * so resizing within a stage renders nothing anew. The same holds for the zoom (roadmap 0042), which multiplies the
+ * chosen size and makes the area scroll in both directions.
  */
 export function BookView({
   bookId,
@@ -147,6 +175,9 @@ export function BookView({
   const area = useRef<HTMLElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const size = useRef<{ width: number; font: number; stage: BookStage }>(undefined);
+  const [zoom] = useState(createBookZoom);
+  /** Width of the area's vertical scrollbar at 100 %. */
+  const scrollbar = useRef(0);
   /** A turn whose new part is not shown yet. */
   const turning = useRef<-1 | 1>(undefined);
   const spread = useRef<string>(undefined);
@@ -163,9 +194,10 @@ export function BookView({
     const { position, geometry } = latest.current;
     const now = size.current;
     if (!position || !now || !strip.current) return;
-    const shownWidth = bookWindow(now.stage, geometry, now.width, now.font);
+    const font = now.font * zoom.get();
+    const shownWidth = bookWindow(now.stage, geometry, now.width * zoom.get(), font);
     const shift = spreadShift(latest.current.pages ?? []);
-    const x = bookOffset(now.stage, position, geometry, shownWidth, now.font, shift);
+    const x = bookOffset(now.stage, position, geometry, shownWidth, font, shift);
     strip.current.style.setProperty("--book-x", `${x}px`);
     strip.current.parentElement?.style.setProperty("--book-window", `${shownWidth}px`);
     // the columns of which only the edge is seen are out of reach
@@ -178,31 +210,81 @@ export function BookView({
         );
       }
     }
-  }, []);
+  }, [zoom]);
 
   /**
    * Scrolls a page that is too high to the line of the active word, unless it is visible. `partly`: a line that is cut
    * off counts as visible, so that choosing a word there moves nothing.
    */
-  const reveal = useCallback((partly = false) => {
-    const { pages, position, anchor } = latest.current;
-    const element = area.current;
-    const now = size.current;
-    const sheet = strip.current?.parentElement;
-    if (!pages || !position || typeof anchor !== "number" || !element || !now || !sheet) return;
-    const top = sheet.offsetTop + lineTop(pages, position, anchor) * now.font;
-    const bottom = top + PAGE_METRICS.lineHeight * now.font;
-    // the study sheet covers the bottom of the area
-    const covered = Math.max(0, element.getBoundingClientRect().bottom - visibleBottom());
-    const height = element.clientHeight - covered;
-    const from = element.scrollTop;
-    const hidden = partly
-      ? bottom <= from || top >= from + height
-      : top < from || bottom > from + height;
-    if (hidden) {
-      element.scrollTop = Math.max(0, top - height / 3);
-    }
-  }, []);
+  const reveal = useCallback(
+    (partly = false) => {
+      const { pages, position, anchor } = latest.current;
+      const element = area.current;
+      const now = size.current;
+      const sheet = strip.current?.parentElement;
+      if (!pages || !position || typeof anchor !== "number" || !element || !now || !sheet) return;
+      const font = now.font * zoom.get();
+      const top = sheet.offsetTop + lineTop(pages, position, anchor) * font;
+      const bottom = top + PAGE_METRICS.lineHeight * font;
+      // the study sheet covers the bottom of the area
+      const covered = Math.max(0, element.getBoundingClientRect().bottom - visibleBottom());
+      const height = element.clientHeight - covered;
+      const from = element.scrollTop;
+      const hidden = partly
+        ? bottom <= from || top >= from + height
+        : top < from || bottom > from + height;
+      if (hidden) {
+        element.scrollTop = Math.max(0, top - height / 3);
+      }
+      if (zoom.get() === 1) return;
+      // a zoomed page is wider than the area: also sideways to the word
+      const span = wordSpan(pages, position, anchor);
+      const line =
+        span &&
+        sheet
+          .querySelectorAll(".book-strip > div")
+          [position.page - spreadStart(position.page, spreadShift(pages))]?.querySelectorAll(
+            ".book-column",
+          )
+          [position.column]?.children.item(span.row);
+      const word = line && textBox(line, span.from, span.length);
+      if (!word) return;
+      const box = element.getBoundingClientRect();
+      const outside = partly
+        ? word.right <= box.left || word.left >= box.right
+        : word.left < box.left || word.right > box.right;
+      if (outside) element.scrollLeft += word.left - box.left - element.clientWidth / 3;
+    },
+    [zoom],
+  );
+
+  /** Applies a new zoom to the shown pages, keeping the anchored point (else the middle) where it is. */
+  const applyZoom = useCallback(
+    (value: number, anchor?: ZoomAnchor) => {
+      const element = area.current;
+      const now = size.current;
+      if (!element || !now) return;
+      const sheet = strip.current?.parentElement;
+      const box = element.getBoundingClientRect();
+      const centre = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      const before = sheet?.getBoundingClientRect();
+      // neither a slide nor the entrance of a spread moves the page under the pointer
+      strip.current?.removeAttribute("data-slide");
+      sheet?.removeAttribute("data-turned");
+      element.toggleAttribute("data-zoom", value > 1);
+      element.style.setProperty("--book-font-size", `${now.font * value}px`);
+      place();
+      if (sheet && before) {
+        const after = sheet.getBoundingClientRect();
+        const shift = anchorShift(before, after, anchor ?? { from: centre, to: centre });
+        element.scrollLeft += shift.x;
+        element.scrollTop += shift.y;
+      }
+      if (value === 1) element.scrollLeft = 0;
+    },
+    [place],
+  );
+  useLayoutEffect(() => zoom.subscribe(applyZoom), [zoom, applyZoom]);
 
   const observer = useRef<ResizeObserver>(undefined);
   const measure = useCallback(
@@ -212,17 +294,29 @@ export function BookView({
       if (!element) return;
       const resize = () => {
         const style = getComputedStyle(element);
+        // a zoomed page brings scrollbars, which must not change the size it is zoomed from
+        const zoomed = zoom.get() > 1;
+        if (!zoomed && element.offsetWidth) {
+          scrollbar.current = element.offsetWidth - element.clientWidth;
+        }
+        const outerWidth =
+          zoomed && element.offsetWidth
+            ? element.offsetWidth - scrollbar.current
+            : element.clientWidth;
+        const outerHeight = (zoomed && element.offsetHeight) || element.clientHeight;
         const width =
-          element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) || 0;
+          outerWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) || 0;
         const height =
-          element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) ||
-          0;
+          outerHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) || 0;
         if (width <= 0 || height <= 0) return;
         const next = pickBookStage(width, height, geometry, minFont, maxPages);
         const font = bookFontSize(width, height, geometry, next, minFont);
         const before = size.current;
         size.current = { width, font, stage: next };
-        element.style.setProperty("--book-font-size", `${font}px`);
+        // the zoom belongs to its stage
+        if (before && before.stage !== next) zoom.set(1);
+        element.style.setProperty("--book-font-size", `${font * zoom.get()}px`);
+        element.toggleAttribute("data-zoom", zoom.get() > 1);
         strip.current?.removeAttribute("data-slide");
         setStage(next);
         // a new stage is placed after its rendering
@@ -235,7 +329,7 @@ export function BookView({
       observer.current = new ResizeObserver(resize);
       observer.current.observe(element);
     },
-    [geometry, maxPages, minFont, place, reveal],
+    [geometry, maxPages, minFont, place, reveal, zoom],
   );
 
   const shown = position && `${stage}:${position.page}:${position.column}`;
@@ -250,7 +344,25 @@ export function BookView({
     strip.current.toggleAttribute("data-slide", !!turn && spread.current === open);
     spread.current = open;
     place();
-    if (turn) area.current.scrollTop = turn > 0 ? 0 : area.current.scrollHeight;
+    if (turn && zoom.get() > 1) {
+      // zoomed, every turn begins at the top: of the page on its outer edge, of a column where its lines begin
+      const element = area.current;
+      const sheet = strip.current.parentElement;
+      sheet?.removeAttribute("data-turned");
+      const { stage, pages, geometry } = latest.current;
+      const right = alignsRight(stage, position, geometry, spreadShift(pages ?? []));
+      const font = (size.current?.font ?? 0) * zoom.get();
+      let left = 0;
+      if (stage === "two") {
+        left = Math.max(0, parseFloat(strip.current.style.getPropertyValue("--book-x")) || 0);
+      } else if (right && stage === "column") {
+        // one em before the column; its verse numbers stand at the other side
+        const column = (geometry.columnWidth + PAGE_METRICS.margin + 1) * font;
+        left = Math.max(0, (sheet?.offsetWidth ?? 0) - column);
+      } else if (right) left = element.scrollWidth;
+      element.scrollTop = 0;
+      element.scrollLeft = left;
+    } else if (turn) area.current.scrollTop = turn > 0 ? 0 : area.current.scrollHeight;
     else reveal(true);
   }, [shown, pages]);
 
@@ -294,7 +406,7 @@ export function BookView({
     },
     [move],
   );
-  useBookInput(area, step, onArrow);
+  useBookInput(area, step, onArrow, zoom);
 
   // what lies on a page before or after the laid out ones is only known after its layout: then the address follows it
   const arrived = typeof anchor !== "number" && ready;
@@ -392,6 +504,7 @@ export function BookView({
         canPrevious={canTurn(-1)}
         canNext={canTurn(1)}
         onTurn={step}
+        zoom={zoom}
         start={barStart}
         recordHref={
           position && recordHref?.((pages as BookPageLayout[])[position.page]?.number ?? 1)

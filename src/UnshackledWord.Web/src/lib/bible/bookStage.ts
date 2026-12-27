@@ -171,13 +171,45 @@ export function bookOffset(
   if (stage === "two") return (width - 2 * page) / 2;
   if (stage === "page") return onRight ? width - 2 * page : 0;
   const { margin, columnGap } = PAGE_METRICS;
-  const { columnWidth, columns } = geometry;
+  const { columnWidth } = geometry;
   const sheet = onRight ? page : 0;
   const column = sheet + (margin + position.column * (columnWidth + columnGap)) * fontSize;
-  const alignLeft = columns === 2 ? position.column === 0 : !onRight;
-  return alignLeft
-    ? margin * fontSize - column
-    : width - column - (columnWidth + margin) * fontSize;
+  return alignsRight(stage, position, geometry, shift)
+    ? width - column - (columnWidth + margin) * fontSize
+    : margin * fontSize - column;
+}
+
+/**
+ * Whether the outer edge of the shown part is its right one. Two pages begin at the left; one page or column shows its
+ * neighbour's edge on the inner side.
+ */
+export function alignsRight(
+  stage: BookStage,
+  position: BookPosition,
+  geometry: BookGeometry,
+  shift = 0,
+): boolean {
+  const onRight = (position.page + shift) % 2 === 1;
+  if (stage === "two") return false;
+  if (stage === "page") return onRight;
+  return geometry.columns === 2 ? position.column !== 0 : onRight;
+}
+
+/** The place of a word in the text of its line (the items joined by spaces), to find it on the screen. */
+export function wordSpan(
+  pages: readonly BookPageLayout[],
+  position: BookPosition,
+  word: number,
+): { row: number; from: number; length: number } | undefined {
+  const lines = pages[position.page]?.columns[position.column]?.lines ?? [];
+  for (const [row, line] of lines.entries()) {
+    if (line.kind !== "text") continue;
+    let from = 0;
+    for (const item of line.items) {
+      if (item.word === word) return { row, from, length: item.text.length };
+      from += item.text.length + 1;
+    }
+  }
 }
 
 /** Distance in em from the top of the page to the line holding a word. */

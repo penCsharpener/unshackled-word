@@ -1,6 +1,7 @@
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { type BookZoom, MAX_ZOOM, stepZoom } from "@/lib/bible/bookZoom";
 import { Button, buttonClasses } from "./Button";
 import { Icon } from "./Icon";
 
@@ -14,6 +15,49 @@ export interface BookPageBarProps {
   recordHref?: string;
   /** At the left, e.g. the speaker legend; the navigation stays centred and the bar keeps its height. */
   start?: ReactNode;
+  /** Zoom of the book view: its buttons stand beside the navigation. */
+  zoom?: BookZoom;
+}
+
+/** Smaller, the percentage (click: 100 %), larger. The only part that renders when the zoom changes. */
+function ZoomButtons({ zoom }: { zoom: BookZoom }) {
+  const { t } = useTranslation();
+  const value = useSyncExternalStore(zoom.subscribe, zoom.get);
+  const percent = Math.round(value * 100);
+  return (
+    <div className="book-bar-zoom">
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={t("bible.book.zoomOut")}
+        title={t("bible.book.zoomOut")}
+        disabled={value <= 1}
+        onClick={() => zoom.set(stepZoom(value, -1))}
+      >
+        <Icon name="minus" size="md" />
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="book-bar-percent"
+        aria-label={t("bible.book.zoomReset", { percent })}
+        title={t("bible.book.zoomReset", { percent })}
+        onClick={() => zoom.set(1)}
+      >
+        {percent} %
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={t("bible.book.zoomIn")}
+        title={t("bible.book.zoomIn")}
+        disabled={value >= MAX_ZOOM}
+        onClick={() => zoom.set(stepZoom(value, 1))}
+      >
+        <Icon name="plus" size="md" />
+      </Button>
+    </div>
+  );
 }
 
 /** Bar below the book: turn back, position, turn forward. */
@@ -24,6 +68,7 @@ export const BookPageBar = memo(function BookPageBar({
   onTurn,
   recordHref,
   start,
+  zoom,
 }: BookPageBarProps) {
   const { t } = useTranslation();
   return (
@@ -57,6 +102,7 @@ export const BookPageBar = memo(function BookPageBar({
         >
           <Icon name="next" size="md" />
         </Button>
+        {zoom && <ZoomButtons zoom={zoom} />}
         {recordHref && (
           <Link
             to={recordHref}

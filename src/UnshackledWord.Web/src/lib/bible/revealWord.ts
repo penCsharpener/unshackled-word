@@ -13,11 +13,14 @@ export function wordElement(key: string): HTMLElement | null {
 }
 
 /** What bringing words into view has scrolled a book area, to give it back. */
-let revealed: { area: HTMLElement; from: number; to: number } | undefined;
+let revealed: { area: HTMLElement; from: number; to: number; left?: number } | undefined;
 
 /** Scrolls the book area back after the word detail has closed, unless the reader has scrolled since. */
 export function undoReveal(): void {
-  if (revealed && revealed.area.scrollTop === revealed.to) revealed.area.scrollTop = revealed.from;
+  if (revealed && revealed.area.scrollTop === revealed.to) {
+    revealed.area.scrollTop = revealed.from;
+    if (revealed.left !== undefined) revealed.area.scrollLeft = revealed.left;
+  }
   revealed = undefined;
 }
 
@@ -32,10 +35,21 @@ export function revealWord(element: HTMLElement): void {
     const from = area.scrollTop;
     if (rect.top < box.top) area.scrollTop -= box.top - rect.top + GAP;
     else if (rect.bottom > bottom) area.scrollTop += rect.bottom - bottom + GAP;
-    if (area.scrollTop !== from) {
+    // a zoomed page also scrolls sideways
+    const left = area.scrollLeft;
+    if (area.hasAttribute("data-zoom")) {
+      if (rect.left < box.left) area.scrollLeft -= box.left - rect.left + GAP;
+      else if (rect.right > box.right) area.scrollLeft += rect.right - box.right + GAP;
+    }
+    if (area.scrollTop !== from || area.scrollLeft !== left) {
       // several steps in one open detail go back to where the first one started
-      const first = revealed?.area === area && revealed.to === from ? revealed.from : from;
-      revealed = { area, from: first, to: area.scrollTop };
+      const same = revealed?.area === area && revealed.to === from ? revealed : undefined;
+      revealed = {
+        area,
+        from: same?.from ?? from,
+        to: area.scrollTop,
+        left: same?.left ?? (area.hasAttribute("data-zoom") ? left : undefined),
+      };
     }
     return;
   }

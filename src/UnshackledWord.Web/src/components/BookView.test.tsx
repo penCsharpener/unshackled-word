@@ -86,7 +86,7 @@ const size = (width: number, height: number, content = 0) =>
     resize();
   });
 const region = () => screen.getByRole("region", { name: "Buchseite" });
-const label = () => screen.getByRole("navigation").textContent;
+const label = () => screen.getByRole("navigation").querySelector("[aria-live]")?.textContent;
 const key = (name: string, target: Element | Window = window) =>
   fireEvent.keyDown(target, { key: name });
 const swipe = (dx: number, dy = 0) => {
