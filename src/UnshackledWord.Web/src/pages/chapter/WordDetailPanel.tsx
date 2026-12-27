@@ -55,6 +55,8 @@ export interface WordDetailPanelProps {
   /** Chapter of the open word (`wordKey`); stable. */
   chapterOf: (key: string) => ChapterRef | null;
   lxxAvailable: boolean;
+  /** Passed to the sheet: the tool `original` holds German. */
+  germanOriginal?: boolean;
   syntaxAvailable: boolean;
 }
 
@@ -77,6 +79,7 @@ function DockedSheet({
   activeVerse,
   chapterLabel,
   lxxAvailable,
+  germanOriginal,
   syntaxAvailable,
   actions,
 }: WordDetailPanelProps) {
@@ -89,6 +92,7 @@ function DockedSheet({
       activeVerse={activeVerse}
       chapterLabel={chapterLabel}
       lxxAvailable={lxxAvailable}
+      germanOriginal={germanOriginal}
       syntaxAvailable={syntaxAvailable}
       onClose={actions.close}
       onStepVerse={actions.stepVerse}
@@ -111,6 +115,7 @@ function OpenWord({
   level,
   chapterOf,
   lxxAvailable,
+  germanOriginal,
   syntaxAvailable,
   open,
 }: WordDetailPanelProps & { open: ReaderWordRef }) {
@@ -205,6 +210,7 @@ function OpenWord({
         activeVerse={activeVerse}
         chapterLabel={chapterLabel}
         lxxAvailable={lxxAvailable}
+        germanOriginal={germanOriginal}
         syntaxAvailable={syntaxAvailable}
         word={content}
         onClose={actions.close}

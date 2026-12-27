@@ -56,8 +56,10 @@ export function useBookSpeakers({
     () =>
       store.set(
         chapters.map((chapter, at) => ({
+          chapter,
           verses: versesOf.get(chapter),
           originals: studies.get(chapter)?.originals,
+          lxx: studies.get(chapter)?.lxx,
           data: data[at],
         })),
       ),

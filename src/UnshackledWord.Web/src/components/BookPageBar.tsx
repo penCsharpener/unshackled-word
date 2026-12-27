@@ -114,7 +114,7 @@ export const BookPageBar = memo(function BookPageBar({
       {(start || texts) && (
         <div className="book-bar-start">
           {texts && <TextSwitch texts={texts} />}
-          {start && <div className="min-w-0">{start}</div>}
+          {start && <div className="book-bar-legend">{start}</div>}
         </div>
       )}
       <div className="book-bar-turn">
@@ -150,7 +150,7 @@ export const BookPageBar = memo(function BookPageBar({
             className={buttonClasses({ variant: "ghost", size: "sm" })}
           >
             <Icon name="pen" size="md" />
-            <span className="max-md:hidden">{t("printPage.title")}</span>
+            <span className="book-bar-record max-md:hidden">{t("printPage.title")}</span>
           </Link>
         )}
       </div>

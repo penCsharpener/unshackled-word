@@ -1,4 +1,12 @@
-import { type MouseEvent, memo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  type MouseEvent,
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { SimilarVerseList } from "@/components/SimilarVerseList";
@@ -36,6 +44,8 @@ export interface VerseListContext {
   searchMarks: ReadonlyMap<number, SearchMarks>;
   edition: string | null;
   lxxForm: LxxForm;
+  /** The German words of a verse; set = they stand in place of the original ones (the original text is on the pages). */
+  germanOf?: (chapter: number, verse: number) => ReactNode;
   syntaxStore: SyntaxHoverStore;
   onSyntaxNavigate: (target: SyntaxTarget) => void;
 }
@@ -65,7 +75,8 @@ const RowContent = memo(function RowContent({
   current,
 }: RowProps & { current: boolean }) {
   const { bookId, books } = context;
-  if (!study.ready.has(tool)) return null;
+  const german = tool === "original" ? context.germanOf?.(chapter, verse) : undefined;
+  if (german === undefined && !study.ready.has(tool)) return null;
   if (tool === "tsk") {
     return (
       <VerseRefsRow
@@ -124,6 +135,7 @@ const RowContent = memo(function RowContent({
       speakers={context.speakers}
       searchIds={context.searchMarks.get(chapter)?.original.get(verse) ?? NO_IDS}
       edition={context.edition}
+      german={german}
       syntax={study.syntax.get(verse)}
       syntaxStore={context.syntaxStore}
       onSyntaxNavigate={context.onSyntaxNavigate}
@@ -144,7 +156,8 @@ const VerseListRow = memo(function VerseListRow({
 }: RowProps & { active: ActiveVerseStore }) {
   const { tool, rowKey, chapter, verse, context, onSelect } = props;
   const current = useIsActiveVerse(active, rowKey);
-  const hebrew = context.bookId < 40 && (tool === "original" || tool === "syntax");
+  const hebrew =
+    context.bookId < 40 && ((tool === "original" && !context.germanOf) || tool === "syntax");
   const choose = (event: MouseEvent<HTMLLIElement>) => {
     const target = event.target as Element;
     // cards and editors are portals or dialogs of their own

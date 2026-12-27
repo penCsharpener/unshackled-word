@@ -17,8 +17,21 @@ export function chooseWordElement(element: HTMLElement | undefined): void {
 export function wordElement(key: string): HTMLElement | null {
   if (chosen?.isConnected && chosen.dataset.wordKey === key) return chosen;
   const found = [...document.querySelectorAll<HTMLElement>(`[data-word-key="${key}"]`)];
+  // the word of a page before the same one in a side pane or the sheet (German beside the original text)
+  const paged = found.filter((element) => element.closest(".book-area"));
+  const among = paged.length > 0 ? paged : found;
   // not on the hidden neighbour of the shown page or column, if it is on the shown one too
-  return found.find((element) => !element.closest("[inert]")) ?? found[0] ?? null;
+  return among.find((element) => !element.closest("[inert]")) ?? among[0] ?? null;
+}
+
+/** The word under the pointer or keyboard focus outside the pages, where `wordElement` would find the page's one first. */
+let pointed: HTMLElement | undefined;
+export function pointWordElement(element: HTMLElement): void {
+  pointed = element;
+}
+
+export function hoveredWordElement(key: string): HTMLElement | null {
+  return pointed?.isConnected && pointed.dataset.wordKey === key ? pointed : wordElement(key);
 }
 
 /** What bringing words into view has scrolled a book area, to give it back. */
@@ -35,6 +48,8 @@ export function undoReveal(): void {
 
 /** Scrolls the window just far enough that the word is neither behind the sticky head nor behind the study sheet. */
 export function revealWord(element: HTMLElement): void {
+  // a side pane of the book view scrolls itself
+  if (element.closest(".book-panel")) return;
   // the book view does not scroll the window but its own area
   const area = element.closest<HTMLElement>(".book-area");
   if (area) {

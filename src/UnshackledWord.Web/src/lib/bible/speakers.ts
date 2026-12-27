@@ -1,12 +1,14 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { bibleApi } from "./api";
+import { confirmedHebrewWordIds } from "./lxx";
 import { assignSpeakerColors, type SpeakerColor } from "./speakerColors";
 import type { SpeakerSetting } from "./speakerSetting";
 import type {
   ChapterOriginalVerse,
   ChapterRef,
   GetSpeakerChapterResponse,
+  LxxElbVerse,
   Speaker,
   SpeakerRange,
   VerseWords,
@@ -148,8 +150,12 @@ export const originalSpeakerKey = (id: number) => `o${id}`;
 
 /** One shown chapter: its German words, its original words and who speaks in it. */
 export interface SpeakerChapter {
+  /** Its number, for the colour of a whole verse (`colorOfLxx`). */
+  chapter?: number;
   verses?: readonly VerseWords[];
   originals?: ReadonlyMap<number, ChapterOriginalVerse>;
+  /** Only while the Septuagint is on the pages of the book view: its links colour single words. */
+  lxx?: ReadonlyMap<number, LxxElbVerse>;
   data?: GetSpeakerChapterResponse;
 }
 
@@ -222,6 +228,13 @@ export class SpeakerStore {
     return same ? first?.color : undefined;
   };
   speakerOf = (key: string): Speaker | undefined => this.words.get(key)?.speaker;
+  /**
+   * A Septuagint word on a page: the colour of the Hebrew words it renders if they agree, otherwise that of its verse if all
+   * German words have one speaker; else none (never guessed). Keys of its own: LXX ids are not Hebrew word ids.
+   */
+  colorOfLxx = (lxxWordId: number, verse: string | undefined): SpeakerColor | undefined =>
+    this.words.get(`l${lxxWordId}`)?.color ??
+    (verse === undefined ? undefined : this.words.get(`v${verse}`)?.color);
 
   /** The shown chapters; without speakers (not loaded) a chapter has no colours. */
   set(chapters: readonly SpeakerChapter[]): void {
@@ -232,20 +245,24 @@ export class SpeakerStore {
         return (
           c.verses === before?.verses &&
           c.originals === before?.originals &&
+          c.lxx === before?.lxx &&
           c.data === before?.data
         );
       });
     if (unchanged) return;
     this.chapters = chapters;
     const words = new Map<string, WordSpeaker>();
-    for (const { verses, originals, data } of chapters) {
+    for (const { chapter, verses, originals, lxx, data } of chapters) {
       if (!data) continue;
       const german = speakerAt(data, data.german);
       for (const { verse, words: tokens } of verses ?? []) {
-        for (const word of tokens) {
-          const found = word.position !== undefined && german(verse, word.position);
-          if (found) words.set(wordKey(word), found);
-        }
+        const found = tokens.map((word) => {
+          const speaker = word.position === undefined ? undefined : german(verse, word.position);
+          if (speaker) words.set(wordKey(word), speaker);
+          return speaker;
+        });
+        const whole = same(found);
+        if (whole && chapter !== undefined) words.set(`v${chapter}:${verse}`, whole);
       }
       const original = originalSpeakerIds(data);
       const colors = chapterSpeakerColors(data);
@@ -261,10 +278,30 @@ export class SpeakerStore {
           if (speaker && color) words.set(originalSpeakerKey(word.id), { speaker, color });
         }
       }
+      for (const { units } of lxx?.values() ?? []) {
+        for (const unit of units) {
+          // an addition is not in the German text
+          if (unit.isAddition) continue;
+          for (const word of unit.words) {
+            const linked = same(
+              confirmedHebrewWordIds(word).map((id) => words.get(originalSpeakerKey(id))),
+            );
+            if (linked) words.set(`l${word.id}`, linked);
+          }
+        }
+      }
     }
     this.words = words;
     for (const listener of this.listeners) listener();
   }
+}
+
+/** The one speaker and colour of all; none without words or if one differs or has none. */
+function same(found: readonly (WordSpeaker | undefined)[]): WordSpeaker | undefined {
+  const [first] = found;
+  return found.every((w) => w?.speaker.id === first?.speaker.id && w?.color === first?.color)
+    ? first
+    : undefined;
 }
 
 const subscribeNothing = () => () => {};

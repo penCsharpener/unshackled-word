@@ -99,6 +99,8 @@ function SyntaxLegend() {
 
 export interface StudyToolOptionsProps {
   mode: SidePanelMode;
+  /** `original` in the book view with the original text on its pages: the content is the German text. */
+  german?: boolean;
   /**
    * `column` (default): below the tabs of a side column, which name the content. `inline` (where the content is shown
    * under each verse): the same with a visible heading, in flow above the chapter text.
@@ -137,6 +139,7 @@ export interface StudyToolOptionsProps {
 export function StudyToolOptions({
   mode,
   variant = "column",
+  german = false,
   status,
   onRetry,
   edition,
@@ -148,7 +151,7 @@ export function StudyToolOptions({
     mode === "tsk"
       ? t("bible.sidePanel.headingTsk")
       : mode === "original"
-        ? t("bible.sidePanel.headingOriginal")
+        ? t(german ? "bible.sidePanel.headingGerman" : "bible.sidePanel.headingOriginal")
         : mode === "syntax"
           ? t("bible.sidePanel.headingSyntax")
           : mode === "lxx"
@@ -261,7 +264,7 @@ export function StudyToolOptions({
         </div>
       )}
       <p role="status" className="sr-only">
-        {t(`bible.sidePanel.announce.${mode}`)}
+        {t(`bible.sidePanel.announce.${german ? "german" : mode}`)}
       </p>
     </div>
   );

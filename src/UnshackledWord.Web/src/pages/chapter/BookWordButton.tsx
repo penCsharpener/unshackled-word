@@ -71,6 +71,11 @@ export interface BookWordButtonProps {
   text: string;
   /** the word is broken over two lines (`BookLineItem`) */
   part?: BookLineItem["part"];
+  /**
+   * The word stands in the side pane (German while the original text is on the pages): the same word without what belongs
+   * to the page only (`data-word-index`, the action of a selection).
+   */
+  pane?: boolean;
   detailId: string;
   /** accessible name of a word; stable until the language changes */
   label: (word: string) => string;
@@ -89,6 +94,7 @@ export const BookWordButton = memo(function BookWordButton({
   index,
   text,
   part,
+  pane = false,
   detailId,
   label,
 }: BookWordButtonProps) {
@@ -118,8 +124,8 @@ export const BookWordButton = memo(function BookWordButton({
       data-speaker={speaker}
       data-word-trigger=""
       data-word-key={key}
-      data-word-index={index}
-      data-elb-word-id={word.revisionWordId === undefined ? word.id : undefined}
+      data-word-index={pane ? undefined : index}
+      data-elb-word-id={!pane && word.revisionWordId === undefined ? word.id : undefined}
       aria-haspopup={hasDetail ? "dialog" : undefined}
       aria-expanded={hasDetail ? open : undefined}
       aria-controls={open ? detailId : undefined}
@@ -144,7 +150,7 @@ export const BookWordButton = memo(function BookWordButton({
       {text}
     </Button>
   );
-  return action && part !== "start" ? (
+  return action && !pane && part !== "start" ? (
     <>
       {button}
       <BookSelectionAction {...action} />

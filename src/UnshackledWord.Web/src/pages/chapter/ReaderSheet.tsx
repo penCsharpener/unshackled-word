@@ -18,6 +18,8 @@ export interface ReaderSheetProps {
   /** e.g. "Philipper 4" */
   chapterLabel: string;
   lxxAvailable: boolean;
+  /** Book view with the original text on its pages: the tool `original` holds German and is named so. */
+  germanOriginal?: boolean;
   syntaxAvailable: boolean;
   /** Content of the Wort tab; absent while no word is open. */
   word?: ReactNode;
@@ -44,6 +46,7 @@ export function ReaderSheet({
   activeVerse,
   chapterLabel,
   lxxAvailable,
+  germanOriginal = false,
   syntaxAvailable,
   word,
   onClose,
@@ -54,10 +57,13 @@ export function ReaderSheet({
   const { t } = useTranslation();
   const { tab, view } = useStudySheet(store);
   const verse = useSyncExternalStore(activeVerse.subscribe, activeVerse.verse);
+  const originalLabel = germanOriginal
+    ? "bible.sidePanel.tab.german"
+    : "bible.sidePanel.tab.original";
   const tabs: TabItem[] = [
     { key: "word", label: t("bible.studySheet.word") },
     { key: "tsk", label: t("bible.sidePanel.tab.tsk") },
-    { key: "original", label: t("bible.sidePanel.tab.original") },
+    { key: "original", label: t(originalLabel) },
     ...(syntaxAvailable ? [{ key: "syntax", label: t("bible.sidePanel.tab.syntax") }] : []),
     { key: "similar", label: t("bible.sidePanel.tab.similar") },
   ];
@@ -103,7 +109,7 @@ export function ReaderSheet({
           label={t("bible.studySheet.subTabs")}
           idPrefix={`${id}-text`}
           tabs={[
-            { key: "original", label: t("bible.sidePanel.tab.original") },
+            { key: "original", label: t(originalLabel) },
             { key: "lxx", label: t("bible.sidePanel.tab.lxx") },
           ]}
           active={tab}

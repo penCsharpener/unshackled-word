@@ -10,6 +10,7 @@ import { Button } from "@/components/Button";
 import { VARIANT_MARK } from "@/components/OriginalVerse";
 import type { BookLineItem } from "@/lib/bible/bookLayout";
 import type { OriginalCardStore } from "@/lib/bible/originalCard";
+import { originalSpeakerKey, type SpeakerStore } from "@/lib/bible/speakers";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 
 /** Handlers of the reader; stable functions. */
@@ -30,6 +31,13 @@ export interface BookOriginalWordProps {
   /** Item of the laid out line; it has an id. */
   item: BookLineItem;
   words: WordSelectionStore;
+  /** Speaker colours; an addition of the LXX has none. */
+  speakers: SpeakerStore;
+  /**
+   * LXX: `chapter:verse` of the open Bible book, for the colour of a verse with one speaker; absent for a verse without
+   * German words and for a word of another book on the page.
+   */
+  verseKey?: string;
   card: OriginalCardStore;
   events: BookOriginalEvents;
   labels: OriginalLabels;
@@ -46,6 +54,8 @@ export interface BookOriginalWordProps {
 export const BookOriginalWord = memo(function BookOriginalWord({
   item,
   words,
+  speakers,
+  verseKey,
   card,
   events,
   labels,
@@ -61,6 +71,10 @@ export const BookOriginalWord = memo(function BookOriginalWord({
   const mark = useSyncExternalStore(words.subscribe, () =>
     lxx ? undefined : words.markOfOriginal(id),
   );
+  const speaker = useSyncExternalStore(speakers.subscribe, () => {
+    if (item.addition) return undefined;
+    return lxx ? speakers.colorOfLxx(id, verseKey) : speakers.colorOf(originalSpeakerKey(id));
+  });
   const pinned = useSyncExternalStore(
     card.subscribe,
     useCallback(() => card.isOpen(id, lxx), [card, id, lxx]),
@@ -72,6 +86,7 @@ export const BookOriginalWord = memo(function BookOriginalWord({
     <Button
       variant="inline"
       data-original-id={id}
+      data-speaker={speaker}
       data-word-key={key}
       data-word-trigger={linked ? "" : undefined}
       aria-haspopup={linked ? "dialog" : undefined}

@@ -15,6 +15,8 @@ export interface ReaderDockProps {
   inlineTools: readonly StudyTool[];
   /** Satzbau is offered where the book has MACULA data. */
   syntaxAvailable: boolean;
+  /** Book view with the original text on its pages: the tool `original` holds German and is named so. */
+  germanOriginal?: boolean;
 }
 
 /**
@@ -29,6 +31,7 @@ export const ReaderDock = memo(function ReaderDock({
   store,
   inlineTools,
   syntaxAvailable,
+  germanOriginal = false,
 }: ReaderDockProps) {
   const { t } = useTranslation();
   const tools: DockTool[] = [
@@ -40,7 +43,7 @@ export const ReaderDock = memo(function ReaderDock({
     },
     {
       key: "original",
-      label: t("bible.sidePanel.tab.original"),
+      label: t(germanOriginal ? "bible.sidePanel.tab.german" : "bible.sidePanel.tab.original"),
       icon: "text",
       // the LXX is a sub-tab of the Grundtext
       on: inlineTools.includes("original") || inlineTools.includes("lxx"),

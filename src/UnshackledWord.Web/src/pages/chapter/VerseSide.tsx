@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { OriginalVerse } from "@/components/OriginalVerse";
 import { SyntaxVerse } from "@/components/SyntaxVerse";
@@ -50,6 +50,8 @@ export interface VerseSideProps {
   searchIds?: ReadonlySet<number>;
   /** `original`: edition filter of the Grundtext panel (null = all words) */
   edition?: string | null;
+  /** `original`, book view with the original text on its pages: the German words of the verse stand here instead. */
+  german?: ReactNode;
   /** `syntax` (roadmap 0033.5f): MACULA syntax of the verse (absent = no word of the verse in MACULA); the words come from `original` */
   syntax?: SyntaxVerseData;
   /** `syntax`: hover store of the chapter, never changes (hover must not re-render the page) */
@@ -84,6 +86,7 @@ export const VerseSide = memo(function VerseSide({
   speakers,
   searchIds,
   edition = null,
+  german,
   syntax,
   syntaxStore,
   onSyntaxNavigate,
@@ -187,6 +190,14 @@ export const VerseSide = memo(function VerseSide({
             )}
           </div>
         )}
+      </VerseSidePanel>
+    );
+  }
+
+  if (german !== undefined) {
+    return (
+      <VerseSidePanel mode="original" label={t("bible.sidePanel.verseGerman", { verse })}>
+        <p className="font-scripture text-lg leading-relaxed">{german}</p>
       </VerseSidePanel>
     );
   }

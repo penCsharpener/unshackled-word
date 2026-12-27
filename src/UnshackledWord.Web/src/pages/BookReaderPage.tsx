@@ -1,5 +1,6 @@
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import {
+  Fragment,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -28,7 +29,7 @@ import { trackRevisionLevel } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
 import { ActiveVerseStore, verseOfHash } from "@/lib/bible/activeVerse";
-import type { BookPageLayout, BookWord } from "@/lib/bible/bookLayout";
+import type { BookLineItem, BookPageLayout, BookWord } from "@/lib/bible/bookLayout";
 import {
   bookTextsOf,
   nextBookText,
@@ -43,7 +44,13 @@ import { lxxHebrewWordIds } from "@/lib/bible/lxx";
 import { type OpenOriginal, OriginalCardStore } from "@/lib/bible/originalCard";
 import { isPaneTool, type ReaderSide, type StudyTool } from "@/lib/bible/readerLayout";
 import { setReaderView } from "@/lib/bible/readerView";
-import { chooseWordElement, revealWord, undoReveal, wordElement } from "@/lib/bible/revealWord";
+import {
+  chooseWordElement,
+  pointWordElement,
+  revealWord,
+  undoReveal,
+  wordElement,
+} from "@/lib/bible/revealWord";
 import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
 import { SpeakerStore } from "@/lib/bible/speakers";
 import type {
@@ -72,7 +79,12 @@ import {
   BookOriginalWord,
   type OriginalLabels,
 } from "./chapter/BookOriginalWord";
-import { BookVerseNumber, BookWordButton, REST_OF_WORD } from "./chapter/BookWordButton";
+import {
+  BookVerseNumber,
+  BookWordButton,
+  type BookWordEvents,
+  REST_OF_WORD,
+} from "./chapter/BookWordButton";
 import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
 import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bookReading";
 import { ChapterMenu } from "./chapter/ChapterMenu";
@@ -155,12 +167,15 @@ function BookPanel({
   side,
   tools,
   active,
+  german,
   onChange,
   children,
 }: {
   side: ReaderSide;
   tools: readonly StudyTool[];
   active: StudyTool;
+  /** The original text is on the pages: the tool `original` holds German and is named so. */
+  german: boolean;
   onChange: (tool: StudyTool) => void;
   children: ReactNode;
 }) {
@@ -175,7 +190,10 @@ function BookPanel({
       <Tabs
         idPrefix={`reader-${side}`}
         label={t(right ? "bible.sidePanel.modeGroupRight" : "bible.sidePanel.modeGroup")}
-        tabs={tools.map((tool) => ({ key: tool, label: t(`bible.sidePanel.tab.${tool}`) }))}
+        tabs={tools.map((tool) => ({
+          key: tool,
+          label: t(`bible.sidePanel.tab.${german && tool === "original" ? "german" : tool}`),
+        }))}
         active={active}
         onChange={(key) => onChange(key as StudyTool)}
       >
@@ -627,6 +645,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     canRevise,
     colRef: layoutRef,
     eyeOriginalOpen: false,
+    germanOriginal: onOriginal,
     words: selection,
     activeVerse,
     sheetTools,
@@ -640,6 +659,72 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       ? "sheet"
       : layout.flyout;
   const chapterLabel = `${bookName(book, i18n.language)} ${ref.chapter}`;
+  const [marks] = useState(() => new BookMarkStore());
+  // one translator for all words: a subscription per word made turning slow
+  const wordLabel = useMemo(() => {
+    const labels = new Map<string, string>();
+    return (word: string) => {
+      let label = labels.get(word);
+      if (label === undefined) {
+        label = t("bible.wordDetail.trigger", { word });
+        labels.set(word, label);
+      }
+      return label;
+    };
+  }, [t]);
+  // German beside the original text: the words of the pages once more, without what belongs to the page only
+  const paneEvents = useStableCallbacks<BookWordEvents>({
+    click: (event, word) => {
+      chooseWordElement(event.currentTarget);
+      controls.toggleWord(wordKey(word), event);
+    },
+    pointerDown: () => selection.hover(undefined),
+    pointerMove: () => {},
+    pointerEnter: () => {},
+    contextMenu: () => {},
+    hover: (event, key) => {
+      pointWordElement(event.currentTarget as HTMLElement);
+      controls.hoverWord(event, key);
+    },
+    unhover: () => selection.hover(undefined),
+  });
+  const germanOf = useMemo(() => {
+    if (!onOriginal) return undefined;
+    return (chapter: number, verse: number): ReactNode => {
+      const parts: ReactNode[] = [];
+      for (let index = starts.get(`${chapter}:${verse}`) ?? words?.length ?? 0; ; index++) {
+        const word = words?.[index];
+        if (word?.chapter !== chapter || word.verse !== verse) return parts;
+        parts.push(
+          <Fragment key={index}>
+            <BookWordButton
+              pane
+              tokens={tokens}
+              words={selection}
+              marks={marks}
+              speakers={speakerStore}
+              events={paneEvents}
+              index={index}
+              text={word.text}
+              detailId={detailId}
+              label={wordLabel}
+            />{" "}
+          </Fragment>,
+        );
+      }
+    };
+  }, [
+    onOriginal,
+    starts,
+    words,
+    tokens,
+    selection,
+    marks,
+    speakerStore,
+    paneEvents,
+    detailId,
+    wordLabel,
+  ]);
   const { tskTools, renderSheetTool } = useStudyViews({
     side,
     chapter: ref,
@@ -655,10 +740,10 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     hasColumn: false,
     inlineSwitch: false,
     speakers: { store: speakerStore, setting: speakerSetting },
+    germanOf: germanOf && ((verse) => germanOf(ref.chapter, verse)),
   });
 
   const search = useSearchMarks(books, ref, reader.level, chapters);
-  const [marks] = useState(() => new BookMarkStore());
 
   /** The verses of which words are on screen, for the panels; the same array while the shown part stays. */
   const visible = useMemo(() => {
@@ -679,13 +764,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     chapters: visibleChapters,
     level: reader.level,
     tools: [
-      ...(leftMode ? [leftMode] : []),
-      ...(rightMode ? [rightMode] : []),
-      ...sheetTools,
+      // with the original text on the pages the tool `original` shows German and needs no original words
+      ...[...(leftMode ? [leftMode] : []), ...(rightMode ? [rightMode] : []), ...sheetTools].filter(
+        (tool) => !(onOriginal && tool === "original"),
+      ),
       // the words on the pages lead to their German ones
       ...(ownOriginal ? (["original"] as const) : []),
+      // a Septuagint word takes the speaker colour of the Hebrew words it renders
+      ...(chosenLxx && onOriginal && speakerSetting !== "off" ? (["lxx"] as const) : []),
     ],
-    showOriginal: leftMode === "original" || ownOriginal,
+    showOriginal: (leftMode === "original" && !onOriginal) || ownOriginal,
     tskCurate: side.tskCurate,
     onlyHighlighted: side.onlyHighlighted,
     words: selection,
@@ -937,18 +1025,6 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   );
   const paint = useRangePaint(tracked ? readingStore : undefined, verseKeys, "data-verse-key");
 
-  // one translator for all words: a subscription per word made turning slow
-  const wordLabel = useMemo(() => {
-    const labels = new Map<string, string>();
-    return (word: string) => {
-      let label = labels.get(word);
-      if (label === undefined) {
-        label = t("bible.wordDetail.trigger", { word });
-        labels.set(word, label);
-      }
-      return label;
-    };
-  }, [t]);
   const openOther = useStableCallbacks({
     word: (index: number) => {
       const bookId = all?.[index]?.book;
@@ -980,6 +1056,11 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   // the pages count the words of everything laid out, what hangs on them those of the open Bible book
   const content = useMemo<BookPageContent>(() => {
     const own = (index: number) => index >= offset && index < offset + count;
+    const verseKeyOf = ({ verse }: BookLineItem) => {
+      if (!verse || verse.end <= verse.start || !own(verse.start)) return undefined;
+      const word = all?.[verse.start];
+      return word && `${word.chapter}:${word.verse}`;
+    };
     return {
       renderWord: (index, text, part) =>
         own(index) ? (
@@ -1010,6 +1091,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         <BookOriginalWord
           item={item}
           words={selection}
+          speakers={speakerStore}
+          verseKey={verseKeyOf(item)}
           card={card}
           events={originalEvents}
           labels={originalLabels}
@@ -1159,6 +1242,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       onHoverLxxWord: panel.hoverLxxWord,
       selectOriginal: controls.selectOriginal,
       speakers: speakerStore,
+      germanOf,
       searchMarks: search.byChapter,
       edition: side.greekEdition,
       lxxForm: side.lxxForm,
@@ -1178,6 +1262,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     controls.selectOriginal,
     search.byChapter,
     speakerStore,
+    germanOf,
     side.greekEdition,
     side.lxxForm,
     side.syntaxStore,
@@ -1188,6 +1273,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       side={at}
       tools={at === "left" ? side.leftTools : layout.right}
       active={tool}
+      german={onOriginal}
       onChange={(next) => {
         if (at === "left") side.changeSideMode(next);
         else if (isPaneTool(next)) side.setRightTool(next);
@@ -1370,6 +1456,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           level={reader.level}
           chapterOf={chapterOf}
           lxxAvailable={side.lxxAvailable}
+          germanOriginal={onOriginal}
           syntaxAvailable={side.syntaxAvailable}
         />
       </div>
@@ -1409,6 +1496,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           store={sheet}
           inlineTools={NO_TOOLS}
           syntaxAvailable={side.syntaxAvailable}
+          germanOriginal={onOriginal}
         />
       )}
     </StudyToolContext>

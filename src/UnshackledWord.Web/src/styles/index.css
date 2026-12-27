@@ -1139,6 +1139,9 @@
 
   .speaker-bar-names {
     display: none;
+    /* takes the room that is left and asks for none, or the names would push the page buttons aside */
+    width: 0;
+    flex-grow: 1;
     height: 1lh;
     min-width: 0;
     flex-wrap: wrap;
@@ -2668,6 +2671,7 @@ main:has(> .book-layout) {
   transform: translateX(var(--book-x, 0px));
 }
 .book-bar {
+  container: book-bar / inline-size;
   display: flex;
   flex: none;
   align-items: center;
@@ -2696,6 +2700,10 @@ main:has(> .book-layout) {
   display: flex;
   flex: none;
   gap: var(--spacing);
+}
+.book-bar-legend {
+  min-width: 0;
+  flex: 1;
 }
 .book-bar-label {
   min-width: calc(var(--spacing) * 32);
@@ -2729,9 +2737,17 @@ main:has(> .book-layout) {
     white-space: nowrap;
   }
 }
-@media (min-width: 75rem) {
-  .book-bar[data-start] {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+/* Between two side panes the bar is narrow on a wide screen too: what counts is its own width. */
+@container book-bar (max-width: 56rem) {
+  .book-bar-start,
+  .book-bar-turn {
+    gap: var(--spacing);
+  }
+  .book-bar-label {
+    min-width: 0;
+  }
+  .book-bar-record {
+    display: none;
   }
 }
 @media (max-width: 47.99rem) {

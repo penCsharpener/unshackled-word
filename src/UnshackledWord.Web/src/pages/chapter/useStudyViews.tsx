@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch } from "@/components/Switch";
@@ -46,6 +47,8 @@ export interface StudyViewsOptions {
   inlineSwitch: boolean;
   /** Speaker colours of the original words. */
   speakers: { store: SpeakerStore; setting: SpeakerSetting };
+  /** Book view with `side.germanOriginal`: the German words of a verse of the chapter. */
+  germanOf?: (verse: number) => ReactNode;
 }
 
 /** The study tools of the active verse as the side columns and the study sheet show them, for both reader views. */
@@ -66,6 +69,7 @@ export function useStudyViews({
   hasColumn,
   inlineSwitch,
   speakers,
+  germanOf,
 }: StudyViewsOptions) {
   const { t } = useTranslation();
   const { onlyHighlighted, tskCurate, tskEditMode, onHoverReference } = side;
@@ -131,7 +135,7 @@ export function useStudyViews({
         {toolHead(tool)}
         {isPaneTool(tool)
           ? pane(tool, true)
-          : side.isReady(tool) && (
+          : (side.isReady(tool) || (tool === "original" && side.germanOriginal)) && (
               // the sheet stands outside the chapter, so it carries the colours itself
               <div data-speakers={speakers.setting === "off" ? undefined : speakers.setting}>
                 <VerseSide
@@ -148,6 +152,7 @@ export function useStudyViews({
                   onSelectOriginal={selectOriginal}
                   searchIds={searchIds?.get(verse) ?? NO_IDS}
                   edition={side.greekEdition}
+                  german={side.germanOriginal ? germanOf?.(verse) : undefined}
                   syntax={side.syntaxByVerse.get(verse)}
                   syntaxStore={side.syntaxStore}
                   onSyntaxNavigate={side.onSyntaxNavigate}

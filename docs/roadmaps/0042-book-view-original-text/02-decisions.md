@@ -41,3 +41,8 @@ So Hebrew does not have to be small on the page: it needs about 60 % of the Germ
 - **No endpoint returns the original text of a whole book.** `chapterOriginals` and `lxx/chapter` answer per chapter with much more data per word. The largest book has 21,835 Hebrew words.
 - **The database is behind the repo:** `PrintLayoutPages` has 7 pages, `pages.csv` 37.
 - **`BookView` thinks in German word indexes** (`anchor`, `onMove`, `onShow`). If original pages keep these indexes as column borders, address, panels, turning and page search need no change.
+
+## Follow-ups (2026-12-27, asked for by the maintainer)
+
+- While the pages show Grundtext or LXX, the tool `original` of the side pane, the study sheet and the dock holds the German verses and is named "Deutsch". The stored panel mode stays `original`.
+- Original words on the pages take the speaker colours. An LXX word takes the colour of its linked Hebrew words if they agree, otherwise that of its verse if all German words have one speaker, otherwise none. Additions have none.

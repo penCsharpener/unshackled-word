@@ -2,7 +2,7 @@ import { memo, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { WordTipCard, type WordTipPosition, wordTipPosition } from "@/components/WordTipCard";
 import { formatMorphology } from "@/lib/bible/morphology";
-import { wordElement } from "@/lib/bible/revealWord";
+import { hoveredWordElement } from "@/lib/bible/revealWord";
 import { useWordDetail } from "@/lib/bible/wordDetail";
 import type { ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
 
@@ -28,7 +28,7 @@ export const WordHoverTip = memo(function WordHoverTip({ store }: { store: WordS
   useEffect(() => {
     if (!hovered) return;
     const timer = setTimeout(() => {
-      const element = wordElement(hovered.key);
+      const element = hoveredWordElement(hovered.key);
       if (!element) return;
       const viewport = { width: window.innerWidth, height: window.innerHeight };
       setTip({
@@ -52,7 +52,7 @@ export const WordHoverTip = memo(function WordHoverTip({ store }: { store: WordS
   const reading = tip && data?.readings[0];
   const shownKey = reading ? tip.target.key : undefined;
   useEffect(() => {
-    const element = shownKey === undefined ? null : wordElement(shownKey);
+    const element = shownKey === undefined ? null : hoveredWordElement(shownKey);
     element?.setAttribute("aria-describedby", id);
     return () => element?.removeAttribute("aria-describedby");
   }, [shownKey, id]);

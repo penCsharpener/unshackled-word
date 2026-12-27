@@ -27,12 +27,14 @@ export function StudyToolHead({
   canRevise,
   linkMode,
 }: StudyToolHeadProps) {
+  const german = tool === "original" && side.germanOriginal;
   return (
     <StudyToolOptions
       mode={tool}
       variant={variant}
-      status={side.statusOf(tool)}
-      edition={side.edition}
+      german={german}
+      status={german ? "idle" : side.statusOf(tool)}
+      edition={german ? undefined : side.edition}
       onRetry={() => side.retry(tool)}
       lxxForm={
         bookId === DANIEL_BOOK_ID ? { value: side.lxxForm, onChange: side.setLxxForm } : undefined

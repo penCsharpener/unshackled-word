@@ -13,7 +13,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-27)
 
-Implemented. Only checks by the maintainer are open.
+Implemented, with the follow-ups of 2026-12-27 (German in the side pane, speaker colours on the original words). Only checks by the maintainer are open.
 
 | Rows | State |
 |---|---|
@@ -57,3 +57,4 @@ In long prose in the free layout Hebrew is often a little smaller than its profi
 **Known open point:** pages with long LXX additions become much higher than the others: Esther up to 107 lines and Daniel 3 (addition of 1,064 words after 3:23) 140 lines, against 50. Behaviour unchanged.
 
 How the numbers were made: a throwaway script in the console of the Vite dev server (Chromium, API with all 37 pages of edition 1) imported the app's own modules (`editionWindow`, `placeColumns`, `layoutColumns` or `layoutBook`, `layoutOriginal`, `cutOriginal`) and measured with the shipped fonts; it takes a few seconds. Recorded pages are those of the edition as `useBookPages` lays them out, counting only recorded columns; the free layout uses the default geometry (two columns, 50 lines, 19 em), Daniel in the Theodotion form. "Too high" is `BookColumn.overflow`, "set smaller" a line size below the profile.
+- In 0.27.6 also: between two side panes the page buttons covered "LXX" and "Sprecher" in the bar below the book. The bar now goes by its own width and the names of the speakers only take the room that is left.

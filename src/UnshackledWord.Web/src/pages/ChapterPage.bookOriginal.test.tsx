@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { memo } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -24,7 +24,9 @@ vi.mock("@/lib/bible/bookMeasure", () => ({
 vi.mock("@mdxeditor/editor", () => import("@/test/mdxEditorMock"));
 
 /** Renders of the pages, and of the original words on them by id. */
-const renders = vi.hoisted(() => ({ pages: 0, words: new Map<number, number>() }));
+import { setSpeakerSetting } from "@/lib/bible/speakerSetting";
+
+const renders = vi.hoisted(() => ({ pages: 0, words: new Map<number, number>(), rows: 0 }));
 vi.mock("@/components/BookPage", async (original) => {
   const actual = await original<typeof BookPageModule>();
   const inner = (actual.BookPage as unknown as { type: (props: object) => React.ReactNode }).type;
@@ -41,6 +43,8 @@ vi.mock("@/components/Button", async (original) => {
   return {
     ...actual,
     Button: (props: ButtonModule.ButtonProps & { "data-original-id"?: number }) => {
+      if ((props as { "data-row-number"?: number })["data-row-number"] !== undefined)
+        renders.rows++;
       const id = props["data-original-id"];
       if (id !== undefined) renders.words.set(id, (renders.words.get(id) ?? 0) + 1);
       return actual.Button(props);
@@ -88,10 +92,62 @@ const originalOf = (book: number, text: string, form: string | null) => {
   };
 };
 
+const speakersOf = (book: number) => {
+  const range = (verse: number, from: number, to: number, speakerId: number) => ({
+    verse,
+    from,
+    to,
+    speakerId,
+    origin: "source",
+  });
+  return {
+    bibleBookId: book,
+    chapter: 1,
+    speakers: [
+      { id: 1, key: "jesus", nameDe: "Jesus", nameEn: "Jesus" },
+      { id: 2, key: "satan", nameDe: "Satan", nameEn: "Satan", colorRank: 1 },
+    ],
+    german: [range(1, 1, 3, 1), range(2, 1, 1, 1), range(2, 2, 3, 2), range(4, 1, 3, 1)],
+    original: [range(1, 1, 2, 1), range(2, 1, 1, 1), range(2, 2, 2, 2)],
+    originalShared: [],
+  };
+};
+/** The LXX words have the ids of the original ones on purpose; `λ2.2` renders the first Hebrew word of verse 2. */
+const lxxChapter = (book: number) => ({
+  bibleBookId: book,
+  chapter: 1,
+  verses: VERSES.map((verse) => ({
+    hebRefId: book * 1_000_000 + 1000 + verse,
+    verse,
+    units: [
+      {
+        lxxVerseId: verse,
+        bibleBookId: book,
+        chapter: 1,
+        verse,
+        subverse: 0,
+        ref: `Mal.1:${verse}`,
+        textForm: "",
+        mapKind: "",
+        isAddition: false,
+        differsFromHebrew: false,
+        words: [1, 2].map((w) => ({
+          id: idOf(verse, w),
+          position: w,
+          greek: `λ${verse}.${w}`,
+          ...(verse === 2 && w === 2 && { hebrewWordIds: [idOf(2, 1)] }),
+        })),
+      },
+    ],
+  })),
+});
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const asked: string[] = [];
 const puts: { verses: number[]; read: boolean }[] = [];
 let signedIn = false;
+/** Off by default: the word detail loads the speakers even while the colours are off, which renders words once more. */
+let withSpeakers = false;
 
 async function answer(input: RequestInfo | URL, init?: RequestInit) {
   const url = new URL(String(input), "http://localhost");
@@ -105,6 +161,9 @@ async function answer(input: RequestInfo | URL, init?: RequestInit) {
       : new Response("", { status: 401 });
   }
   if (path === "/revision/levels") return json([]);
+  if (withSpeakers && path.startsWith("/speakers/chapter/"))
+    return json(speakersOf(number(/chapter\/(\d+)/)));
+  if (path.startsWith("/lxx/chapter/")) return json(lxxChapter(number(/chapter\/(\d+)/)));
   if (path.startsWith("/elberfelder/bookText/")) {
     const book = number(/(\d+)$/);
     return json({
@@ -191,6 +250,7 @@ beforeEach(async () => {
   asked.length = 0;
   puts.length = 0;
   signedIn = false;
+  withSpeakers = false;
   Object.defineProperty(document, "fonts", {
     configurable: true,
     value: { load: async () => [{}], add: () => {} },
@@ -241,6 +301,12 @@ const texts = () =>
 const card = () => document.querySelector<HTMLElement>(".book-original-card");
 /** The links of the chapter are known. */
 const linked = () => waitFor(() => expect(word(2, 1)).toHaveAttribute("data-word-key"));
+
+/** The switch of the page bar; the dock names its tool "Deutsch" too while the original text is on the pages. */
+const germanSwitch = () =>
+  within(document.querySelector<HTMLElement>(".book-bar-text") as HTMLElement).getByRole("button", {
+    name: "Deutsch",
+  });
 
 describe("words of the original text in the book view", () => {
   it("opens the detail of the German word of a linked one and marks the clicked word", async () => {
@@ -375,7 +441,7 @@ describe("words of the original text in the book view", () => {
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]).toMatchObject({ verses: [4], read: true });
     expect(number()).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Deutsch" }));
+    await user.click(germanSwitch());
     await waitFor(() => expect(word(1, 1)).toBeUndefined());
     expect(number()).toHaveAttribute("aria-pressed", "true");
   });
@@ -388,7 +454,7 @@ describe("words of the original text in the book view", () => {
     await renderPage("original");
     const bar = await screen.findByTestId("search-mark-bar");
     expect(bar).toHaveTextContent("nur im deutschen Text sichtbar");
-    fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
+    fireEvent.click(germanSwitch());
     await waitFor(() => expect(bar).not.toHaveTextContent("nur im deutschen Text sichtbar"));
   });
 });
@@ -444,5 +510,78 @@ describe("the LXX in the book view", () => {
     expect(localStorage.getItem(LXX_FORM_KEY)).toBe("og");
     await user.click(screen.getByRole("button", { name: "Theodotion" }));
     await waitFor(() => expect(word(1, 1)).toHaveTextContent("λth1.1"));
+  });
+});
+
+describe("Book view: German beside the original text, speaker colours on it", () => {
+  const wide = () =>
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("min-width"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  const left = () => screen.getByRole("complementary", { name: "Randspalte" });
+  const paneWord = (text: string) =>
+    within(left()).getByRole("button", { name: new RegExp(`„${text}“`) });
+  const speakerOf = (verse: number, at: number) => word(verse, at)?.getAttribute("data-speaker");
+  beforeEach(() => {
+    withSpeakers = true;
+  });
+
+  afterEach(() => act(() => setSpeakerSetting("off")));
+
+  it.each(["original", "lxx"] as const)(
+    "shows the German verses in the left pane while the pages hold %s, and the original again for German",
+    async (text) => {
+      wide();
+      const user = userEvent.setup();
+      await renderPage(text);
+      expect(within(left()).getByRole("tab", { name: "Deutsch" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await waitFor(() => expect(paneWord("d39v1w2")).toBeInTheDocument());
+      expect(within(left()).getByLabelText("Deutscher Text von Vers 1")).toHaveTextContent(
+        "d39v1w1 d39v1w2 d39v1w3",
+      );
+      expect(within(left()).queryByRole("combobox")).not.toBeInTheDocument();
+      // what is still loading renders the rows
+      await act(() => new Promise((done) => setTimeout(done, 100)));
+      renders.rows = 0;
+      await user.hover(paneWord("d39v1w2"));
+      expect(renders.rows).toBe(0);
+      await user.click(paneWord("d39v1w2"));
+      expect(paneWord("d39v1w2")).toHaveAttribute("aria-expanded", "true");
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(paneWord("d39v1w2")).toHaveFocus());
+      await user.click(germanSwitch());
+      await waitFor(() =>
+        expect(within(left()).getByRole("tab", { name: "Grundtext" })).toBeInTheDocument(),
+      );
+      expect(within(left()).queryByRole("tab", { name: "Deutsch" })).not.toBeInTheDocument();
+    },
+  );
+
+  it("colours the Hebrew words on the pages by their speaker, without a panel", async () => {
+    act(() => setSpeakerSetting("all"));
+    await renderPage("original");
+    await waitFor(() => expect(speakerOf(1, 1)).toBe("jesus"));
+    expect(speakerOf(2, 1)).toBe("jesus");
+    expect(speakerOf(2, 2)).toBe("2");
+    expect(speakerOf(3, 1)).toBeNull();
+    expect(screen.queryAllByRole("complementary")).toHaveLength(0);
+    act(() => setSpeakerSetting("off"));
+    expect(document.querySelector("[data-speakers]")).toBeNull();
+  });
+
+  it("colours an LXX word only by its linked words or a verse with one speaker, never an addition", async () => {
+    act(() => setSpeakerSetting("all"));
+    await renderPage("lxx");
+    await waitFor(() => expect(speakerOf(2, 2)).toBe("jesus"));
+    expect(speakerOf(1, 1)).toBe("jesus");
+    // two speakers and no link, although the Hebrew word of the same id has one
+    expect(speakerOf(2, 1)).toBeNull();
+    expect(speakerOf(4, 1)).toBe("jesus");
+    expect(onPage('[data-original-id="990"]').getAttribute("data-speaker")).toBeNull();
   });
 });

@@ -16,7 +16,8 @@ Test pages are Psalms 1–11 (pages 591–596), Matthew 1–7 (997–1004), Reve
 
 ## Out of scope
 
-- Notes, search marks and speaker colours on original words. They are anchored to German words and stay in the German text.
+- Notes and search marks on original words. They are anchored to German words and stay in the German text.
+- Speaker colours on original words and German in the left pane were added later (2026-12-27, [02-decisions.md](02-decisions.md)).
 - Recording pages of a printed Hebrew or Greek Bible. Editions keep recording German words only.
 - German and original side by side on facing pages.
 - Choosing a Greek NT edition for the page.
