@@ -1,0 +1,11 @@
+# 0042 · Risks worth naming before starting
+
+- **A cut looks exact, but is not.** Hebrew and Greek have another word order, so at a column border some words stand on the other side than their German counterpart. For the LXX every such cut is only a share of the verse. Nobody should conclude from the page which words belong together; the word detail answers that. If readers stumble over it, mark the cut verses.
+- **The page looks like a printed Hebrew Bible and is none.** Page numbers and columns are those of a German edition. The page bar must keep naming the edition, and "geschätzt" stays visible in every text.
+- **Points and accents can collide.** Fonts and browsers place them differently, and a wrong accent is a wrong text. That is why the font is chosen from rendered samples first (0042.1f), and Safari and Firefox are tested before the end.
+- **Changing the font or a profile later moves all original lines.** This is harmless for the data, because editions record German words only. But screenshots and habits break, so settle both by 0042.8.
+- **The refactoring of `breakLines` could move German lines.** They are the point of roadmap 0040. The existing layout snapshots must pass unchanged in 0042.4f; if one has to be updated, something is wrong.
+- **The fit was simulated, not laid out.** The numbers in [02](02-decisions.md#measurements-2026-12-27) come from 67 columns and leave out titles and chapter indents. Prose with long names (Chronicles, Nehemiah) and the LXX additions in Esther and Daniel were not measured. 0042.8 checks some of this; the safety net is a smaller size, then a higher page.
+- **Ctrl+wheel and pinch replace the browser's zoom over the page.** People who depend on it still have Ctrl with `+` and pinching outside the page, but on a phone the page fills almost the whole screen. If this gets in the way, keep the browser's pinch and offer buttons only.
+- **The book text gets a second large download.** Psalms in German has 111 KB compressed; the original with links may be more. It is loaded only when chosen. If Psalms exceeds about 300 KB, move the links to their own request for the verses that are cut.
+- **Not solved here:** notes and speaker colours in the original text. The signal to do it is a reader who switches to the German page only to write a note on a Hebrew word.
