@@ -1,0 +1,51 @@
+# 0043 · API and UI
+
+New components are proposals. They are discussed in chat before they are built and entered in `Components.md` afterwards. All texts in German and English.
+
+## Attribution
+
+Wherever MACULA equivalents are visible: "Zuordnung: MACULA, nicht von uns geprüft" (short form in the word detail, footer in the panel). The About page names the use next to the existing entry "MACULA Hebrew Linguistic Datasets" (CC BY 4.0) and says that the data was changed: matched with Swete, uncertain results left out.
+
+## Word detail
+
+`OriginalReadingResponse` (`GET elberfelder/wordDetail/wordId/{id}`, revision variant included) gets `lxx`, omitted when empty:
+
+```json
+"lxx": { "source": "macula", "items": [
+  { "original": "בְּ", "greek": "ἐν", "strongs": "G1722", "lxxWordId": 123, "ref": "Gen.1:1" },
+  { "original": "רֵאשִׁית", "greek": "ἀρχῇ", "strongs": "G0746", "lxxWordId": 124, "ref": "Gen.1:1" }] }
+```
+
+- One item per morpheme with a result, in Hebrew order. `source` is `macula` or `confirmed`; confirmed links have no `original`, because they are per word.
+- `lxxWordId` only for level `word`.
+- Shown as a line "Septuaginta" after part of speech and form: the Greek words in `font-original` with `lang="grc"`, each linked to its Strong's page when `strongs` is set, then the Rahlfs reference if it differs from the verse, then the origin.
+- **Nothing found: no line.** Never "nicht übersetzt": a gap can come from the source, from Swete or from our rule.
+- In the peek of the bottom sheet (`view="summary"`) the line is left out.
+
+Proposed component: **`LxxEquivalentLine`** (props `items`, `source`, `verseRef`), used by `WordDetail` only. The alternative without a component is another line in `WordDetail`, which is already long.
+
+## LXX panel
+
+`LxxWordResponse` gets `maculaHebrewWordIds` (level `word` only, omitted when a confirmed link takes precedence). `hebrewWordIds` keeps its meaning.
+
+- `lxxHebrewWordIds` in `lib/bible/lxx.ts` returns the union for the hover marks. Speaker colours keep reading `hebrewWordIds` only.
+- Reverse direction: the open or hovered German word marks its LXX words. The ids are already in the chapter response, inverted once per chapter with `useMemo`; each word subscribes to its own mark in `WordSelectionStore` as the Hebrew words do.
+- Works the same in the side column, the bottom sheet and the panels of the book view.
+- The panel footer names MACULA only when the chapter has such links.
+
+## Strong's page
+
+`GET elberfelder/strongsEquivalents/{strongs}`, public, rate-limited like other reads:
+
+- **Hebrew number:** Greek numbers with lemma, gloss, count and verse count, most frequent first. Plus `withoutStrongs` (certain form, no number) and `withoutResult` (nothing certain), so that the counts add up to the occurrences.
+- **Greek number:** the same the other way round, Hebrew numbers from `StepHebrewWords.RootDisambiguatedStrongsInstance`.
+- Counted are the content morphemes only (class `noun`, `verb`, `adj`, `adv`, `num`), one per word. Prefixes, articles and pronouns are left out in both directions; a page for such a word shows no section.
+- Live query over the existing Strong's index and the new partial index, no statistics table. If G2316 or H3068 takes longer than 300 ms, a derived table filled by the matching step replaces it.
+
+Section "In der Septuaginta" (Hebrew) or "Steht im Alten Testament für" (Greek): word, gloss, count, bar as in the renderings. Pairs that occur once are folded under "n weitere, je einmal", because source errors gather there. Below the list: "Für n von m Stellen gibt es keine sichere Zuordnung."
+
+Proposed component: **`StrongsEquivalents`** (props `strongs`), if the existing rendering bars cannot be reused through a prop.
+
+## Review page `/edit/lxx`
+
+Per LXX word the review response gets `maculaHebrewWordIds`. A word whose own links differ from MACULA gets a neutral `StatusBadge` "MACULA anders" with the Hebrew word as title. A filter "Nur Abweichungen" narrows the list of verses. There is **no button that takes over the MACULA link**: `links.csv` is CC0, so a link there must be the maintainer's own decision ([07](07-open-questions.md)).
