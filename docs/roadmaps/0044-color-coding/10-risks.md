@@ -1,0 +1,16 @@
+# 0044 · Risks worth naming before starting
+
+- **A mark in the wrong place is worse than none.** The surface does not know when the text moves. Fonts, note markers, opened editors and browser zoom all move words, some without changing the height of the verse. 0044.5f must test these cases in a real browser; jsdom shows none of them.
+- **The Hebrew picture is coarser than the German one.** Tagging "Erde" colours וְהָאָרֶץ as a whole. Nearly two thirds of the German nouns in the OT are such cases. Colouring single prefixes would need a mapping per word part, which does not exist.
+- **The corrections hold only for Elb1871.** Other levels show the links alone where words were changed. This is not measured, because there are no revised verses in the dev database. Check it with the first revised chapter, before many tags exist.
+- **A wrong word link becomes visible.** A tag appears on a Greek word it has nothing to do with, and it looks like a statement about the text. The mapping was largely made by AI. The good side: readers will find such errors.
+- **Rules look like research.** The class of person names is as good as the codes of STEP: a few names stay without a mark, and cardinals hit "ein" wherever the source has the numeral. The editor shows what a rule hits; it cannot show what is missing.
+- **An empty start.** Without a shipped code a new installation shows nothing under "Farbebene". The empty state must lead straight to the editor, or nobody finds the function.
+- **Changing 198 lines of CSS touches every page.** 0044.2f changes no look, but a mistake shows somewhere far from the reader. Compare screenshots of all main pages in both themes before and after. If it goes wrong, the row can be reverted alone.
+- **Public text without review.** Anyone with an account can publish a layer name. Notes need approval before they are public, layers do not. Hiding works only after somebody has noticed. If it is misused, new layers need approval first.
+- **CC0 cannot be taken back.** A deleted layer disappears from the next export, but not from copies of the repository. The form must say so before the layer is created, not in the terms.
+- **Colour alone excludes readers.** Ten colours cannot all be told apart with red-green blindness. The legend shows samples and the word detail names the meaning, but only one word at a time. Styles that also differ in the kind of mark help; the style editor should suggest this.
+- **Long chapters with name rules.** Psalm 119 or Numbers 7 have hundreds of marks. Surfaces outside the viewport measure nothing, but fast scrolling can show the marks a moment late. Measure on a phone in 0044.8g.
+- **Light panels in a dark app dazzle.** With both side columns showing tags, most of a wide screen is light although the reader chose dark. That follows from light-only colours. If readers complain, dark variants of the colours are the answer, not more exceptions.
+- **An open outline can look like a mistake.** On a page with a passage running through, there are only two side lines and no sign of where it begins. The word detail names the tag; the printed model has the same limit.
+- **Until 0043.5 the LXX looks broken.** With 30 links almost nothing is coloured. Up to then the legend says "In der LXX sind erst wenige Wörter verknüpft."
