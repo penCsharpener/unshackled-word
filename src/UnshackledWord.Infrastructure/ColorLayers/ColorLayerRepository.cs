@@ -324,7 +324,7 @@ public sealed class ColorLayerRepository : IColorLayerRepository
     }
 
     /// <summary>Locks the layer until the end of the transaction. Null = the user may write, otherwise the refusal.</summary>
-    private static async Task<ColorWriteResult?> LockForWriteAsync(IDbConnection c, IDbTransaction t, int userId, int layerId, CancellationToken token)
+    internal static async Task<ColorWriteResult?> LockForWriteAsync(IDbConnection c, IDbTransaction t, int userId, int layerId, CancellationToken token)
     {
         const string sql = """
                            SELECT l."Id"
@@ -345,7 +345,7 @@ public sealed class ColorLayerRepository : IColorLayerRepository
     }
 
     /// <summary>Every write below the layer sets its <c>UpdatedAt</c>. clock_timestamp(): the time after the lock, not the start of the transaction, so it never goes back.</summary>
-    private static Task TouchLayerAsync(IDbConnection c, IDbTransaction t, int layerId, CancellationToken token)
+    internal static Task TouchLayerAsync(IDbConnection c, IDbTransaction t, int layerId, CancellationToken token)
     {
         const string sql = """
                            UPDATE "unshackled-word"."ColorLayers" l

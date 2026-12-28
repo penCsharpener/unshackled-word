@@ -1,0 +1,19 @@
+meta {
+  name: DeleteColorSpan
+  type: http
+  seq: 12
+}
+
+delete {
+  url: {{url}}colorLayers/{{colorLayerId}}/spans/{{colorSpanId}}?level=200
+  body: none
+  auth: inherit
+}
+
+docs {
+  Creator only. Answers with the chapter of the tag.
+}
+
+settings {
+  encodeUrl: true
+}

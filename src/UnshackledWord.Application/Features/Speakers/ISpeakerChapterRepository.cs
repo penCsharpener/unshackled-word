@@ -9,6 +9,9 @@ public sealed class SpeakerGermanRow
     public int HebRefId { get; set; }
     public int Position { get; set; }
 
+    /// <summary>The position of the word in the unrevised Elb1871; null for a word that only a revision has.</summary>
+    public int? BasePosition { get; set; }
+
     /// <summary>The German word as shown; only the consistency report reads it.</summary>
     public string Text { get; set; } = string.Empty;
 

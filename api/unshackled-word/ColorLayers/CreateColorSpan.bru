@@ -1,0 +1,36 @@
+meta {
+  name: CreateColorSpan
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{url}}colorLayers/{{colorLayerId}}/spans
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "styleId": {{colorStyleId}},
+    "bibleBookId": 1,
+    "chapter": 1,
+    "level": 200,
+    "verses": [{ "verse": 2, "positions": [3] }]
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    const ids = res.body.tags.map(t => Number(t.id.slice(1)));
+    bru.setEnvVar("colorSpanId", String(Math.max(...ids)));
+  }
+}
+
+docs {
+  Creator only. Tags "Erde" in Genesis 1:2 (positions of chapterWords); answers with the chapter and stores the id of the newest tag in `colorSpanId`.
+}
+
+settings {
+  encodeUrl: true
+}

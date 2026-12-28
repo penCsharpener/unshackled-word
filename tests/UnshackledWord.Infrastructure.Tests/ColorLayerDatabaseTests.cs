@@ -250,4 +250,39 @@ public class ColorLayerDatabaseTests
             VALUES (@LayerId, 'x', 0, @Background)
             """, new { LayerId = layer, Background = background }, t))).SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
     });
+
+    [Fact]
+    public async Task A_reader_tag_is_written_read_changed_and_deleted_only_by_the_creator_with_a_style_of_the_layer() => await WithTransactionAsync(async (c, t) =>
+    {
+        var user = await NewUserAsync(c, t);
+        var other = await NewUserAsync(c, t);
+        var layer = await NewLayerAsync(c, t, user);
+        var style = await NewStyleAsync(c, t, user, layer);
+        var second = await NewStyleAsync(c, t, user, layer, Style("Zwei"));
+        var foreignStyle = await NewStyleAsync(c, t, user, await NewLayerAsync(c, t, user));
+        var values = new ColorSpanValues(style, 1, 1,
+            [new ColorSpanWordRow { LxxRefId = 1001002, Position = 1, Occurrence = 1, WordHash = "0000000a" }],
+            [new ColorSpanGermanRow { HebRefId = 1001002, PositionInVerse = 2, Added = false, WordHash = "0000000b" }]);
+
+        (await ColorSpanRepository.CreateAsync(c, t, other, layer, values, Token)).Status.ShouldBe(ColorWriteStatus.Forbidden);
+        (await ColorSpanRepository.CreateAsync(c, t, user, layer, values with { StyleId = foreignStyle }, Token)).Status.ShouldBe(ColorWriteStatus.NotFound);
+        var id = (await ColorSpanRepository.CreateAsync(c, t, user, layer, values, Token)).Id;
+
+        var span = (await ColorSpanRepository.ListAsync(c, t, layer, 1, 1, Token)).Single();
+        (span.Id, span.StyleId).ShouldBe((id, style));
+        span.Words.Select(w => (w.LxxRefId, w.Position, w.Occurrence, w.WordHash)).ShouldBe([(1001002, 1, (short)1, "0000000a")]);
+        span.German.Select(g => (g.HebRefId, g.PositionInVerse, g.Added, g.WordHash)).ShouldBe([(1001002, 2, false, "0000000b")]);
+        (await ColorSpanRepository.ListAsync(c, t, layer, 1, 2, Token)).ShouldBeEmpty();
+
+        (await ColorSpanRepository.UpdateAsync(c, t, other, layer, id, second, null, Token)).Status.ShouldBe(ColorWriteStatus.Forbidden);
+        (await ColorSpanRepository.UpdateAsync(c, t, user, layer, id, second, null, Token)).Status.ShouldBe(ColorWriteStatus.Ok);
+        var restyled = (await ColorSpanRepository.ListAsync(c, t, layer, 1, 1, Token)).Single();
+        (restyled.StyleId, restyled.Words.Count, restyled.German.Count).ShouldBe((second, 1, 1));
+        (await ColorSpanRepository.UpdateAsync(c, t, user, layer, id, second, values with { German = [] }, Token)).Status.ShouldBe(ColorWriteStatus.Ok);
+        (await ColorSpanRepository.ListAsync(c, t, layer, 1, 1, Token)).Single().German.ShouldBeEmpty();
+
+        (await ColorSpanRepository.DeleteAsync(c, t, other, layer, id, Token)).Status.ShouldBe(ColorWriteStatus.Forbidden);
+        (await ColorSpanRepository.DeleteAsync(c, t, user, layer, id, Token)).Status.ShouldBe(ColorWriteStatus.Ok);
+        (await ColorSpanRepository.DeleteAsync(c, t, user, layer, id, Token)).Status.ShouldBe(ColorWriteStatus.NotFound);
+    });
 }

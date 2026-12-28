@@ -20,6 +20,28 @@ public abstract class ColorLayerEndpoint<TRequest, TResponse> : Endpoint<TReques
     /// <summary>What the caller may see depends on the session, so no answer is stored.</summary>
     protected void NoStore() => HttpContext.Response.Headers.CacheControl = "private, no-store";
 
+    /// <summary>The chapter after a write of a reader tag, or why there was none.</summary>
+    protected async Task SendSpanAsync(ColorSpanResult result, int successStatus, CancellationToken ct)
+    {
+        NoStore();
+        if (result.Error is { } error)
+        {
+            AddError(error);
+            await Send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
+
+            return;
+        }
+
+        if (result.Status != ColorWriteStatus.Ok)
+        {
+            await SendRefusalAsync(new ColorWriteResult(result.Status), ct);
+
+            return;
+        }
+
+        await Send.ResponseAsync((TResponse)(object)result.Chapter!, successStatus, ct);
+    }
+
     protected async Task SendRefusalAsync(ColorWriteResult result, CancellationToken ct)
     {
         if (result is { Status: ColorWriteStatus.InUse, Usage: { } usage })
@@ -32,10 +54,10 @@ public abstract class ColorLayerEndpoint<TRequest, TResponse> : Endpoint<TReques
 
         var (status, message) = result.Status switch
         {
-            ColorWriteStatus.NotFound => (StatusCodes.Status404NotFound, "No such layer or style."),
+            ColorWriteStatus.NotFound => (StatusCodes.Status404NotFound, "No such layer, style or tag."),
             ColorWriteStatus.Forbidden => (StatusCodes.Status403Forbidden, "Only the creator may change a layer."),
             ColorWriteStatus.LimitReached => (StatusCodes.Status400BadRequest,
-                $"The limit is reached: {ColorLayerLimits.LayersPerUser} layers per user, {ColorLayerLimits.StylesPerLayer} styles per layer."),
+                $"The limit is reached: {ColorLayerLimits.LayersPerUser} layers per user, {ColorLayerLimits.StylesPerLayer} styles and {ColorLayerLimits.SpansPerLayer} reader tags per layer."),
             ColorWriteStatus.BadMoveTarget => (StatusCodes.Status400BadRequest, "moveTo must be another style of the same layer."),
             _ => throw new InvalidOperationException($"{result.Status} is not a refusal."),
         };

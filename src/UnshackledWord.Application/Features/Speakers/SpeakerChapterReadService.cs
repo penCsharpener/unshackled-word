@@ -161,25 +161,8 @@ public sealed class SpeakerChapterReadService : ISpeakerChapterReadService
     private static SpeakerGermanWord ToGermanWord(SpeakerWordKey key, IReadOnlyList<SpeakerGermanRow> edges, IReadOnlySet<SpeakerWordKey> shownWords,
         IReadOnlyDictionary<int, int> verseOf, IReadOnlyDictionary<int, SpeakerStepValueRow> steps, IReadOnlyDictionary<int, SpeakerValue?> values)
     {
-        // a parent that is none of the loaded words (a broken mapping row) counts as none
-        var parent = edges
-            .Where(e => e.IsAddedWord && e.ParentHebRefId is not null && e.ParentPosition is not null)
-            .Select(e => (SpeakerWordKey?)new SpeakerWordKey(e.ParentHebRefId!.Value, e.ParentPosition!.Value))
-            .FirstOrDefault(p => shownWords.Contains(p!.Value));
-        // Links to words of the German word's own verse count alone: a mapping row that points into another verse gives its speaker only to a word
-        // without any of them
-        bool Own(SpeakerGermanRow edge) => edge.StepWordId is { } id && verseOf.GetValueOrDefault(id) == key.HebRefId;
-        if (edges.Any(Own))
-        {
-            edges = edges.Where(Own).ToList();
-        }
-
-        var originals = OriginalsOf(edges.Where(e => !e.IsAddedWord), steps, values);
-        if (originals.Count == 0 && parent is null)
-        {
-            // an added word without parent may still name the original word it was added for
-            originals = OriginalsOf(edges, steps, values);
-        }
+        var (linking, parent) = GermanWordLinks.Of(key, edges, shownWords, id => verseOf.GetValueOrDefault(id) == key.HebRefId, steps.ContainsKey);
+        var originals = OriginalsOf(linking, steps, values);
 
         return new SpeakerGermanWord(key.Position, originals, parent);
     }

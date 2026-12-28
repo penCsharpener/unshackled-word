@@ -74,6 +74,7 @@ public static class SpeakerChapterSql
     private const string BaseColumns = """
                                        SELECT ew."HebRefId"
                                             , ew."PositionInVerse" "Position"
+                                            , ew."PositionInVerse" "BasePosition"
                                             , ew."WordInContext" "Text"
                                             , m."StepWordId"
                                             , COALESCE(m."IsAddedWord", FALSE) "IsAddedWord"
@@ -110,6 +111,7 @@ public static class SpeakerChapterSql
                                         UNION ALL
                                         SELECT ev."HebRefId"
                                              , rw."PositionInVerse"
+                                             , rw."BasePositionInVerse"
                                              , rw."WordInContext"
                                              , m."StepWordId"
                                              , COALESCE(m."IsAddedWord", FALSE)

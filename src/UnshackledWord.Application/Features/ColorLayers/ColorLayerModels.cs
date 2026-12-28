@@ -7,6 +7,7 @@ public static class ColorLayerLimits
     public const int LayerName = 80;
     public const int LayerDescription = 500;
     public const int StyleName = 60;
+    public const int SpansPerLayer = 5000;
 }
 
 /// <summary>Who asks: anonymous (null id), a user, or a maintainer, who also sees hidden layers of others.</summary>
@@ -68,7 +69,7 @@ public enum ColorWriteStatus
     /// <summary>The caller did not create the layer, or it has no creator.</summary>
     Forbidden,
 
-    /// <summary>The user has all layers or the layer has all styles it may have.</summary>
+    /// <summary>The user has all layers, or the layer all styles or reader tags it may have.</summary>
     LimitReached,
 
     /// <summary><c>moveTo</c> is not another style of the same layer.</summary>
@@ -83,6 +84,41 @@ public sealed record ColorWriteResult(ColorWriteStatus Status, int Id = 0, Color
 {
     public static ColorWriteResult Ok(int id) => new(ColorWriteStatus.Ok, id);
 }
+
+/// <summary>A source word of a reader tag, addressed as in <c>SpeakerWordTags</c>.</summary>
+public sealed class ColorSpanWordRow
+{
+    public int SpanId { get; set; }
+    public int LxxRefId { get; set; }
+    public int Position { get; set; }
+    public short Occurrence { get; set; }
+    public string WordHash { get; set; } = string.Empty;
+}
+
+/// <summary>A correction of a reader tag for a word of the unrevised Elb1871.</summary>
+public sealed class ColorSpanGermanRow
+{
+    public int SpanId { get; set; }
+    public int HebRefId { get; set; }
+    public int PositionInVerse { get; set; }
+    public bool Added { get; set; }
+    public string WordHash { get; set; } = string.Empty;
+}
+
+/// <summary>One reader tag as stored.</summary>
+public sealed class ColorSpanRecord
+{
+    public int Id { get; set; }
+    public int StyleId { get; set; }
+    public int BibleBookId { get; set; }
+    public int Chapter { get; set; }
+    public List<ColorSpanWordRow> Words { get; set; } = [];
+    public List<ColorSpanGermanRow> German { get; set; } = [];
+}
+
+/// <summary>What a write of a reader tag sets; <c>SpanId</c> of the rows is not used.</summary>
+public sealed record ColorSpanValues(int StyleId, int BibleBookId, int Chapter, IReadOnlyList<ColorSpanWordRow> Words,
+    IReadOnlyList<ColorSpanGermanRow> German);
 
 /// <summary>The write rules that need the locked rows, free of database code.</summary>
 public static class ColorLayerRules

@@ -1,4 +1,5 @@
 using FluentValidation;
+using UnshackledWord.Domain.Models.BibleStructure;
 using UnshackledWord.Domain.WebApi.ColorLayers;
 
 namespace UnshackledWord.Application.Features.ColorLayers;
@@ -58,4 +59,55 @@ public sealed class DeleteColorStyleRequestValidator : AbstractValidator<DeleteC
     {
         RuleFor(x => x.WithTags).Equal(false).When(x => x.MoveTo is not null).WithMessage("Give either moveTo or withTags, not both.");
     }
+}
+
+public sealed class GetColorChapterRequestValidator : AbstractValidator<GetColorChapterRequest>
+{
+    public GetColorChapterRequestValidator()
+    {
+        // An unknown book is no validation error: the endpoint answers 404 for it.
+        RuleFor(x => x.Chapter).Must((req, chapter) => ColorChapters.Exists(req.BibleBookId, chapter)).WithMessage(ColorChapters.Unknown);
+        RuleFor(x => x.Level).InclusiveBetween(0, 1000);
+    }
+}
+
+public sealed class CreateColorSpanRequestValidator : AbstractValidator<CreateColorSpanRequest>
+{
+    public CreateColorSpanRequestValidator()
+    {
+        RuleFor(x => x.BibleBookId).InclusiveBetween(1, 66);
+        RuleFor(x => x.Chapter).Must((req, chapter) => ColorChapters.Exists(req.BibleBookId, chapter)).WithMessage(ColorChapters.Unknown);
+        RuleFor(x => x.Level).InclusiveBetween(0, 1000);
+        RuleFor(x => x.Verses).NotEmpty();
+        RuleForEach(x => x.Verses).Must(v => v is { Positions.Count: > 0, Verse: >= 0 and <= 999 }).WithMessage("Every verse needs positions.");
+    }
+}
+
+public sealed class UpdateColorSpanRequestValidator : AbstractValidator<UpdateColorSpanRequest>
+{
+    public UpdateColorSpanRequestValidator()
+    {
+        RuleFor(x => x.Level).InclusiveBetween(0, 1000);
+        RuleFor(x => x.Verses!).NotEmpty().When(x => x.Verses is not null);
+        RuleForEach(x => x.Verses).Must(v => v is { Positions.Count: > 0, Verse: >= 0 and <= 999 }).WithMessage("Every verse needs positions.");
+    }
+}
+
+public sealed class DeleteColorSpanRequestValidator : AbstractValidator<DeleteColorSpanRequest>
+{
+    public DeleteColorSpanRequestValidator()
+    {
+        RuleFor(x => x.Level).InclusiveBetween(0, 1000);
+    }
+}
+
+internal static class ColorChapters
+{
+    public const string Unknown = "Chapter does not exist in this book.";
+
+    private static readonly Dictionary<int, BibleBook> Books = BibleBook.AllBooks;
+
+    /// <summary>True also for an unknown book, which has its own answer.</summary>
+    public static bool Exists(int bibleBookId, int chapter) =>
+        !Books.TryGetValue(bibleBookId, out var book) || (chapter >= 1 && chapter <= book.VersesPerChapterHeb.Length);
 }

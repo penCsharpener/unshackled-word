@@ -1,0 +1,25 @@
+meta {
+  name: UpdateColorSpan
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{url}}colorLayers/{{colorLayerId}}/spans/{{colorSpanId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "styleId": {{colorStyleId}}
+  }
+}
+
+docs {
+  Creator only. Another style; with `verses` (and `level`) as in CreateColorSpan also other words.
+}
+
+settings {
+  encodeUrl: true
+}

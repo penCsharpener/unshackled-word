@@ -1,0 +1,19 @@
+meta {
+  name: GetColorChapter
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{url}}colorLayers/{{colorLayerId}}/chapter/1/1?level=200
+  body: none
+  auth: inherit
+}
+
+docs {
+  Public. What the layer shows in Genesis 1: per tag the German and the original ranges.
+}
+
+settings {
+  encodeUrl: true
+}

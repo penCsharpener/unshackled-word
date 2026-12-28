@@ -169,6 +169,8 @@ public static class ServiceCollectionExtensions
         // Colour layers (roadmap 0044)
         services.AddScoped<UnshackledWord.Application.Features.ColorLayers.IColorLayerRepository, UnshackledWord.Infrastructure.ColorLayers.ColorLayerRepository>();
         services.AddScoped<UnshackledWord.Application.Features.ColorLayers.ColorLayerService>();
+        services.AddScoped<UnshackledWord.Application.Features.ColorLayers.IColorSpanRepository, UnshackledWord.Infrastructure.ColorLayers.ColorSpanRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.ColorLayers.ColorChapterService>();
 
         // Notes (roadmap 0023)
         services.AddScoped<UnshackledWord.Application.Features.Notes.INoteRepository, UnshackledWord.Infrastructure.Notes.NoteRepository>();
