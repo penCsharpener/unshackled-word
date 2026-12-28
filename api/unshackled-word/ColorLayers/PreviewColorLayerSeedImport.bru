@@ -1,0 +1,19 @@
+meta {
+  name: PreviewColorLayerSeedImport
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{url}}maintainer/colorLayers/seed/import/preview
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: dry run of the import.
+}
+
+settings {
+  encodeUrl: true
+}

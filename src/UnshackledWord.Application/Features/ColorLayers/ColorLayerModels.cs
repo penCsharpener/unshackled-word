@@ -6,6 +6,7 @@ public static class ColorLayerLimits
     public const int StylesPerLayer = 30;
     public const int LayerName = 80;
     public const int LayerDescription = 500;
+    public const int HiddenReason = 300;
     public const int StyleName = 60;
     public const int SpansPerLayer = 5000;
     public const int BulkTagsPerLayer = 100;
@@ -23,6 +24,7 @@ public sealed class ColorLayerRecord
     public string Name { get; init; } = string.Empty;
     public string? Description { get; init; }
     public int? CreatorUserId { get; init; }
+    public bool InSeed { get; init; }
     public string? CreatorName { get; init; }
     public DateTime? HiddenAt { get; init; }
     public string? HiddenReason { get; init; }

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "exportedAt": "2026-12-27T15:58:32Z",
+  "exportedAt": "2026-12-28T17:25:44Z",
   "baseText": {
     "file": "elberfelder1871-theword-export.txt",
     "sha256": "3fbc535f29413fb74f1625fc8a5954f3e5039f1b0bbeb1574465fccbde165068",
@@ -1116,6 +1116,33 @@
         "path": "speakers/app-speakers.csv",
         "rows": 0,
         "sha256": "6c208d22ad9691dc9f2817e46c6a21552cfa7713c18792ac3689d2ea9f94c336"
+      }
+    ],
+    "anchorFiles": []
+  },
+  "colorLayers": {
+    "seedVersion": "cffb62b679f6d5cd27c8e82c49a2b115b8c50d6ceca0b6fd1d897f060b56b48f",
+    "rows": 0,
+    "files": [
+      {
+        "path": "color-layers/layers.csv",
+        "rows": 0,
+        "sha256": "eee8e7ce7791029abe7402babe0ca9ca05fb9b07da36d6e4350df3ad72c7854f"
+      },
+      {
+        "path": "color-layers/styles.csv",
+        "rows": 0,
+        "sha256": "e3d13262f1d6193104909e6934d30da07d264d3cdac6cb67c0f301d77b9d6ca9"
+      },
+      {
+        "path": "color-layers/spans.csv",
+        "rows": 0,
+        "sha256": "276c91e8c79e1657f79de1ba275b2ecc53ac29eeabebbf0fd004af24a0f6bcf1"
+      },
+      {
+        "path": "color-layers/bulk-tags.csv",
+        "rows": 0,
+        "sha256": "3d1f9e8cfa3acc86a81e42d9c23e20af98f422c5a87d8e519d1eaeca0aee976c"
       }
     ],
     "anchorFiles": []

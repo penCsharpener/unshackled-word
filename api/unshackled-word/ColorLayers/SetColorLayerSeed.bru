@@ -1,0 +1,25 @@
+meta {
+  name: SetColorLayerSeed
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{url}}maintainer/colorLayers/{{colorLayerId}}/seed
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "inSeed": true
+  }
+}
+
+docs {
+  Maintainer: picks the layer for the seed export or takes it out.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -62,6 +62,9 @@ public sealed class ColorLayerResponse
 
     public string? HiddenReason { get; set; }
 
+    /// <summary>Picked for the seed export; only for maintainers, omitted for everybody else.</summary>
+    public bool? InSeed { get; set; }
+
     /// <summary>Reader tags of the whole layer.</summary>
     public int SpanCount { get; set; }
 
@@ -114,6 +117,27 @@ public sealed class UpdateColorLayerRequest
 public sealed class DeleteColorLayerRequest
 {
     public int Id { get; set; }
+}
+
+/// <summary><c>PUT api/maintainer/colorLayers/{id}/seed</c>. Admin and maintainer.</summary>
+public sealed class SetColorLayerSeedRequest
+{
+    /// <summary>Route parameter.</summary>
+    public int Id { get; set; }
+
+    public bool InSeed { get; set; }
+}
+
+/// <summary><c>PUT api/maintainer/colorLayers/{id}/hidden</c>. Admin and maintainer.</summary>
+public sealed class SetColorLayerHiddenRequest
+{
+    /// <summary>Route parameter.</summary>
+    public int Id { get; set; }
+
+    public bool Hidden { get; set; }
+
+    /// <summary>Required for hiding, at most 300 characters; the creator sees it. For showing it only goes to the admin log.</summary>
+    public string? Reason { get; set; }
 }
 
 /// <summary>What creating and updating a style have in common.</summary>

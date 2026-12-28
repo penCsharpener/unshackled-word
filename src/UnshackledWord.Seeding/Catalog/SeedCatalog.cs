@@ -1,4 +1,5 @@
 using UnshackledWord.Domain.WebApi.Admin;
+using UnshackledWord.Seeding.ColorLayers;
 using UnshackledWord.Seeding.Composition;
 using UnshackledWord.Seeding.Derived;
 using UnshackledWord.Seeding.GrammarForms;
@@ -89,6 +90,8 @@ public static class SeedCatalog
         Step("macula", SetupGroups.Other, SetupSources.Download, typeof(MaculaImporter), ["books"], ["MaculaGreekTokens", "MaculaHebrewTokens"], sourceHost: GithubHost, wired: true, resumable: false, rerunnable: true, optional: true),
         Step("step-strongs-text", SetupGroups.Step, SetupSources.Download, typeof(StepStrongsImport), ["step-text", "elb1871-text"], ["StepStrongsToText"], sourceHost: StepHost, wired: true),
         Step("ai-mappings", SetupGroups.Other, SetupSources.Assets, typeof(AiMappingImportRunner), ["elb1871-text", "step-text"], ["Elb1871GreekMapping", "Elb1871HebrewMapping"], wired: true, resumable: false),
+        // the colour layers a maintainer picked for the seed (roadmap 0044.11); the repo ships the files with their header only, the import is idempotent
+        Step("color-layers-seed", SetupGroups.Other, SetupSources.Assets, typeof(ColorLayerSeedRunner), ["elb1871-text", "step-text", "ai-mappings"], ["ColorLayers"], wired: true, note: SetupNotes.NothingToImport),
         // an empty assets/seed/revision (levels only) has nothing to import; on filled tables the runner is the rolling update
         Step("revision-seed", SetupGroups.Other, SetupSources.Assets, typeof(RevisionSeedRunner), ["revision-levels", "ai-mappings"], ["RevisionVerses", "RevisionWords", "RevisionMapping"], wired: true, note: SetupNotes.NothingToImport),
         // the refresh of the six materialized views (DqWordFacts first, StatsVocabRenderings last); idempotent, so the one re-runnable step (0031.9)

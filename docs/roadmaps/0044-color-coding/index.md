@@ -17,4 +17,6 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-28)
 
-Planned, nothing implemented. All questions of the maintainer's review are answered in [02](02-decisions.md).
+Done: 0044.1f (approved), 0044.2f, 0044.3, 0044.3f, 0044.3g, 0044.4, 0044.4b, 0044.5f, 0044.8, 0044.11.
+
+Open: 0044.6f, 0044.7f, 0044.8f, 0044.8g, 0044.9f, 0044.10, 0044.11f, 0044.12, and the Opus review of the whole implementation.

@@ -73,6 +73,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Seeding.Composition.CompositionSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Speakers.SpeakerSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Speakers.SpeakerTagSeedRunner>();
+        services.AddScoped<UnshackledWord.Seeding.ColorLayers.ColorLayerSeedRunner>();
         services.TryAddScoped<UnshackledWord.Application.Features.Speakers.ISpeakerSourceRepository, UnshackledWord.Infrastructure.Speakers.SpeakerSourceRepository>();
         services.AddHttpClient<UnshackledWord.Seeding.Speakers.SpeakerDownloader>(client =>
         {

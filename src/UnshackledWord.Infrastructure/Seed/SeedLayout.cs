@@ -70,6 +70,13 @@ public sealed class SeedLayout
     public const string SpeakerRunItemsPath = SpeakersFolder + "/run-items.csv";
     public const string AppSpeakersPath = SpeakersFolder + "/app-speakers.csv";
 
+    /// <summary>Colour layers picked by a maintainer (roadmap 0044.11, CC0), below the seed root; keyed by <c>SeedKey</c>, no user and no time. No layer is shipped.</summary>
+    public const string ColorLayersFolder = "color-layers";
+    public const string ColorLayersPath = ColorLayersFolder + "/layers.csv";
+    public const string ColorStylesPath = ColorLayersFolder + "/styles.csv";
+    public const string ColorSpansPath = ColorLayersFolder + "/spans.csv";
+    public const string ColorBulkTagsPath = ColorLayersFolder + "/bulk-tags.csv";
+
     public static readonly UTF8Encoding Utf8NoBom = new(false);
 
     private readonly IFileService _fileService;

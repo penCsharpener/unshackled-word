@@ -1,0 +1,19 @@
+meta {
+  name: ExportColorLayerSeed
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}maintainer/colorLayers/seed/export
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: job that exports the picked, not hidden layers to assets/seed/color-layers (202).
+}
+
+settings {
+  encodeUrl: true
+}

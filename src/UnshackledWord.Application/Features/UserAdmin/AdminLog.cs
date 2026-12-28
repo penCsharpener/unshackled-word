@@ -2,7 +2,7 @@ using System.Data;
 
 namespace UnshackledWord.Application.Features.UserAdmin;
 
-/// <summary>The allowed values of <c>AdminLog.Action</c> (check constraint <c>AdminLog_Action_CK</c>, migrations 0035, 0043, 0046, 0060, 0066, 0068, 0076, 0077 and 0084).</summary>
+/// <summary>The allowed values of <c>AdminLog.Action</c> (check constraint <c>AdminLog_Action_CK</c>, migrations 0035, 0043, 0046, 0060, 0066, 0068, 0076, 0077, 0084 and 0089).</summary>
 public static class AdminLogActions
 {
     public const string UserCreated = "user_created";
@@ -40,6 +40,9 @@ public static class AdminLogActions
     public const string SpeakerProposalAccepted = "speaker_proposal_accepted";
     public const string SpeakerProposalRejected = "speaker_proposal_rejected";
 
+    public const string ColorLayerHidden = "color_layer_hidden";
+    public const string ColorLayerUnhidden = "color_layer_unhidden";
+
     public static readonly string[] All =
     [
         UserCreated, UserUpdated, RoleGranted, RoleRevoked, UserDeactivated, UserReactivated,
@@ -52,6 +55,7 @@ public static class AdminLogActions
         PrintLayoutCreated, PrintLayoutUpdated, PrintLayoutDeleted,
         PrintLayoutAccepted, PrintLayoutRejected, PrintLayoutProposalAccepted, PrintLayoutProposalRejected,
         SpeakerProposalAccepted, SpeakerProposalRejected,
+        ColorLayerHidden, ColorLayerUnhidden,
     ];
 }
 

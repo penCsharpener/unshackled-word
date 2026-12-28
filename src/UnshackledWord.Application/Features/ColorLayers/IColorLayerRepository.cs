@@ -18,6 +18,15 @@ public interface IColorLayerRepository
 
     Task<ColorWriteResult> DeleteLayerAsync(int userId, int layerId, CancellationToken token = default);
 
+    /// <summary>Sets <c>InSeed</c>, for maintainers; the creator is not asked and <c>UpdatedAt</c> stays, because the layer itself does not change.</summary>
+    Task<ColorWriteResult> SetInSeedAsync(int layerId, bool inSeed, CancellationToken token = default);
+
+    /// <summary>
+    /// Hides or shows a layer, for maintainers, and writes it to the admin log in the same transaction. Showing a layer that is not hidden, or hiding it
+    /// again with the same reason, changes and logs nothing.
+    /// </summary>
+    Task<ColorWriteResult> SetHiddenAsync(int maintainerId, int layerId, bool hidden, string? reason, CancellationToken token = default);
+
     Task<ColorWriteResult> CreateStyleAsync(int userId, int layerId, ColorStyleValues style, CancellationToken token = default);
 
     Task<ColorWriteResult> UpdateStyleAsync(int userId, int layerId, int styleId, ColorStyleValues style, CancellationToken token = default);

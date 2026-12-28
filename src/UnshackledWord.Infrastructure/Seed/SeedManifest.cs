@@ -51,6 +51,9 @@ public sealed class SeedManifest
     /// <summary>The own speaker layer <c>assets/seed/speakers/tags.csv</c>, <c>run-items.csv</c> and <c>app-speakers.csv</c> (roadmap 0041.9).</summary>
     public SeedKind? SpeakerTags { get; set; }
 
+    /// <summary>The colour layers <c>assets/seed/color-layers</c> picked by a maintainer (roadmap 0044.11).</summary>
+    public SeedKind? ColorLayers { get; set; }
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

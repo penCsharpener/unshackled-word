@@ -61,6 +61,23 @@ Take either side, then run the check. The file hashes decide which side was righ
 
 `assets/seed/speakers/tags.csv`, `run-items.csv` and `app-speakers.csv` (CC0), written by the export ("Wartung", "Importe" or `speaker-tags-seed export`), which also writes the section; `rows` is the sum of the three files. Imported by the setup step `speaker-tags-seed`, "Importe" or the verb `speaker-tags-seed import`. Missing files count as empty; with none the step reports that there is no seed. See `docs/roadmaps/0041-speaker-colors/03b-seed.md`.
 
+## Colour layers (`colorLayers`)
+
+`assets/seed/color-layers/` (CC0) holds the colour layers a maintainer picked for the seed (roadmap 0044.11). The repository ships the four files with their header only. No user, no time, no reason of hiding; `rows` is the sum of the files.
+
+| File | Columns | Order |
+|---|---|---|
+| `layers.csv` | `SeedKey,Name,Description` | seed key |
+| `styles.csv` | `Layer,Style,Name,Background,Brackets,Quotes,QuotesDouble,Underline,DottedUnderline,Box,Circle,MarginLine,Bold,Italic` (`Style` = place in the legend, from 1 without gaps; colours are names) | layer, style |
+| `spans.csv` | `Layer,Style,Book,Chapter,Words,German` (words `LxxRefId.Position.Occurrence.WordHash`, corrections `+` or `-` and `HebRefId.Position.WordHash`, separated by spaces) | layer, book, chapter, creation |
+| `bulk-tags.csv` | `Layer,Style,Classes,Keys,ExcludedKeys,Exceptions` (lists separated by spaces) | layer, order of the rules |
+
+Export: `POST api/maintainer/colorLayers/seed/export` or `color-layers-seed export`; not part of the "Alles" export, because names and descriptions are free text that somebody should read first. Hidden layers are left out. Import: `POST …/seed/import`, preview `GET …/seed/import/preview`, the setup step `color-layers-seed` or the verb.
+
+- A layer with a local creator is never touched (`conflicts`). A layer without creator is replaced as a whole, but keeps its id, whether it is hidden and whether it is picked. Layers the files lack stay. A new layer comes in picked, so the next export keeps it.
+- Everything is checked before the first write. None of the files: no seed; only some of them: an error.
+- Words, corrections and exceptions whose hash does not match are skipped and listed, and so is a reader tag without any word left. Without STEP words or the Elberfelder text the import is skipped as a whole (`no-words`).
+
 ## Printed editions (`printLayouts`)
 
 `assets/seed/print-layouts/` records where the pages of printed Bibles begin (roadmap 0040.14), never their text. Only active editions; no user, no time, no suggestion.

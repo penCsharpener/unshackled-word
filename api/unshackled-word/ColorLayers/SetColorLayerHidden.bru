@@ -1,0 +1,26 @@
+meta {
+  name: SetColorLayerHidden
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{url}}maintainer/colorLayers/{{colorLayerId}}/hidden
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "hidden": true,
+    "reason": "Name enthält persönliche Daten"
+  }
+}
+
+docs {
+  Maintainer: hides the layer (reason required) or shows it again; written to the admin log.
+}
+
+settings {
+  encodeUrl: true
+}

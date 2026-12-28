@@ -79,6 +79,14 @@ public sealed class ColorLayerService
     public Task<ColorWriteResult> DeleteLayerAsync(int userId, int layerId, CancellationToken token = default) =>
         _repository.DeleteLayerAsync(userId, layerId, token);
 
+    /// <summary>Maintainers only: marks the layer for the seed export or takes it out.</summary>
+    public Task<ColorWriteResult> SetInSeedAsync(SetColorLayerSeedRequest request, CancellationToken token = default) =>
+        _repository.SetInSeedAsync(request.Id, request.InSeed, token);
+
+    /// <summary>Maintainers only: hides the layer from everybody but its creator and maintainers, or shows it again.</summary>
+    public Task<ColorWriteResult> SetHiddenAsync(int maintainerId, SetColorLayerHiddenRequest request, CancellationToken token = default) =>
+        _repository.SetHiddenAsync(maintainerId, request.Id, request.Hidden, TrimToNull(request.Reason), token);
+
     public Task<ColorWriteResult> CreateStyleAsync(int userId, CreateColorStyleRequest request, CancellationToken token = default) =>
         _repository.CreateStyleAsync(userId, request.Id, ToValues(request), token);
 
@@ -111,6 +119,7 @@ public sealed class ColorLayerService
         AuthorName = viewer.UserId is null ? null : layer.CreatorName,
         Hidden = layer.HiddenAt is not null,
         HiddenReason = layer.HiddenReason,
+        InSeed = viewer.IsMaintainer ? layer.InSeed : null,
         SpanCount = layer.SpanCount,
         BulkTagCount = layer.BulkTagCount,
         UpdatedAt = layer.UpdatedAt,

@@ -63,4 +63,12 @@ public class ColorLayerValidatorsTests
         validator.Validate(new DeleteColorStyleRequest { MoveTo = 2 }).IsValid.ShouldBeTrue();
         validator.Validate(new DeleteColorStyleRequest { WithTags = true }).IsValid.ShouldBeTrue();
     }
+
+    [Theory]
+    [InlineData(true, null, false)]
+    [InlineData(true, " ", false)]
+    [InlineData(true, "Grund", true)]
+    [InlineData(false, null, true)]
+    public void Hiding_a_layer_needs_a_reason(bool hidden, string? reason, bool valid) =>
+        new SetColorLayerHiddenRequestValidator().Validate(new SetColorLayerHiddenRequest { Id = 1, Hidden = hidden, Reason = reason }).IsValid.ShouldBe(valid);
 }

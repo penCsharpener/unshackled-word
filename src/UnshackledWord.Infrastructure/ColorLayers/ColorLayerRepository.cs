@@ -1,7 +1,9 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 using UnshackledWord.Application.Abstractions;
 using UnshackledWord.Application.Features.ColorLayers;
+using UnshackledWord.Application.Features.UserAdmin;
 
 namespace UnshackledWord.Infrastructure.ColorLayers;
 
@@ -11,11 +13,15 @@ namespace UnshackledWord.Infrastructure.ColorLayers;
 /// </summary>
 public sealed class ColorLayerRepository : IColorLayerRepository
 {
-    private readonly IDbConnectionFactory _factory;
+    private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    public ColorLayerRepository(IDbConnectionFactory factory)
+    private readonly IDbConnectionFactory _factory;
+    private readonly IAdminLogRepository _adminLog;
+
+    public ColorLayerRepository(IDbConnectionFactory factory, IAdminLogRepository adminLog)
     {
         _factory = factory;
+        _adminLog = adminLog;
     }
 
     public async Task<IReadOnlyList<ColorLayerRecord>> ListAsync(ColorLayerViewer viewer, int? layerId = null, CancellationToken token = default)
@@ -41,6 +47,12 @@ public sealed class ColorLayerRepository : IColorLayerRepository
     public Task<ColorWriteResult> DeleteLayerAsync(int userId, int layerId, CancellationToken token = default) =>
         WriteAsync((c, t) => DeleteLayerAsync(c, t, userId, layerId, token), token);
 
+    public Task<ColorWriteResult> SetInSeedAsync(int layerId, bool inSeed, CancellationToken token = default) =>
+        WriteAsync((c, t) => SetInSeedAsync(c, t, layerId, inSeed, token), token);
+
+    public Task<ColorWriteResult> SetHiddenAsync(int maintainerId, int layerId, bool hidden, string? reason, CancellationToken token = default) =>
+        WriteAsync((c, t) => SetHiddenAsync(c, t, _adminLog, maintainerId, layerId, hidden, reason, token), token);
+
     public Task<ColorWriteResult> CreateStyleAsync(int userId, int layerId, ColorStyleValues style, CancellationToken token = default) =>
         WriteAsync((c, t) => CreateStyleAsync(c, t, userId, layerId, style, token), token);
 
@@ -59,6 +71,7 @@ public sealed class ColorLayerRepository : IColorLayerRepository
                                 , l."Description"
                                 , l."CreatorUserId"
                                 , u."DisplayName" AS "CreatorName"
+                                , l."InSeed"
                                 , l."HiddenAt"
                                 , l."HiddenReason"
                                 , l."UpdatedAt"
@@ -175,6 +188,61 @@ public sealed class ColorLayerRepository : IColorLayerRepository
         }
 
         await c.ExecuteAsync(new CommandDefinition(sql, new { LayerId = layerId }, t, cancellationToken: token));
+
+        return ColorWriteResult.Ok(layerId);
+    }
+
+    public static async Task<ColorWriteResult> SetInSeedAsync(IDbConnection c, IDbTransaction t, int layerId, bool inSeed, CancellationToken token = default)
+    {
+        const string sql = """
+                           UPDATE "unshackled-word"."ColorLayers" l
+                           SET "InSeed" = @InSeed
+                           WHERE 1=1
+                               AND l."Id" = @LayerId
+                           """;
+
+        return await c.ExecuteAsync(new CommandDefinition(sql, new { LayerId = layerId, InSeed = inSeed }, t, cancellationToken: token)) == 0
+            ? new ColorWriteResult(ColorWriteStatus.NotFound)
+            : ColorWriteResult.Ok(layerId);
+    }
+
+    public static async Task<ColorWriteResult> SetHiddenAsync(IDbConnection c, IDbTransaction t, IAdminLogRepository adminLog, int maintainerId, int layerId,
+        bool hidden, string? reason, CancellationToken token = default)
+    {
+        const string lockLayer = """
+                                 SELECT l."Id"
+                                      , l."Name"
+                                      , l."CreatorUserId"
+                                      , l."HiddenAt"
+                                      , l."HiddenReason"
+                                 FROM "unshackled-word"."ColorLayers" l
+                                 WHERE 1=1
+                                     AND l."Id" = @LayerId
+                                 FOR UPDATE
+                                 """;
+        const string update = """
+                              UPDATE "unshackled-word"."ColorLayers" l
+                              SET "HiddenAt" = CASE WHEN @Hidden THEN COALESCE(l."HiddenAt", now()) END
+                                , "HiddenReason" = CASE WHEN @Hidden THEN @Reason END
+                              WHERE 1=1
+                                  AND l."Id" = @LayerId
+                              """;
+
+        var layer = await c.QuerySingleOrDefaultAsync<ColorLayerRecord>(new CommandDefinition(lockLayer, new { LayerId = layerId }, t, cancellationToken: token));
+        if (layer is null)
+        {
+            return new ColorWriteResult(ColorWriteStatus.NotFound);
+        }
+
+        if (layer.HiddenAt is not null == hidden && (!hidden || layer.HiddenReason == reason))
+        {
+            return ColorWriteResult.Ok(layerId);
+        }
+
+        await c.ExecuteAsync(new CommandDefinition(update, new { LayerId = layerId, Hidden = hidden, Reason = reason }, t, cancellationToken: token));
+        var details = JsonSerializer.Serialize(new { colorLayerId = layerId, name = layer.Name, reason }, Json);
+        await adminLog.AppendAsync(new AdminLogEntry(maintainerId, hidden ? AdminLogActions.ColorLayerHidden : AdminLogActions.ColorLayerUnhidden,
+            layer.CreatorUserId, DetailsJson: details), t, token);
 
         return ColorWriteResult.Ok(layerId);
     }

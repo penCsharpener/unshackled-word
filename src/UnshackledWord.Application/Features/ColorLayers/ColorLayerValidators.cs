@@ -23,6 +23,16 @@ public sealed class UpdateColorLayerRequestValidator : AbstractValidator<UpdateC
     }
 }
 
+/// <summary>Hiding needs a reason; showing again may give one for the admin log.</summary>
+public sealed class SetColorLayerHiddenRequestValidator : AbstractValidator<SetColorLayerHiddenRequest>
+{
+    public SetColorLayerHiddenRequestValidator()
+    {
+        RuleFor(x => x.Reason).NotEmpty().When(x => x.Hidden).WithMessage("Hiding a layer needs a reason.");
+        RuleFor(x => x.Reason).MaximumLength(ColorLayerLimits.HiddenReason);
+    }
+}
+
 /// <summary>Name, order and marks of a style: at least one mark, only known colours, double quotes only with quotes.</summary>
 public sealed class SaveColorStyleRequestValidator : AbstractValidator<SaveColorStyleRequest>
 {

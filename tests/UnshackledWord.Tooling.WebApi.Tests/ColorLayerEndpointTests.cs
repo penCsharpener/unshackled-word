@@ -7,6 +7,8 @@ using UnshackledWord.Domain.WebApi.ColorLayers;
 using UnshackledWord.Tooling.WebApi.Auth;
 using UnshackledWord.Tooling.WebApi.Endpoints.ColorLayers;
 using ListEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.ColorLayers.List.Endpoint;
+using HiddenEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.ColorLayers.SetHidden.Endpoint;
+using SeedEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.ColorLayers.SetSeed.Endpoint;
 using UpdateEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.ColorLayers.Update.Endpoint;
 
 namespace UnshackledWord.Tooling.WebApi.Tests;
@@ -65,5 +67,30 @@ public class ColorLayerEndpointTests
         await endpoint.HandleAsync(EmptyRequest.Instance, TestContext.Current.CancellationToken);
 
         await _repository.Received(1).ListAsync(new ColorLayerViewer(5, expected), null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Only_admins_and_maintainers_pick_and_hide_and_only_they_read_the_choice()
+    {
+        var service = new ColorLayerService(_repository, Substitute.For<IColorBulkTagRepository>());
+        _repository.ListAsync(Arg.Any<ColorLayerViewer>(), 1, Arg.Any<CancellationToken>()).Returns([new ColorLayerRecord { Id = 1, InSeed = true }]);
+        _repository.ListStylesAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _repository.SetInSeedAsync(1, true, Arg.Any<CancellationToken>()).Returns(ColorWriteResult.Ok(1));
+        _repository.SetHiddenAsync(5, 2, true, "Grund", Arg.Any<CancellationToken>()).Returns(new ColorWriteResult(ColorWriteStatus.NotFound));
+        var seed = Factory.Create<SeedEndpoint>(As(AppRoles.Maintainer), service);
+        var hidden = Factory.Create<HiddenEndpoint>(As(AppRoles.Maintainer), service);
+
+        await seed.HandleAsync(new SetColorLayerSeedRequest { Id = 1, InSeed = true }, TestContext.Current.CancellationToken);
+        await hidden.HandleAsync(new SetColorLayerHiddenRequest { Id = 2, Hidden = true, Reason = " Grund " }, TestContext.Current.CancellationToken);
+
+        foreach (var endpoint in new BaseEndpoint[] { seed, hidden })
+        {
+            endpoint.GetType().IsDefined(typeof(RequiresLoginAttribute), false).ShouldBeTrue();
+            endpoint.Definition.AllowedRoles!.Order().ShouldBe(new[] { AppRoles.Admin, AppRoles.Maintainer }.Order());
+        }
+
+        seed.Response.InSeed.ShouldBe(true);
+        hidden.HttpContext.Response.StatusCode.ShouldBe(404);
+        (await service.GetAsync(new ColorLayerViewer(6, false), 1, TestContext.Current.CancellationToken))!.InSeed.ShouldBeNull();
     }
 }

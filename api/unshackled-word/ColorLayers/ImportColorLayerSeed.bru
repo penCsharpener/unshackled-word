@@ -1,0 +1,19 @@
+meta {
+  name: ImportColorLayerSeed
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{url}}maintainer/colorLayers/seed/import
+  body: none
+  auth: inherit
+}
+
+docs {
+  Maintainer: job that imports the colour layers; layers with a local creator are kept (202).
+}
+
+settings {
+  encodeUrl: true
+}
