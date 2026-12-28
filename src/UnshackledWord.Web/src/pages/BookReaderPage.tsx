@@ -40,6 +40,7 @@ import {
 } from "@/lib/bible/bookSettings";
 import { adjacentChapter, bookName, chapterCount, chapterPath } from "@/lib/bible/books";
 import { chapterId } from "@/lib/bible/chapterRanges";
+import { LightSurfacesContext } from "@/lib/bible/lightSurfaces";
 import { lxxHebrewWordIds } from "@/lib/bible/lxx";
 import { type OpenOriginal, OriginalCardStore } from "@/lib/bible/originalCard";
 import { isPaneTool, type ReaderSide, type StudyTool } from "@/lib/bible/readerLayout";
@@ -1296,12 +1297,15 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         context={listContext}
         onSelect={panel.select}
       />
-      {tool === "syntax" && side.syntax.data && (
-        <MaculaFooter tool="syntax" language={side.syntax.data.language} />
-      )}
-      {/* the German panel shows the marks of a Septuagint word hovered on the pages */}
-      {(tool === "lxx" || (tool === "original" && onOriginal && chosenLxx)) &&
-        study.lxxHasMacula && <MaculaFooter tool="lxx" language="hebrew" />}
+      {/* below the list, which alone is light while it shows colour tags */}
+      <LightSurfacesContext value={false}>
+        {tool === "syntax" && side.syntax.data && (
+          <MaculaFooter tool="syntax" language={side.syntax.data.language} />
+        )}
+        {/* the German panel shows the marks of a Septuagint word hovered on the pages */}
+        {(tool === "lxx" || (tool === "original" && onOriginal && chosenLxx)) &&
+          study.lxxHasMacula && <MaculaFooter tool="lxx" language="hebrew" />}
+      </LightSurfacesContext>
     </BookPanel>
   );
 

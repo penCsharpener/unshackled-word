@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useLightTheme } from "@/lib/bible/lightSurfaces";
 import type { ReaderSide } from "@/lib/bible/readerLayout";
 import { VERSE_NUMBER_CLASS, VERSE_NUMBER_GUTTER } from "@/lib/bible/verseNumberStyle";
 
@@ -20,6 +21,7 @@ export interface VerseSidePanelProps {
  * stands under the verse.
  */
 export function VerseSidePanel({ mode, label, side, verseNumber, children }: VerseSidePanelProps) {
+  const theme = useLightTheme(mode);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled group of links, not a form fieldset
     <div
@@ -27,6 +29,7 @@ export function VerseSidePanel({ mode, label, side, verseNumber, children }: Ver
       aria-label={label}
       data-mode={mode}
       data-side={side}
+      data-theme={theme}
       className="verse-side font-sans"
     >
       {verseNumber ? (

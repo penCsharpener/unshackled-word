@@ -37,7 +37,7 @@ function tokens(selector: string): Map<string, number[]> {
 const SPEAKERS = ["jesus", "1", "2", "3", "4", "5", "6", "7", "8"];
 
 describe.each([
-  ["light", ":root"],
+  ["light", ':root,\n[data-theme="light"]'],
   ["dark", ':root[data-theme="dark"]'],
 ])("speaker colours, %s", (_, selector) => {
   const theme = tokens(selector);

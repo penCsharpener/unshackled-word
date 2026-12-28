@@ -37,6 +37,7 @@ import {
   wordSpan,
 } from "@/lib/bible/bookStage";
 import { anchorShift, createBookZoom, type ZoomAnchor } from "@/lib/bible/bookZoom";
+import { useLightTheme } from "@/lib/bible/lightSurfaces";
 import { visibleBottom } from "@/lib/bible/revealWord";
 import { BookPage, type BookPageContent } from "./BookPage";
 import { BookPageBar } from "./BookPageBar";
@@ -173,6 +174,7 @@ export function BookView({
   children,
 }: BookViewProps) {
   const { t } = useTranslation();
+  const theme = useLightTheme();
   const [stage, setStage] = useState<BookStage>("page");
   /** Direction of the last turn: a newly opened spread slides in from that side. */
   const [turned, setTurned] = useState<-1 | 1>();
@@ -478,7 +480,7 @@ export function BookView({
     const number = spreadNumber(pages, position.page);
     sheet = (
       <div key={`${bookId}-${number}`} className="book-sheet" data-turned={turned}>
-        <div ref={strip} className="book-strip" data-stage={stage}>
+        <div ref={strip} className="book-strip" data-stage={stage} data-theme={theme}>
           {both.map((page, offset) => {
             const index = first + offset;
             return (

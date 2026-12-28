@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { StudySheet } from "@/components/StudySheet";
 import { type TabItem, Tabs } from "@/components/Tabs";
 import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
+import { useLightTheme } from "@/lib/bible/lightSurfaces";
 import type { StudyTool } from "@/lib/bible/readerLayout";
 import { type SheetTab, type StudySheetStore, useStudySheet } from "@/lib/bible/studySheet";
 import { StudyToolContext } from "./StudyToolContext";
@@ -128,5 +129,14 @@ export function ReaderSheet({
 function ToolContent({ tool, activeVerse }: { tool: StudyTool; activeVerse: ActiveVerseStore }) {
   const render = use(StudyToolContext);
   const verse = useSyncExternalStore(activeVerse.subscribe, activeVerse.verse);
-  return render?.(tool, verse) ?? null;
+  const theme = useLightTheme(tool);
+  const content = render?.(tool, verse) ?? null;
+  // light up to the edges of the sheet, below its tabs
+  return theme ? (
+    <div data-theme={theme} className="study-sheet-light">
+      {content}
+    </div>
+  ) : (
+    content
+  );
 }

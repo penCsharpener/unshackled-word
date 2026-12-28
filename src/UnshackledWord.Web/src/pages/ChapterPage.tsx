@@ -37,6 +37,7 @@ import { ApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { adjacentChapter, bookName, chapterPath, parseChapterParams } from "@/lib/bible/books";
+import { LightSurfacesContext, useLightTheme, useLightTrial } from "@/lib/bible/lightSurfaces";
 import {
   chapterWordsQuery,
   useBibleStructure,
@@ -124,17 +125,28 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function ChapterPage() {
   const params = useParams();
   const view = useReaderView();
+  const light = useLightTrial();
   const structure = useBibleStructure();
   const books = structure.data;
   const ref = parseChapterParams(params.bookId, params.chapter, books);
   const { t } = useTranslation();
   useChapterOpenEvent(books, ref);
-  if (view === "book" && books && ref) return <BookReaderPage books={books} chapterRef={ref} />;
+  if (view === "book" && books && ref) {
+    return (
+      <LightSurfacesContext value={light}>
+        <BookReaderPage books={books} chapterRef={ref} />
+      </LightSurfacesContext>
+    );
+  }
   // the running text must not start on the way to the book: it would fetch and follow the link itself
   if (view === "book" && structure.isPending) {
     return <p className="text-fg-muted">{t("bible.chapter.loading")}</p>;
   }
-  return <FlowChapterPage />;
+  return (
+    <LightSurfacesContext value={light}>
+      <FlowChapterPage />
+    </LightSurfacesContext>
+  );
 }
 
 function FlowChapterPage() {
@@ -292,6 +304,7 @@ function FlowChapterPage() {
     nextMode,
   } = side;
   const hasLeftColumn = layout.left.length > 0;
+  const textTheme = useLightTheme();
   const originalVerses = side.originalsByVerse;
   useLayoutEffect(
     () =>
@@ -900,6 +913,9 @@ function FlowChapterPage() {
           data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
           className={`reader-text mt-2 font-scripture md:mt-6 text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
         >
+          {textTheme && !!verses.data?.length && (
+            <div aria-hidden="true" data-theme={textTheme} className="reader-sheet" />
+          )}
           {verses.isLoading && <p className="text-fg-muted">{t("bible.chapter.loading")}</p>}
           {verses.isError && (
             <div role="alert" className="flex flex-wrap items-center gap-4">
@@ -935,11 +951,13 @@ function FlowChapterPage() {
                   store={activeVerse}
                   verse={v.verse}
                   inPassage={passageVerses.has(v.verse)}
+                  theme={hasLeftColumn ? undefined : textTheme}
                   revisedLabel={v.revised && revisedLabel(v.revised.level)}
                 >
                   {bracket && (
                     <span
                       aria-hidden="true"
+                      data-theme={textTheme}
                       data-note-bracket={
                         v.verse === bracket.start
                           ? "start"
@@ -950,7 +968,7 @@ function FlowChapterPage() {
                       className={`pointer-events-none absolute -left-6 hidden w-1.5 border-l-2 laptop:block ${bracket.own ? "border-accent" : "border-note-other"} ${v.verse === bracket.start ? "top-1 rounded-tl-sm border-t-2" : "top-0"} ${v.verse === bracket.end ? "bottom-1 rounded-bl-sm border-b-2" : "-bottom-2"}`}
                     />
                   )}
-                  <div className="verse-main">
+                  <div className="verse-main" data-theme={textTheme}>
                     <p className={VERSE_NUMBER_GUTTER}>
                       {reading ? (
                         <ReadingVerseNumber store={reading.store} verse={v.verse} />

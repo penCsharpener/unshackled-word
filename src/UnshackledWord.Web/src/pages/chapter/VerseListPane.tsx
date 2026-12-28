@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { SimilarVerseList } from "@/components/SimilarVerseList";
 import { type ActiveVerseStore, useIsActiveVerse } from "@/lib/bible/activeVerse";
+import { useLightTheme } from "@/lib/bible/lightSurfaces";
 import type { LxxForm } from "@/lib/bible/lxx";
 import type { OriginalSelectHandler } from "@/lib/bible/originalMark";
 import type { StudyTool } from "@/lib/bible/readerLayout";
@@ -216,6 +217,7 @@ export const VerseListPane = memo(function VerseListPane({
   onSelect,
 }: VerseListPaneProps) {
   const { t } = useTranslation();
+  const theme = useLightTheme(tool);
   const box = useRef<HTMLDivElement>(null);
   /** Scrolls to the active verse; `top`: also when it is visible. */
   const reveal = useCallback(
@@ -255,7 +257,7 @@ export const VerseListPane = memo(function VerseListPane({
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs for new data
   useLayoutEffect(() => reveal(false), [studies, reveal]);
   return (
-    <div ref={box} className="book-list reader-pane-scroll">
+    <div ref={box} data-theme={theme} className="book-list reader-pane-scroll">
       <ol aria-label={t("bible.book.verses")} className="flex flex-col gap-1">
         {verses.map((v) => {
           const study = studies.get(v.chapter);
