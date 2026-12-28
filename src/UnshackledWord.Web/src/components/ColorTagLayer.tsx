@@ -41,6 +41,8 @@ export interface ColorTagLayerProps extends Omit<ShapeOptions, "first"> {
   first?: number;
   /** Selector of the word elements in the parent, in reading order. */
   words?: string;
+  /** Measures only while the parent is near the viewport. */
+  lazy?: boolean;
 }
 
 /**
@@ -56,6 +58,7 @@ export const ColorTagLayer = memo(function ColorTagLayer({
   throughGaps,
   underlines,
   pointed,
+  lazy,
 }: ColorTagLayerProps) {
   const ref = useRef<SVGSVGElement>(null);
   const [shapes, setShapes] = useState<TagShape[]>([]);
@@ -64,7 +67,9 @@ export const ColorTagLayer = memo(function ColorTagLayer({
     const svg = ref.current;
     const host = svg?.parentElement;
     if (!svg || !host) return;
+    let near = !lazy || typeof IntersectionObserver === "undefined";
     const measure = () => {
+      if (!near) return;
       const measured =
         runs.length > 0 ? measureWords(host, [...host.querySelectorAll(words)]) : undefined;
       const next = measured
@@ -81,6 +86,17 @@ export const ColorTagLayer = memo(function ColorTagLayer({
     measure();
     if (runs.length === 0) return;
 
+    const visible = near
+      ? undefined
+      : new IntersectionObserver(
+          (entries) => {
+            near = !!entries.at(-1)?.isIntersecting;
+            measure();
+          },
+          { rootMargin: "50% 0px" },
+        );
+    visible?.observe(host);
+
     const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     resize?.observe(host);
     // an arriving marker can move words without changing the height; the shapes themselves do not count
@@ -90,11 +106,12 @@ export const ColorTagLayer = memo(function ColorTagLayer({
     text.observe(host, { childList: true, characterData: true, subtree: true });
     document.fonts?.addEventListener("loadingdone", measure);
     return () => {
+      visible?.disconnect();
       resize?.disconnect();
       text.disconnect();
       document.fonts?.removeEventListener("loadingdone", measure);
     };
-  }, [runs, first, words, marginSide, throughGaps, underlines, pointed]);
+  }, [runs, first, words, marginSide, throughGaps, underlines, pointed, lazy]);
 
   return (
     <svg

@@ -9,6 +9,7 @@ import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { useColorLayers } from "@/lib/colorLayers/queries";
 import type { ColorLayer } from "@/lib/colorLayers/types";
+import { ActivateColorLayer } from "./colorLayers/ActivateColorLayer";
 import { ColorLayerDialog } from "./colorLayers/ColorLayerDialog";
 import { LayerFacts } from "./colorLayers/LayerFacts";
 
@@ -77,6 +78,7 @@ const LayerRow = memo(function LayerRow({ layer }: { layer: ColorLayer }) {
           {layer.description && <p className="break-words text-sm">{layer.description}</p>}
           <LayerFacts layer={layer} />
         </div>
+        <ActivateColorLayer layerId={layer.id} name={layer.name} />
         <Link
           to={`/color-layers/${layer.id}`}
           aria-label={`${action}: ${layer.name}`}

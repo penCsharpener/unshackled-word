@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { pageSize } from "@/lib/bible/bookLayout";
 import {
   BOOK_LIMITS,
@@ -20,10 +21,13 @@ import {
 import { chaptersOf, withChapter } from "@/lib/bible/chapterRanges";
 import { setReaderView, useReaderView } from "@/lib/bible/readerView";
 import { SPEAKER_SETTINGS, setSpeakerSetting, useSpeakerSetting } from "@/lib/bible/speakerSetting";
+import { setActiveColorLayer, useActiveColorLayer } from "@/lib/colorLayers/choice";
+import { useColorLayers } from "@/lib/colorLayers/queries";
+import type { ColorLayer } from "@/lib/colorLayers/types";
 import { geometryOf } from "@/lib/printLayouts/editionPages";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { Button } from "./Button";
+import { Button, buttonClasses } from "./Button";
 import { HeaderMenu } from "./HeaderMenu";
 import { Select } from "./Select";
 import { Switch } from "./Switch";
@@ -263,14 +267,51 @@ function BookSettings({ chapter }: { chapter?: OpenChapter }) {
   );
 }
 
+/** Which layer, and the way to the layer pages (roadmap 0044). */
+function ColorLayerChoice({
+  layers,
+  active,
+  close,
+}: {
+  layers: readonly ColorLayer[];
+  active: number;
+  close: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col gap-2 px-2 pb-1">
+      {layers.length > 0 && (
+        <Select
+          label={t("bible.colorTags.layer")}
+          value={String(active)}
+          options={layers.map((l) => ({ value: String(l.id), label: l.name }))}
+          onChange={(value) => setActiveColorLayer(Number(value))}
+        />
+      )}
+      <Link
+        to="/color-layers"
+        className={buttonClasses({ variant: "ghost", size: "sm" })}
+        onClick={close}
+      >
+        {t("bible.colorTags.manage")}
+      </Link>
+    </div>
+  );
+}
+
 /**
- * Header menu "Aa" of the reader: running text or book, the speaker colours, and in the book view its page settings and,
- * on a phone, the text of the pages. Reads and stores `uw.reader.view`, `uw.reader.speakers`, `uw.book.text`, `uw.book.geometry` and `uw.book.stage` itself.
+ * Header menu "Aa" of the reader: running text or book, the colours (speakers or a colour layer, never both), and in the book view its page settings and,
+ * on a phone, the text of the pages. Reads and stores `uw.reader.view`, `uw.reader.speakers`, `uw.reader.colorLayer`, `uw.book.text`, `uw.book.geometry` and `uw.book.stage` itself.
  */
 export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
   const { t } = useTranslation();
   const view = useReaderView();
   const speakers = useSpeakerSetting();
+  const active = useActiveColorLayer();
+  const query = useColorLayers();
+  /** The caller's own first. */
+  const layers = [...(query.data ?? [])].sort((a, b) => Number(b.mine) - Number(a.mine));
+  const first = layers[0];
   const texts = chapter ? bookTextsOf(Math.floor(chapter.id / 1000)) : BOOK_TEXTS;
   const text = shownBookText(useBookTextChoice(), texts);
   /** The page bar has no room for the choice there. */
@@ -300,15 +341,52 @@ export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
         })),
         ...SPEAKER_SETTINGS.map((key) => ({
           key: `speakers-${key}`,
-          section: t("bible.speakers.menu"),
+          section: t("bible.colorTags.section"),
           label: t(`bible.speakers.${key}`),
           role: "menuitemradio" as const,
-          checked: speakers === key,
-          onSelect: () => setSpeakerSetting(key),
+          checked: active === undefined && speakers === key,
+          onSelect: () => {
+            setActiveColorLayer(undefined);
+            setSpeakerSetting(key);
+          },
         })),
+        ...(active !== undefined || first
+          ? [
+              {
+                key: "layer",
+                section: t("bible.colorTags.section"),
+                label: t("bible.colorTags.option"),
+                role: "menuitemradio" as const,
+                checked: active !== undefined,
+                onSelect: () => {
+                  if (active === undefined && first) setActiveColorLayer(first.id);
+                },
+              },
+            ]
+          : query.isSuccess
+            ? [
+                {
+                  key: "layer-new",
+                  section: t("bible.colorTags.section"),
+                  label: t("bible.colorTags.create"),
+                  to: "/color-layers",
+                },
+              ]
+            : []),
       ]}
-      footer={view === "book" ? () => <BookSettings chapter={chapter} /> : undefined}
-      dialog={view === "book"}
+      footer={
+        view === "book" || active !== undefined
+          ? (close) => (
+              <>
+                {active !== undefined && (
+                  <ColorLayerChoice layers={layers} active={active} close={close} />
+                )}
+                {view === "book" && <BookSettings chapter={chapter} />}
+              </>
+            )
+          : undefined
+      }
+      dialog={view === "book" || active !== undefined}
       panelClassName={view === "book" ? "book-settings" : undefined}
     />
   );

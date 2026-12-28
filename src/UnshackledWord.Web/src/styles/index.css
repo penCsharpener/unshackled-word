@@ -446,6 +446,20 @@
  * columns, so a background of their own would give stripes. It reaches up to the lines between the columns, without side
  * columns into the padding of the page.
  */
+/* A verse with a colour layer (roadmap 0044.5f): its surface reaches half the space to the next verse, without moving
+   anything, so marks that go on are not interrupted there. The text, `relative`, lies above the surface. */
+.verse-main[data-tagged] {
+  position: relative;
+  margin-block: calc(var(--spacing) * -1);
+  padding-block: var(--spacing);
+}
+
+/* The legend of a colour layer, below the heading. */
+.color-legend {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
 .reader-sheet {
   --reader-sheet-x: var(--reader-gap);
   position: absolute;

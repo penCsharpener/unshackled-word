@@ -93,7 +93,7 @@ describe("ReaderViewMenu", () => {
       menu();
       open();
       const entry = (name: string) => screen.getByRole("menuitemradio", { name });
-      expect(screen.getByText("Sprecher")).toBeInTheDocument();
+      expect(screen.getByText("Farben")).toBeInTheDocument();
       expect(entry("Aus")).toHaveAttribute("aria-checked", "true");
       fireEvent.click(entry("Alle Sprecher"));
       expect(localStorage.getItem("uw.reader.speakers")).toBe("all");

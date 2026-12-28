@@ -37,7 +37,7 @@ import { ApiError, describeApiErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { adjacentChapter, bookName, chapterPath, parseChapterParams } from "@/lib/bible/books";
-import { LightSurfacesContext, useLightTheme, useLightTrial } from "@/lib/bible/lightSurfaces";
+import { LightSurfacesContext, useLightTheme } from "@/lib/bible/lightSurfaces";
 import {
   chapterWordsQuery,
   useBibleStructure,
@@ -56,6 +56,8 @@ import { VERSE_NUMBER_GUTTER } from "@/lib/bible/verseNumberStyle";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import { hasWordDetail } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
+import { useActiveColorLayer } from "@/lib/colorLayers/choice";
+import { ColorTagStore } from "@/lib/colorLayers/store";
 import type { Note, NoteTarget } from "@/lib/notes/api";
 import { useChapterNotes } from "@/lib/notes/queries";
 import {
@@ -73,6 +75,7 @@ import { useRevisionMapping, useSaveRevisionMapping } from "@/lib/revision/queri
 import { useReaderLevel } from "@/lib/revision/readerLevel";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { BookReaderPage } from "./BookReaderPage";
+import { ChapterColorTags } from "./chapter/ChapterColorTags";
 import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { ColumnToggles } from "./chapter/ColumnToggles";
@@ -99,6 +102,7 @@ import { useStudyViews } from "./chapter/useStudyViews";
 import { useTskLinkMode } from "./chapter/useTskLinkMode";
 import { useReaderStores, useWordControls } from "./chapter/useWordControls";
 import { VerseActions } from "./chapter/VerseActions";
+import { VerseColorTags } from "./chapter/VerseColorTags";
 import { VerseRefsCompact } from "./chapter/VerseRefsCompact";
 import { VerseRefsRow } from "./chapter/VerseRefsRow";
 import { VerseRow } from "./chapter/VerseRow";
@@ -125,25 +129,22 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function ChapterPage() {
   const params = useParams();
   const view = useReaderView();
-  const light = useLightTrial();
+  // a chosen colour layer (roadmap 0044) makes the text and the panels that show tags light
+  const layerId = useActiveColorLayer();
   const structure = useBibleStructure();
   const books = structure.data;
   const ref = parseChapterParams(params.bookId, params.chapter, books);
   const { t } = useTranslation();
   useChapterOpenEvent(books, ref);
   if (view === "book" && books && ref) {
-    return (
-      <LightSurfacesContext value={light}>
-        <BookReaderPage books={books} chapterRef={ref} />
-      </LightSurfacesContext>
-    );
+    return <BookReaderPage books={books} chapterRef={ref} />;
   }
   // the running text must not start on the way to the book: it would fetch and follow the link itself
   if (view === "book" && structure.isPending) {
     return <p className="text-fg-muted">{t("bible.chapter.loading")}</p>;
   }
   return (
-    <LightSurfacesContext value={light}>
+    <LightSurfacesContext value={layerId !== undefined}>
       <FlowChapterPage />
     </LightSurfacesContext>
   );
@@ -182,6 +183,9 @@ function FlowChapterPage() {
     speakerSetting !== "off",
   );
   const [speakerStore] = useState(() => new SpeakerStore());
+  // Colour layer (roadmap 0044.5f): loaded by `ChapterColorTags`, drawn by a surface per verse
+  const layerId = useActiveColorLayer();
+  const [tagStore] = useState(() => new ColorTagStore());
   const legendEntries = useMemo(
     () => speakerLegendEntries(speakers.data, speakerSetting === "jesus", i18n.language),
     [speakers.data, speakerSetting, i18n.language],
@@ -304,6 +308,8 @@ function FlowChapterPage() {
     nextMode,
   } = side;
   const hasLeftColumn = layout.left.length > 0;
+  /** Then the tools stand between the verses: a mark that goes on is open there. */
+  const noSideColumns = !hasLeftColumn && layout.right.length === 0;
   const textTheme = useLightTheme();
   const originalVerses = side.originalsByVerse;
   useLayoutEffect(
@@ -875,6 +881,15 @@ function FlowChapterPage() {
             onRetry={retrySpeakers}
           />
         )}
+        {layerId !== undefined && (
+          <ChapterColorTags
+            layerId={layerId}
+            chapter={ref}
+            level={reader.level}
+            verses={verses.data}
+            store={tagStore}
+          />
+        )}
         {aiRange && (
           <AgentRunDialog
             open
@@ -968,7 +983,23 @@ function FlowChapterPage() {
                       className={`pointer-events-none absolute -left-6 hidden w-1.5 border-l-2 laptop:block ${bracket.own ? "border-accent" : "border-note-other"} ${v.verse === bracket.start ? "top-1 rounded-tl-sm border-t-2" : "top-0"} ${v.verse === bracket.end ? "bottom-1 rounded-bl-sm border-b-2" : "-bottom-2"}`}
                     />
                   )}
-                  <div className="verse-main" data-theme={textTheme}>
+                  <div
+                    className="verse-main"
+                    data-theme={textTheme}
+                    data-tagged={layerId === undefined ? undefined : ""}
+                  >
+                    {layerId !== undefined && (
+                      <VerseColorTags
+                        store={tagStore}
+                        verse={v.verse}
+                        throughGaps={
+                          !editing &&
+                          !revising &&
+                          speakerVerse !== v.verse &&
+                          !(noSideColumns && rowTools.length > 0)
+                        }
+                      />
+                    )}
                     <p className={VERSE_NUMBER_GUTTER}>
                       {reading ? (
                         <ReadingVerseNumber store={reading.store} verse={v.verse} />
@@ -1002,6 +1033,7 @@ function FlowChapterPage() {
                             <ReaderWord
                               store={words}
                               speakers={speakerStore}
+                              tags={tagStore}
                               events={wordEvents}
                               word={word}
                               verse={v.verse}

@@ -3,19 +3,14 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
-import type * as LightModule from "@/lib/bible/lightSurfaces";
 import type { BibleStructureBook } from "@/lib/bible/types";
+import { setActiveColorLayer } from "@/lib/colorLayers/choice";
 import css from "@/styles/index.css?raw";
 import { fixtureBooks, fixtureChapterWords } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
-
-const trial = vi.hoisted(() => ({ on: true }));
-vi.mock("@/lib/bible/lightSurfaces", async (original) => ({
-  ...(await original<typeof LightModule>()),
-  useLightTrial: () => trial.on,
-}));
 
 const john: BibleStructureBook = {
   id: 43,
@@ -45,6 +40,10 @@ async function openChapter(rem: number) {
         return json({ bibleBookId: 43, chapter: 3, language: "greek", verses });
       }
       if (url.includes("chapterWords")) return json(fixtureChapterWords);
+      if (url.includes("/colorLayers/1/chapter/")) {
+        return json({ layerId: 1, updatedAt: "2026-12-28T00:00:00Z", tags: [] });
+      }
+      if (url.endsWith("/colorLayers")) return json({ layers: [{ id: 1, name: "L", styles: [] }] });
       return new Response("{}", { status: url.includes("/auth/me") ? 401 : 404 });
     }),
   );
@@ -57,7 +56,9 @@ async function openChapter(rem: number) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -68,8 +69,8 @@ const light = (selector: string) =>
   document.querySelectorAll(`${selector}[data-theme="light"]`).length;
 
 beforeEach(async () => {
-  trial.on = true;
   localStorage.clear();
+  setActiveColorLayer(1);
   window.HTMLElement.prototype.scrollIntoView = vi.fn();
   await i18n.changeLanguage("de");
 });
@@ -103,7 +104,7 @@ describe("light surfaces of the reader (0044.2f)", () => {
   });
 
   it("changes nothing while it is off", async () => {
-    trial.on = false;
+    setActiveColorLayer(undefined);
     await openChapter(120);
     expect(light("body *")).toBe(0);
     expect(document.querySelector(".reader-sheet")).toBeNull();

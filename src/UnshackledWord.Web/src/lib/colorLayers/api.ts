@@ -1,5 +1,11 @@
 import { ApiError, api } from "@/lib/api";
-import type { ColorLayer, ColorStyleTags, ColorStyleUsage, SaveColorStyleRequest } from "./types";
+import type {
+  ColorChapter,
+  ColorLayer,
+  ColorStyleTags,
+  ColorStyleUsage,
+  SaveColorStyleRequest,
+} from "./types";
 
 const BASE = "/colorLayers";
 
@@ -8,12 +14,17 @@ export const colorLayerKeys = {
   all: ["colorLayers"] as const,
   list: (userId: number | null) => ["colorLayers", "list", userId] as const,
   detail: (id: number, userId: number | null) => ["colorLayers", "detail", id, userId] as const,
+  chapters: ["colorLayers", "chapter"] as const,
+  chapter: (id: number, userId: number | null, bookId: number, chapter: number, level: number) =>
+    ["colorLayers", "chapter", id, userId, bookId, chapter, level] as const,
 };
 
 export const colorLayerApi = {
   list: async (signal?: AbortSignal) =>
     (await api.get<{ layers: ColorLayer[] }>(BASE, signal)).layers,
   get: (id: number, signal?: AbortSignal) => api.get<ColorLayer>(`${BASE}/${id}`, signal),
+  chapter: (id: number, bookId: number, chapter: number, level: number, signal?: AbortSignal) =>
+    api.get<ColorChapter>(`${BASE}/${id}/chapter/${bookId}/${chapter}?level=${level}`, signal),
   create: (body: { name: string; description?: string; cc0: boolean }) =>
     api.post<ColorLayer>(BASE, body),
   update: (id: number, body: { name: string; description?: string }) =>

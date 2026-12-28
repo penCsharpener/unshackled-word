@@ -31,6 +31,8 @@ export interface WordDetailProps {
   detail?: GetWordDetailResponse;
   /** who says the word (roadmap 0041.5f); absent = the narrator or open: no line */
   speaker?: WordSpeakerInfo;
+  /** Lines of the word's colour tags (`ColorTagLines`), below the speaker. */
+  colorTags?: ReactNode;
   onRetry: () => void;
   /** `summary`: only the word, its meaning and form (peek of the `StudySheet`). */
   view?: "full" | "summary";
@@ -416,6 +418,7 @@ export function WordDetail({
   status,
   detail,
   speaker,
+  colorTags,
   onRetry,
   view = "full",
   onStep,
@@ -495,6 +498,7 @@ export function WordDetail({
           {first && <ReadingMeaning reading={first} compact={!full} />}
           {full && first?.lxx && <LxxEquivalentLine {...first.lxx} />}
           {speaker && <SpeakerLine speaker={speaker} />}
+          {colorTags}
           {others.length > 0 && (
             <p className="mt-2 text-sm text-fg-muted">
               {t("bible.wordDetail.readings", { count: readings.length })}

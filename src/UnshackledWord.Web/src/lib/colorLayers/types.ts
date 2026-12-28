@@ -57,3 +57,29 @@ export interface ColorStyleUsage {
   spanCount: number;
   bulkTagCount: number;
 }
+
+/** Positions of the shown words of one verse, `from`..`to` inclusive. */
+export interface ColorRange {
+  verse: number;
+  from: number;
+  to: number;
+}
+
+/**
+ * One tag of a chapter: `s…` set by hand, `b…` found by a rule. A rule can be listed twice with the same id (by Strong's
+ * number and by word class), so the id is no key.
+ */
+export interface ColorTag {
+  id: string;
+  styleId: number;
+  byClass?: boolean;
+  german: ColorRange[];
+  original: ColorRange[];
+}
+
+/** What one layer shows in one chapter. */
+export interface ColorChapter {
+  layerId: number;
+  updatedAt: string;
+  tags: ColorTag[];
+}

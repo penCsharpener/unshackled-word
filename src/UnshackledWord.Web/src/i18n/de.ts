@@ -919,6 +919,20 @@ export const de = {
       chapters: "Kapitel von {{book}}",
       books: "Altes und Neues Testament",
     },
+    colorTags: {
+      section: "Farben",
+      option: "Farbebene",
+      layer: "Ebene",
+      manage: "Farbebenen verwalten",
+      create: "Farbebene anlegen",
+      legend: "Legende",
+      loading: "Farben werden geladen …",
+      none: "In diesem Kapitel ist nichts markiert.",
+      error: "Die Farben konnten nicht geladen werden.",
+      gone: "Die Farbebene gibt es nicht (mehr). Die Farben sind aus.",
+      word: "Farbe:",
+      everywhere: "alle Vorkommen",
+    },
     speakers: {
       menu: "Sprecher",
       off: "Aus",
@@ -6149,6 +6163,8 @@ export const de = {
     },
   },
   colorLayers: {
+    activate: "Aktivieren",
+    active: "aktiv",
     title: "Farbebenen",
     intro:
       "Eine Farbebene ist ein eigener Farbcode für den Bibeltext: Stile mit ihrer Bedeutung. Jeder kann sie ansehen, nur wer sie angelegt hat, kann sie bearbeiten.",

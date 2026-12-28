@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
 import { ApiError, describeApiError } from "@/lib/api";
 import { useColorLayer } from "@/lib/colorLayers/queries";
+import { ActivateColorLayer } from "./colorLayers/ActivateColorLayer";
 import { ColorLayerDialog } from "./colorLayers/ColorLayerDialog";
 import { ColorStyleList } from "./colorLayers/ColorStyleList";
 import { DeleteColorLayer } from "./colorLayers/DeleteColorLayer";
@@ -47,14 +48,17 @@ export function ColorLayerPage() {
               {layer.description && <p className="break-words">{layer.description}</p>}
               <LayerFacts layer={layer} />
             </div>
-            {layer.mine && (
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => setRenaming(true)}>
-                  {t("colorLayers.layer.rename")}
-                </Button>
-                <DeleteColorLayer layer={layer} />
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <ActivateColorLayer layerId={layer.id} name={layer.name} />
+              {layer.mine && (
+                <>
+                  <Button size="sm" onClick={() => setRenaming(true)}>
+                    {t("colorLayers.layer.rename")}
+                  </Button>
+                  <DeleteColorLayer layer={layer} />
+                </>
+              )}
+            </div>
           </div>
           <ColorStyleList key={layer.id} layer={layer} />
           {renaming && (

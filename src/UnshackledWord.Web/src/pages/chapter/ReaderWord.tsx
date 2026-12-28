@@ -13,6 +13,7 @@ import type { WordToken } from "@/lib/bible/types";
 import type { WordMark, WordSelectionStore } from "@/lib/bible/wordSelection";
 import { hasWordDetail } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
+import type { ColorTagStore } from "@/lib/colorLayers/store";
 import type { WordPoint } from "@/lib/notes/selection";
 
 /**
@@ -39,6 +40,7 @@ export interface ReaderWordEvents {
 export interface ReaderWordProps {
   store: WordSelectionStore;
   speakers: SpeakerStore;
+  tags: ColorTagStore;
   events: ReaderWordEvents;
   word: WordToken;
   verse: number;
@@ -84,6 +86,7 @@ function background(page: PageMark | undefined, mark: WordMark | undefined): str
 export const ReaderWord = memo(function ReaderWord({
   store,
   speakers,
+  tags,
   events,
   word,
   verse,
@@ -97,6 +100,8 @@ export const ReaderWord = memo(function ReaderWord({
   const key = wordKey(word);
   const mark = useSyncExternalStore(store.subscribe, () => store.markOf(key));
   const speaker = useSyncExternalStore(speakers.subscribe, () => speakers.colorOf(key));
+  // bold and italic of a colour tag; all other marks are drawn behind the text
+  const letters = useSyncExternalStore(tags.subscribe, () => tags.lettersOf(key));
   const hasDetail = hasWordDetail(word);
   const open = mark === "open";
   const point = { verse, index };
@@ -131,7 +136,11 @@ export const ReaderWord = memo(function ReaderWord({
           onBlur: events.unhover,
         })}
       data-tsk-link={carriesLink ? "" : undefined}
-      className={wordClasses(pageMark, mark, carriesLink)}
+      className={
+        letters
+          ? `${wordClasses(pageMark, mark, carriesLink)} ${letters}`
+          : wordClasses(pageMark, mark, carriesLink)
+      }
     >
       {word.text}
     </Button>

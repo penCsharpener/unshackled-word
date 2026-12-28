@@ -9,12 +9,14 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
+import { ColorTagLines } from "@/components/ColorTagLines";
 import { Icon } from "@/components/Icon";
 import { WordDetail } from "@/components/WordDetail";
 import { WordFlyout } from "@/components/WordFlyout";
 import { track } from "@/lib/analytics";
 import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import type { FlyoutPlacement } from "@/lib/bible/readerLayout";
+import { useReaderView } from "@/lib/bible/readerView";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
 import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
 import { useChapterSpeakers, wordSpeaker } from "@/lib/bible/speakers";
@@ -23,6 +25,9 @@ import type { ChapterRef } from "@/lib/bible/types";
 import { useWordDetail, wordDetailSource } from "@/lib/bible/wordDetail";
 import type { ReaderWordRef, WordSelectionStore } from "@/lib/bible/wordSelection";
 import { phraseWordIds, withoutPunctuation } from "@/lib/bible/words";
+import { useActiveColorLayer } from "@/lib/colorLayers/choice";
+import { useColorChapter, useColorLayers } from "@/lib/colorLayers/queries";
+import { wordTagLines } from "@/lib/colorLayers/wordTags";
 import { ReaderSheet } from "./ReaderSheet";
 
 /** What the page does for the word detail; stable functions (`useStableCallbacks`). */
@@ -132,6 +137,20 @@ function OpenWord({
     speakers.data && open.word.position !== undefined
       ? wordSpeaker(speakers.data, open.verse, open.word.position, speakerSetting, i18n.language)
       : undefined;
+  // Colour tags of the word (roadmap 0044.5f); the book view shows none yet
+  const layerId = useActiveColorLayer();
+  const tagged = useReaderView() === "flow" ? layerId : undefined;
+  const colorLayers = useColorLayers();
+  const colorTags = useColorChapter(tagged, chapterRef, level);
+  const tagLines =
+    tagged !== undefined && open.word.position !== undefined
+      ? wordTagLines(
+          colorTags.data?.tags ?? [],
+          colorLayers.data?.find((l) => l.id === tagged)?.styles ?? [],
+          open.verse,
+          open.word.position,
+        )
+      : [];
   // biome-ignore lint/correctness/useExhaustiveDependencies: another place or height of the detail can hide the word too
   useLayoutEffect(() => {
     const element = wordElement(open.key);
@@ -191,6 +210,7 @@ function OpenWord({
       status={detail.status}
       detail={detail.data}
       speaker={speaker}
+      colorTags={<ColorTagLines lines={tagLines} />}
       onRetry={() => void detail.refetch()}
       view={placement === "sheet" && sheetView === "peek" ? "summary" : "full"}
       onStep={actions.step}

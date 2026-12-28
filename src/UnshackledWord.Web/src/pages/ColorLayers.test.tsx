@@ -135,7 +135,20 @@ describe("colour layers: styles", () => {
   it("shows somebody else's layer without controls", async () => {
     open({ mine: false });
     expect(await screen.findByText("Alpha")).toBeVisible();
-    expect(screen.queryByRole("button")).toBeNull();
+    // only the reader's own switch, nothing that writes
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", { name: /^Aktivieren/ }),
+    ]);
+  });
+
+  it("switches a layer on for the reader, and speaker colours off", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("uw.reader.speakers", "all");
+    open({ mine: false });
+    await user.click(await screen.findByRole("button", { name: /^Aktivieren/ }));
+    expect(localStorage.getItem("uw.reader.colorLayer")).toBe("3");
+    expect(localStorage.getItem("uw.reader.speakers")).toBe("off");
+    expect(screen.getByText("✓ aktiv")).toBeVisible();
   });
 
   it("creates a style from marks and colours", async () => {

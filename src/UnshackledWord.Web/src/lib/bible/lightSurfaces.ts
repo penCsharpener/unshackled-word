@@ -7,12 +7,6 @@ import type { StudyTool } from "./readerLayout";
  */
 export const LightSurfacesContext = createContext(false);
 
-// Trial until a colour layer can be switched on (0044.5f): `?light=1` holds until the page is loaded again, because the
-// reader changes the address while turning pages.
-const trial = new URLSearchParams(window.location.search).get("light") === "1";
-
-export const useLightTrial = (): boolean => trial;
-
 /** `data-theme` of a surface: of the text, or with `tool` of the content of that study tool. */
 export function useLightTheme(tool?: StudyTool): "light" | undefined {
   const on = use(LightSurfacesContext);

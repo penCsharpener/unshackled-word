@@ -917,6 +917,20 @@ export const en: Translation = {
       chapters: "Chapters of {{book}}",
       books: "Old and New Testament",
     },
+    colorTags: {
+      section: "Colours",
+      option: "Colour layer",
+      layer: "Layer",
+      manage: "Manage colour layers",
+      create: "Create a colour layer",
+      legend: "Legend",
+      loading: "Loading colours …",
+      none: "Nothing is marked in this chapter.",
+      error: "The colours could not be loaded.",
+      gone: "This colour layer does not exist (any more). Colours are off.",
+      word: "Colour:",
+      everywhere: "all occurrences",
+    },
     speakers: {
       menu: "Speakers",
       off: "Off",
@@ -6071,6 +6085,8 @@ export const en: Translation = {
     },
   },
   colorLayers: {
+    activate: "Activate",
+    active: "active",
     title: "Colour layers",
     intro:
       "A colour layer is somebody's own colour code for the Bible text: styles with their meaning. Everybody can see it, only its creator can edit it.",

@@ -27,8 +27,27 @@ export function useColorLayer(id: number | undefined) {
   });
 }
 
+/** What a layer shows in a chapter; asked for only while a layer is chosen. 404: the layer is gone or hidden. */
+export function useColorChapter(
+  layerId: number | undefined,
+  ref: { bookId: number; chapter: number } | null,
+  level: number,
+) {
+  const { status, user } = useAuth();
+  const { bookId = 0, chapter = 0 } = ref ?? {};
+  return useQuery({
+    queryKey: colorLayerKeys.chapter(layerId ?? 0, user?.userId ?? null, bookId, chapter, level),
+    queryFn: ({ signal }) =>
+      colorLayerApi.chapter(layerId as number, bookId, chapter, level, signal),
+    enabled: status !== "loading" && layerId !== undefined && ref !== null,
+    retry: (count, error) =>
+      !(error instanceof ApiError && error.status === 404) && retryUnlessRateLimited(count, error),
+  });
+}
+
 /** After a write: the answer is the layer, everything else about layers is asked again when shown. */
 export function keepColorLayer(client: QueryClient, layer: ColorLayer, userId: number | null) {
   client.setQueryData(colorLayerKeys.detail(layer.id, userId), layer);
   void client.invalidateQueries({ queryKey: colorLayerKeys.list(userId) });
+  void client.invalidateQueries({ queryKey: colorLayerKeys.chapters });
 }
