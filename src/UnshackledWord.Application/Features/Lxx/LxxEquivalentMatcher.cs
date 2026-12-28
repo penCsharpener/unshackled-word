@@ -1,10 +1,12 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 
 namespace UnshackledWord.Application.Features.Lxx;
 
 /// <summary>One Hebrew morpheme with its MACULA <c>greek</c> cell and the LXX verse key of its aligned STEP word (roadmap 0043.2).</summary>
-public sealed record LxxEquivalentCell(string TokenId, int? LxxRefId, string Greek);
+/// <param name="IsHebrewArticle">The morpheme is the definite article (<c>class</c> = <see cref="LxxEquivalentMatcher.HebrewArticleClass"/>).</param>
+public sealed record LxxEquivalentCell(string TokenId, int? LxxRefId, string Greek, bool IsHebrewArticle);
 
 /// <summary>One Swete word with the verse key of its <c>LxxVerses</c> row. The words of one key must come in reading order.</summary>
 public sealed record LxxEquivalentWord(int LxxWordId, int LxxRefId, string TextForm, string Greek);
@@ -24,6 +26,9 @@ public enum LxxEquivalentOutcome
     /// <summary>The form occurs often enough, but the Swete words with this key are spelled differently.</summary>
     Ambiguous,
 
+    /// <summary>The Swete word is a form of the article ὁ, but the Hebrew morpheme is not the definite article (roadmap 0043.3).</summary>
+    Article,
+
     /// <summary>The Greek word is certain, its position in the verse is not.</summary>
     Form,
 
@@ -41,7 +46,18 @@ public sealed record LxxEquivalentResult(string TokenId, LxxEquivalentOutcome Ou
 /// </summary>
 public static class LxxEquivalentMatcher
 {
+    /// <summary>MACULA's <c>class</c> of the Hebrew definite article (type "definite article"; no other morpheme has it).</summary>
+    public const string HebrewArticleClass = "art";
+
     private const string OldGreek = "og";
+
+    // The τ forms are the article whatever their accent; keys as Key() writes them.
+    private static readonly FrozenSet<string> ArticleKeys =
+        new[] { "το", "του", "τω", "τον", "τα", "των", "τοισ", "τουσ", "τησ", "τη", "την", "ταισ", "τασ" }.ToFrozenSet(StringComparer.Ordinal);
+
+    // Without τ only the accent tells the article (ὁ, ἡ, οἱ, αἱ) from the relative (ὅ, ἥ, οἵ, αἵ), ἤ and ᾗ. Bare letters are Swete's headings in capitals.
+    private static readonly FrozenSet<string> ArticleForms =
+        new[] { "ὁ", "ἡ", "οἱ", "αἱ", "ο", "η", "οι", "αι" }.Select(f => f.Normalize(NormalizationForm.FormC)).ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>One result per cell, in no particular order. Cells and words may span any number of verses.</summary>
     public static IReadOnlyList<LxxEquivalentResult> Match(IReadOnlyList<LxxEquivalentCell> cells, IReadOnlyList<LxxEquivalentWord> words)
@@ -62,12 +78,24 @@ public static class LxxEquivalentMatcher
                     ? new LxxEquivalentResult(cell.TokenId, LxxEquivalentOutcome.NoCell)
                     : swete is null || swete.Count == 0
                         ? new LxxEquivalentResult(cell.TokenId, LxxEquivalentOutcome.NoVerse)
-                        : MatchCell(cell.TokenId, swete[key].ToList(), cellCounts[key]));
+                        : DropForeignArticle(cell, MatchCell(cell.TokenId, swete[key].ToList(), cellCounts[key])));
             }
         }
 
         return results;
     }
+
+    /// <summary>
+    /// A form of the Greek article, by its spelling in Swete. The relative pronoun differs from it by its accent only and is not one; an article that
+    /// carries the acute of an enclitic (ὅ τε) looks like the relative and is not recognized.
+    /// </summary>
+    public static bool IsGreekArticle(string greek) => ArticleKeys.Contains(Key(greek)) || ArticleForms.Contains(LxxFormNormalizer.Normalize(greek));
+
+    // MACULA gives the article of a Greek noun to prepositions, suffixes and nouns, too. That article renders nothing of theirs.
+    private static LxxEquivalentResult DropForeignArticle(LxxEquivalentCell cell, LxxEquivalentResult result)
+        => !cell.IsHebrewArticle && result.Form is not null && IsGreekArticle(result.Form)
+            ? new LxxEquivalentResult(cell.TokenId, LxxEquivalentOutcome.Article)
+            : result;
 
     private static LxxEquivalentResult MatchCell(string tokenId, List<LxxEquivalentWord> candidates, int cellCount)
     {

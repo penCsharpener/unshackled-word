@@ -9,18 +9,20 @@ namespace UnshackledWord.Seeding.Swete;
 /// books (Daniel as <c>og</c> and <c>th</c>). Runs after the STEP import, whose download holds TVTMS. Only while <c>LxxVerses</c> is empty,
 /// like the STEP import gate: a filled table is never touched again, so later tags (0028.5) that anchor on
 /// <c>(RahlfsRefId, TextForm, Position, SrcHash)</c> stay put. Empty Swete verses are skipped; the word filter is <see cref="LxxWordFilter"/>.
-/// One transaction. An exception list with errors stops the import (logged), it does not stop the seed.
+/// One transaction, then the LXX equivalents of MACULA are matched with the new text (roadmap 0043.3). An exception list with errors stops the import (logged), it does not stop the seed.
 /// </summary>
 public sealed class LxxTextImporter : IRunner
 {
     private readonly LxxSourceLoader _loader;
     private readonly ILxxTextRepository _repository;
+    private readonly LxxEquivalentService _equivalents;
     private readonly ILogger<LxxTextImporter> _logger;
 
-    public LxxTextImporter(LxxSourceLoader loader, ILxxTextRepository repository, ILogger<LxxTextImporter> logger)
+    public LxxTextImporter(LxxSourceLoader loader, ILxxTextRepository repository, LxxEquivalentService equivalents, ILogger<LxxTextImporter> logger)
     {
         _loader = loader;
         _repository = repository;
+        _equivalents = equivalents;
         _logger = logger;
     }
 
@@ -72,5 +74,7 @@ public sealed class LxxTextImporter : IRunner
             string.Join(", ", text.Verses.GroupBy(v => v.Verse.MapKind).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")),
             text.WordCount, text.SkippedEmpty, text.SkippedNoWords,
             string.Join(", ", text.Dropped.OrderBy(d => d.Key).Select(d => $"{d.Key} {d.Value}")));
+
+        await _equivalents.MatchAllAsync(token);
     }
 }

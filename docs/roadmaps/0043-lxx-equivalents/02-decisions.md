@@ -4,13 +4,16 @@
 
 - Derived data: write only certain results, skip ambiguous ones, no guesses.
 - MACULA is CC BY 4.0. It is rebuilt by SeedDb and never part of the CC0 seed.
+- **The hand check of the sample is postponed** (maintainer, 2026-12-28). 0043.3 and later go on without it, on the AI pre-check in [02a](02a-measurements.md#error-rate-of-the-sample).
+- **Maintainers only until that check is done** (maintainer, 2026-12-28): every endpoint, field and UI element of 0043.4 to 0043.7 is for `Admin`/`Maintainer`. Everyone else gets the same answer as on an installation without MACULA. Opening it to the public is a decision of its own afterwards.
+- **A Greek article only for a Hebrew article** (maintainer, 2026-12-28, precision over coverage): see [03](03-matching-and-model.md#matching-rule), rule 7.
 
 ## Assumptions (not asked, change them here)
 
 - **Swete is the text, MACULA only the pointer.** The app never shows MACULA's Greek spelling. It uses it to find the word in the Swete verse and shows Swete's form. This removes the broken spellings ([02a](02a-measurements.md#broken-spellings)) and keeps one Greek text in the app.
 - **MACULA stays a separate layer.** It lives in columns of `MaculaHebrewTokens`. `LxxHebrewLinks` holds only our own confirmed and proposed links, because its export (`links.csv`) is CC0.
 - **A confirmed link wins.** Where an LXX word or a Hebrew word has a confirmed link, the app shows that one and ignores MACULA for this word.
-- **Public, with its origin named.** Everyone sees the equivalents, marked "Zuordnung: MACULA, nicht von uns geprüft", as "Satzbau" does. Rule 0028 "public sees confirmed tags only" is about our proposals and stays unchanged.
+- **Public later, with its origin named.** After the hand check everyone may see the equivalents (until then see "Given"), marked "Zuordnung: MACULA, nicht von uns geprüft", as "Satzbau" does. Rule 0028 "public sees confirmed tags only" is about our proposals and stays unchanged.
 - **Two levels of certainty,** `word` and `form`, defined in [03](03-matching-and-model.md#matching-rule). Anything else is not stored as a result.
 - **Daniel uses the Old Greek** (`og`), because MACULA's words come from it ([02a](02a-measurements.md#match-with-swete)). With Theodotion chosen, Daniel shows no MACULA links.
 - **No new `SeedCatalog` entry.** The data comes with the optional step `macula`. Without it, every place looks as today.

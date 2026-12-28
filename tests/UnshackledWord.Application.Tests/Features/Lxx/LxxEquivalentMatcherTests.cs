@@ -124,6 +124,60 @@ public class LxxEquivalentMatcherTests
         => Match([Cell("a", null, "γῆν")], Words(Gen11, "γῆν")).Single().Outcome.ShouldBe(LxxEquivalentOutcome.NoVerse);
 
     [Theory]
+    [InlineData("τὴν")]
+    [InlineData("τῷ")]
+    [InlineData("ὁ")]
+    [InlineData("αἱ")]
+    public void Accepts_a_greek_article_only_for_the_hebrew_article(string article)
+    {
+        var words = Words(Gen11, article, "γῆ");
+
+        Match([Cell("a", Gen11, article, isArticle: true)], words).Single().Outcome.ShouldBe(LxxEquivalentOutcome.Word);
+        var foreign = Match([Cell("a", Gen11, article)], words).Single();
+        foreign.Outcome.ShouldBe(LxxEquivalentOutcome.Article);
+        foreign.Form.ShouldBeNull();
+        foreign.LxxWordId.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Drops_a_foreign_article_at_level_form_too_and_still_counts_it()
+    {
+        var words = Words(Gen11, "τῆς", "γῆς", "τῆς");
+
+        var results = Match([Cell("prep", Gen11, "τῆς"), Cell("art", Gen11, "τῆς", isArticle: true)], words);
+
+        results.Single(r => r.TokenId == "prep").Outcome.ShouldBe(LxxEquivalentOutcome.Article);
+        results.Single(r => r.TokenId == "art").Outcome.ShouldBe(LxxEquivalentOutcome.Form);
+    }
+
+    [Theory]
+    [InlineData("ὁ", true)]
+    [InlineData("Ὁ", true)]
+    [InlineData("ἡ", true)]
+    [InlineData("οἱ", true)]
+    [InlineData("αἱ,", true)]
+    [InlineData("τὸν", true)]
+    [InlineData("τόν", true)]
+    [InlineData("ΤΟΥΣ", true)]
+    [InlineData("ὃ", false)]
+    [InlineData("ὅ", false)]
+    [InlineData("ἣ", false)]
+    [InlineData("οἳ", false)]
+    [InlineData("αἵ", false)]
+    [InlineData("ὃς", false)]
+    [InlineData("ᾗ", false)]
+    [InlineData("ἢ", false)]
+    [InlineData("ἦ", false)]
+    [InlineData("τίς", false)]
+    [InlineData("αὐτῆς", false)]
+    public void Tells_the_greek_article_from_the_relative_and_other_short_words(string greek, bool expected)
+        => LxxEquivalentMatcher.IsGreekArticle(greek).ShouldBe(expected);
+
+    [Fact]
+    public void Keeps_a_relative_pronoun_for_the_hebrew_relative()
+        => Single("ὃ", Words(Gen11, "ὃ")).Outcome.ShouldBe(LxxEquivalentOutcome.Word);
+
+    [Theory]
     [InlineData("746", "G0746")]
     [InlineData("4675", "G4771")]
     [InlineData("2071", "G1510")]
@@ -144,7 +198,7 @@ public class LxxEquivalentMatcherTests
     private static IReadOnlyList<LxxEquivalentResult> Match(IReadOnlyList<LxxEquivalentCell> cells, IReadOnlyList<LxxEquivalentWord> words)
         => LxxEquivalentMatcher.Match(cells, words);
 
-    private static LxxEquivalentCell Cell(string id, int? refId, string greek) => new(id, refId, greek);
+    private static LxxEquivalentCell Cell(string id, int? refId, string greek, bool isArticle = false) => new(id, refId, greek, isArticle);
 
     private static LxxEquivalentWord Word(int id, int refId, string greek, string textForm = "") => new(id, refId, textForm, greek);
 

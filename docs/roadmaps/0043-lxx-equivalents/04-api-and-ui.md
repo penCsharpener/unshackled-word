@@ -2,6 +2,14 @@
 
 New components are proposals. They are discussed in chat before they are built and entered in `Components.md` afterwards. All texts in German and English.
 
+## Access
+
+**Until the maintainer's hand check of the sample is done, `Admin`/`Maintainer` only** ([02](02-decisions.md)). This holds for everything below:
+
+- New endpoints require the role. New fields in public responses (`lxx`, `maculaHebrewWordIds`) are filled only for these roles and omitted for everyone else, on the server and not only in the UI. A response that differs by role must not come from a cache shared with other callers.
+- The UI shows line, marks, footer and section only when the data is there. For everyone else the app looks as without MACULA.
+- The check sits in one place, so that opening it to the public later is one change.
+
 ## Attribution
 
 Wherever MACULA equivalents are visible: "Zuordnung: MACULA, nicht von uns geprüft" (short form in the word detail, footer in the panel). The About page names the use next to the existing entry "MACULA Hebrew Linguistic Datasets" (CC BY 4.0) and says that the data was changed: matched with Swete, uncertain results left out.
@@ -35,7 +43,7 @@ Proposed component: **`LxxEquivalentLine`** (props `items`, `source`, `verseRef`
 
 ## Strong's page
 
-`GET elberfelder/strongsEquivalents/{strongs}`, public, rate-limited like other reads:
+`GET elberfelder/strongsEquivalents/{strongs}`, `Admin`/`Maintainer` for now (see [Access](#access)), later public and rate-limited like other reads:
 
 - **Hebrew number:** Greek numbers with lemma, gloss, count and verse count, most frequent first. Plus `withoutStrongs` (certain form, no number) and `withoutResult` (nothing certain), so that the counts add up to the occurrences.
 - **Greek number:** the same the other way round, Hebrew numbers from `StepHebrewWords.RootDisambiguatedStrongsInstance`.

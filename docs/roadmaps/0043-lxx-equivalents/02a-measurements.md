@@ -63,4 +63,37 @@ Coverage, `word` (247,977), missing (19,540) and content words with level `word`
 
 ## Error rate of the sample
 
-Open: the maintainer ticks `temp/lxx/lxx-equivalents-sample.tsv` (200 `word` matches, seed 43, drawn over all cells, so small books may be missing; 30 books are in it). Column `Ok (j/n)`. A filled file is not overwritten.
+**The maintainer's hand check is open** (postponed on 2026-12-28). File: `temp/lxx/lxx-equivalents-sample.tsv` (200 `word` matches, seed 43, drawn over all cells, so small books may be missing). Column `Ok (j/n)`. A filled file is not overwritten.
+
+**AI pre-check (2026-12-28): the judgement of an AI model, not of the maintainer.** `temp/lxx/lxx-equivalents-sample.ai-check.tsv`, the sample of 0043.2:
+
+| | Count |
+|---|---|
+| right (`j`) | 186 |
+| wrong (`n`) | 9 (4.5 %) |
+| unsure | 5 |
+
+- Largest group, 6 of the 14 `n`/unsure: a Greek article matched to a Hebrew preposition, suffix or noun (Lev 9:17 כַּף → τὰς, which only belongs to χεῖρας). Hence the article rule.
+- Of these 200, the article rule drops 7: the 6 above and one right match (Lev 13:7 לְ → τοῦ). Of the other 193, 5 are wrong (2.6 %) and 3 unsure. This is the same sample counted again, not a new check.
+- The rule and the new alignment changed the set the sample is drawn from, so the tick list now holds 200 other matches (one in common). The hand check uses the new list.
+
+## After the article rule and the import (0043.3)
+
+`lxx-equivalents-check` on the dev database. The step `macula` had not run there since the aligner fix of 0.26.4, so the numbers above came from an outdated alignment; this run brought 5,276 more morphemes to their STEP word (5,274 had none, 2 had another). Both effects apart:
+
+| | 0043.2 | + article rule | + current alignment |
+|---|---|---|---|
+| `word` | 247,977 | 241,982 | **244,665** |
+| `form` | 94,067 | 89,499 | **90,157** |
+| foreign article (dropped) | – | 10,563 | **10,689** |
+| ambiguous | 1,831 | 1,831 | **1,856** |
+| missing in Swete | 19,540 | 19,540 | **19,905** |
+| without STEP word or LXX verse | 4,982 | 4,982 | **1,125** |
+| without a word | 107,514 | 107,514 | **107,514** |
+| content words `word` | 170,265 | 168,998 | **170,865** |
+| content words `form` | 20,558 | 19,640 | **19,812** |
+
+- `LxxStrongs` is set for 296,967 morphemes, none of the numbers is unknown. Of 129,592 words comparable with our tags, 117,051 have the same number as delivered and 128,984 (99.5 %) after `LxxStrongsFormNumbers`.
+- The accent separates article and relative: the 20 results left with G3588 on a morpheme other than the article are relative or interrogative (αἳ, ὃ, ἣ, οἳ).
+- **Not covered by the rule:** the opposite case. 1,063 of 18,111 results of the Hebrew article are another Greek word (καί 238, εἰς 89, ἐπί 58, βασιλεύς 28).
+- **Headings:** Swete prints the opening of a book in unaccented capitals, so Gen 1:1 gives ΕΝ ΑΡΧΗ, not ἐν ἀρχῇ ([07](07-open-questions.md)).

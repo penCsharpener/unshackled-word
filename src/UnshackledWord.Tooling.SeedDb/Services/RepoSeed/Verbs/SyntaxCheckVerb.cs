@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Microsoft.Extensions.Options;
 using UnshackledWord.Application.Abstractions;
+using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Domain.Models.Settings;
 using UnshackledWord.Seeding.Macula;
 
@@ -9,19 +10,21 @@ namespace UnshackledWord.Tooling.SeedDb.Services.RepoSeed.Verbs;
 
 /// <summary>
 /// <c>syntax-check</c> (roadmap 0033.4): recomputes the alignment of the MACULA words with the STEP words (<see cref="MaculaAlignmentService"/>, which
-/// writes <c>StepWordId</c> only where it changed), writes <c>temp/syntax/macula-alignment.tsv</c> (one row per book and language) and logs the totals per
+/// writes <c>StepWordId</c> only where it changed) and matches the LXX equivalents again (<see cref="LxxEquivalentService"/>), writes <c>temp/syntax/macula-alignment.tsv</c> (one row per book and language) and logs the totals per
 /// language. Needs the MACULA and STEP tables filled. Exit code 0, 1 when no MACULA token is imported.
 /// </summary>
 public sealed class SyntaxCheckVerb : ISeedVerb
 {
     private readonly MaculaAlignmentService _alignment;
+    private readonly LxxEquivalentService _lxxEquivalents;
     private readonly IFileService _fileService;
     private readonly DatabaseSeedSettings _options;
     private readonly ILogger<SyntaxCheckVerb> _logger;
 
-    public SyntaxCheckVerb(MaculaAlignmentService alignment, IFileService fileService, IOptions<AppSettings> options, ILogger<SyntaxCheckVerb> logger)
+    public SyntaxCheckVerb(MaculaAlignmentService alignment, LxxEquivalentService lxxEquivalents, IFileService fileService, IOptions<AppSettings> options, ILogger<SyntaxCheckVerb> logger)
     {
         _alignment = alignment;
+        _lxxEquivalents = lxxEquivalents;
         _fileService = fileService;
         _options = options.Value.DatabaseSeeding;
         _logger = logger;
@@ -37,6 +40,8 @@ public sealed class SyntaxCheckVerb : ISeedVerb
             _logger.LogError("No MACULA tokens are imported. Run the MACULA step first.");
             return 1;
         }
+
+        await _lxxEquivalents.MatchAllAsync(token);
 
         var tsv = new StringBuilder("Language\tBibleBookId\tBook\tMaculaWords\tMaculaAligned\tMaculaPercent\tStepWords\tStepAligned\tStepPercent\n");
         foreach (var report in reports)

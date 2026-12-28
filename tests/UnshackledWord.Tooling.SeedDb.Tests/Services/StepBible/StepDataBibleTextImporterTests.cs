@@ -68,7 +68,7 @@ public class StepDataBibleTextImporterTests
         var result = new StepImportResult { InsertedHebrewWords = 1 };
         _macula.HasTokensAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(false);
 
-        var ran = await StepDataBibleTextImporter.RealignMaculaIfNeededAsync(result, NewAlignment(), TestContext.Current.CancellationToken);
+        var ran = await StepDataBibleTextImporter.RealignMaculaIfNeededAsync(result, NewAlignment(), null, TestContext.Current.CancellationToken);
 
         ran.ShouldBeTrue();
         await _macula.Received(1).HasTokensAsync(MaculaLanguages.Greek, Arg.Any<CancellationToken>());
@@ -78,7 +78,7 @@ public class StepDataBibleTextImporterTests
     [Fact]
     public async Task SkippedImport_DoesNotRealignMacula()
     {
-        var ran = await StepDataBibleTextImporter.RealignMaculaIfNeededAsync(new StepImportResult(), NewAlignment(), TestContext.Current.CancellationToken);
+        var ran = await StepDataBibleTextImporter.RealignMaculaIfNeededAsync(new StepImportResult(), NewAlignment(), null, TestContext.Current.CancellationToken);
 
         ran.ShouldBeFalse();
         await _macula.DidNotReceive().HasTokensAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -89,6 +89,6 @@ public class StepDataBibleTextImporterTests
     {
         var result = new StepImportResult { InsertedGreekWords = 1 };
 
-        (await StepDataBibleTextImporter.RealignMaculaIfNeededAsync(result, null, TestContext.Current.CancellationToken)).ShouldBeFalse();
+        (await StepDataBibleTextImporter.RealignMaculaIfNeededAsync(result, null, null, TestContext.Current.CancellationToken)).ShouldBeFalse();
     }
 }

@@ -59,7 +59,8 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
         }
 
         var cells = tokens
-            .Select(t => new LxxEquivalentCell(t.Id, verseKeys.TryGetValue(t.Id, out var key) ? key : null, t.Greek))
+            .Select(t => new LxxEquivalentCell(t.Id, verseKeys.TryGetValue(t.Id, out var key) ? key : null, t.Greek,
+                t.Class == LxxEquivalentMatcher.HebrewArticleClass))
             .ToList();
         var results = LxxEquivalentMatcher
             .Match(cells, words.Select(w => new LxxEquivalentWord(w.LxxWordId, w.LxxRefId, w.TextForm, w.Greek)).ToList())
@@ -114,7 +115,7 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
             }
         }
 
-        var tsv = new StringBuilder("BibleBookId\tBook\tMorphemes\tWithGreek\tWithGreekStrong\tWords\tWordsWithGreek\tNoCell\tNoVerse\tMissing\tAmbiguous\tForm\tWord\tContentWords\tContentWord\tContentForm\n");
+        var tsv = new StringBuilder("BibleBookId\tBook\tMorphemes\tWithGreek\tWithGreekStrong\tWords\tWordsWithGreek\tNoCell\tNoVerse\tMissing\tAmbiguous\tArticle\tForm\tWord\tContentWords\tContentWord\tContentForm\n");
         void Row(string id, string code, Counts c)
             => tsv.Append(CultureInfo.InvariantCulture, $"{id}\t{code}\t{c.Morphemes}\t{c.WithGreek}\t{c.WithStrongs}\t{c.Words}\t{c.WordsWithGreek}\t{string.Join('\t', c.Outcomes)}\t{c.ContentWords}\t{c.ContentWord}\t{c.ContentForm}\n");
 
@@ -127,8 +128,9 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
         _logger.LogInformation(
             "{Morphemes} morphemes, {WithGreek} with greek, {WithStrongs} with greekstrong; {Words} words, {WordsWithGreek} with a greek cell",
             total.Morphemes, total.WithGreek, total.WithStrongs, total.Words, total.WordsWithGreek);
-        _logger.LogInformation("Cells: {Word} word, {Form} form, {Ambiguous} ambiguous, {Missing} missing, {NoVerse} without verse, {NoCell} without a word",
-            total.Outcomes[(int)LxxEquivalentOutcome.Word], total.Outcomes[(int)LxxEquivalentOutcome.Form], total.Outcomes[(int)LxxEquivalentOutcome.Ambiguous],
+        _logger.LogInformation("Cells: {Word} word, {Form} form, {Article} foreign article, {Ambiguous} ambiguous, {Missing} missing, {NoVerse} without verse, {NoCell} without a word",
+            total.Outcomes[(int)LxxEquivalentOutcome.Word], total.Outcomes[(int)LxxEquivalentOutcome.Form],
+            total.Outcomes[(int)LxxEquivalentOutcome.Article], total.Outcomes[(int)LxxEquivalentOutcome.Ambiguous],
             total.Outcomes[(int)LxxEquivalentOutcome.Missing], total.Outcomes[(int)LxxEquivalentOutcome.NoVerse], total.Outcomes[(int)LxxEquivalentOutcome.NoCell]);
         _logger.LogInformation("Content words: {Words}, {Word} word, {Form} form", total.ContentWords, total.ContentWord, total.ContentForm);
         return tsv.ToString();

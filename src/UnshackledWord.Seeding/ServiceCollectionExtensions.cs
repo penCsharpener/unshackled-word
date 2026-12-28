@@ -65,6 +65,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AiMappingImportRunner>();
         services.AddScoped<AiMappingImportRunnerRepository>();
         services.TryAddScoped<UnshackledWord.Application.Features.Lxx.ILxxTextRepository, UnshackledWord.Infrastructure.Lxx.LxxTextRepository>();
+        services.TryAddScoped<UnshackledWord.Application.Features.Lxx.ILxxEquivalentRepository, UnshackledWord.Infrastructure.Lxx.LxxEquivalentRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Lxx.LxxEquivalentService>();
         services.AddScoped<LxxSourceLoader>();
         services.AddScoped<LxxTextImporter>();
         services.AddScoped<LxxTagSeedRunner>();

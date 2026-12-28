@@ -22,18 +22,20 @@ public sealed class MaculaTokenRepository : IMaculaTokenRepository
         _factory = factory;
     }
 
-    public async Task<string?> GetImportedCommitAsync(string language, CancellationToken token = default)
+    public async Task<MaculaImportState?> GetImportStateAsync(string language, CancellationToken token = default)
     {
         var sql = language switch
         {
             MaculaLanguages.Greek => """
                                      SELECT i."Commit"
+                                          , i."ColumnsVersion"::int AS "ColumnsVersion"
                                      FROM "unshackled-word"."MaculaImports" i
                                      WHERE i."Language" = @Language
                                        AND EXISTS (SELECT 1 FROM "unshackled-word"."MaculaGreekTokens" t WHERE t."HeadId" IS NOT NULL)
                                      """,
             MaculaLanguages.Hebrew => """
                                       SELECT i."Commit"
+                                           , i."ColumnsVersion"::int AS "ColumnsVersion"
                                       FROM "unshackled-word"."MaculaImports" i
                                       WHERE i."Language" = @Language
                                         AND EXISTS (SELECT 1 FROM "unshackled-word"."MaculaHebrewTokens" t WHERE t."HeadId" IS NOT NULL)
@@ -42,7 +44,7 @@ public sealed class MaculaTokenRepository : IMaculaTokenRepository
         };
 
         using var connection = await _factory.CreateDbConnectionAsync(token);
-        return await connection.QuerySingleOrDefaultAsync<string?>(new CommandDefinition(sql, new { Language = language }, cancellationToken: token));
+        return await connection.QuerySingleOrDefaultAsync<MaculaImportState?>(new CommandDefinition(sql, new { Language = language }, cancellationToken: token));
     }
 
     public async Task<int> ReplaceAsync(string language, string commit, IReadOnlyList<MaculaToken> tokens, CancellationToken token = default)
@@ -78,23 +80,69 @@ public sealed class MaculaTokenRepository : IMaculaTokenRepository
                 HeadIds = batch.Select(t => t.HeadId).ToArray(),
                 Relations = batch.Select(t => t.Relation).ToArray(),
                 Elided = batch.Select(t => t.HeadElided).ToArray(),
+                LxxForms = batch.Select(t => t.Greek).ToArray(),
+                LxxStrongs = batch.Select(t => t.GreekStrongs).ToArray(),
             }, transaction, CommandTimeout, cancellationToken: token));
         }
 
         const string upsertImport = """
-                                    INSERT INTO "unshackled-word"."MaculaImports" ("Language", "Commit", "TokenCount", "ImportedAt")
-                                    VALUES (@Language, @Commit, @TokenCount, now())
+                                    INSERT INTO "unshackled-word"."MaculaImports" ("Language", "Commit", "TokenCount", "ColumnsVersion", "ImportedAt")
+                                    VALUES (@Language, @Commit, @TokenCount, @ColumnsVersion, now())
                                     ON CONFLICT ("Language") DO UPDATE
-                                        SET "Commit"     = EXCLUDED."Commit"
-                                          , "TokenCount" = EXCLUDED."TokenCount"
-                                          , "ImportedAt" = EXCLUDED."ImportedAt"
+                                        SET "Commit"         = EXCLUDED."Commit"
+                                          , "TokenCount"     = EXCLUDED."TokenCount"
+                                          , "ColumnsVersion" = EXCLUDED."ColumnsVersion"
+                                          , "ImportedAt"     = EXCLUDED."ImportedAt"
                                     """;
 
-        await connection.ExecuteAsync(new CommandDefinition(upsertImport, new { Language = language, Commit = commit, TokenCount = tokens.Count },
-            transaction, cancellationToken: token));
+        await connection.ExecuteAsync(new CommandDefinition(upsertImport,
+            new { Language = language, Commit = commit, TokenCount = tokens.Count, ColumnsVersion = (short)MaculaColumns.VersionOf(language) }, transaction, cancellationToken: token));
 
         transaction.Commit();
         return tokens.Count;
+    }
+
+    public async Task<int> RefreshLxxSourceAsync(IReadOnlyList<MaculaToken> tokens, CancellationToken token = default)
+    {
+        const string update = """
+                              UPDATE "unshackled-word"."MaculaHebrewTokens" t
+                              SET "LxxSourceForm"    = NULLIF(u."Form", '')
+                                , "LxxSourceStrongs" = NULLIF(u."Strongs", '')
+                              FROM unnest(@Ids::varchar[], @Forms::varchar[], @Strongs::varchar[]) AS u ("Id", "Form", "Strongs")
+                              WHERE t."Id" = u."Id"
+                              """;
+
+        const string setVersion = """
+                                  UPDATE "unshackled-word"."MaculaImports"
+                                  SET "ColumnsVersion" = @ColumnsVersion
+                                  WHERE "Language" = @Language
+                                  RETURNING "TokenCount"
+                                  """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        var updated = 0;
+        foreach (var batch in tokens.Chunk(BatchSize))
+        {
+            token.ThrowIfCancellationRequested();
+            updated += await connection.ExecuteAsync(new CommandDefinition(update, new
+            {
+                Ids = batch.Select(t => t.Id).ToArray(),
+                Forms = batch.Select(t => t.Greek).ToArray(),
+                Strongs = batch.Select(t => t.GreekStrongs).ToArray(),
+            }, transaction, CommandTimeout, cancellationToken: token));
+        }
+
+        var expected = await connection.QuerySingleAsync<int>(new CommandDefinition(setVersion,
+            new { Language = MaculaLanguages.Hebrew, ColumnsVersion = (short)MaculaColumns.Hebrew }, transaction, cancellationToken: token));
+        if (updated != expected)
+        {
+            transaction.Rollback();
+            throw new InvalidOperationException($"MACULA Hebrew: {updated} tokens found for the new columns, but {expected} were imported. Nothing was changed.");
+        }
+
+        transaction.Commit();
+        return updated;
     }
 
     public async Task<IReadOnlyList<MaculaAlignToken>> GetAlignmentTokensAsync(string language, int bibleBookId, CancellationToken token = default)
@@ -244,7 +292,7 @@ public sealed class MaculaTokenRepository : IMaculaTokenRepository
                                        """;
 
     private const string InsertHebrew = """
-                                        INSERT INTO "unshackled-word"."MaculaHebrewTokens" ("Id", "BibleBookId", "Chapter", "Verse", "WordNo", "MorphemeNo", "Text", "Class", "HeadId", "Relation", "HeadElided", "ReferentIds", "SubjectRefIds")
+                                        INSERT INTO "unshackled-word"."MaculaHebrewTokens" ("Id", "BibleBookId", "Chapter", "Verse", "WordNo", "MorphemeNo", "Text", "Class", "HeadId", "Relation", "HeadElided", "ReferentIds", "SubjectRefIds", "LxxSourceForm", "LxxSourceStrongs")
                                         SELECT u."Id"
                                              , u."BibleBookId"
                                              , u."Chapter"
@@ -258,8 +306,10 @@ public sealed class MaculaTokenRepository : IMaculaTokenRepository
                                              , u."HeadElided"
                                              , string_to_array(NULLIF(u."Referent", ''), ' ')
                                              , string_to_array(NULLIF(u."SubjectRef", ''), ' ')
+                                             , NULLIF(u."LxxForm", '')
+                                             , NULLIF(u."LxxStrongs", '')
                                         FROM unnest(@Ids::varchar[], @BookIds::int2[], @Chapters::int2[], @Verses::int2[], @WordNos::int2[], @MorphemeNos::int2[], @Texts::varchar[], @Classes::varchar[],
-                                                    @Referents::text[], @SubjectRefs::text[], @HeadIds::varchar[], @Relations::varchar[], @Elided::bool[])
-                                            AS u ("Id", "BibleBookId", "Chapter", "Verse", "WordNo", "MorphemeNo", "Text", "Class", "Referent", "SubjectRef", "HeadId", "Relation", "HeadElided")
+                                                    @Referents::text[], @SubjectRefs::text[], @HeadIds::varchar[], @Relations::varchar[], @Elided::bool[], @LxxForms::varchar[], @LxxStrongs::varchar[])
+                                            AS u ("Id", "BibleBookId", "Chapter", "Verse", "WordNo", "MorphemeNo", "Text", "Class", "Referent", "SubjectRef", "HeadId", "Relation", "HeadElided", "LxxForm", "LxxStrongs")
                                         """;
 }

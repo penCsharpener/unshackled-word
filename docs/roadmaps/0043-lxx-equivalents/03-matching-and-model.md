@@ -11,7 +11,7 @@ ALTER TABLE "unshackled-word"."MaculaHebrewTokens"
   , ADD COLUMN IF NOT EXISTS "LxxForm"          varchar(100) NULL   -- derived: Swete's spelling without punctuation; NULL = nothing certain
   , ADD COLUMN IF NOT EXISTS "LxxStrongs"       varchar(20)  NULL   -- derived: STEP lemma number (G0746); NULL = unknown
   , ADD COLUMN IF NOT EXISTS "LxxWordId"        int4         NULL   -- derived: set only for level "word"
-        REFERENCES "unshackled-word"."LxxWords" ("Id") ON DELETE SET NULL;
+        CONSTRAINT "MaculaHebrewTokens_LxxWord_FK" REFERENCES "unshackled-word"."LxxWords" ("Id") ON DELETE SET NULL;
 -- partial indexes (NOT NULL) on "LxxWordId" and "LxxStrongs"
 
 ALTER TABLE "unshackled-word"."MaculaImports"
@@ -40,12 +40,15 @@ Pure class `LxxEquivalentMatcher` (`Application/Features/Lxx`), one verse at a t
 4. **Level `word`.** The key occurs exactly once in the Swete verse and exactly once among the MACULA cells of this verse. Sets `LxxWordId` and `LxxForm`.
 5. **Level `form`.** The key occurs at least as often in Swete as in MACULA, and all Swete words with this key have the same spelling apart from acute/grave, capitals and punctuation. Sets `LxxForm` only. Which of the words it is stays open; we do **not** assign by order.
 6. **Otherwise** both stay NULL.
+7. **Article** (0043.3). If the Swete word found by rule 4 or 5 is a form of the article ὁ and the Hebrew morpheme is not the definite article (MACULA `class` = `art`), both stay NULL. The cell still counts in rules 4 and 5. The τ forms are the article whatever their accent; ὁ, ἡ, οἱ, αἱ only with rough breathing and without accent, so the relatives ὅ, ἥ, οἵ, αἵ as well as ἤ and ᾗ are not touched. This drops 10,689 cells, among them the τῷ/τοῦ of a לְ that hides a Hebrew article.
+
+Totals with all rules: 244,665 `word`, 90,157 `form` ([02a](02a-measurements.md#after-the-article-rule-and-the-import-00433)).
 
 If two different Swete words share a key only because of ξ = χ, rule 5 drops them, because their spellings differ.
 
 **Strong's number.** `LxxStrongs` is set only together with `LxxForm`: `greekstrong` in STEP form (`G0746`). Old numbers of inflected forms are mapped to the lemma by a small table in code, `LxxStrongsFormNumbers`. Its candidates come from the report of 0043.2 and every row is checked by hand. A number neither in TBESG nor in this table gives NULL.
 
-**When.** `LxxEquivalentService.MatchAllAsync` runs book by book, writes only changed rows and does nothing when tokens or LXX text are missing. It is called wherever `MaculaAlignmentService.AlignAllAsync` is called today (MACULA import, STEP import, `syntax-check`) and after `LxxTextImporter`.
+**When.** `LxxEquivalentService.MatchAllAsync` runs book by book, writes only changed rows and does nothing when tokens, LXX text or the Strong's lexicon are missing. It is called wherever `MaculaAlignmentService.AlignAllAsync` is called today (MACULA import, STEP import, `syntax-check`) after `LxxTextImporter` and after `StepDataStrongsImporter` (which fills `StepStrongsLexicon`; without it `LxxStrongs` would depend on the import order).
 
 ## Precedence at read time
 
