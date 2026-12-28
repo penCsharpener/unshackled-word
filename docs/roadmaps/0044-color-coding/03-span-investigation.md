@@ -39,6 +39,21 @@ Three conclusions:
 2. **An interval is worse than a set**, above all in the NT, where word order differs.
 3. **The real difficulty is Hebrew words that stand for several German ones.** וְהָאָרֶץ is "Und die Erde". Whoever tags only "Erde" gets "Und die Erde". Of the German nouns, 64.8 % in the OT share their Hebrew word with other German words (NT 3.3 %). No span model solves this; only knowing which German words were meant does.
 
+### Check with the real code (0044.4b)
+
+`SeedDb -- color-spans-check`, dev database, 2026-12-28, level 0: every selection saved with `ColorChapterService` and `ColorSpanRepository`, read back, and rolled back per chapter. A piece ends at `.,;:!?`, also before closing quotes and brackets; the counts differ slightly from the measurement above.
+
+| | OT | NT |
+|---|---|---|
+| selections | 90,340 | 28,551 |
+| without a source word, also through a parent (refused) | 33 | 4 |
+| saved and back exactly in Elb1871 | 90,307 (all) | 28,547 (all) |
+| stored corrections: none / 1–3 / more | 73,301 / 15,312 / 1,694 | 26,008 / 2,414 / 125 |
+| runs in the original: one / two / three or more | 83,297 / 6,695 / 315 | 26,844 / 1,600 / 103 |
+| split in the original | 7.8 % | 6.0 % |
+
+No revised verse exists in the dev database, so none was checked.
+
 ## Recommended model
 
 A reader tag (`ColorSpans`) stores:

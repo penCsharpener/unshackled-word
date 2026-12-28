@@ -44,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Speakers.SpeakerConsistencyService>();
         services.AddScoped<ISeedVerb, SpeakerCheckVerb>();
         services.AddScoped<ISeedVerb, SpeakerTagSeedVerb>();
+        services.AddScoped<ISeedVerb, ColorSpansCheckVerb>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<UnshackledWord.Application.Features.GrammarSearch.IMorphologyCodeIndex, UnshackledWord.Infrastructure.GrammarSearch.MorphologyCodeIndex>();
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRepository, UnshackledWord.Infrastructure.GrammarForms.GrammarFormsRepository>();
