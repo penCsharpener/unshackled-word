@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WordToken } from "./types";
-import { fetchWordDetail, mappingStatus, normalizeStrongs } from "./wordDetail";
+import {
+  fetchWordDetail,
+  mappingStatus,
+  normalizeStrongs,
+  wordDetailKeys,
+  wordDetailQuery,
+} from "./wordDetail";
 import { mockProvenance, mockWordDetail } from "./wordDetail.mock";
 
 describe("normalizeStrongs", () => {
@@ -133,6 +139,17 @@ describe("mock mapping data", () => {
     expect(mappingStatus(mockProvenance(4))).toBe("confirmed");
     expect(mappingStatus(mockProvenance(5))).toBe("aiSuggested");
     expect(mockProvenance(5).model).toBeDefined();
+  });
+});
+
+describe("wordDetailQuery", () => {
+  it("keeps the maintainers' answer apart, still below the shared key (roadmap 0043.4)", () => {
+    const word = { id: 2, text: "war", senses: [] };
+    const everyone = wordDetailQuery(word).queryKey;
+    const maintainer = wordDetailQuery(word, [], true).queryKey;
+    expect(everyone).toEqual(wordDetailKeys.detail(2));
+    expect(maintainer).not.toEqual(everyone);
+    expect(maintainer.slice(0, 2)).toEqual(wordDetailKeys.all);
   });
 });
 

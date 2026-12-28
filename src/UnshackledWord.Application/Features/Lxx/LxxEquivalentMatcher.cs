@@ -165,7 +165,8 @@ public static class LxxEquivalentMatcher
         return builder.ToString();
     }
 
-    private static string StripPunctuation(string greek)
+    /// <summary>The word as Swete spells it (case and accents kept), without punctuation and editorial marks.</summary>
+    public static string StripPunctuation(string greek)
     {
         var builder = new StringBuilder(greek.Length);
         foreach (var c in greek.Normalize(NormalizationForm.FormD))

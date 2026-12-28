@@ -8,7 +8,7 @@ New components are proposals. They are discussed in chat before they are built a
 
 - New endpoints require the role. New fields in public responses (`lxx`, `maculaHebrewWordIds`) are filled only for these roles and omitted for everyone else, on the server and not only in the UI. A response that differs by role must not come from a cache shared with other callers.
 - The UI shows line, marks, footer and section only when the data is there. For everyone else the app looks as without MACULA.
-- The check sits in one place, so that opening it to the public later is one change.
+- The check sits in one place, so that opening it to the public later is one change: `MaySeeLxxEquivalents` in `Auth/AuthSupport.cs`. The browser keeps word details of maintainers under a key of their own (`useWordDetail`), so they do not outlive a logout.
 
 ## Attribution
 
@@ -20,17 +20,21 @@ Wherever MACULA equivalents are visible: "Zuordnung: MACULA, nicht von uns gepr�
 
 ```json
 "lxx": { "source": "macula", "items": [
-  { "original": "בְּ", "greek": "ἐν", "strongs": "G1722", "lxxWordId": 123, "ref": "Gen.1:1" },
-  { "original": "רֵאשִׁית", "greek": "ἀρχῇ", "strongs": "G0746", "lxxWordId": 124, "ref": "Gen.1:1" }] }
+  { "original": "בְּ", "greek": "ΕΝ", "strongs": "G1722", "lxxWordId": 1, "ref": "Gen.1:1" },
+  { "original": "רֵאשִׁית", "greek": "ΑΡΧΗ", "strongs": "G0746", "lxxWordId": 2, "ref": "Gen.1:1" }] }
 ```
 
 - One item per morpheme with a result, in Hebrew order. `source` is `macula` or `confirmed`; confirmed links have no `original`, because they are per word.
+- `greek` is Swete's spelling without punctuation, capitals included ([02](02-decisions.md#given)).
 - `lxxWordId` only for level `word`.
+- `ref` is left out when it is not certain which of several LXX verses a `form` result stands in (20 verse keys). `refDiffers` (true or omitted) says that its number is not that of the Elberfelder verse.
+- Without imported MACULA tokens confirmed links are not returned either, so the detail looks as before there.
+- Confirmed links of a Daniel word in both text forms: only the Old Greek ones.
 - Shown as a line "Septuaginta" after part of speech and form: the Greek words in `font-original` with `lang="grc"`, each linked to its Strong's page when `strongs` is set, then the Rahlfs reference if it differs from the verse, then the origin.
 - **Nothing found: no line.** Never "nicht übersetzt": a gap can come from the source, from Swete or from our rule.
 - In the peek of the bottom sheet (`view="summary"`) the line is left out.
 
-Proposed component: **`LxxEquivalentLine`** (props `items`, `source`, `verseRef`), used by `WordDetail` only. The alternative without a component is another line in `WordDetail`, which is already long.
+Component: **`LxxEquivalentLine`** (props `items`, `source`; built in 0043.4f), used by `WordDetail` only.
 
 ## LXX panel
 

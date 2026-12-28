@@ -92,6 +92,12 @@ export function lxxReference(
   return `${name} ${unit.chapter}${separator}${unit.verse}${sub}`;
 }
 
+/** Chapter and verse of a Rahlfs reference of the source without the book: `Psa.9:22` is "9,22" (German) or "9:22" (English). */
+export function lxxNumber(label: string, language: string): string {
+  const number = label.slice(label.indexOf(".") + 1);
+  return language.startsWith("en") ? number : number.replace(":", ",");
+}
+
 /** A Rahlfs reference of the source (`Est.1:1.1`, always of the book it stands in) as `lxxReference` writes it. */
 export function lxxLabel(
   label: string,

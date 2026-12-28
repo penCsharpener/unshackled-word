@@ -1,5 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
 import { revisionApi } from "@/lib/revision/api";
 import { bibleApi } from "./api";
 import type { GetWordDetailResponse, MappingProvenance, MappingStatus, WordToken } from "./types";
@@ -14,6 +16,8 @@ export const wordDetailKeys = {
   all: ["bible", "wordDetail"] as const,
   detail: (wordId: number) => ["bible", "wordDetail", wordId] as const,
   revisionDetail: (revisionWordId: number) => ["bible", "wordDetail", "r", revisionWordId] as const,
+  /** Added to the key of a word for Admin/Maintainer, whose answer has more fields (roadmap 0043.4): it must not outlive the session. */
+  maintainer: "maintainer",
 };
 
 const STRONGS = /^([GH])0*(\d{1,5})([A-Z]{0,3})$/i;
@@ -57,20 +61,27 @@ export function fetchWordDetail(
   });
 }
 
-export const wordDetailQuery = (word: WordToken, verseWords: WordToken[] = []) =>
+export const wordDetailQuery = (
+  word: WordToken,
+  verseWords: WordToken[] = [],
+  isMaintainer = false,
+) =>
   queryOptions({
-    queryKey:
-      word.revisionWordId !== undefined
+    queryKey: [
+      ...(word.revisionWordId !== undefined
         ? wordDetailKeys.revisionDetail(word.revisionWordId)
-        : wordDetailKeys.detail(word.id),
+        : wordDetailKeys.detail(word.id)),
+      ...(isMaintainer ? [wordDetailKeys.maintainer] : []),
+    ],
     queryFn: ({ signal }) => fetchWordDetail(word, signal, wordDetailSource, verseWords),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
 /** Detail of the open word; disabled while `word` is undefined. */
 export function useWordDetail(word: WordToken | undefined, verseWords: WordToken[] = []) {
+  const isMaintainer = hasWriteRole(useAuth().user);
   return useQuery({
-    ...wordDetailQuery(word ?? { id: 0, text: "", senses: [] }, verseWords),
+    ...wordDetailQuery(word ?? { id: 0, text: "", senses: [] }, verseWords, isMaintainer),
     enabled: word !== undefined,
   });
 }

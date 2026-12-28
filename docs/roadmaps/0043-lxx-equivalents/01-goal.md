@@ -8,7 +8,7 @@ MACULA Hebrew, which SeedDb already downloads for "Satzbau" (roadmap [0033](../0
 
 ## End state
 
-- The word detail of an Old Testament word shows its Greek equivalent in Swete's spelling: "Anfang" in Gen 1:1 shows ἐν ἀρχῇ.
+- The word detail of an Old Testament word shows its Greek equivalent in Swete's spelling: "Anfang" in Gen 1:1 shows ΕΝ ΑΡΧΗ (Swete prints book openings in capitals).
 - In the LXX panel, hovering a Greek word marks the Hebrew word and its German rendering, and an opened German word marks its Greek one.
 - The Strong's page of a Hebrew word lists its Greek equivalents with counts, and a Greek word lists the Hebrew words it stands for.
 - The LXX review page shows where MACULA and our own links disagree.

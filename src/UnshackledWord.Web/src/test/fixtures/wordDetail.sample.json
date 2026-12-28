@@ -185,7 +185,26 @@
             "count": 7
           }
         ],
-        "sharedWithWordIds": [201]
+        "sharedWithWordIds": [201],
+        "lxx": {
+          "source": "macula",
+          "items": [
+            {
+              "original": "בְּ",
+              "greek": "ΕΝ",
+              "strongs": "G1722",
+              "lxxWordId": 1,
+              "ref": "Gen.1:1"
+            },
+            {
+              "original": "רֵאשִׁית",
+              "greek": "ΑΡΧΗ",
+              "strongs": "G0746",
+              "ref": "Gen.1:1",
+              "refDiffers": true
+            }
+          ]
+        }
       },
       {
         "stepWordId": 9003,

@@ -223,6 +223,24 @@ export interface OriginalReading {
   entity?: NamedEntity;
   /** Greek only (roadmap 0025): omitted when the word is in every main edition without an order shift */
   editions?: ReadingEditions;
+  /** Hebrew/Aramaic only (roadmap 0043.4): certain Septuagint equivalents; the server sends them to Admin/Maintainer only for now */
+  lxx?: LxxEquivalents;
+}
+
+/** The Septuagint words for one Hebrew word (roadmap 0043.4). */
+export interface LxxEquivalents {
+  /** `confirmed`: our own confirmed links; `macula`: MACULA Hebrew, not checked by us */
+  source: "macula" | "confirmed";
+  items: LxxEquivalent[];
+}
+
+export interface LxxEquivalent {
+  original?: string; // Hebrew morpheme; absent for `confirmed`
+  greek: string; // Swete's spelling without punctuation, capitals in book openings
+  strongs?: string;
+  lxxWordId?: number; // absent when the word is certain but not its position
+  ref?: string; // Rahlfs reference, e.g. "Psa.9:22"
+  refDiffers?: true; // `ref` has another number than the Elberfelder verse
 }
 
 /** Kind of a Greek edition token: printed edition, a translation's base text, a manuscript, an ancient version, or not in the catalog. */

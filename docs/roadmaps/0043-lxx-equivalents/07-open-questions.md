@@ -11,5 +11,5 @@ The plan works with the default until the maintainer decides otherwise.
 7. **Single pairs on the Strong's page:** folded (default), hidden or shown like the others?
 8. **Prefixes in the word detail:** show ἐν for בְּ (default), or only the equivalent of the main word?
 9. **Order with roadmap 0042,** which is still in progress and changes the same reader files: 0043 afterwards (default) or in parallel? 0043.1 to 0043.3 do not touch the frontend.
-10. **Book openings in capitals.** Swete has ΕΝ ΑΡΧΗ in Gen 1:1, without accents. Show it like that (default, Swete is the text), or lower case without accents? The "Done when" of 0043.4 expects ἐν ἀρχῇ, which Swete does not have.
+10. **Book openings in capitals.** Swete has ΕΝ ΑΡΧΗ in Gen 1:1, without accents. Show it like that (default, Swete is the text), or lower case without accents? **Decided 2026-12-28: as it is, the spelling of the source is not altered.**
 11. **A Hebrew article with another Greek word** (1,063 results, such as הַ → καί): drop these as well? Default: keep them until the hand check.

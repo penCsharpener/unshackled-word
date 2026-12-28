@@ -29,4 +29,8 @@ docs {
   all words of a verse return the same list. Try word id 1 (Genesis 1:1) or a word in John 3:16.
   hints contains "textVariants" when the SBLGNT apparatus has rows for the verse (NT only). Only the hint,
   no apparatus text, is returned.
+  readings[].lxx { source: macula|confirmed, items [{ original?, greek, strongs?, lxxWordId?, ref?, refDiffers? }] }
+  (roadmap 0043.4): certain Septuagint equivalents of a Hebrew word in Swete's spelling. Admin/Maintainer only for now;
+  omitted for everyone else, for NT words and when nothing is certain. Try "Anfang" in Genesis 1:1 (a word with
+  confirmed links) and a word in Psalm 10:1 (Rahlfs 9:22).
 }

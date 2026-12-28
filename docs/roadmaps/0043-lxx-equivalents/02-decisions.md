@@ -7,6 +7,7 @@
 - **The hand check of the sample is postponed** (maintainer, 2026-12-28). 0043.3 and later go on without it, on the AI pre-check in [02a](02a-measurements.md#error-rate-of-the-sample).
 - **Maintainers only until that check is done** (maintainer, 2026-12-28): every endpoint, field and UI element of 0043.4 to 0043.7 is for `Admin`/`Maintainer`. Everyone else gets the same answer as on an installation without MACULA. Opening it to the public is a decision of its own afterwards.
 - **A Greek article only for a Hebrew article** (maintainer, 2026-12-28, precision over coverage): see [03](03-matching-and-model.md#matching-rule), rule 7.
+- **Swete's text is shown as it is** (2026-12-28): book openings stay in unaccented capitals (ΕΝ ΑΡΧΗ in Gen 1:1). The spelling of the source is not altered; only punctuation is left out.
 
 ## Assumptions (not asked, change them here)
 

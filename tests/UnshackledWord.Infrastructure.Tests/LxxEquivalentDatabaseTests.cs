@@ -58,6 +58,45 @@ public class LxxEquivalentDatabaseTests
                                                    """)).ShouldNotBe("falsch");
     }
 
+    /// <summary>Reads only. Both sources (confirmed links or MACULA) give the capitals of Swete's book opening.</summary>
+    [Fact]
+    public async Task Genesis_1_1_shows_swetes_capitals_with_their_strongs_numbers()
+    {
+        var connectionString = await ConnectionStringOrSkipAsync();
+        await using var connection = new NpgsqlConnection(connectionString);
+        var id = await connection.QuerySingleAsync<int>("""
+                                                        SELECT s."Id"
+                                                        FROM "unshackled-word"."StepHebrewWords" s
+                                                        WHERE 1=1
+                                                          AND s."LxxRefId" = 1001001
+                                                          AND s."PositionInVerse" = 1
+                                                        """);
+
+        var rows = await new LxxEquivalentReadRepository(new VerseCountingRepositoryTests.DirectFactory(connectionString)).GetByStepWordIdsAsync([id], TestContext.Current.CancellationToken);
+
+        LxxEquivalentResolver.Resolve(rows)[id].Items.Select(i => (i.Greek, i.Strongs)).ShouldBe([("ΕΝ", "G1722"), ("ΑΡΧΗ", "G0746")]);
+    }
+
+    /// <summary>Reads only. Gen 1:1 can have confirmed links, so the MACULA case is taken from Psalm 10:1 (Rahlfs 9:22).</summary>
+    [Fact]
+    public async Task Word_detail_reads_the_equivalents_with_their_rahlfs_reference()
+    {
+        var connectionString = await ConnectionStringOrSkipAsync();
+        await using var connection = new NpgsqlConnection(connectionString);
+        var ids = (await connection.QueryAsync<int>("""
+                                                    SELECT s."Id"
+                                                    FROM "unshackled-word"."StepHebrewWords" s
+                                                    WHERE s."LxxRefId" = 19010001
+                                                    """)).ToList();
+
+        var rows = await new LxxEquivalentReadRepository(new VerseCountingRepositoryTests.DirectFactory(connectionString)).GetByStepWordIdsAsync(ids, TestContext.Current.CancellationToken);
+        var items = LxxEquivalentResolver.Resolve(rows).Values.SelectMany(v => v.Items).ToList();
+
+        items.ShouldContain(i => i.Greek == "μακρόθεν" && i.LxxWordId != null);
+        items.ShouldContain(i => i.Greek == "ἐν" && i.LxxWordId == null);
+        items.ShouldAllBe(i => i.Ref == "Psa.9:22" && i.RefDiffers == true);
+    }
+
     private static async Task<string> ConnectionStringOrSkipAsync()
     {
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);

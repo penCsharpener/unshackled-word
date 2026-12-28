@@ -263,7 +263,7 @@ export const en: Translation = {
         },
         hebrew: {
           name: "MACULA Hebrew Linguistic Datasets",
-          text: "Syntax trees of the Hebrew Old Testament, text base Westminster Leningrad Codex (WLC).",
+          text: "Syntax trees of the Hebrew Old Testament, text base Westminster Leningrad Codex (WLC). Also the Greek equivalents from the Septuagint. This data was changed: matched with Swete's text, uncertain matches left out.",
         },
       },
       speakers: {
@@ -1799,6 +1799,11 @@ export const en: Translation = {
       truncated: "(shortened)",
       attribution: "Original-language data: STEPBible.org (Tyndale House), CC BY 4.0",
       language: { greek: "Greek", hebrew: "Hebrew", aramaic: "Aramaic" },
+      lxx: {
+        label: "Septuagint",
+        ref: "Rahlfs {{ref}}",
+        source: { macula: "Match: MACULA, not checked by us", confirmed: "Match: checked by us" },
+      },
       field: {
         lemma: "Lemma",
         gloss: "Meaning",

@@ -72,6 +72,40 @@ public sealed class OriginalReadingResponse
 
     /// <summary>Greek readings only (roadmap 0025): which text editions have this word. Omitted when the word is in every main edition without an order shift.</summary>
     public ReadingEditionsResponse? Editions { get; set; }
+
+    /// <summary>
+    /// Hebrew/Aramaic readings only (roadmap 0043.4): the certain Septuagint equivalents. Admin/Maintainer only until the hand check of the sample is
+    /// done; omitted for everyone else and when nothing is certain (which does not mean "not translated").
+    /// </summary>
+    public LxxEquivalentsResponse? Lxx { get; set; }
+}
+
+public sealed class LxxEquivalentsResponse
+{
+    /// <summary><c>confirmed</c> (our own confirmed links) or <c>macula</c> (MACULA Hebrew, CC BY 4.0, not checked by us).</summary>
+    public string Source { get; set; } = default!;
+
+    /// <summary><c>macula</c>: one item per morpheme with a result, in Hebrew order. <c>confirmed</c>: one per linked Greek word, in Greek order.</summary>
+    public List<LxxEquivalentResponse> Items { get; set; } = [];
+}
+
+public sealed class LxxEquivalentResponse
+{
+    /// <summary>The Hebrew morpheme; omitted for <c>confirmed</c>, whose links are per word.</summary>
+    public string? Original { get; set; }
+
+    /// <summary>Swete's spelling without punctuation (book openings are printed in capitals: ΕΝ ΑΡΧΗ).</summary>
+    public string Greek { get; set; } = default!;
+    public string? Strongs { get; set; }
+
+    /// <summary>Omitted when the word is certain but its position in the verse is not.</summary>
+    public int? LxxWordId { get; set; }
+
+    /// <summary>Rahlfs reference, e.g. <c>Psa.9:22</c>; omitted when the unit is not certain.</summary>
+    public string? Ref { get; set; }
+
+    /// <summary>true or null (never false): <see cref="Ref"/> has another chapter or verse number than the Elberfelder verse.</summary>
+    public bool? RefDiffers { get; set; }
 }
 
 public sealed class ReadingEditionsResponse

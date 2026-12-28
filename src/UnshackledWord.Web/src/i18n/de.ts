@@ -265,7 +265,7 @@ export const de = {
         },
         hebrew: {
           name: "MACULA Hebrew Linguistic Datasets",
-          text: "Syntaxbäume des hebräischen Alten Testaments, Textbasis Westminster Leningrad Codex (WLC).",
+          text: "Syntaxbäume des hebräischen Alten Testaments, Textbasis Westminster Leningrad Codex (WLC). Dazu die griechischen Entsprechungen der Septuaginta. Diese Daten wurden geändert: mit dem Text von Swete abgeglichen, unsichere Zuordnungen weggelassen.",
         },
       },
       speakers: {
@@ -1815,6 +1815,14 @@ export const de = {
       truncated: "(gekürzt)",
       attribution: "Grundtextdaten: STEPBible.org (Tyndale House), CC BY 4.0",
       language: { greek: "Griechisch", hebrew: "Hebräisch", aramaic: "Aramäisch" },
+      lxx: {
+        label: "Septuaginta",
+        ref: "Rahlfs {{ref}}",
+        source: {
+          macula: "Zuordnung: MACULA, nicht von uns geprüft",
+          confirmed: "Zuordnung: von uns geprüft",
+        },
+      },
       field: {
         lemma: "Grundform",
         gloss: "Bedeutung (engl.)",

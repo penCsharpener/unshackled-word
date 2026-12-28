@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render as renderPlain, screen } from "@testing-library/react";
+import { cleanup, render as renderPlain, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
@@ -430,6 +430,26 @@ describe("WordDetail", () => {
       inOrder(["ξένον", "sample here", "Adjektiv"]);
       expect(screen.queryByRole("link")).toBeNull();
       expect(screen.queryByText(/STEPBible/)).toBeNull();
+    });
+
+    it("shows the Septuagint words after the form, in every reading but not in the summary (roadmap 0043.4f)", () => {
+      const lxx = { source: "macula" as const, items: [{ greek: "ἀρχῇ", strongs: "G0746" }] };
+      const [first] = full.readings;
+      if (!first) throw new Error("no reading");
+      const detail = {
+        ...full,
+        readings: [
+          { ...first, lxx },
+          reading({ stepWordId: 2, language: "hebrew", lxx }),
+          reading({ stepWordId: 3 }),
+        ],
+      };
+      setup({ detail });
+      inOrder(["Nominativ", "Septuaginta", "ἀρχῇ", "So übersetzt die Elberfelder"]);
+      expect(screen.getAllByText("Septuaginta:")).toHaveLength(2);
+      cleanup();
+      setup({ detail, view: "summary" });
+      expect(screen.queryByText("Septuaginta:")).toBeNull();
     });
 
     it("lists no cross references: they have their own tool", () => {

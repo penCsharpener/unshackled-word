@@ -1,7 +1,9 @@
 using FastEndpoints;
 using FluentValidation;
+using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Application.Features.Revision;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
+using UnshackledWord.Tooling.WebApi.Auth;
 
 namespace UnshackledWord.Tooling.WebApi.Endpoints.Revision.GetWordDetail;
 
@@ -13,10 +15,12 @@ public sealed class Request
 public sealed class Endpoint : Endpoint<Request, GetWordDetailResponse>
 {
     private readonly IRevisionWordDetailService _service;
+    private readonly LxxEquivalentResolver _lxxEquivalents;
 
-    public Endpoint(IRevisionWordDetailService service)
+    public Endpoint(IRevisionWordDetailService service, LxxEquivalentResolver lxxEquivalents)
     {
         _service = service;
+        _lxxEquivalents = lxxEquivalents;
     }
 
     public override void Configure()
@@ -35,6 +39,11 @@ public sealed class Endpoint : Endpoint<Request, GetWordDetailResponse>
         {
             await Send.NotFoundAsync(ct);
             return;
+        }
+
+        if (User.MaySeeLxxEquivalents())
+        {
+            await _lxxEquivalents.AddToAsync(detail, ct);
         }
 
         // A mapping save or a new version changes the answer at once.

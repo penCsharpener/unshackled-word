@@ -20,6 +20,7 @@ import { useGrammarLemmaKeys } from "@/lib/grammar/queries";
 import { Button, buttonClasses } from "./Button";
 import { EditionList } from "./EditionList";
 import { Icon } from "./Icon";
+import { LxxEquivalentLine } from "./LxxEquivalentLine";
 import { ScriptureText } from "./ScriptureText";
 import { SpeakerName } from "./SpeakerName";
 
@@ -492,6 +493,7 @@ export function WordDetail({
             </p>
           )}
           {first && <ReadingMeaning reading={first} compact={!full} />}
+          {full && first?.lxx && <LxxEquivalentLine {...first.lxx} />}
           {speaker && <SpeakerLine speaker={speaker} />}
           {others.length > 0 && (
             <p className="mt-2 text-sm text-fg-muted">
@@ -534,6 +536,7 @@ export function WordDetail({
             <div className="min-w-0">
               <ReadingHead reading={reading} />
               <ReadingMeaning reading={reading} compact={false} />
+              {reading.lxx && <LxxEquivalentLine {...reading.lxx} />}
               <ReadingExtras reading={reading} sharedWith={sharedWith(reading)} />
             </div>
             <div className="min-w-0">

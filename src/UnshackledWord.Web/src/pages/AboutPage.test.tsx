@@ -33,6 +33,11 @@ describe("AboutPage", () => {
     expect(hrefs).toContain("https://github.com/Clear-Bible/macula-hebrew");
   });
 
+  it("says that the Greek equivalents of MACULA Hebrew were changed (roadmap 0043)", () => {
+    render(<AboutPage />);
+    expect(screen.getByText(/mit dem Text von Swete abgeglichen/)).toBeTruthy();
+  });
+
   it("names the Strong's dictionaries of Open Scriptures with licence and link", () => {
     render(<AboutPage />);
     expect(screen.getByText(/Strong-Wörterbücher \(Open Scriptures\)/)).toBeTruthy();

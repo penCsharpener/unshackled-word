@@ -15,6 +15,6 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-28)
 
-0043.2 (0.28.0) and 0043.3 (0.28.1) implemented; next is 0043.4. **Open: the maintainer's hand check of the 200 matches** (`temp/lxx/lxx-equivalents-sample.tsv`), postponed on 2026-12-28. Until it is done, all read API and UI of 0043.4 to 0043.7 is for `Admin`/`Maintainer` only. An AI pre-check found 4.5 % clear errors ([02a](02a-measurements.md#error-rate-of-the-sample)); it does not replace the hand check. It led to one more rule: a Greek article counts only for a Hebrew article ([03](03-matching-and-model.md#matching-rule)).
+0043.2 (0.28.0), 0043.3 (0.28.1), 0043.4 and 0043.4f (0.28.2) implemented; next is 0043.5. **Open: the maintainer's hand check of the 200 matches** (`temp/lxx/lxx-equivalents-sample.tsv`), postponed on 2026-12-28. Until it is done, all read API and UI of 0043.4 to 0043.7 is for `Admin`/`Maintainer` only. An AI pre-check found 4.5 % clear errors ([02a](02a-measurements.md#error-rate-of-the-sample)); it does not replace the hand check. It led to one more rule: a Greek article counts only for a Hebrew article ([03](03-matching-and-model.md#matching-rule)).
 
 0043.1 decided on 2026-12-27: the maintainer accepts MACULA's stated CC BY 4.0 licence for `greek`/`greekstrong`, although the edition and alignment behind them are unknown (possibly CATSS).
