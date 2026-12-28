@@ -1,10 +1,12 @@
-import type { ColorStyle } from "./types";
-
 /**
- * The styles whose place changes when the one at `index` moves by one, with their new `sortOrder`. Two styles swap their
+ * The styles (or rules) whose place changes when the one at `index` moves by one, with their new `sortOrder`. Two styles swap their
  * numbers; if numbers are not distinct, all are counted anew.
  */
-export function moveStyle(styles: readonly ColorStyle[], index: number, by: -1 | 1): ColorStyle[] {
+export function moveStyle<T extends { sortOrder: number }>(
+  styles: readonly T[],
+  index: number,
+  by: -1 | 1,
+): T[] {
   const moved = styles[index];
   const other = styles[index + by];
   if (!moved || !other) return [];

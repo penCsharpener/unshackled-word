@@ -284,3 +284,45 @@ describe("box and circle", () => {
 it("draws nothing for runs of other surfaces", () => {
   expect(draw(text(4), [run("box", 8, 9), run("underline", 0, 3)], { first: 4 })).toEqual([]);
 });
+
+describe("tagShapes on a book column", () => {
+  const paths = (run_: TagRun, options: Partial<ShapeOptions>, over: Partial<TagSurface> = {}) =>
+    only(draw(text(12), [run_], options, over), "path").map((shape) => shape.d);
+  const boxes = (run_: TagRun, options: Partial<ShapeOptions>, over: Partial<TagSurface> = {}) =>
+    paths(run_, options, over).map(corners);
+  /** y of the two loose ends of an open path. */
+  const ends = (d = "") => {
+    const points = [...d.matchAll(/[ML ]([-\d.]+),([-\d.]+)/g)].map((m) => Number(m[2]));
+    expect(d.endsWith("Z")).toBe(false);
+    return [points[0], points.at(-1)];
+  };
+  const ys = (points: number[][]) => points.map(([, y]) => y as number);
+
+  it("draws no bottom line when the last word goes on in the next column, and no top line after it", () => {
+    expect(ends(paths(run("box", 5, 11), { cutEnd: true })[0])).toEqual([60, 60]);
+    expect(ends(paths(run("box", 0, 6), { cutStart: true })[0])).toEqual([0, 0]);
+    expect(paths(run("box", 0, 11), { cutStart: true, cutEnd: true })).toHaveLength(2);
+  });
+
+  it("takes the place of the lines and follows their indent beside a chapter number", () => {
+    const lines = [
+      { top: 0, bottom: 20, indent: 30 },
+      { top: 20, bottom: 40, indent: 30 },
+      { top: 50, bottom: 70, indent: 0 },
+    ];
+    const [outline] = boxes(run("box", 1, 11), {}, { lines });
+    const xs = (outline ?? []).map(([x]) => x as number);
+    // left edge below the number, beside it the indent, and no line between the rows
+    expect(Math.min(...xs)).toBeCloseTo(-1.2);
+    expect(xs).toContain(28.8);
+    expect(Math.max(...ys(outline ?? []))).toBeGreaterThan(60);
+  });
+
+  it("keeps the margin line at the given distance on the side of the column", () => {
+    const [left] = only(
+      draw(text(4), [run("marginLine", 0, 3)], { marginSide: "left", marginGap: [0.16, 0.17] }),
+      "line",
+    );
+    expect(left?.x1).toBeCloseTo(-1.6);
+  });
+});

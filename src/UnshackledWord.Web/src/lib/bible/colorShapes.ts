@@ -71,6 +71,13 @@ export interface TagSurface {
   /** Baseline below the middle of a line. */
   baseline: number;
   rtl: boolean;
+  /**
+   * The lines by row, where they do not all have the same distance (a book column): their place and their indent from
+   * the start side. Without it every row is `lineHeight` below the one before.
+   */
+  lines?: readonly { top: number; bottom: number; indent: number }[];
+  /** The hyphen of a broken word belongs to its text (the book); else it is added by the browser. */
+  printedHyphens?: boolean;
 }
 
 export interface ShapeOptions {
@@ -84,6 +91,11 @@ export interface ShapeOptions {
   underlines?: number;
   /** Puts underlines lower: Hebrew has points below the letters. */
   pointed?: boolean;
+  /** The first word began before this surface, the last one goes on after it: a word broken between two columns. */
+  cutStart?: boolean;
+  cutEnd?: boolean;
+  /** Distance of the first margin line from the text and between two, in em. */
+  marginGap?: readonly [first: number, next: number];
 }
 
 export type TagShape =
@@ -202,6 +214,14 @@ export function tagShapes(
   const { first, marginSide = "right", throughGaps = false, underlines = 3 } = options;
   const last = first + words.length - 1;
   const x = (value: number) => (rtl ? width - value : value);
+  const goesBefore = (run: TagRun) => run.from < first || (!!options.cutStart && run.from <= first);
+  const goesAfter = (run: TagRun) => run.to > last || (!!options.cutEnd && run.to >= last);
+  const lineAt = (row: number) =>
+    surface.lines?.[row] ?? {
+      top: middle + row * lineHeight - lineHeight / 2,
+      bottom: middle + row * lineHeight + lineHeight / 2,
+      indent: 0,
+    };
 
   const rowsOf = (from: number, to: number, trimEnd: boolean): Row[] => {
     const rows = new Map<number, Row>();
@@ -210,21 +230,24 @@ export function tagShapes(
       const boxes = trimEnd && i === to ? word.trimmed : word.full;
       boxes.forEach((box, part) => {
         // the hyphen of a broken word is not part of its text
-        const right = part < boxes.length - 1 ? Math.min(width, box.right + 0.34 * em) : box.right;
+        const right =
+          part < boxes.length - 1 && !surface.printedHyphens
+            ? Math.min(width, box.right + 0.34 * em)
+            : box.right;
         const row = rows.get(box.row);
         if (row) {
           row.left = Math.min(row.left, box.left);
           row.right = Math.max(row.right, right);
           return;
         }
-        const center = middle + box.row * lineHeight;
+        const { top, bottom } = lineAt(box.row);
         rows.set(box.row, {
           row: box.row,
           left: box.left,
           right,
-          top: center - lineHeight / 2,
-          bottom: center + lineHeight / 2,
-          base: center + baseline,
+          top,
+          bottom,
+          base: (top + bottom) / 2 + baseline,
         });
       });
     }
@@ -341,11 +364,12 @@ export function tagShapes(
     const rows = rowsOf(run.from, run.to, false);
     const [top, bottom] = [rows[0], rows.at(-1)];
     if (run.lane >= MARGIN_LINES || !top || !bottom) return [];
-    const before = run.from < first;
-    const after = run.to > last;
+    const before = goesBefore(run);
+    const after = goesAfter(run);
     const y1 = before && throughGaps ? 0 : top.top + (before ? 0 : 0.08 * em);
     const y2 = after && throughGaps ? height : bottom.bottom - (after ? 0 : 0.08 * em);
-    const away = (0.34 + run.lane * 0.2) * em;
+    const [gap, next] = options.marginGap ?? [0.34, 0.2];
+    const away = (gap + run.lane * next) * em;
     // on the side of the column, not of the script, so not mirrored
     const at = round(marginSide === "left" ? -away : width + away);
     return [
@@ -399,8 +423,8 @@ export function tagShapes(
       });
     };
     return [
-      ...(run.from < first ? [] : mark(start, start.left - away, 1)),
-      ...(run.to > last ? [] : mark(end, end.right + away, -1)),
+      ...(goesBefore(run) ? [] : mark(start, start.left - away, 1)),
+      ...(goesAfter(run) ? [] : mark(end, end.right + away, -1)),
     ];
   }
 
@@ -409,14 +433,15 @@ export function tagShapes(
     const rows = rowsOf(run.from, run.to, false);
     const [start, end] = [rows[0], rows.at(-1)];
     if (!start || !end) return [];
-    const before = run.from < first;
-    const after = run.to > last;
+    const before = goesBefore(run);
+    const after = goesAfter(run);
     const aside = (0.12 - 0.08 * run.lane) * em;
     const inset = (0.07 + 0.08 * run.lane) * em;
     const radius = (run.kind === "circle" ? 0.55 : 0.04) * em;
-    const leftEdge = -aside;
+    // the start side follows the indent of a line, beside a large chapter number
+    const edge = (row: number) => lineAt(row).indent - aside;
     const rightEdge = width + aside;
-    const startLeft = before ? leftEdge : start.left - aside;
+    const startLeft = before ? edge(start.row) : start.left - aside;
     const endRight = after ? rightEdge : end.right + aside;
     const top = before ? (throughGaps ? 0 : start.top) : start.top + inset;
     const bottom = after ? (throughGaps ? height : end.bottom) : end.bottom - inset;
@@ -439,10 +464,10 @@ export function tagShapes(
         ),
         draw(
           [
-            [leftEdge, endTop],
+            [edge(end.row), endTop],
             [endRight, endTop],
             [endRight, bottom],
-            [leftEdge, bottom],
+            [edge(end.row), bottom],
           ],
           false,
         ),
@@ -469,22 +494,20 @@ export function tagShapes(
             [rightEdge, top],
             [rightEdge, bottom],
           ];
-    const startSide: Point[] = oneRow
-      ? [
-          [startLeft, bottom],
-          [startLeft, top],
-        ]
-      : startLeft > leftEdge + 0.5 && second
-        ? [
-            [leftEdge, bottom],
-            [leftEdge, second.top + inset],
-            [startLeft, second.top + inset],
-            [startLeft, top],
-          ]
-        : [
-            [leftEdge, bottom],
-            [leftEdge, top],
-          ];
+    // up the start side: a step where the indent of the lines changes, and to where the passage begins
+    let at = oneRow ? startLeft : edge(end.row);
+    const startSide: Point[] = [[at, bottom]];
+    const step = (to: number, lineTop: number) => {
+      if (Math.abs(to - at) <= 0.5) return;
+      const y = lineTop + (to > at ? inset : -inset);
+      startSide.push([at, y], [to, y]);
+      at = to;
+    };
+    if (second) {
+      for (let row = end.row - 1; row >= second.row; row--) step(edge(row), lineAt(row + 1).top);
+      step(startLeft, second.top);
+    }
+    startSide.push([at, top]);
     if (before && after) return [draw(startSide, false), draw(endSide, false)];
     if (after) return [draw([...startSide, ...endSide], false)];
     return [draw([...endSide, ...startSide], !before)];

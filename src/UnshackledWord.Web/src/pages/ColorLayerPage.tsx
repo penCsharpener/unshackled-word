@@ -9,6 +9,7 @@ import { ApiError, describeApiError } from "@/lib/api";
 import { useColorLayer } from "@/lib/colorLayers/queries";
 import { ActivateColorLayer } from "./colorLayers/ActivateColorLayer";
 import { ColorLayerDialog } from "./colorLayers/ColorLayerDialog";
+import { ColorRuleList } from "./colorLayers/ColorRuleList";
 import { ColorSpanList } from "./colorLayers/ColorSpanList";
 import { ColorStyleList } from "./colorLayers/ColorStyleList";
 import { DeleteColorLayer } from "./colorLayers/DeleteColorLayer";
@@ -67,6 +68,7 @@ export function ColorLayerPage() {
             label={t("colorLayers.tabs.label")}
             tabs={[
               { key: "styles", label: t("colorLayers.tabs.styles") },
+              { key: "rules", label: t("colorLayers.tabs.rules") },
               { key: "spans", label: t("colorLayers.tabs.spans") },
             ]}
             active={tab}
@@ -74,6 +76,8 @@ export function ColorLayerPage() {
           >
             {tab === "styles" ? (
               <ColorStyleList key={layer.id} layer={layer} />
+            ) : tab === "rules" ? (
+              <ColorRuleList key={layer.id} layer={layer} />
             ) : (
               <ColorSpanList key={layer.id} layer={layer} />
             )}

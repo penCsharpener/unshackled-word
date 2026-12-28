@@ -8,6 +8,17 @@ import { setActiveColorLayer } from "@/lib/colorLayers/choice";
 import { useColorChapter, useColorLayers } from "@/lib/colorLayers/queries";
 import type { ColorTagStore } from "@/lib/colorLayers/store";
 
+/** A layer that was deleted or hidden is switched off, with a note. */
+export function useColorLayerGone(gone: boolean) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  useEffect(() => {
+    if (!gone) return;
+    setActiveColorLayer(undefined);
+    toast.show(t("bible.colorTags.gone"), "info", { key: "colorLayerGone" });
+  }, [gone, toast, t]);
+}
+
 export interface ChapterColorTagsProps {
   layerId: number;
   chapter: { bookId: number; chapter: number } | null;
@@ -27,8 +38,6 @@ export function ChapterColorTags({
   verses,
   store,
 }: ChapterColorTagsProps) {
-  const { t } = useTranslation();
-  const toast = useToast();
   const layers = useColorLayers();
   const tags = useColorChapter(layerId, chapter, level);
   const layer = layers.data?.find((l) => l.id === layerId);
@@ -36,11 +45,7 @@ export function ChapterColorTags({
   const gone =
     (tags.error instanceof ApiError && tags.error.status === 404) ||
     (layers.isSuccess && !layers.isFetching && !layer);
-  useEffect(() => {
-    if (!gone) return;
-    setActiveColorLayer(undefined);
-    toast.show(t("bible.colorTags.gone"), "info", { key: "colorLayerGone" });
-  }, [gone, toast, t]);
+  useColorLayerGone(gone);
 
   const data = tags.data;
   useLayoutEffect(() => {

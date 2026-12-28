@@ -173,3 +173,58 @@ export class ColorTagStore {
     for (const listener of this.listeners) listener();
   }
 }
+
+/** One chapter of a book view: its words as running indexes of the Bible book. */
+export interface BookChapterTags extends ChapterTags {
+  /** Index of every word of `verses`, in order; undefined for a word the book did not lay out. */
+  indexes: readonly (number | undefined)[];
+}
+
+/**
+ * The same for the book view (roadmap 0044.7f): the runs of the chapters on screen in the word indexes of the book, asked
+ * for by the words a column holds.
+ */
+export class BookColorTagStore {
+  private runs: readonly PlacedRun[] = [];
+  private letters: ReadonlyMap<string, string> = new Map();
+  private columns = new Map<string, { signature: string; runs: readonly PlacedRun[] }>();
+  private listeners = new Set<() => void>();
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** The runs that touch the words `first` to `last`; the same array as long as they look the same. */
+  surfaceOf = (first: number, last: number): readonly PlacedRun[] | undefined => {
+    const own = this.runs.filter((run) => run.to >= first && run.from <= last);
+    if (own.length === 0) return undefined;
+    const key = `${first}:${last}`;
+    const signature = JSON.stringify(own);
+    const before = this.columns.get(key);
+    if (before?.signature === signature) return before.runs;
+    this.columns.set(key, { signature, runs: own });
+    return own;
+  };
+  lettersOf = (key: string): string => this.letters.get(key) ?? "";
+
+  /** Empty: no layer is on. */
+  set(chapters: readonly BookChapterTags[]): void {
+    const runs: PlacedRun[] = [];
+    const letters = new Map<string, string>();
+    for (const chapter of chapters) {
+      const found = chapterRuns(chapter);
+      for (const run of found.runs) {
+        const from = chapter.indexes[run.from];
+        const to = chapter.indexes[run.to];
+        if (from !== undefined && to !== undefined) runs.push({ ...run, from, to });
+      }
+      for (const [key, classes] of found.letters) letters.set(key, classes);
+    }
+    this.runs = runs;
+    this.letters = letters;
+    for (const listener of this.listeners) listener();
+  }
+}

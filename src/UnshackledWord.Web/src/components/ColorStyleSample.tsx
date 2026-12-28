@@ -10,8 +10,13 @@ export interface ColorStyleSampleProps {
   marks: ColorMarks;
   /** What is shown in the style, e.g. its meaning; default: a neutral word. */
   text?: string;
-  /** `word` (default): inline, all of the text is marked. `lines`: a neutral text over three lines per script. */
-  variant?: "word" | "lines";
+  /**
+   * `word` (default): inline, all of the text is marked. `lines`: a neutral text over three lines per script.
+   * `verse`: `words` as running text, of which those at the indexes `marked` are marked.
+   */
+  variant?: "word" | "lines" | "verse";
+  words?: readonly string[];
+  marked?: readonly number[];
 }
 
 /** Neutral texts, and which of their words are marked: from the middle of a line to the middle of the third. */
@@ -47,8 +52,20 @@ export const ColorStyleSample = memo(function ColorStyleSample({
   marks,
   text,
   variant = "word",
+  words: verse = [],
+  marked = [],
 }: ColorStyleSampleProps) {
   const { t } = useTranslation();
+  if (variant === "verse") {
+    return (
+      <div
+        data-theme="light"
+        className="rounded-md border border-border bg-bg px-4 py-2 font-scripture text-base leading-relaxed"
+      >
+        <MarkedWords words={verse} marks={marks} ranges={rangesOf(marked)} />
+      </div>
+    );
+  }
   if (variant === "lines") {
     return (
       <div
@@ -62,7 +79,12 @@ export const ColorStyleSample = memo(function ColorStyleSample({
             dir={lang === "he" ? "rtl" : "ltr"}
             className={`w-72 max-w-full px-3 ${lang === "de" ? "font-scripture" : "font-original"}`}
           >
-            <MarkedWords words={words} marks={marks} from={from} to={to} pointed={lang === "he"} />
+            <MarkedWords
+              words={words}
+              marks={marks}
+              ranges={[[from, to]]}
+              pointed={lang === "he"}
+            />
           </div>
         ))}
       </div>
@@ -74,21 +96,35 @@ export const ColorStyleSample = memo(function ColorStyleSample({
       data-theme="light"
       className="inline-block max-w-full break-words rounded-md border border-border bg-bg py-0.5 pr-3.5 pl-2.5 align-middle font-scripture text-base leading-relaxed"
     >
-      <MarkedWords words={words} marks={marks} from={0} to={words.length - 1} />
+      <MarkedWords words={words} marks={marks} ranges={[[0, words.length - 1]]} />
     </span>
   );
 });
 
+/** Neighbouring indexes as one range: a mark goes over the space between them. */
+function rangesOf(indexes: readonly number[]): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const index of [...indexes].sort((a, b) => a - b)) {
+    const last = ranges.at(-1);
+    if (last && index <= last[1] + 1) last[1] = index;
+    else ranges.push([index, index]);
+  }
+  return ranges;
+}
+
 interface MarkedWordsProps {
   words: readonly string[];
   marks: ColorMarks;
-  from: number;
-  to: number;
+  /** First and last index of every marked stretch. */
+  ranges: readonly (readonly [number, number])[];
   pointed?: boolean;
 }
 
-function MarkedWords({ words, marks, from, to, pointed }: MarkedWordsProps) {
-  const runs = useMemo<PlacedRun[]>(() => runsOfMarks(marks, from, to), [marks, from, to]);
+function MarkedWords({ words, marks, ranges, pointed }: MarkedWordsProps) {
+  const runs = useMemo<PlacedRun[]>(
+    () => ranges.flatMap(([from, to]) => runsOfMarks(marks, from, to)),
+    [marks, ranges],
+  );
   const letters = letterClasses(marks);
   return (
     <span className="relative block">
@@ -100,7 +136,11 @@ function MarkedWords({ words, marks, from, to, pointed }: MarkedWordsProps) {
             {index > 0 && " "}
             <span
               data-tag-word
-              className={letters && index >= from && index <= to ? letters : undefined}
+              className={
+                letters && ranges.some(([from, to]) => index >= from && index <= to)
+                  ? letters
+                  : undefined
+              }
             >
               {word}
             </span>

@@ -14,6 +14,7 @@ import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { WordToken } from "@/lib/bible/types";
 import { hasWordDetail, type WordSelectionStore } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
+import type { BookColorTagStore } from "@/lib/colorLayers/store";
 import { PAINT_HANDLE } from "@/lib/reading/useRangePaint";
 import { BookSelectionAction } from "./BookSelectionAction";
 import type { BookMarkStore } from "./bookMarks";
@@ -65,6 +66,8 @@ export interface BookWordButtonProps {
   words: WordSelectionStore;
   marks: BookMarkStore;
   speakers: SpeakerStore;
+  /** Bold and italic of a colour tag; all other marks are drawn behind the column. */
+  tags: Pick<BookColorTagStore, "subscribe" | "lettersOf">;
   events: BookWordEvents;
   index: number;
   /** as laid out; the word is plain text until its chapter is loaded */
@@ -90,6 +93,7 @@ export const BookWordButton = memo(function BookWordButton({
   words,
   marks,
   speakers,
+  tags,
   events,
   index,
   text,
@@ -108,6 +112,9 @@ export const BookWordButton = memo(function BookWordButton({
   );
   const speaker = useSyncExternalStore(speakers.subscribe, () =>
     key === undefined ? undefined : speakers.colorOf(key),
+  );
+  const letters = useSyncExternalStore(tags.subscribe, () =>
+    key === undefined ? "" : tags.lettersOf(key),
   );
   const page = useSyncExternalStore(marks.subscribe, () => marks.page(index));
   const passage = useSyncExternalStore(marks.subscribe, () => marks.inPassage(index));
@@ -145,7 +152,7 @@ export const BookWordButton = memo(function BookWordButton({
           onFocus: (e: FocusEvent) => events.hover(e, key),
           onBlur: events.unhover,
         })}
-      className={`p-0! ${wordClasses(page, mark, link)} ${inPassage ? "book-passage bg-mark-passage" : ""}`}
+      className={`p-0! ${wordClasses(page, mark, link)} ${inPassage ? "book-passage bg-mark-passage" : ""} ${letters}`}
     >
       {text}
     </Button>

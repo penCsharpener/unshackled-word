@@ -25,10 +25,41 @@ export interface ColorTagActionProps {
   level: number;
   /** The tag is saved: the selection goes. */
   onDone: () => void;
+  /**
+   * On a page of the book: the popup lies over the whole window, not inside the page, which is moved by a transform and
+   * clips what leaves it.
+   */
+  floating?: boolean;
+}
+
+/**
+ * Puts the floating popup under its button, inside the window. The bottom sheet of a narrow window goes to the top if the
+ * selection would be under it: a page of the book cannot be scrolled clear of it.
+ */
+function placeFloating(element: HTMLElement, anchor: DOMRect | undefined) {
+  if (!anchor) return;
+  const { clientWidth, clientHeight } = document.documentElement;
+  if (window.matchMedia?.("(width < 80rem)").matches) {
+    const under = anchor.bottom > clientHeight - element.offsetHeight;
+    element.style.top = under ? "0px" : "";
+    element.style.bottom = under ? "auto" : "";
+    return;
+  }
+  const { offsetWidth, offsetHeight } = element;
+  const below = anchor.bottom + offsetHeight <= clientHeight;
+  element.style.left = `${Math.max(0, Math.min(anchor.left, clientWidth - offsetWidth))}px`;
+  element.style.top = `${below ? anchor.bottom : Math.max(0, anchor.top - offsetHeight)}px`;
 }
 
 /** "Farbe" under a selection (roadmap 0044.6f): the styles of the own layer in use, a sheet at the bottom below 80rem. */
-export function ColorTagAction({ selection, verses, chapter, level, onDone }: ColorTagActionProps) {
+export function ColorTagAction({
+  selection,
+  verses,
+  chapter,
+  level,
+  onDone,
+  floating,
+}: ColorTagActionProps) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const userId = useAuth().user?.userId ?? null;
@@ -49,11 +80,14 @@ export function ColorTagAction({ selection, verses, chapter, level, onDone }: Co
     const element = panel.current;
     if (!open || !element) return;
     element.querySelector("button")?.focus({ preventScroll: true });
+    const anchor = trigger.current?.getBoundingClientRect();
+    if (floating) placeFloating(element, anchor);
     const box = element.getBoundingClientRect();
     if (getComputedStyle(element).position === "fixed") {
-      const anchor = trigger.current?.getBoundingClientRect();
-      if (anchor && anchor.bottom > box.top) window.scrollBy({ top: anchor.bottom - box.top });
-    } else {
+      if (!floating && anchor && anchor.bottom > box.top) {
+        window.scrollBy({ top: anchor.bottom - box.top });
+      }
+    } else if (!floating) {
       const over = box.right - document.documentElement.clientWidth;
       element.style.translate = over > 0 ? `${-over}px` : "";
     }
@@ -91,6 +125,32 @@ export function ColorTagAction({ selection, verses, chapter, level, onDone }: Co
     trigger.current?.querySelector("button")?.focus();
   }
 
+  const popup = (
+    <span
+      ref={panel}
+      className={`${floating ? "fixed" : "absolute start-0 top-full mt-1"} z-40 block max-h-80 w-64 overflow-y-auto whitespace-normal rounded-md border border-border bg-surface p-1 shadow-lg max-xl:fixed max-xl:inset-x-0 max-xl:top-auto max-xl:bottom-0 max-xl:max-h-1/2 max-xl:w-auto max-xl:p-3`}
+    >
+      {layer ? (
+        <ColorStylePicker
+          busy={busy}
+          styles={lastStyleFirst(layer.id, layer.styles)}
+          onStyle={(styleId) => void apply(styleId)}
+          onNewStyle={() => {
+            createStyle.reset();
+            setDialog("style");
+          }}
+        />
+      ) : (
+        <ColorStylePicker
+          busy={busy || layers.isPending}
+          layers={own}
+          onLayer={setActiveColorLayer}
+          onNewLayer={() => setDialog("layer")}
+        />
+      )}
+    </span>
+  );
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape of the popup inside
     <span ref={trigger} onKeyDown={onEscape} className="relative">
@@ -102,31 +162,17 @@ export function ColorTagAction({ selection, verses, chapter, level, onDone }: Co
       >
         {t("bible.colorTags.tag")}
       </Button>
-      {open && (
-        <span
-          ref={panel}
-          className="absolute start-0 top-full z-40 mt-1 block max-h-80 w-64 overflow-y-auto whitespace-normal rounded-md border border-border bg-surface p-1 shadow-lg max-xl:fixed max-xl:inset-x-0 max-xl:top-auto max-xl:bottom-0 max-xl:max-h-1/2 max-xl:w-auto max-xl:p-3"
-        >
-          {layer ? (
-            <ColorStylePicker
-              busy={busy}
-              styles={lastStyleFirst(layer.id, layer.styles)}
-              onStyle={(styleId) => void apply(styleId)}
-              onNewStyle={() => {
-                createStyle.reset();
-                setDialog("style");
-              }}
-            />
-          ) : (
-            <ColorStylePicker
-              busy={busy || layers.isPending}
-              layers={own}
-              onLayer={setActiveColorLayer}
-              onNewLayer={() => setDialog("layer")}
-            />
-          )}
-        </span>
-      )}
+      {open &&
+        (floating
+          ? createPortal(
+              // the text it tags is light, and presses here keep the selection
+              // biome-ignore lint/a11y/noStaticElementInteractions: Escape of the popup inside
+              <div data-note-selection="" data-theme="light" onKeyDown={onEscape}>
+                {popup}
+              </div>,
+              document.body,
+            )
+          : popup)}
       {dialog &&
         createPortal(
           // presses in the dialog keep the selection

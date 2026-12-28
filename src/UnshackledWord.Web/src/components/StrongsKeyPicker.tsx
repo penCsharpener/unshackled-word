@@ -1,9 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ApiError, describeApiErrors } from "@/lib/api";
+import { bibleApi } from "@/lib/bible/api";
 import { normalizeStrongsKey, type StrongsKeyValue } from "@/lib/composition/review";
 import { compositionReviewApi } from "@/lib/composition/reviewApi";
+import { grammarApi } from "@/lib/grammar/api";
 import { useOriginalSearch } from "@/lib/quality/queries";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Button } from "./Button";
@@ -24,7 +27,26 @@ export interface StrongsKeyPickerProps {
   excludeKey?: string;
   onChange: (value: StrongsKeyValue | null) => void;
   invalid?: boolean;
+  /**
+   * `public`: search and lookup of the public study tools (grammar lemmas, Strong's summary) for users who are no
+   * maintainers. Default: the maintainer endpoints.
+   */
+  source?: "maintainer" | "public";
 }
+
+/** A lexicon entry by its key; rejects with 404 when there is none. */
+const lookup = async (source: "maintainer" | "public", key: string): Promise<StrongsKeyValue> => {
+  const entry =
+    source === "public"
+      ? await bibleApi.strongsSummary(key)
+      : await compositionReviewApi.entry(key).then((e) => ({ ...e, strongs: e.key }));
+  return {
+    strongs: entry.strongs,
+    lemma: entry.lemma,
+    transliteration: entry.transliteration,
+    gloss: entry.gloss,
+  };
+};
 
 interface Hit {
   strongs: string;
@@ -39,7 +61,7 @@ interface Hit {
  * the lemma search of the editor pages) on `TextField` + `SuggestionList`. A typed full key (`H1254A`) is offered
  * as its own entry. Every pick is resolved against the lexicon (`GET api/maintainer/composition/entries/{key}`), so
  * a number without its letter that the lexicon only knows with one (`H1254` vs. `H1254A`) is refused at once.
- * Maintainer only (roadmap 0034.13f).
+ * The default source is for maintainers only (roadmap 0034.13f); `source="public"` for every user (roadmap 0044.8f).
  */
 export function StrongsKeyPicker({
   label,
@@ -48,6 +70,7 @@ export function StrongsKeyPicker({
   excludeKey,
   onChange,
   invalid,
+  source = "maintainer",
 }: StrongsKeyPickerProps) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -56,7 +79,14 @@ export function StrongsKeyPicker({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const debounced = useDebouncedValue(text.trim(), DEBOUNCE_MS);
-  const search = useOriginalSearch(debounced, value === null);
+  const isPublic = source === "public";
+  const maintainerSearch = useOriginalSearch(debounced, value === null && !isPublic);
+  const publicSearch = useQuery({
+    queryKey: ["strongsKeyPicker", debounced],
+    queryFn: ({ signal }) => grammarApi.search(debounced, "all", signal),
+    enabled: isPublic && value === null && debounced.length > 0,
+  });
+  const search = isPublic ? publicSearch : maintainerSearch;
 
   if (value) {
     return (
@@ -88,7 +118,14 @@ export function StrongsKeyPicker({
   }
 
   const typedKey = normalizeStrongsKey(text);
-  const candidates = search.data?.candidates ?? [];
+  // a lemma with several parts of speech is listed once
+  const candidates = isPublic
+    ? [...new Map((publicSearch.data ?? []).map((h) => [h.strongs, h])).values()].map((h) => ({
+        ...h,
+        occurrences: h.count,
+        lang: h.strongs.charAt(0) as "G" | "H",
+      }))
+    : (maintainerSearch.data?.candidates ?? []);
   const hits: Hit[] = candidates
     .filter((c) => c.strongs !== excludeKey)
     .slice(0, MAX_HITS)
@@ -121,16 +158,11 @@ export function StrongsKeyPicker({
     if (!hit) return;
     setChecking(true);
     setError("");
-    compositionReviewApi.entry(hit.strongs).then(
+    lookup(source, hit.strongs).then(
       (entry) => {
         setChecking(false);
         setText("");
-        onChange({
-          strongs: entry.key,
-          lemma: entry.lemma,
-          transliteration: entry.transliteration,
-          gloss: entry.gloss,
-        });
+        onChange(entry);
       },
       (err: unknown) => {
         setChecking(false);

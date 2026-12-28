@@ -1,3 +1,4 @@
+import { PARAGRAPH_INDENT } from "./bookLayout";
 import type { LineBox, TagSurface, WordBox } from "./colorShapes";
 
 /** Punctuation after a word, German, Greek and Hebrew: an underline ends before it. */
@@ -13,6 +14,88 @@ function baselineBelowMiddle(style: CSSStyleDeclaration): number {
   const metrics = canvas.measureText("x");
   return (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2;
 }
+
+/** What a surface draws from: the boxes of its words by running index, and the options only the page knows. */
+export interface Measured {
+  surface: TagSurface;
+  boxes: WordBox[];
+  options?: { cutStart?: boolean; cutEnd?: boolean };
+}
+
+/** The words of a book column, as running indexes of the Bible book. */
+export interface ColumnWords {
+  first: number;
+  last: number;
+  /** The first word is the rest of a broken one, the last one its beginning. */
+  cutStart: boolean;
+  cutEnd: boolean;
+}
+
+/**
+ * The words of one book column (roadmap 0044.7f): rows are its lines, whatever their height, and a word without an element
+ * (not loaded yet, another Bible book) keeps its place in the index.
+ */
+export function measureColumn(host: HTMLElement, column: ColumnWords): Measured | undefined {
+  const lines = [...host.querySelectorAll<HTMLElement>(":scope > .book-line")];
+  if (!lines[0]?.getClientRects().length) return undefined;
+  host.classList.add("tag-measuring");
+  try {
+    const style = getComputedStyle(host);
+    const em = Number.parseFloat(style.fontSize);
+    const origin = host.getBoundingClientRect();
+    const boxes: WordBox[] = Array.from(
+      { length: Math.max(column.last - column.first + 1, 0) },
+      () => ({ full: [], trimmed: [] }),
+    );
+    const range = document.createRange();
+    const rows = lines.map((line, row) => {
+      const rect = line.getBoundingClientRect();
+      for (const word of line.querySelectorAll<HTMLElement>("[data-word-index]")) {
+        const box = boxes[Number(word.dataset.wordIndex) - column.first];
+        const text = word.firstChild;
+        if (!box || !(text instanceof Text)) continue;
+        const add = (into: LineBox[], end: number) => {
+          range.setStart(text, 0);
+          range.setEnd(text, end);
+          for (const r of range.getClientRects()) {
+            if (r.width <= 0.2) continue;
+            into.push({ row, left: r.left - origin.left, right: r.right - origin.left });
+          }
+        };
+        add(box.full, text.data.length);
+        const letters = text.data.replace(PUNCTUATION, "").length;
+        add(box.trimmed, letters > 0 ? letters : text.data.length);
+      }
+      return {
+        top: rect.top - origin.top,
+        bottom: rect.bottom - origin.top,
+        // the outline follows the room of the chapter number, not the indent of a paragraph
+        indent: beyondParagraph(Number.parseFloat(getComputedStyle(line).paddingInlineStart), em),
+      };
+    });
+    const lineHeight = 1.25 * em;
+    return {
+      boxes,
+      surface: {
+        width: origin.width,
+        height: origin.height,
+        em,
+        lineHeight,
+        middle: lineHeight / 2,
+        baseline: baselineBelowMiddle(style),
+        rtl: false,
+        lines: rows,
+        printedHyphens: true,
+      },
+      options: { cutStart: column.cutStart, cutEnd: column.cutEnd },
+    };
+  } finally {
+    host.classList.remove("tag-measuring");
+  }
+}
+
+const beyondParagraph = (indent: number, em: number) =>
+  indent > (PARAGRAPH_INDENT + 0.1) * em ? indent : 0;
 
 /** Positions of the words relative to `host`, whose text has one font size; undefined while nothing is laid out. */
 export function measureWords(

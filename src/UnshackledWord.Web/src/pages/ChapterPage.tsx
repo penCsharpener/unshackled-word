@@ -138,7 +138,11 @@ export function ChapterPage() {
   const { t } = useTranslation();
   useChapterOpenEvent(books, ref);
   if (view === "book" && books && ref) {
-    return <BookReaderPage books={books} chapterRef={ref} />;
+    return (
+      <LightSurfacesContext value={layerId !== undefined}>
+        <BookReaderPage books={books} chapterRef={ref} />
+      </LightSurfacesContext>
+    );
   }
   // the running text must not start on the way to the book: it would fetch and follow the link itself
   if (view === "book" && structure.isPending) {

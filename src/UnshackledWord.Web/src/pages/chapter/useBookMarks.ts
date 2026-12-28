@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { type ReactNode, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { noteTarget } from "@/components/NotesOverlay";
 import type { VerseWords } from "@/lib/bible/types";
@@ -50,6 +50,8 @@ export interface BookMarksOptions {
   chapterName: (chapter: number) => string;
   selection: WordSelection | undefined;
   reanchoring: boolean;
+  /** What stands beside "Notiz" under a selection of `chapter` ("Farbe"); stable. */
+  actionExtra?: (selection: WordSelection, chapter: number) => ReactNode;
   /** stable */
   onAct: (target: NoteTarget) => void;
   /** stable */
@@ -73,6 +75,7 @@ export function useBookMarks(options: BookMarksOptions) {
     notes,
     selection,
     reanchoring,
+    actionExtra,
     onAct,
     onCancel,
   } = options;
@@ -109,6 +112,7 @@ export function useBookMarks(options: BookMarksOptions) {
                 pending: selection?.pending === true,
                 onAct,
                 onCancel,
+                extra: reanchoring ? undefined : selection && actionExtra?.(selection, number),
               },
             };
           }

@@ -2,10 +2,14 @@ import { ApiError, api } from "@/lib/api";
 import type {
   ColorChapter,
   ColorLayer,
+  ColorOccurrence,
+  ColorRulePreview,
+  ColorRulePreviewRequest,
   ColorSpanPage,
   ColorStyleTags,
   ColorStyleUsage,
   CreateColorSpanRequest,
+  SaveColorRuleRequest,
   SaveColorStyleRequest,
 } from "./types";
 
@@ -19,6 +23,9 @@ export const colorLayerKeys = {
   spans: ["colorLayers", "spans"] as const,
   spanPage: (id: number, userId: number | null, page: number, level: number) =>
     ["colorLayers", "spans", id, userId, page, level] as const,
+  previews: ["colorLayers", "preview"] as const,
+  preview: (userId: number | null, body: ColorRulePreviewRequest) =>
+    ["colorLayers", "preview", userId, body] as const,
   chapters: ["colorLayers", "chapter"] as const,
   chapter: (id: number, userId: number | null, bookId: number, chapter: number, level: number) =>
     ["colorLayers", "chapter", id, userId, bookId, chapter, level] as const,
@@ -48,6 +55,21 @@ export const colorLayerApi = {
     api.put<ColorChapter>(`${BASE}/${id}/spans/${spanId}`, body),
   removeSpan: (id: number, spanId: number, level: number) =>
     api.delete<ColorChapter>(`${BASE}/${id}/spans/${spanId}?level=${level}`),
+  /** The writes on rules and exceptions answer the layer. */
+  createRule: (id: number, body: SaveColorRuleRequest) =>
+    api.post<ColorLayer>(`${BASE}/${id}/bulkTags`, body),
+  updateRule: (id: number, ruleId: number, body: SaveColorRuleRequest) =>
+    api.put<ColorLayer>(`${BASE}/${id}/bulkTags/${ruleId}`, body),
+  removeRule: (id: number, ruleId: number) =>
+    api.delete<ColorLayer>(`${BASE}/${id}/bulkTags/${ruleId}`),
+  addException: (id: number, ruleId: number, at: ColorOccurrence) =>
+    api.put<ColorLayer>(`${BASE}/${id}/bulkTags/${ruleId}/exceptions`, at),
+  removeException: (id: number, ruleId: number, at: ColorOccurrence) =>
+    api.delete<ColorLayer>(
+      `${BASE}/${id}/bulkTags/${ruleId}/exceptions?lxxRefId=${at.lxxRefId}&position=${at.position}&occurrence=${at.occurrence}`,
+    ),
+  previewRule: (body: ColorRulePreviewRequest, signal?: AbortSignal) =>
+    api.post<ColorRulePreview>(`${BASE}/bulkTags/preview`, body, signal),
   /** Without `tags` a style in use is refused, see `styleUsage`. */
   removeStyle: (id: number, styleId: number, tags?: ColorStyleTags) => {
     const query = !tags ? "" : "moveTo" in tags ? `?moveTo=${tags.moveTo}` : "?withTags=true";

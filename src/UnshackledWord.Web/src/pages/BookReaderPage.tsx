@@ -65,15 +65,19 @@ import type {
 import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import { wordKey } from "@/lib/bible/words";
+import { useActiveColorLayer } from "@/lib/colorLayers/choice";
+import { BookColorTagStore } from "@/lib/colorLayers/store";
 import type { Note, NoteTarget } from "@/lib/notes/api";
 import { chapterNotesQuery } from "@/lib/notes/queries";
-import type { WordPoint } from "@/lib/notes/selection";
+import type { WordPoint, WordSelection } from "@/lib/notes/selection";
 import { useShowOthersNotes } from "@/lib/notes/showOthers";
 import { useReadingTracking } from "@/lib/reading/settings";
 import { useRangePaint } from "@/lib/reading/useRangePaint";
 import { useReaderLevel } from "@/lib/revision/readerLevel";
 import { useAfterPaint } from "@/lib/useAfterPaint";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
+import { BookColorTags } from "./chapter/BookColorTags";
+import { BookColumnTags } from "./chapter/BookColumnTags";
 import { BookOriginalCard } from "./chapter/BookOriginalCard";
 import {
   type BookOriginalEvents,
@@ -89,6 +93,7 @@ import {
 import { BookMarkStore, type BookNoteEntry, BookNoteMarkers } from "./chapter/bookMarks";
 import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bookReading";
 import { ChapterMenu } from "./chapter/ChapterMenu";
+import { ColorTagAction } from "./chapter/ColorTagAction";
 import { ColumnToggles } from "./chapter/ColumnToggles";
 import { type EditorRequest, requestEditor } from "./chapter/editorHandoff";
 import { MaculaFooter } from "./chapter/MaculaFooter";
@@ -222,6 +227,9 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   // Speaker colours (roadmap 0041.5f): the words subscribe to the store, so a change of the setting renders none
   const speakerSetting = useSpeakerSetting();
   const [speakerStore] = useState(() => new SpeakerStore());
+  // Colour layer (roadmap 0044.7f): `BookColorTags` in the page bar fills the store, every column draws behind its words
+  const layerId = useActiveColorLayer();
+  const [tagStore] = useState(() => new BookColorTagStore());
   const layout = useReaderLayout();
   const detailId = useId();
   const sorted = useMemo(() => [...books].sort((a, b) => a.id - b.id), [books]);
@@ -704,6 +712,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
               words={selection}
               marks={marks}
               speakers={speakerStore}
+              tags={tagStore}
               events={paneEvents}
               index={index}
               text={word.text}
@@ -725,6 +734,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     paneEvents,
     detailId,
     wordLabel,
+    tagStore,
   ]);
   const { tskTools, renderSheetTool } = useStudyViews({
     side,
@@ -793,7 +803,18 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   });
   const legend = useMemo(
     () =>
-      speakerSetting === "off" ? undefined : (
+      // speaker colours and a layer are separate views, so only one of the two is on
+      layerId !== undefined ? (
+        <BookColorTags
+          layerId={layerId}
+          bookId={ref.bookId}
+          level={reader.level}
+          chapters={chapters}
+          versesOf={versesOf}
+          starts={starts}
+          store={tagStore}
+        />
+      ) : speakerSetting === "off" ? undefined : (
         <SpeakerLegend
           variant="bar"
           entries={speakers.entries}
@@ -802,7 +823,19 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           onRetry={speakers.retry}
         />
       ),
-    [speakerSetting, speakers.entries, speakers.status, speakers.retry],
+    [
+      layerId,
+      ref.bookId,
+      reader.level,
+      chapters,
+      versesOf,
+      starts,
+      tagStore,
+      speakerSetting,
+      speakers.entries,
+      speakers.status,
+      speakers.retry,
+    ],
   );
 
   // a hovered reference or similar verse of a panel marks its words on the page
@@ -990,8 +1023,28 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     },
     cancelSelection: () => noteSelection.setSelection(undefined),
   });
+  const actionExtra = useCallback(
+    (selected: WordSelection, chapter: number) =>
+      signedIn ? (
+        <ColorTagAction
+          floating
+          // the points of the book count the chapter into the verse
+          selection={{
+            ...selected,
+            anchor: { ...selected.anchor, verse: selected.anchor.verse % 1000 },
+            focus: { ...selected.focus, verse: selected.focus.verse % 1000 },
+          }}
+          verses={versesOf.get(chapter) ?? []}
+          chapter={{ bookId: ref.bookId, chapter }}
+          level={reader.level}
+          onDone={cancelSelection}
+        />
+      ) : undefined,
+    [signedIn, versesOf, ref.bookId, reader.level, cancelSelection],
+  );
   useBookMarks({
     marks,
+    actionExtra,
     starts,
     tokens,
     versesOf,
@@ -1071,6 +1124,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             words={selection}
             marks={marks}
             speakers={speakerStore}
+            tags={tagStore}
             events={events}
             index={index - offset}
             text={text}
@@ -1089,6 +1143,16 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
             {text}
           </Button>
         ),
+      renderSurface: ({ first, last, cutStart, cutEnd }, margin) => (
+        <BookColumnTags
+          store={tagStore}
+          first={first - offset}
+          last={last - offset}
+          cutStart={cutStart}
+          cutEnd={cutEnd}
+          margin={margin}
+        />
+      ),
       renderOriginal: (item) => (
         <BookOriginalWord
           item={item}
@@ -1147,6 +1211,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     cardId,
     originalEvents,
     originalLabels,
+    tagStore,
   ]);
 
   const keys = useStableCallbacks({
@@ -1379,6 +1444,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         className="book-layout"
         data-columns={side.columns}
         data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
+        data-tagged={layerId === undefined ? undefined : ""}
       >
         {leftMode && panelOf("left", leftMode)}
         <BookView

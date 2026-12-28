@@ -1,5 +1,10 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
-import { measureWords } from "@/lib/bible/colorMeasure";
+import {
+  type ColumnWords,
+  type Measured,
+  measureColumn,
+  measureWords,
+} from "@/lib/bible/colorMeasure";
 import {
   type PlacedRun,
   type ShapeOptions,
@@ -34,6 +39,13 @@ const STROKE: Record<TagColor, string> = {
   grey: "stroke-tag-grey-line",
 };
 
+interface Drawing {
+  shapes: TagShape[];
+  viewBox?: string;
+}
+
+const NOTHING: Drawing = { shapes: [] };
+
 export interface ColorTagLayerProps extends Omit<ShapeOptions, "first"> {
   /** The marks with their places (`placeRuns`); a stable array, a new one measures again. */
   runs: readonly PlacedRun[];
@@ -43,6 +55,11 @@ export interface ColorTagLayerProps extends Omit<ShapeOptions, "first"> {
   words?: string;
   /** Measures only while the parent is near the viewport. */
   lazy?: boolean;
+  /**
+   * The surface of a book column instead: `first` and `words` come from it. Its lines are fixed and its lengths are em,
+   * so zooming only scales the drawing and measures nothing. Must be stable.
+   */
+  column?: ColumnWords;
 }
 
 /**
@@ -58,30 +75,58 @@ export const ColorTagLayer = memo(function ColorTagLayer({
   throughGaps,
   underlines,
   pointed,
+  marginGap,
   lazy,
+  column,
 }: ColorTagLayerProps) {
   const ref = useRef<SVGSVGElement>(null);
-  const [shapes, setShapes] = useState<TagShape[]>([]);
+  const [{ shapes, viewBox }, setDrawing] = useState<Drawing>(NOTHING);
 
   useLayoutEffect(() => {
     const svg = ref.current;
     const host = svg?.parentElement;
     if (!svg || !host) return;
     let near = !lazy || typeof IntersectionObserver === "undefined";
+    // size of the last measurement in em
+    let size: readonly [number, number] | undefined;
+    const sizeNow = (): [number, number] => {
+      const em = Number.parseFloat(getComputedStyle(host).fontSize) || 16;
+      return [host.offsetWidth / em, host.offsetHeight / em];
+    };
     const measure = () => {
       if (!near) return;
-      const measured =
-        runs.length > 0 ? measureWords(host, [...host.querySelectorAll(words)]) : undefined;
-      const next = measured
-        ? tagShapes(measured.boxes, runs, measured.surface, {
-            first,
-            marginSide,
-            throughGaps,
-            underlines,
-            pointed,
-          })
-        : [];
-      setShapes((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+      let measured: Measured | undefined;
+      if (runs.length > 0) {
+        measured = column
+          ? measureColumn(host, column)
+          : measureWords(host, [...host.querySelectorAll(words)]);
+      }
+      size = column && measured ? sizeNow() : undefined;
+      const next: Drawing = measured
+        ? {
+            shapes: tagShapes(measured.boxes, runs, measured.surface, {
+              first: column?.first ?? first,
+              marginSide,
+              marginGap,
+              throughGaps,
+              underlines,
+              pointed,
+              ...measured.options,
+            }),
+            viewBox: column
+              ? `0 0 ${measured.surface.width} ${measured.surface.height}`
+              : undefined,
+          }
+        : NOTHING;
+      setDrawing((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+    };
+    const resized = () => {
+      if (size) {
+        const [width, height] = sizeNow();
+        // a zoomed column is the same column
+        if (Math.abs(width - size[0]) < 0.1 && Math.abs(height - size[1]) < 0.1) return;
+      }
+      measure();
     };
     measure();
     if (runs.length === 0) return;
@@ -97,7 +142,7 @@ export const ColorTagLayer = memo(function ColorTagLayer({
         );
     visible?.observe(host);
 
-    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(resized);
     resize?.observe(host);
     // an arriving marker can move words without changing the height; the shapes themselves do not count
     const text = new MutationObserver((records) => {
@@ -111,12 +156,14 @@ export const ColorTagLayer = memo(function ColorTagLayer({
       text.disconnect();
       document.fonts?.removeEventListener("loadingdone", measure);
     };
-  }, [runs, first, words, marginSide, throughGaps, underlines, pointed, lazy]);
+  }, [runs, first, words, marginSide, marginGap, throughGaps, underlines, pointed, lazy, column]);
 
   return (
     <svg
       ref={ref}
       aria-hidden="true"
+      viewBox={viewBox}
+      preserveAspectRatio={viewBox && "none"}
       className="pointer-events-none absolute inset-0 size-full overflow-visible"
     >
       {shapes.map((shape, index) => {

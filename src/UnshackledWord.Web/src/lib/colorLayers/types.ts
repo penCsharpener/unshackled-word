@@ -42,6 +42,85 @@ export interface ColorLayer {
   bulkTagCount: number;
   /** In the order of the legend. */
   styles: ColorStyle[];
+  /** The rules in their order; only in the answer for one layer. */
+  bulkTags?: ColorRule[];
+}
+
+export type ColorWordClass = "person" | "place" | "people" | "cardinal" | "ordinal";
+
+export const COLOR_WORD_CLASSES: readonly ColorWordClass[] = [
+  "person",
+  "place",
+  "people",
+  "cardinal",
+  "ordinal",
+];
+
+/** What a rule names: word classes and Strong's keys, and the keys it never hits. */
+export interface ColorRuleTargets {
+  wordClasses: ColorWordClass[];
+  keys: string[];
+  excludedKeys: string[];
+}
+
+/** One rule (bulk tag) of a layer. */
+export interface ColorRule extends ColorRuleTargets {
+  id: number;
+  styleId: number;
+  sortOrder: number;
+  /** Source words of the whole Bible the rule hits, without the exceptions. */
+  hitCount: number;
+  exceptionCount: number;
+}
+
+/** One source word, addressed as in the tags. */
+export interface ColorOccurrence {
+  lxxRefId: number;
+  position: number;
+  occurrence: number;
+}
+
+export interface SaveColorRuleRequest extends ColorRuleTargets {
+  styleId: number;
+  sortOrder?: number;
+  /** Only when creating. */
+  exceptions?: ColorOccurrence[];
+}
+
+export interface ColorRulePreviewRequest extends ColorRuleTargets {
+  layerId?: number;
+  bulkTagId?: number;
+  exceptions?: ColorOccurrence[];
+  book?: number;
+  page: number;
+  onlyExceptions?: boolean;
+}
+
+export interface ColorHitCount {
+  sourceWords: number;
+  germanWords: number;
+}
+
+/** One hit with its verse in the Elb1871; `hits` are the positions of `words` the rule colours. */
+export interface ColorHit extends ColorOccurrence {
+  bibleBookId: number;
+  chapter: number;
+  verse: number;
+  strongs: string;
+  original: string;
+  excluded: boolean;
+  words: { position: number; text: string }[];
+  hits: number[];
+}
+
+export interface ColorRulePreview {
+  oldTestament: ColorHitCount;
+  newTestament: ColorHitCount;
+  keys: (ColorHitCount & { strongs: string })[];
+  page: number;
+  pageSize: number;
+  total: number;
+  occurrences: ColorHit[];
 }
 
 export interface SaveColorStyleRequest extends ColorMarks {

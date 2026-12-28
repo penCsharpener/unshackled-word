@@ -28,20 +28,31 @@ export function useColorLayer(id: number | undefined) {
 }
 
 /** What a layer shows in a chapter; asked for only while a layer is chosen. 404: the layer is gone or hidden. */
+export function colorChapterQuery(
+  layerId: number | undefined,
+  userId: number | null,
+  ref: { bookId: number; chapter: number } | null,
+  level: number,
+) {
+  const { bookId = 0, chapter = 0 } = ref ?? {};
+  return {
+    queryKey: colorLayerKeys.chapter(layerId ?? 0, userId, bookId, chapter, level),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      colorLayerApi.chapter(layerId as number, bookId, chapter, level, signal),
+    retry: (count: number, error: Error) =>
+      !(error instanceof ApiError && error.status === 404) && retryUnlessRateLimited(count, error),
+  };
+}
+
 export function useColorChapter(
   layerId: number | undefined,
   ref: { bookId: number; chapter: number } | null,
   level: number,
 ) {
   const { status, user } = useAuth();
-  const { bookId = 0, chapter = 0 } = ref ?? {};
   return useQuery({
-    queryKey: colorLayerKeys.chapter(layerId ?? 0, user?.userId ?? null, bookId, chapter, level),
-    queryFn: ({ signal }) =>
-      colorLayerApi.chapter(layerId as number, bookId, chapter, level, signal),
+    ...colorChapterQuery(layerId, user?.userId ?? null, ref, level),
     enabled: status !== "loading" && layerId !== undefined && ref !== null,
-    retry: (count, error) =>
-      !(error instanceof ApiError && error.status === 404) && retryUnlessRateLimited(count, error),
   });
 }
 

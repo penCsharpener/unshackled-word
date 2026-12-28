@@ -3045,6 +3045,13 @@ main:has(> .book-layout) {
   left: 100%;
   margin-left: 0.55em;
 }
+/* with a colour layer the margin line runs between the text and the verse numbers, which stand further out */
+.book-layout[data-tagged] .book-column[data-margin="left"] .book-margin {
+  margin-right: 1em;
+}
+.book-layout[data-tagged] .book-column[data-margin="right"] .book-margin {
+  margin-left: 1em;
+}
 .book-column[data-margin="right"] .book-notes {
   order: 1;
 }

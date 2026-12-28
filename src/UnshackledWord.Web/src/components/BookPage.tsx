@@ -12,6 +12,7 @@ import {
   titleLines,
   usedLines,
 } from "@/lib/bible/bookLayout";
+import type { ColumnWords } from "@/lib/bible/colorMeasure";
 
 /** Puts CSS custom properties on an element (no inline styles); `index.css` turns them into lengths. */
 const properties = (values: Record<`--${string}`, number>) => (element: HTMLElement | null) => {
@@ -35,6 +36,24 @@ export interface BookPageContent {
   renderOriginal?: (item: BookLineItem) => ReactNode;
   /** What else stands in the margin of a line holding the words `from` to `to` (both included): note markers. German only. */
   renderMargin?: (from: number, to: number) => ReactNode;
+  /** What is drawn behind a column with German words (colour tags): the first child of the column. */
+  renderSurface?: (words: ColumnWords, margin: "left" | "right") => ReactNode;
+}
+
+/** The German words of a column; `undefined` if it holds none. */
+function columnWords({ lines }: BookColumn): ColumnWords | undefined {
+  const items = lines.flatMap((line) =>
+    line.kind === "text" && !line.script ? line.items.filter((item) => item.word !== null) : [],
+  );
+  const first = items[0];
+  const last = items.at(-1);
+  if (first?.word == null || last?.word == null) return undefined;
+  return {
+    first: first.word,
+    last: last.word,
+    cutStart: first.part === "end",
+    cutEnd: last.part === "start",
+  };
 }
 
 const directionOf = (lang: string) => (lang === "he" ? "rtl" : "ltr");
@@ -203,6 +222,10 @@ export const BookPage = memo(function BookPage({
       </p>
       {page.columns.map((column, index) => {
         const lang = languageOf(column);
+        // verse numbers stand in the outer margin
+        const margin =
+          geometry.columns === 2 ? (index === 0 ? "left" : "right") : left ? "left" : "right";
+        const words = content?.renderSurface && columnWords(column);
         return (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: a page has its columns in place
@@ -211,11 +234,9 @@ export const BookPage = memo(function BookPage({
             dir={lang === "he" ? "rtl" : undefined}
             ref={properties({ "--book-column": index, "--book-tracking": column.tracking ?? 0 })}
             className="book-column"
-            // verse numbers stand in the outer margin
-            data-margin={
-              geometry.columns === 2 ? (index === 0 ? "left" : "right") : left ? "left" : "right"
-            }
+            data-margin={margin}
           >
+            {words && content?.renderSurface?.(words, margin)}
             {column.lines.map((line, row) =>
               line.kind === "space" ? (
                 <div
