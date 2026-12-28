@@ -88,6 +88,29 @@ public class LxxAgentDatabaseTests
     });
 
     /// <summary>
+    /// STEP numbers verses the English way, the units the Hebrew way: every unit gets the words of its own Hebrew verse. Ps 51:1/2 share STEP's title verse
+    /// 51:0, Ps 51:3 is STEP 51:1, 1Sam 21:1 sits at the end of STEP 20:42, Ps 13:6 is STEP 13:5 and 13:6, Jes 9:1 is STEP 9:2.
+    /// </summary>
+    [Theory]
+    [InlineData(19_051_001, "למנצח", 3)]
+    [InlineData(19_051_002, "בבוא", 9)]
+    [InlineData(19_051_003, "חנני", 7)]
+    [InlineData(9_021_001, "ויקם", 5)]
+    [InlineData(19_013_006, "ואני", 11)]
+    [InlineData(23_009_001, "העם", 12)]
+    public async Task HebrewWords_WhereStepNumbersDiffer_AreThoseOfTheUnitsHebrewVerse(int hebRefId, string first, int count) => await WithTransactionAsync(async (c, t) =>
+    {
+        var imported = await c.ExecuteScalarAsync<bool>("""SELECT EXISTS (SELECT 1 FROM "unshackled-word"."LxxVerses" l WHERE l."HebRefId" = @hebRefId)""", new { hebRefId }, t);
+        Assert.SkipWhen(!imported, "The LXX text is not imported.");
+
+        var hebrew = (await c.QueryAsync<AgentSourceWordRow>(LxxAgentSql.HebrewWords, new { HebRefIds = new[] { hebRefId } }, t)).ToList();
+
+        hebrew.ShouldAllBe(h => h.RefId == hebRefId);
+        hebrew.Select(h => h.Position).ShouldBe(Enumerable.Range(1, count));
+        new string([.. hebrew[0].Text.Where(ch => ch is >= 'א' and <= 'ת')]).ShouldBe(first);
+    });
+
+    /// <summary>
     /// The regression of 0028.7: an LXX proposal for Gen 1:1 supersedes only the open LXX proposal of the same unit (text form, subverse), never an open
     /// Hebrew mapping proposal of Gen 1:1; a second Hebrew proposal still supersedes the first one.
     /// </summary>

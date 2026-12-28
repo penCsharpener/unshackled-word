@@ -143,22 +143,40 @@ public static class LxxAgentSql
                                        , w."Position"
                                 """;
 
-    /// <summary>The STEP Hebrew words of the units' Hebrew verses (<c>StepHebrewWords.LxxRefId</c> = Elberfelder HebRefId, as the mapping uses it).</summary>
+    /// <summary>
+    /// The STEP Hebrew words of the units' Hebrew verses, <c>RefId</c> = the unit's HebRefId (Hebrew counting). <c>StepHebrewWords.LxxRefId</c> counts the
+    /// English way, so the candidate STEP verses are the units' <c>LxxRefId</c> (plus its siblings in <c>BibleVerseCountingMapping</c>, for a Hebrew verse that
+    /// spans two), and of those only the words whose own Hebrew verse (<c>AltChapter</c>/<c>AltVerse</c>, empty = same as <c>LxxRefId</c>) is the unit's one.
+    /// </summary>
     public const string HebrewWords = """
+                                      WITH unit_verses AS (SELECT DISTINCT l."HebRefId"
+                                                                , l."LxxRefId"
+                                                           FROM "unshackled-word"."LxxVerses" l
+                                                           WHERE 1=1
+                                                               AND l."HebRefId" = ANY(@HebRefIds))
+                                         , step_verses AS (SELECT u."HebRefId"
+                                                                , u."LxxRefId" "StepRef"
+                                                           FROM unit_verses u
+                                                           UNION
+                                                           SELECT u."HebRefId"
+                                                                , sibling."LxxRefId"
+                                                           FROM unit_verses u
+                                                               JOIN "unshackled-word"."BibleVerseCountingMapping" m ON m."HebRefId" = u."HebRefId" AND m."LxxRefId" = u."LxxRefId"
+                                                               JOIN "unshackled-word"."BibleVerseCountingMapping" sibling ON sibling."HebRefId" = m."HebRefId")
                                       SELECT shw."Id"
-                                           , shw."LxxRefId" "RefId"
-                                           , shw."PositionInVerse" "Position"
+                                           , sv."HebRefId" "RefId"
+                                           , (row_number() OVER (PARTITION BY sv."HebRefId" ORDER BY sv."StepRef", shw."PositionInVerse", shw."Id"))::int4 "Position"
                                            , shw."Hebrew" "Text"
                                            , shw."RootDisambiguatedStrongsInstance" "Strongs"
                                            , shw."Gloss"
                                            , shw."Grammar" "Morphology"
                                            , shw."ExpandedStrongTags"
-                                      FROM "unshackled-word"."StepHebrewWords" shw
+                                      FROM step_verses sv
+                                          JOIN "unshackled-word"."StepHebrewWords" shw ON shw."LxxRefId" = sv."StepRef"
                                       WHERE 1=1
-                                          AND shw."LxxRefId" = ANY(@HebRefIds)
-                                      ORDER BY shw."LxxRefId"
-                                             , shw."PositionInVerse"
-                                             , shw."Id"
+                                          AND sv."HebRefId" = COALESCE(shw."LxxRefId" / 1000000 * 1000000 + shw."AltChapter" * 1000 + shw."AltVerse", shw."LxxRefId")
+                                      ORDER BY "RefId"
+                                             , "Position"
                                       """;
 
     /// <summary>Greek TBESG with the Strong's key of LXX tags: G + at least four digits + the disambiguation letter (G0746, G1487G, G20969).</summary>
