@@ -6,13 +6,15 @@ using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Application.Features.Revision;
 using UnshackledWord.Application.Features.WordDetail;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
+using UnshackledWord.Domain.WebApi.Lxx;
+using ChapterEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Lxx.GetLxxChapter.Endpoint;
 using ElbEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Elberfelder.GetWordDetail.Endpoint;
 using RevisionEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Revision.GetWordDetail.Endpoint;
 using RevisionRequest = UnshackledWord.Tooling.WebApi.Endpoints.Revision.GetWordDetail.Request;
 
 namespace UnshackledWord.Tooling.WebApi.Tests;
 
-/// <summary>Roadmap 0043.4: only Admin/Maintainer get the LXX equivalents; for everyone else the data is not even read.</summary>
+/// <summary>Roadmap 0043.4/0043.5: only Admin/Maintainer get the LXX equivalents; for everyone else the data is not even read.</summary>
 public class WordDetailLxxAccessTests
 {
     private readonly ILxxEquivalentReadRepository _equivalents = Substitute.For<ILxxEquivalentReadRepository>();
@@ -54,5 +56,28 @@ public class WordDetailLxxAccessTests
         elb.HttpContext.Response.Headers.CacheControl.ToString().ShouldContain("private");
         revision.HttpContext.Response.Headers.CacheControl.ToString().ShouldBe("no-store");
         await _equivalents.Received(visible ? 2 : 0).GetByStepWordIdsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(AppRoles.User, false)]
+    [InlineData(AppRoles.Reviewer, false)]
+    [InlineData(AppRoles.Maintainer, true)]
+    [InlineData(AppRoles.Admin, true)]
+    public async Task Only_maintainers_get_macula_links_in_the_lxx_chapter(string? role, bool visible)
+    {
+        _equivalents.GetMaculaLinksAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([new LxxMaculaLinkRow { LxxWordId = 7, StepWordId = 1 }]);
+        var word = new LxxWordResponse { Id = 7 };
+        var chapters = Substitute.For<ILxxChapterReadService>();
+        chapters.GetChapterAsync(1, 1, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(new GetLxxChapterResponse { Verses = [new LxxElbVerseResponse { Units = [new LxxUnitResponse { Words = [word] }] }] });
+
+        var endpoint = Factory.Create<ChapterEndpoint>(As(role), chapters, new LxxEquivalentResolver(_equivalents));
+        await endpoint.ExecuteAsync(new GetLxxChapterRequest { BibleBookId = 1, Chapter = 1 }, TestContext.Current.CancellationToken);
+
+        (word.MaculaHebrewWordIds is not null).ShouldBe(visible);
+        endpoint.HttpContext.Response.Headers.CacheControl.ToString().ShouldBe("private, no-cache");
+        await _equivalents.Received(visible ? 1 : 0).GetMaculaLinksAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>());
     }
 }

@@ -97,6 +97,38 @@ public class LxxEquivalentDatabaseTests
         items.ShouldAllBe(i => i.Ref == "Psa.9:22" && i.RefDiffers == true);
     }
 
+    /// <summary>Reads only (0043.5): Genesis 1:1 by either source, both καί without a link, Daniel 3 only in the Old Greek.</summary>
+    [Fact]
+    public async Task Chapter_links_lead_to_the_hebrew_words()
+    {
+        var connectionString = await ConnectionStringOrSkipAsync();
+        var factory = new VerseCountingRepositoryTests.DirectFactory(connectionString);
+        var service = new LxxChapterReadService(new LxxReadRepository(factory));
+        var resolver = new LxxEquivalentResolver(new LxxEquivalentReadRepository(factory));
+        await using var connection = new NpgsqlConnection(connectionString);
+        var reshit = await connection.QuerySingleAsync<int>("""
+                                                            SELECT s."Id"
+                                                            FROM "unshackled-word"."StepHebrewWords" s
+                                                            WHERE 1=1
+                                                              AND s."LxxRefId" = 1001001
+                                                              AND s."PositionInVerse" = 1
+                                                            """);
+
+        var genesis = await service.GetChapterAsync(1, 1, false, TestContext.Current.CancellationToken);
+        await resolver.AddToAsync(genesis, TestContext.Current.CancellationToken);
+        var daniel = await service.GetChapterAsync(27, 3, false, TestContext.Current.CancellationToken);
+        await resolver.AddToAsync(daniel, TestContext.Current.CancellationToken);
+
+        var arche = genesis.Verses[0].Units.SelectMany(u => u.Words).Single(w => w.Greek == "ΑΡΧΗ");
+        (arche.HebrewWordIds ?? arche.MaculaHebrewWordIds).ShouldBe([reshit]);
+        // a verse with several καί: none of them has a certain position
+        var kai = genesis.Verses.Select(v => v.Units.SelectMany(u => u.Words).Where(w => w.Greek is "καὶ" or "Καὶ").ToList()).Where(k => k.Count > 1).ToList();
+        kai.ShouldNotBeEmpty();
+        kai.SelectMany(k => k).ShouldAllBe(w => w.MaculaHebrewWordIds == null);
+        var forms = daniel.Verses.SelectMany(v => v.Units).Where(u => u.Words.Any(w => w.MaculaHebrewWordIds != null)).Select(u => u.TextForm).Distinct();
+        forms.ShouldBe(["og"]);
+    }
+
     private static async Task<string> ConnectionStringOrSkipAsync()
     {
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);

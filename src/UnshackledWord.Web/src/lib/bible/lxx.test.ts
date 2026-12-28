@@ -4,9 +4,11 @@ import {
   hasLxx,
   LXX_FORM_KEY,
   lxxBlocks,
+  lxxHebrewWordIds,
   lxxLabel,
   lxxOriginalWords,
   lxxReference,
+  lxxWordsOfHebrew,
   readLxxForm,
   unitsOfForm,
   useLxxForm,
@@ -115,5 +117,32 @@ describe("lxx helpers", () => {
     expect(page.result.current[0]).toBe("og");
     expect(localStorage.getItem(LXX_FORM_KEY)).toBe("og");
     act(() => panel.result.current[1]("th"));
+  });
+});
+
+describe("links from MACULA (0043.5f)", () => {
+  const unit = (textForm: "" | "og" | "th", words: LxxUnit["words"]) =>
+    ({ textForm, words }) as LxxUnit;
+  const verse = (...units: LxxUnit[]) => ({ hebRefId: 1, verse: 1, units });
+
+  it("adds them to the marks of a word but not to its speaker colour", () => {
+    const word = { id: 1, position: 1, greek: "α", hebrewWordIds: [10], maculaHebrewWordIds: [11] };
+    expect(lxxHebrewWordIds(verse(unit("", [word])), 1)).toEqual([10, 11]);
+    expect(lxxOriginalWords([unit("", [word])])[0]?.lxx?.hebrewWordIds).toEqual([10]);
+  });
+
+  it("inverts the links of the shown text form, and gives nothing without one from MACULA", () => {
+    const og = unit("og", [
+      { id: 1, position: 1, greek: "α", maculaHebrewWordIds: [10] },
+      { id: 2, position: 2, greek: "β", maculaHebrewWordIds: [10, 11] },
+    ]);
+    const th = unit("th", [{ id: 3, position: 1, greek: "γ", hebrewWordIds: [10] }]);
+    expect(lxxWordsOfHebrew([verse(og, th)], "og")).toEqual(
+      new Map([
+        [10, [1, 2]],
+        [11, [2]],
+      ]),
+    );
+    expect(lxxWordsOfHebrew([verse(og, th)], "th")).toBeUndefined();
   });
 });

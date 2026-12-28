@@ -156,13 +156,43 @@ export function confirmedHebrewWordIds(word: LxxWord): number[] {
   return (word.hebrewWordIds ?? []).filter((id) => !proposed.has(id));
 }
 
-/** STEP Hebrew word ids linked to one LXX word of an Elb verse (roadmap 0028.10f); empty when the word is unknown or has no link. */
+/** All Hebrew words an LXX word is linked to for the marks: our links and those of MACULA. */
+const markedHebrewWordIds = (word: LxxWord): number[] => [
+  ...new Set([...(word.hebrewWordIds ?? []), ...(word.maculaHebrewWordIds ?? [])]),
+];
+
+/**
+ * STEP Hebrew word ids linked to one LXX word of an Elb verse (roadmap 0028.10f), those of MACULA included (0043.5f); empty
+ * when the word is unknown or has no link.
+ */
 export function lxxHebrewWordIds(verse: LxxElbVerse | undefined, lxxWordId: number): number[] {
   for (const unit of verse?.units ?? []) {
     const word = unit.words.find((w) => w.id === lxxWordId);
-    if (word) return word.hebrewWordIds ?? [];
+    if (word) return markedHebrewWordIds(word);
   }
   return [];
+}
+
+/**
+ * The other way round (roadmap 0043.5f): Hebrew word id -> ids of the shown LXX words that render it. `undefined` when no
+ * shown word has a link from MACULA: only then the reader marks LXX words and names MACULA, so who sees it is decided by the
+ * server alone.
+ */
+export function lxxWordsOfHebrew(
+  verses: readonly LxxElbVerse[],
+  form: LxxForm,
+): ReadonlyMap<number, readonly number[]> | undefined {
+  const lxxOf = new Map<number, number[]>();
+  let hasMacula = false;
+  for (const word of verses.flatMap((v) => unitsOfForm(v.units, form)).flatMap((u) => u.words)) {
+    hasMacula ||= word.maculaHebrewWordIds !== undefined;
+    for (const id of markedHebrewWordIds(word)) {
+      const same = lxxOf.get(id);
+      if (same) same.push(word.id);
+      else lxxOf.set(id, [word.id]);
+    }
+  }
+  return hasMacula ? lxxOf : undefined;
 }
 
 /** One LXX word with tag and lexicon entry, fetched when its detail opens (the tag may change, so it is not kept long). */

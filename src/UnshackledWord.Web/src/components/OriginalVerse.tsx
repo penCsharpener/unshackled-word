@@ -114,8 +114,7 @@ const MarginWord = memo(function MarginWord({
 }: MarginWordProps) {
   const { t } = useTranslation();
   const { id, original } = word;
-  // Septuagint words have ids of their own
-  const { mark, mapped } = useOriginalWord(isLxx ? undefined : selection, id);
+  const { mark, mapped } = useOriginalWord(selection, id, isLxx);
   const speaker = useOriginalSpeaker(speakers, word.lxx ? word.lxx.hebrewWordIds : id);
   const strongs = word.strongs ? normalizeStrongs(word.strongs) : undefined;
   const highlight =

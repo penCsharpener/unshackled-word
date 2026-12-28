@@ -12,15 +12,21 @@ const SOURCES = {
   },
 } as const;
 
-/** Attribution under the last verse of the syntax panel (roadmap 0033.5f): MACULA is CC BY 4.0 and must be named. */
-export function SyntaxFooter({ language }: { language: "greek" | "hebrew" }) {
+export interface MaculaFooterProps {
+  /** `lxx`: the links between the Septuagint and the Hebrew words (roadmap 0043.5f). */
+  tool: "syntax" | "lxx";
+  language: "greek" | "hebrew";
+}
+
+/** Attribution under the last verse of a panel with MACULA data (roadmap 0033.5f): it is CC BY 4.0 and must be named. */
+export function MaculaFooter({ tool, language }: MaculaFooterProps) {
   const { t } = useTranslation();
   const source = SOURCES[language];
   return (
-    <VerseSidePanel mode="syntax" label={t("bible.sidePanel.syntax.attribution")}>
+    <VerseSidePanel mode={tool} label={t(`bible.sidePanel.${tool}.attribution`)}>
       <p className="border-t border-border pt-3 text-xs text-fg-muted">
         <Trans
-          i18nKey="bible.sidePanel.syntax.footer"
+          i18nKey={`bible.sidePanel.${tool}.footer`}
           values={{ dataset: t(source.key) }}
           components={{
             dataset: (

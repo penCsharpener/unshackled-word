@@ -4,7 +4,7 @@ using UnshackledWord.Application.Features.Lxx;
 
 namespace UnshackledWord.Infrastructure.Lxx;
 
-/// <summary>Dapper reads of the LXX equivalents of Hebrew words (roadmap 0043.4): the derived MACULA columns and our confirmed links, one round trip.</summary>
+/// <summary>Dapper reads of the LXX equivalents of Hebrew words (roadmap 0043.4/0043.5): the derived MACULA columns and our confirmed links, one round trip.</summary>
 public sealed class LxxEquivalentReadRepository : ILxxEquivalentReadRepository
 {
     private readonly IDbConnectionFactory _factory;
@@ -19,6 +19,12 @@ public sealed class LxxEquivalentReadRepository : ILxxEquivalentReadRepository
         using var connection = await _factory.CreateDbConnectionAsync(token);
         using var grid = await connection.QueryMultipleAsync(new CommandDefinition(LxxEquivalentReadSql.ByStepWordIds, new { StepWordIds = stepWordIds.ToArray() }, cancellationToken: token));
         return new LxxEquivalentRows((await grid.ReadAsync<LxxEquivalentTokenRow>()).ToList(), (await grid.ReadAsync<LxxConfirmedLinkRow>()).ToList());
+    }
+
+    public async Task<IReadOnlyList<LxxMaculaLinkRow>> GetMaculaLinksAsync(IReadOnlyCollection<int> lxxWordIds, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        return (await connection.QueryAsync<LxxMaculaLinkRow>(new CommandDefinition(LxxEquivalentReadSql.MaculaLinks, new { LxxWordIds = lxxWordIds.ToArray() }, cancellationToken: token))).ToList();
     }
 }
 
@@ -89,4 +95,25 @@ public static class LxxEquivalentReadSql
                                           AND EXISTS (SELECT 1 FROM "unshackled-word"."MaculaHebrewTokens")
                                         ORDER BY l."SortOrder", w."Position";
                                         """;
+
+    /// <summary>Pairs of LXX word and Hebrew word from MACULA's certain positions, over the partial index on "LxxWordId". Parameter LxxWordIds.</summary>
+    public const string MaculaLinks = """
+                                       SELECT DISTINCT m."LxxWordId"
+                                                     , m."StepWordId"
+                                                     , EXISTS (SELECT 1
+                                                               FROM "unshackled-word"."LxxHebrewLinks" k
+                                                               WHERE 1=1
+                                                                 AND k."LxxWordId" = m."LxxWordId"
+                                                                 AND k."Status" = 'confirmed') AS "LxxWordHasConfirmedLink"
+                                                     , EXISTS (SELECT 1
+                                                               FROM "unshackled-word"."LxxHebrewLinks" k
+                                                               WHERE 1=1
+                                                                 AND k."StepHebrewWordId" = m."StepWordId"
+                                                                 AND k."Status" = 'confirmed') AS "HebrewWordHasConfirmedLink"
+                                       FROM "unshackled-word"."MaculaHebrewTokens" m
+                                       WHERE 1=1
+                                         AND m."LxxWordId" = ANY(@LxxWordIds)
+                                         AND m."StepWordId" IS NOT NULL
+                                       ORDER BY m."LxxWordId", m."StepWordId"
+                                       """;
 }

@@ -154,5 +154,31 @@ describe("WordSelectionStore", () => {
       expect(store.germanKeyOf(11)).toBe("r101");
       expect(store.germanKeyOf(12)).toBeUndefined();
     });
+
+    it("marks the Septuagint words of the open and the hovered German word, also without the Grundtext", () => {
+      const store = create();
+      store.setLinks(
+        links([
+          [1, 11],
+          [2, 12],
+        ]),
+        false,
+      );
+      store.hover("b1");
+      expect(store.markOfLxx(51)).toBeUndefined();
+      store.setLxxLinks(
+        new Map([
+          [11, [51, 52]],
+          [12, [53]],
+        ]),
+      );
+      expect([51, 52, 53].map(store.markOfLxx)).toEqual(["linked", "linked", undefined]);
+      expect(store.markOfOriginal(11)).toBeUndefined();
+      store.select("b1");
+      store.hoverOriginals([12]);
+      expect([51, 52, 53].map(store.markOfLxx)).toEqual(["open", "open", "linked"]);
+      store.setLxxLinks(undefined);
+      expect(store.markOfLxx(51)).toBeUndefined();
+    });
   });
 });

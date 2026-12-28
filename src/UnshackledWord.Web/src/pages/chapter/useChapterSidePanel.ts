@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from "react-router";
 import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import { chapterPath } from "@/lib/bible/books";
 import { mainEditionCodes, useGreekEditionFilter } from "@/lib/bible/greekEditions";
-import { hasLxx, lxxHebrewWordIds, useLxxForm } from "@/lib/bible/lxx";
+import { hasLxx, lxxHebrewWordIds, lxxWordsOfHebrew, useLxxForm } from "@/lib/bible/lxx";
 import { useGreekEditions } from "@/lib/bible/queries";
 import {
   INLINE_TOOL_ORDER,
@@ -268,6 +268,11 @@ export function useChapterSidePanel({
     [similar.data],
   );
   const lxx = useLxxChapter(ref, wants("lxx"));
+  /** Hebrew word -> its Septuagint words; undefined without links from MACULA. */
+  const lxxLinks = useMemo(
+    () => lxxWordsOfHebrew(lxx.data?.verses ?? [], lxxForm),
+    [lxx.data, lxxForm],
+  );
   const lxxByVerse = useMemo(() => new Map(lxx.data?.verses.map((v) => [v.verse, v])), [lxx.data]);
   const referencesByVerse = useMemo(
     () => new Map(crossReferences.data?.verses.map((v) => [v.verse, v.references])),
@@ -383,6 +388,10 @@ export function useChapterSidePanel({
   useLayoutEffect(() => {
     if (!noRows) words.setLinks(needsLinks ? originals.data?.verses : undefined, showOriginal);
   }, [noRows, words, originals.data, showOriginal, needsLinks]);
+  const wantsLxx = wants("lxx");
+  useLayoutEffect(() => {
+    if (!noRows) words.setLxxLinks(wantsLxx ? lxxLinks : undefined);
+  }, [noRows, words, wantsLxx, lxxLinks]);
   /** Hovered or focused LXX word (roadmap 0028.10f): marks the German words of its linked Hebrew words. */
   const onHoverLxxWord = useCallback(
     (verse: number, lxxWordId: number | undefined) =>
@@ -566,6 +575,8 @@ export function useChapterSidePanel({
     syntaxStore,
     onSyntaxNavigate,
     lxxByVerse,
+    /** The shown Septuagint words carry links from MACULA, which must be named. */
+    lxxHasMacula: lxxLinks !== undefined,
     onHoverLxxWord,
   };
 }

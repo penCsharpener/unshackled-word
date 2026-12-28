@@ -9,15 +9,17 @@ namespace UnshackledWord.Tooling.WebApi.Endpoints.Lxx.GetLxxChapter;
 
 /// <summary>
 /// The Septuagint (Swete text, Rahlfs labels) for one Elberfelder chapter (roadmap 0028.4), with word tags (0028.5): confirmed for everyone, proposed
-/// ones as well for Admin/Maintainer. Public read; the general anonymous rate limit applies.
+/// ones as well for Admin/Maintainer. The links from MACULA (0043.5) only for those who may see them. Public read; the general anonymous rate limit applies.
 /// </summary>
 public class Endpoint : Ep.Req<GetLxxChapterRequest>.Res<GetLxxChapterResponse>
 {
     private readonly ILxxChapterReadService _service;
+    private readonly LxxEquivalentResolver _lxxEquivalents;
 
-    public Endpoint(ILxxChapterReadService service)
+    public Endpoint(ILxxChapterReadService service, LxxEquivalentResolver lxxEquivalents)
     {
         _service = service;
+        _lxxEquivalents = lxxEquivalents;
     }
 
     public override void Configure()
@@ -27,11 +29,17 @@ public class Endpoint : Ep.Req<GetLxxChapterRequest>.Res<GetLxxChapterResponse>
         AllowAnonymous();
     }
 
-    public override Task<GetLxxChapterResponse> ExecuteAsync(GetLxxChapterRequest req, CancellationToken ct)
+    public override async Task<GetLxxChapterResponse> ExecuteAsync(GetLxxChapterRequest req, CancellationToken ct)
     {
         // The answer depends on the caller's role, and a confirmed tag must show on the next request.
         HttpContext.Response.Headers.CacheControl = "private, no-cache";
-        return _service.GetChapterAsync(req.BibleBookId, req.Chapter, User.HasWriteRole(), ct);
+        var chapter = await _service.GetChapterAsync(req.BibleBookId, req.Chapter, User.HasWriteRole(), ct);
+        if (User.MaySeeLxxEquivalents())
+        {
+            await _lxxEquivalents.AddToAsync(chapter, ct);
+        }
+
+        return chapter;
     }
 }
 

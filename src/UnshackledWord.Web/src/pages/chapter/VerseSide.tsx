@@ -163,6 +163,7 @@ export const VerseSide = memo(function VerseSide({
                     }}
                     reference={reference}
                     speakers={speakers}
+                    selection={words}
                     onHoverWord={hoverLxxWord}
                   />
                 </section>
@@ -183,6 +184,7 @@ export const VerseSide = memo(function VerseSide({
                     }}
                     reference={reference}
                     speakers={speakers}
+                    selection={words}
                     onHoverWord={hoverLxxWord}
                   />
                 </div>

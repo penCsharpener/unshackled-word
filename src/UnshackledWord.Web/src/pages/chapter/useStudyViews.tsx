@@ -9,6 +9,7 @@ import type { SpeakerSetting } from "@/lib/bible/speakerSetting";
 import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { BibleStructureBook, ChapterRef } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
+import { MaculaFooter } from "./MaculaFooter";
 import { StudyToolHead } from "./StudyToolHead";
 import type { useChapterSidePanel } from "./useChapterSidePanel";
 import type { TskTools } from "./VerseReferences";
@@ -161,6 +162,9 @@ export function useStudyViews({
                   onHoverLxxWord={side.onHoverLxxWord}
                   speakers={speakers.store}
                 />
+                {tool === "lxx" && side.lxxHasMacula && (
+                  <MaculaFooter tool="lxx" language="hebrew" />
+                )}
               </div>
             )}
       </>

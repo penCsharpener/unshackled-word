@@ -1,5 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
+import { type AuthState, useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
 import { BASE_LEVEL, bibleApi } from "./api";
 import type { ChapterRef, VerseSimilarVerses } from "./types";
 
@@ -80,8 +82,12 @@ export const sidePanelKeys = {
   /** Similar verses of a chapter (roadmap 0027.3f), `limit` hits per verse. */
   similar: (bookId: number, chapter: number, limit = SIMILAR_CHAPTER_LIMIT) =>
     ["bible", "chapterSimilarVerses", bookId, chapter, limit] as const,
-  /** Septuagint text of a chapter (roadmap 0028.4f), both Daniel forms in one entry. */
-  lxx: (bookId: number, chapter: number) => ["bible", "chapterLxx", bookId, chapter] as const,
+  /**
+   * Septuagint text of a chapter (roadmap 0028.4f), both Daniel forms in one entry. Admin/Maintainer have an entry of their
+   * own: their answer has more fields (proposals, links from MACULA), which must not outlive the session.
+   */
+  lxx: (bookId: number, chapter: number, isMaintainer = false) =>
+    ["bible", "chapterLxx", bookId, chapter, ...(isMaintainer ? ["maintainer"] : [])] as const,
   /** MACULA syntax of a chapter (roadmap 0033.5f). */
   syntax: (bookId: number, chapter: number) => ["bible", "chapterSyntax", bookId, chapter] as const,
   /** All (up to 30) similar verses of one verse, for "Mehr anzeigen". */
@@ -120,11 +126,17 @@ export const chapterSimilarQuery = (bookId: number, chapter: number) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-export const chapterLxxQuery = (bookId: number, chapter: number) =>
+/** Waits for the session: before, the answer of a maintainer would be kept under the key of everyone. */
+export const chapterLxxQuery = (
+  bookId: number,
+  chapter: number,
+  { status, user }: Pick<AuthState, "status" | "user">,
+) =>
   queryOptions({
-    queryKey: sidePanelKeys.lxx(bookId, chapter),
+    queryKey: sidePanelKeys.lxx(bookId, chapter, hasWriteRole(user)),
     queryFn: ({ signal }) => bibleApi.lxxChapter(bookId, chapter, signal),
     staleTime: Number.POSITIVE_INFINITY,
+    enabled: status !== "loading",
   });
 
 export const chapterSyntaxQuery = (bookId: number, chapter: number) =>
@@ -181,9 +193,10 @@ export function useChapterSimilarVerses(ref: ChapterRef | null, enabled: boolean
  * mode is shown. The text changes only with a reimport, so it is never refetched on its own.
  */
 export function useLxxChapter(ref: ChapterRef | null, enabled: boolean) {
+  const auth = useAuth();
   return useQuery({
-    ...chapterLxxQuery(ref?.bookId ?? 0, ref?.chapter ?? 0),
-    enabled: enabled && ref !== null,
+    ...chapterLxxQuery(ref?.bookId ?? 0, ref?.chapter ?? 0, auth),
+    enabled: enabled && ref !== null && auth.status !== "loading",
   });
 }
 

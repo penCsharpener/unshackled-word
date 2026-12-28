@@ -77,6 +77,7 @@ import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
 import { ColumnToggles } from "./chapter/ColumnToggles";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { clearEditorRequest, pendingEditor } from "./chapter/editorHandoff";
+import { MaculaFooter } from "./chapter/MaculaFooter";
 import { NoteSelectionAction } from "./chapter/NoteSelectionAction";
 import { groupNotes } from "./chapter/noteMarkers";
 import { hasPosition, isSearchHit, NO_SEARCH_MARKS } from "./chapter/pageMarks";
@@ -84,7 +85,6 @@ import { ReaderDock } from "./chapter/ReaderDock";
 import { type PageMark, ReaderWord } from "./chapter/ReaderWord";
 import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
-import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { OwnSpeakerPending } from "./chapter/speakers/OwnSpeakerProposals";
 import { SpeakerEditor } from "./chapter/speakers/SpeakerEditor";
 import { TskLinkHint } from "./chapter/TskLinkHint";
@@ -1194,7 +1194,13 @@ function FlowChapterPage() {
           {side.showSyntax && side.syntax.data && side.originals.data && (
             <div className="verse-row mt-2">
               <div className="verse-main" />
-              <SyntaxFooter language={side.syntax.data.language} />
+              <MaculaFooter tool="syntax" language={side.syntax.data.language} />
+            </div>
+          )}
+          {side.rowTools.includes("lxx") && side.lxxHasMacula && (
+            <div className="verse-row mt-2">
+              <div className="verse-main" />
+              <MaculaFooter tool="lxx" language="hebrew" />
             </div>
           )}
         </article>

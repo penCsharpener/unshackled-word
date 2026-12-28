@@ -28,15 +28,17 @@ const lxxWord = (
   position: number,
   greek: string,
   hebrewWordIds?: number[],
+  maculaHebrewWordIds?: number[],
 ): LxxWord => ({
   id,
   position,
   greek,
   ...(hebrewWordIds && { hebrewWordIds }),
+  ...(maculaHebrewWordIds && { maculaHebrewWordIds }),
 });
 
 /** Ps 10:1 carries the unit Ps 9:22 (Rahlfs counting): the Hebrew links belong to the Elb verse it is shown at. */
-const lxxResponse = (chapter: number): GetLxxChapterResponse => ({
+const lxxResponse = (chapter: number, macula: boolean): GetLxxChapterResponse => ({
   bibleBookId: 19,
   chapter,
   verses: [
@@ -59,6 +61,7 @@ const lxxResponse = (chapter: number): GetLxxChapterResponse => ({
             lxxWord(50, 1, "ΙΝΑΤΙ", [900]),
             lxxWord(51, 2, "ΚΥΡΙΕ"),
             lxxWord(52, 3, "ΑΠΕΣΤΗΣ", []),
+            lxxWord(53, 4, "ΜΑΚΡΟΘΕΝ", undefined, macula ? [901] : undefined),
           ],
         },
       ],
@@ -85,7 +88,7 @@ const originals: GetChapterOriginalsResponse = {
   ],
 };
 
-function stubFetch() {
+function stubFetch(macula = false) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
@@ -96,8 +99,23 @@ function stubFetch() {
       if (url.includes("/revision/levels")) return new Response(JSON.stringify([]));
       if (url.includes("/lxx/chapter/")) {
         const chapter = Number(url.split("/").pop());
-        return new Response(JSON.stringify(lxxResponse(chapter)));
+        return new Response(JSON.stringify(lxxResponse(chapter, macula)));
       }
+      if (url.includes("/wordDetail/"))
+        return Response.json({
+          wordId: 2,
+          wordInContext: "HERR",
+          positionInVerse: 2,
+          readings: [],
+        });
+      if (url.includes("/speakers/chapter/"))
+        return Response.json({
+          bibleBookId: 19,
+          chapter: 10,
+          speakers: [],
+          german: [],
+          original: [],
+        });
       if (url.includes("/chapterOriginals/")) return new Response(JSON.stringify(originals));
       if (url.includes("/chapterCrossReferences/") || url.includes("/similarVerses/"))
         return new Response(JSON.stringify({ verses: [] }));
@@ -106,7 +124,11 @@ function stubFetch() {
         JSON.stringify({
           bibleBookId: 19,
           chapter,
-          words: [german(1, 1, "Warum"), german(2, 2, "HERR"), german(3, 3, "stehst")],
+          words: [
+            { ...german(1, 1, "Warum"), strongs: "H4100" },
+            german(2, 2, "HERR"),
+            german(3, 3, "stehst"),
+          ],
         }),
       );
     }),
@@ -204,5 +226,41 @@ describe("ChapterPage LXX hover link (0028.10f)", () => {
     await waitFor(() => expect(marked("Warum")).toBeInTheDocument());
     await screen.findByRole("button", { name: /ΙΝΑΤΙ/ });
     expect(document.querySelectorAll(".bg-mark-linked")).toHaveLength(0);
+  });
+});
+
+describe("ChapterPage links from MACULA (0043.5f)", () => {
+  const footer = () => screen.queryByText(/Zuordnung: MACULA, nicht von uns geprüft/);
+
+  it("marks from Greek to German and from the open German word to Greek, and names MACULA", async () => {
+    stubFetch(true);
+    renderAt("/bible/19/10");
+    const user = userEvent.setup();
+    const greek = await screen.findByRole("button", { name: /ΜΑΚΡΟΘΕΝ/ });
+    await waitFor(() => expect(marked("HERR")).toBeInTheDocument());
+    expect(footer()).toBeInTheDocument();
+
+    await user.hover(greek);
+    expect(marked("HERR").className).toContain("bg-mark-linked");
+    await user.unhover(greek);
+
+    await user.hover(marked("Warum"));
+    expect(screen.getByRole("button", { name: /ΙΝΑΤΙ/ }).className).toContain("bg-mark-linked");
+    await user.unhover(marked("Warum"));
+
+    await user.click(marked("HERR"));
+    expect(screen.getByRole("button", { name: /ΜΑΚΡΟΘΕΝ/ }).className).toContain("bg-mark-same");
+    expect(screen.getByRole("button", { name: /ΙΝΑΤΙ/ }).className).not.toContain("bg-mark");
+  });
+
+  it("neither marks Greek words nor names MACULA when the server sends no such links", async () => {
+    stubFetch();
+    renderAt("/bible/19/10");
+    const user = userEvent.setup();
+    const greek = await screen.findByRole("button", { name: /ΙΝΑΤΙ/ });
+    await waitFor(() => expect(marked("Warum")).toBeInTheDocument());
+    expect(footer()).not.toBeInTheDocument();
+    await user.hover(marked("Warum"));
+    expect(greek.className).not.toContain("bg-mark");
   });
 });

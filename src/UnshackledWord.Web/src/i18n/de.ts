@@ -1716,6 +1716,9 @@ export const de = {
         label: "{{reference}} LXX",
         addition: "Zusatz der LXX",
         absent: "In der LXX nicht vorhanden",
+        attribution: "Quellenangabe Septuaginta-Zuordnung",
+        footer:
+          "Zuordnung: MACULA, nicht von uns geprüft. <dataset>{{dataset}}</dataset> (CC BY 4.0)",
         form: {
           group: "Text des Danielbuchs",
           og: "Old Greek",

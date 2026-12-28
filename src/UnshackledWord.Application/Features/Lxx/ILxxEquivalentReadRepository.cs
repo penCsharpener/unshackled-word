@@ -8,6 +8,22 @@ public interface ILxxEquivalentReadRepository
     /// MACULA is not imported.
     /// </summary>
     Task<LxxEquivalentRows> GetByStepWordIdsAsync(IReadOnlyCollection<int> stepWordIds, CancellationToken token = default);
+
+    /// <summary>The Hebrew words whose MACULA equivalent is certainly one of these LXX words (roadmap 0043.5), each pair once, ordered by both ids.</summary>
+    Task<IReadOnlyList<LxxMaculaLinkRow>> GetMaculaLinksAsync(IReadOnlyCollection<int> lxxWordIds, CancellationToken token = default);
+}
+
+/// <summary>One LXX word and a Hebrew word MACULA gives it for.</summary>
+public sealed class LxxMaculaLinkRow
+{
+    public int LxxWordId { get; init; }
+    public int StepWordId { get; init; }
+
+    /// <summary>The LXX word has a confirmed link, whichever Hebrew word it leads to.</summary>
+    public bool LxxWordHasConfirmedLink { get; init; }
+
+    /// <summary>The Hebrew word has a confirmed link, whichever LXX word it leads to.</summary>
+    public bool HebrewWordHasConfirmedLink { get; init; }
 }
 
 /// <param name="Tokens">In Hebrew order per word.</param>

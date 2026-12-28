@@ -90,12 +90,12 @@ import { BookChapterReading, BookReadingStore, bookVerseKey } from "./chapter/bo
 import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ColumnToggles } from "./chapter/ColumnToggles";
 import { type EditorRequest, requestEditor } from "./chapter/editorHandoff";
+import { MaculaFooter } from "./chapter/MaculaFooter";
 import { hasPosition } from "./chapter/pageMarks";
 import { ReaderDock } from "./chapter/ReaderDock";
 import { ReanchorNotice } from "./chapter/ReanchorNotice";
 import { StudyToolContext } from "./chapter/StudyToolContext";
 import { StudyToolHead } from "./chapter/StudyToolHead";
-import { SyntaxFooter } from "./chapter/SyntaxFooter";
 import { useActiveVerse } from "./chapter/useActiveVerse";
 import { selectedTarget, useBookMarks } from "./chapter/useBookMarks";
 import { useBookPages } from "./chapter/useBookPages";
@@ -776,6 +776,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     showOriginal: (leftMode === "original" && !onOriginal) || ownOriginal,
     tskCurate: side.tskCurate,
     onlyHighlighted: side.onlyHighlighted,
+    lxxForm: side.lxxForm,
     words: selection,
     syntaxStore: side.syntaxStore,
   });
@@ -1296,8 +1297,11 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         onSelect={panel.select}
       />
       {tool === "syntax" && side.syntax.data && (
-        <SyntaxFooter language={side.syntax.data.language} />
+        <MaculaFooter tool="syntax" language={side.syntax.data.language} />
       )}
+      {/* the German panel shows the marks of a Septuagint word hovered on the pages */}
+      {(tool === "lxx" || (tool === "original" && onOriginal && chosenLxx)) &&
+        study.lxxHasMacula && <MaculaFooter tool="lxx" language="hebrew" />}
     </BookPanel>
   );
 

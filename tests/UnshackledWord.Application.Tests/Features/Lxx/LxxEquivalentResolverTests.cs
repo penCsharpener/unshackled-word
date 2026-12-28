@@ -1,5 +1,6 @@
 using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
+using UnshackledWord.Domain.WebApi.Lxx;
 
 namespace UnshackledWord.Application.Tests.Features.Lxx;
 
@@ -69,5 +70,25 @@ public class LxxEquivalentResolverTests
         await new LxxEquivalentResolver(_repository).AddToAsync(hebrew, TestContext.Current.CancellationToken);
         hebrew.Readings[0].Lxx.ShouldBeNull();
         hebrew.Readings[1].Lxx.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Chapter_words_get_their_macula_links_unless_either_word_has_a_confirmed_one()
+    {
+        LxxWordResponse[] words = [new() { Id = 1 }, new() { Id = 2 }, new() { Id = 3, HebrewWordIds = [30] }, new() { Id = 4 }, new() { Id = 5 }];
+        var chapter = new GetLxxChapterResponse { Verses = [new LxxElbVerseResponse { Units = [new LxxUnitResponse { Words = [.. words] }] }] };
+        _repository.GetMaculaLinksAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            new LxxMaculaLinkRow { LxxWordId = 1, StepWordId = 10 },
+            new LxxMaculaLinkRow { LxxWordId = 2, StepWordId = 10 },
+            new LxxMaculaLinkRow { LxxWordId = 2, StepWordId = 11 },
+            new LxxMaculaLinkRow { LxxWordId = 3, StepWordId = 31, LxxWordHasConfirmedLink = true },
+            new LxxMaculaLinkRow { LxxWordId = 4, StepWordId = 30, HebrewWordHasConfirmedLink = true },
+        ]);
+
+        await new LxxEquivalentResolver(_repository).AddToAsync(chapter, TestContext.Current.CancellationToken);
+
+        words.Select(w => w.MaculaHebrewWordIds).ShouldBe([[10], [10, 11], null, null, null]);
+        words[2].HebrewWordIds.ShouldBe([30]);
     }
 }

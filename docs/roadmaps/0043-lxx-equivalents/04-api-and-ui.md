@@ -43,7 +43,11 @@ Component: **`LxxEquivalentLine`** (props `items`, `source`; built in 0043.4f), 
 - `lxxHebrewWordIds` in `lib/bible/lxx.ts` returns the union for the hover marks. Speaker colours keep reading `hebrewWordIds` only.
 - Reverse direction: the open or hovered German word marks its LXX words. The ids are already in the chapter response, inverted once per chapter with `useMemo`; each word subscribes to its own mark in `WordSelectionStore` as the Hebrew words do.
 - Works the same in the side column, the bottom sheet and the panels of the book view.
-- The panel footer names MACULA only when the chapter has such links.
+- `lxxWordsOfHebrew` inverts them for the shown Daniel form and returns nothing unless a shown word has a link from MACULA. So the server alone decides who gets marks on Greek words, and an anonymous reader sees none at our confirmed links either.
+- Words that render the same Hebrew word are marked together: hovering ΑΡΧΗ also marks ΕΝ.
+- Greek words on the pages of the book view (Septuagint chosen as page text) get no marks; only the panels do.
+- The footer (`MaculaFooter`) names MACULA only when the shown words of the chapter have such links.
+- The browser keeps the LXX chapter of maintainers under a key of its own and asks for it only when the session is known.
 
 ## Strong's page
 

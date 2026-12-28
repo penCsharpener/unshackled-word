@@ -590,6 +590,8 @@ export interface LxxWord {
   hebrewWordIds?: number[];
   /** the proposed subset of `hebrewWordIds` (Admin/Maintainer only) */
   proposedHebrewWordIds?: number[];
+  /** Hebrew word ids from MACULA, not checked by us (roadmap 0043.5; Admin/Maintainer only): hover marks, never speaker colours */
+  maculaHebrewWordIds?: number[];
 }
 
 /** `GET lxx/word/{id}` (roadmap 0028.5): one LXX word with its tag, parse text and TBESG entry. */

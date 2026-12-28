@@ -77,6 +77,12 @@ public sealed class LxxWordResponse
 
     /// <summary>The proposed subset of <see cref="HebrewWordIds"/> (Admin/Maintainer only); omitted when empty.</summary>
     public List<int>? ProposedHebrewWordIds { get; set; }
+
+    /// <summary>
+    /// STEP Hebrew word ids whose certain equivalent in MACULA is this word (roadmap 0043.5); not checked by us. Omitted when there are none, when a
+    /// confirmed link of either word takes precedence, and for everyone but Admin/Maintainer.
+    /// </summary>
+    public List<int>? MaculaHebrewWordIds { get; set; }
 }
 
 /// <summary>Lemma, Strong's and parse of an LXX word (<c>LxxWordTags</c>).</summary>

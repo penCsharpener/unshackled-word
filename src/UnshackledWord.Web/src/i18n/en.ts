@@ -1701,6 +1701,8 @@ export const en: Translation = {
         label: "{{reference}} LXX",
         addition: "LXX addition",
         absent: "Not in the LXX",
+        attribution: "Septuagint match attribution",
+        footer: "Match: MACULA, not checked by us. <dataset>{{dataset}}</dataset> (CC BY 4.0)",
         form: {
           group: "Text of the book of Daniel",
           og: "Old Greek",

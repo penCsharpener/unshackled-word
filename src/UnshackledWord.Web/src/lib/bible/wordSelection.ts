@@ -22,6 +22,7 @@ export type WordMark = "open" | "phrase" | "strongs" | "linked" | HighlightKind;
 export type OriginalMark = "open" | "linked";
 
 const NO_LINKS: readonly ChapterOriginalVerse[] = [];
+const NO_LXX: ReadonlyMap<number, readonly number[]> = new Map();
 
 const RECENT_MAX = 3;
 
@@ -49,6 +50,9 @@ export class WordSelectionStore {
   private originalsOf = new Map<string, number[]>();
   private hoveredOriginals: readonly number[] = [];
   private originalMarks: ReadonlyMap<number, OriginalMark> = new Map();
+  /** original (Hebrew) word id -> ids of the Septuagint words that render it */
+  private lxxOf = NO_LXX;
+  private lxxMarks: ReadonlyMap<number, OriginalMark> = new Map();
   private listeners = new Set<() => void>();
 
   subscribe = (listener: () => void) => {
@@ -64,6 +68,8 @@ export class WordSelectionStore {
   recent = (): readonly ReaderWordRef[] => this.recentRefs;
   markOf = (key: string): WordMark | undefined => this.marks.get(key);
   markOfOriginal = (id: number): OriginalMark | undefined => this.originalMarks.get(id);
+  /** Septuagint words have ids of their own. */
+  markOfLxx = (id: number): OriginalMark | undefined => this.lxxMarks.get(id);
   /** Key of the (first) German word an original word is mapped to. */
   germanKeyOf = (originalId: number): string | undefined => this.germanOf.get(originalId)?.[0];
 
@@ -94,6 +100,13 @@ export class WordSelectionStore {
     this.links = next;
     this.followGerman = followGerman;
     this.connect();
+    this.update();
+  }
+
+  /** The Septuagint words of the shown Hebrew words (`lxxWordsOfHebrew`), while the Septuagint is shown. */
+  setLxxLinks(lxxOf: ReadonlyMap<number, readonly number[]> = NO_LXX): void {
+    if (lxxOf === this.lxxOf) return;
+    this.lxxOf = lxxOf;
     this.update();
   }
 
@@ -186,21 +199,31 @@ export class WordSelectionStore {
       marks.set(key, this.openRef ? "strongs" : kind);
     }
     const originals = new Map<number, OriginalMark>();
+    const lxx = new Map<number, OriginalMark>();
+    const markLxx = (id: number, mark: OriginalMark) => {
+      for (const word of this.lxxOf.get(id) ?? []) lxx.set(word, mark);
+    };
     const hovered =
-      this.hoveredOriginals.length > 0 || !this.followGerman || !this.hoverRef
+      this.hoveredOriginals.length > 0 || !this.hoverRef
         ? this.hoveredOriginals
         : (this.originalsOf.get(this.hoverRef.key) ?? []);
-    for (const id of hovered) {
+    for (const id of hovered) markLxx(id, "linked");
+    // without the Grundtext a hovered German word marks the Septuagint only
+    for (const id of this.followGerman ? hovered : this.hoveredOriginals) {
       originals.set(id, "linked");
       for (const key of this.germanOf.get(id) ?? []) marks.set(key, "linked");
     }
     for (const key of this.phrase) marks.set(key, "phrase");
     if (this.openRef) {
       marks.set(this.openRef.key, "open");
-      for (const id of this.originalsOf.get(this.openRef.key) ?? []) originals.set(id, "open");
+      for (const id of this.originalsOf.get(this.openRef.key) ?? []) {
+        originals.set(id, "open");
+        markLxx(id, "open");
+      }
     }
     this.marks = marks;
     this.originalMarks = originals;
+    this.lxxMarks = lxx;
     for (const listener of this.listeners) listener();
   }
 }

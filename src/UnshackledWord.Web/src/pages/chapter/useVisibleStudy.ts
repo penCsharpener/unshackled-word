@@ -1,5 +1,7 @@
 import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { useLayoutEffect, useMemo } from "react";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { type LxxForm, lxxWordsOfHebrew } from "@/lib/bible/lxx";
 import type { StudyTool } from "@/lib/bible/readerLayout";
 import {
   chapterCrossReferencesQuery,
@@ -65,6 +67,8 @@ export interface VisibleStudyOptions {
   /** Curate mode: hidden cross references come too. */
   tskCurate: boolean;
   onlyHighlighted: boolean;
+  /** Daniel: the shown text form of the Septuagint. */
+  lxxForm: LxxForm;
   words: WordSelectionStore;
   syntaxStore: SyntaxHoverStore;
 }
@@ -81,9 +85,11 @@ export function useVisibleStudy({
   showOriginal,
   tskCurate,
   onlyHighlighted,
+  lxxForm,
   words,
   syntaxStore,
 }: VisibleStudyOptions) {
+  const auth = useAuth();
   const wantsTsk = tools.includes("tsk");
   const wantsSimilar = tools.includes("similar");
   const wantsLxx = tools.includes("lxx");
@@ -104,7 +110,7 @@ export function useVisibleStudy({
     combine: results,
   });
   const lxx = useQueries({
-    queries: wantsLxx ? chapters.map((c) => chapterLxxQuery(bookId, c)) : [],
+    queries: wantsLxx ? chapters.map((c) => chapterLxxQuery(bookId, c, auth)) : [],
     combine: results,
   });
   const syntax = useQueries({
@@ -165,6 +171,17 @@ export function useVisibleStudy({
   }, [originals]);
   useLayoutEffect(() => words.setLinks(links, showOriginal), [words, links, showOriginal]);
 
+  /** Hebrew word -> its Septuagint words; undefined without links from MACULA. */
+  const lxxLinks = useMemo(
+    () =>
+      lxxWordsOfHebrew(
+        lxx.flatMap((r) => r.data?.verses ?? []),
+        lxxForm,
+      ),
+    [lxx, lxxForm],
+  );
+  useLayoutEffect(() => words.setLxxLinks(lxxLinks), [words, lxxLinks]);
+
   const syntaxIndex = useMemo(() => {
     const first = syntax.find((r) => r.data)?.data;
     return buildSyntaxIndex(
@@ -195,5 +212,5 @@ export function useVisibleStudy({
     for (const query of queriesOf(tool)) if (query.isError) void query.refetch();
   };
 
-  return { studies, linkedWords, statusOf, retry };
+  return { studies, linkedWords, lxxHasMacula: lxxLinks !== undefined, statusOf, retry };
 }

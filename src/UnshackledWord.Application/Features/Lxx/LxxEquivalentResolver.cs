@@ -1,9 +1,10 @@
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
+using UnshackledWord.Domain.WebApi.Lxx;
 
 namespace UnshackledWord.Application.Features.Lxx;
 
 /// <summary>
-/// The Greek equivalents of Hebrew words with their precedence (roadmap 0043.4, 03-matching-and-model.md): a confirmed link of the Hebrew or the LXX word
+/// The Greek equivalents of Hebrew words with their precedence (roadmap 0043.4/0043.5, 03-matching-and-model.md): a confirmed link of the Hebrew or the LXX word
 /// beats MACULA for both words, a confirmed tag replaces MACULA's Strong's number. Callers check the role first.
 /// </summary>
 public sealed class LxxEquivalentResolver
@@ -34,6 +35,27 @@ public sealed class LxxEquivalentResolver
         foreach (var reading in readings)
         {
             reading.Lxx = equivalents.GetValueOrDefault(reading.StepWordId);
+        }
+    }
+
+    /// <summary>
+    /// Sets <c>MaculaHebrewWordIds</c> on the words of an LXX chapter (roadmap 0043.5). A field of its own: <c>HebrewWordIds</c> also decides speaker
+    /// colours, which MACULA must not change.
+    /// </summary>
+    public async Task AddToAsync(GetLxxChapterResponse chapter, CancellationToken token = default)
+    {
+        var words = chapter.Verses.SelectMany(v => v.Units).SelectMany(u => u.Words).ToList();
+        if (words.Count == 0)
+        {
+            return;
+        }
+
+        var links = (await _repository.GetMaculaLinksAsync(words.Select(w => w.Id).ToList(), token))
+            .Where(l => !l.LxxWordHasConfirmedLink && !l.HebrewWordHasConfirmedLink)
+            .ToLookup(l => l.LxxWordId, l => l.StepWordId);
+        foreach (var word in words.Where(w => links.Contains(w.Id)))
+        {
+            word.MaculaHebrewWordIds = links[word.Id].ToList();
         }
     }
 
