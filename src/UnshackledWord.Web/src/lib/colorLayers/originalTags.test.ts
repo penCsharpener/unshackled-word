@@ -73,6 +73,25 @@ describe("originalRuns", () => {
   });
 });
 
+it("gives a Septuagint word only the tags that cover all its Hebrew words", () => {
+  const places = (ids: number[]) => ids.flatMap((id) => wordsOf([id])[0]?.places ?? []);
+  const words = [
+    { chapter: 1, verse: 1, places: places([10, 13]) },
+    { chapter: 1, verse: 1, places: places([10]) },
+  ];
+  const one = tag("s1", 1, { original: [{ verse: 1, from: 1, to: 1 }] });
+  expect(originalRuns(words, chapter([one])).runs.map(({ from, to }) => [from, to])).toEqual([
+    [1, 1],
+  ]);
+  const both = tag("s2", 1, {
+    original: [
+      { verse: 1, from: 1, to: 1 },
+      { verse: 1, from: 3, to: 3 },
+    ],
+  });
+  expect(originalRuns(words, chapter([both])).runs.some(({ from }) => from === 0)).toBe(true);
+});
+
 it("keeps the object of a chapter whose tags did not change", () => {
   const store = new OriginalTagStore();
   const tags = [tag("s1", 1, { original: [{ verse: 1, from: 1, to: 1 }] })];

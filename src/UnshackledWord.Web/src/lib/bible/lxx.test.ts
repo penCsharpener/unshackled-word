@@ -131,6 +131,24 @@ describe("links from MACULA (0043.5f)", () => {
     expect(lxxOriginalWords([unit("", [word])])[0]?.lxx?.hebrewWordIds).toEqual([10]);
   });
 
+  it("takes colour tags from the confirmed links first, else from MACULA (0044.10)", () => {
+    const words = lxxOriginalWords([
+      unit("", [
+        { id: 1, position: 1, greek: "α", hebrewWordIds: [10], maculaHebrewWordIds: [11] },
+        {
+          id: 2,
+          position: 2,
+          greek: "β",
+          hebrewWordIds: [12],
+          proposedHebrewWordIds: [12],
+          maculaHebrewWordIds: [13],
+        },
+        { id: 3, position: 3, greek: "γ" },
+      ]),
+    ]);
+    expect(words.map((w) => w.lxx?.tagHebrewWordIds)).toEqual([[10], [13], []]);
+  });
+
   it("inverts the links of the shown text form, and gives nothing without one from MACULA", () => {
     const og = unit("og", [
       { id: 1, position: 1, greek: "α", maculaHebrewWordIds: [10] },

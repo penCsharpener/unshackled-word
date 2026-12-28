@@ -1,5 +1,5 @@
 import type { BookPageLayout, BookWord } from "@/lib/bible/bookLayout";
-import { confirmedHebrewWordIds } from "@/lib/bible/lxx";
+import { taggedHebrewWordIds } from "@/lib/bible/lxx";
 import { type OriginalTagWord, originalPlaces } from "@/lib/colorLayers/originalTags";
 import type { ChapterStudy } from "./useVisibleStudy";
 
@@ -39,7 +39,7 @@ export function pageOriginalWords(
   return found;
 }
 
-/** Where those words stand in the Grundtext: a Septuagint word where its confirmed Hebrew words stand. */
+/** Where those words stand in the Grundtext: a Septuagint word where its linked Hebrew words stand. */
 export function placedOriginalWords(
   words: readonly PageOriginalWord[],
   studies: ReadonlyMap<number, ChapterStudy>,
@@ -55,7 +55,7 @@ export function placedOriginalWords(
         places.set(`l${word.id}`, {
           chapter,
           verse,
-          places: confirmedHebrewWordIds(word).flatMap((id) => hebrew.get(id) ?? []),
+          places: taggedHebrewWordIds(word).flatMap((id) => hebrew.get(id) ?? []),
         });
       }
     }

@@ -121,19 +121,34 @@ export function originalRuns(
   return { runs, letters };
 }
 
-/** The words of `start`..`end` a tag hits, as ranges of the made-up positions: one or more per range of the tag. */
+/**
+ * The words of `start`..`end` a tag hits, as ranges of the made-up positions: one or more per range of the tag. A word
+ * with several places (Septuagint) takes a tag only if the tag covers all of them.
+ */
 function rangesOf(
   tag: ColorTag,
   words: readonly OriginalTagWord[],
   start: number,
   end: number,
 ): ColorTag["german"] {
+  const parts = [
+    ...(tag.original ?? []).map(({ verse, from, to }) => (place: OriginalPlace) => {
+      return place.verse === verse && from <= place.position && place.position <= to;
+    }),
+    ...(tag.originalShared ?? []).map((shared) => (place: OriginalPlace) => {
+      const { verse, position, occurrence } = shared;
+      return (
+        place.verse === verse && place.position === position && place.occurrence === occurrence
+      );
+    }),
+  ];
+  const covered = (place: OriginalPlace) => parts.some((hits) => hits(place));
   const found: ColorTag["german"] = [];
-  const collect = (verse: number, hits: (place: OriginalPlace) => boolean) => {
+  for (const hits of parts) {
     let open: ColorTag["german"][number] | undefined;
     for (let i = start; i < end; i++) {
       const word = words[i] as OriginalTagWord;
-      if (!word.places.some((place) => place.verse === verse && hits(place))) continue;
+      if (!word.places.some(hits) || !word.places.every(covered)) continue;
       const position = i - start;
       // a range never crosses a verse of the surface
       if (open && open.to === position - 1 && open.verse === word.verse) open.to = position;
@@ -142,12 +157,6 @@ function rangesOf(
         found.push(open);
       }
     }
-  };
-  for (const { verse, from, to } of tag.original ?? []) {
-    collect(verse, (place) => from <= place.position && place.position <= to);
-  }
-  for (const { verse, position, occurrence } of tag.originalShared ?? []) {
-    collect(verse, (place) => place.position === position && place.occurrence === occurrence);
   }
   return found;
 }

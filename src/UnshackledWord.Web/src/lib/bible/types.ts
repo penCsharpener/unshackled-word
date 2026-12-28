@@ -974,6 +974,8 @@ export interface VerseMappingOriginalWord {
     status?: "confirmed" | "proposed";
     /** STEP Hebrew word ids of the confirmed links: they give the word its speaker colour (roadmap 0041.5g). */
     hebrewWordIds: readonly number[];
+    /** STEP Hebrew word ids whose colour tags the word takes: the confirmed links, else MACULA's (roadmap 0044.10). */
+    tagHebrewWordIds: readonly number[];
   };
 }
 /** One morpheme of a Hebrew word (roadmap 0018); a link picks one with `strongsNumber`. */

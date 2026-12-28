@@ -56,7 +56,7 @@ export function useOriginalTags(
       shown.map((word) => ({
         chapter,
         verse,
-        places: (word.lxx ? word.lxx.hebrewWordIds : [word.id]).flatMap(
+        places: (word.lxx ? word.lxx.tagHebrewWordIds : [word.id]).flatMap(
           (id) => places.get(id) ?? [],
         ),
       })),

@@ -80,7 +80,7 @@ it("shows the tags of the linked Hebrew words on Septuagint words", () => {
     id: 71 + i,
     position: i + 1,
     original,
-    lxx: { ref: "Gen 1,1", hebrewWordIds: i === 1 ? [61] : [] },
+    lxx: { ref: "Gen 1,1", hebrewWordIds: [], tagHebrewWordIds: i === 1 ? [61] : [] },
   }));
   const { getByText } = render(
     <MemoryRouter>

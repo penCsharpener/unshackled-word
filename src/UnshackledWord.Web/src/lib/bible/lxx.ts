@@ -142,7 +142,12 @@ export function lxxOriginalWords(
           morphologyCode: w.tag.morphology.code,
           morphology: w.tag.morphology,
         }),
-        lxx: { ref, status: w.tag?.status, hebrewWordIds: confirmedHebrewWordIds(w) },
+        lxx: {
+          ref,
+          status: w.tag?.status,
+          hebrewWordIds: confirmedHebrewWordIds(w),
+          tagHebrewWordIds: taggedHebrewWordIds(w),
+        },
       }));
   });
 }
@@ -154,6 +159,15 @@ export function lxxOriginalWords(
 export function confirmedHebrewWordIds(word: LxxWord): number[] {
   const proposed = new Set(word.proposedHebrewWordIds);
   return (word.hebrewWordIds ?? []).filter((id) => !proposed.has(id));
+}
+
+/**
+ * The Hebrew words whose colour tags an LXX word takes (roadmap 0044.10): the confirmed links, without them those of
+ * MACULA (only `Admin`/`Maintainer` get these). Proposed links give no tag; speaker colours never read MACULA.
+ */
+export function taggedHebrewWordIds(word: LxxWord): number[] {
+  const confirmed = confirmedHebrewWordIds(word);
+  return confirmed.length > 0 ? confirmed : (word.maculaHebrewWordIds ?? []);
 }
 
 /** All Hebrew words an LXX word is linked to for the marks: our links and those of MACULA. */
