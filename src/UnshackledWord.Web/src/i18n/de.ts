@@ -4961,6 +4961,7 @@ export const de = {
       label: "Anzeigen",
       open: "Offene Verse",
       low: "Verse mit unsicheren Wörtern",
+      diff: "Nur Abweichungen",
       all: "Alle Verse",
     },
     form: { label: "Textform", both: "Beide", og: "Old Greek", th: "Theodotion" },
@@ -4986,6 +4987,12 @@ export const de = {
       prefilled: "wie Vorbelegung",
       changed: "geändert",
       invalid: "fehlerhaft",
+      maculaDiffers: "MACULA anders",
+    },
+    macula: {
+      tip: "{{hebrew}} (Zuordnung: MACULA, nicht von uns geprüft)",
+      tipElsewhere:
+        "Ein Wort außerhalb dieses hebräischen Verses (Zuordnung: MACULA, nicht von uns geprüft)",
     },
     source: { "nt-form": "NT-Form", ai: "KI", human: "Mensch" },
     status: { proposed: "vorgeschlagen", confirmed: "bestätigt" },
@@ -5053,6 +5060,7 @@ export const de = {
         "Nichts zu prüfen. Die NT-Form-Vorbelegung startest du unter Wartung > LXX, KI-Vorschläge mit „KI neu für Auswahl“ in einem Kapitel (Adresse /edit/lxx/<Buch>/<Kapitel>, Filter „Alle Verse“).",
       chapter: "Dieses Kapitel hat keine Verse.",
       open: "In diesem Kapitel ist nichts offen.",
+      diff: "In diesem Kapitel weicht keine bestätigte Verknüpfung von MACULA ab.",
     },
     ai: {
       selection:

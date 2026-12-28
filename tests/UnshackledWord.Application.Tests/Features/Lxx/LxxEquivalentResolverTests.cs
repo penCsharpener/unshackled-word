@@ -1,6 +1,7 @@
 using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
 using UnshackledWord.Domain.WebApi.Lxx;
+using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Tests.Features.Lxx;
 
@@ -90,5 +91,34 @@ public class LxxEquivalentResolverTests
 
         words.Select(w => w.MaculaHebrewWordIds).ShouldBe([[10], [10, 11], null, null, null]);
         words[2].HebrewWordIds.ShouldBe([30]);
+    }
+
+    [Fact]
+    public async Task Review_words_show_macula_beside_confirmed_links_and_flag_only_a_missing_hebrew_word()
+    {
+        LxxReviewWordResponse[] words =
+        [
+            new() { Id = 1, HebrewWordIds = [10], LinksConfirmed = true },
+            new() { Id = 2, HebrewWordIds = [10, 11], LinksConfirmed = true },
+            new() { Id = 3, HebrewWordIds = [10], LinksConfirmed = true },
+            new() { Id = 4, HebrewWordIds = [10], LinksConfirmed = false },
+            new() { Id = 5 },
+            new() { Id = 6, HebrewWordIds = [10], LinksConfirmed = true },
+        ];
+        var chapter = new LxxReviewChapterResponse { Units = [new LxxReviewUnitResponse { Words = [.. words] }] };
+        _repository.GetMaculaLinksAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            .. new[] { (1, 10), (2, 11), (3, 12), (4, 12), (5, 12) }.Select(l => new LxxMaculaLinkRow
+            {
+                LxxWordId = l.Item1, StepWordId = l.Item2, LxxWordHasConfirmedLink = true, HebrewWordHasConfirmedLink = true,
+            }),
+        ]);
+
+        await new LxxEquivalentResolver(_repository).AddToAsync(chapter, TestContext.Current.CancellationToken);
+
+        words.Select(w => w.MaculaHebrewWordIds).ShouldBe([[10], [11], [12], [12], [12], null]);
+        // agrees, one of two links agrees, differs, only proposed links, no links, MACULA has nothing certain
+        words.Select(w => w.DiffersFromMacula).ShouldBe([null, null, true, null, null, null]);
+        words[2].HebrewWordIds.ShouldBe([10]);
     }
 }

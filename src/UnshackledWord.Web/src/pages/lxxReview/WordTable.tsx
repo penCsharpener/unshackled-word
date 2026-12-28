@@ -75,6 +75,31 @@ function HebrewCell({ view }: { view: ReturnType<typeof viewWord> }) {
   );
 }
 
+/** The stored confirmed links lead elsewhere than MACULA's (roadmap 0043.7f); names MACULA's word, offers no way to take it over. */
+function MaculaDifference({
+  word,
+  hebrewById,
+}: {
+  word: LxxReviewWord;
+  hebrewById: ReadonlyMap<number, LxxReviewHebrewWord>;
+}) {
+  const { t } = useTranslation();
+  if (!word.differsFromMacula) return null;
+  const hebrew = (word.maculaHebrewWordIds ?? [])
+    .filter((id) => !word.hebrewWordIds.includes(id))
+    .map((id) => hebrewById.get(id)?.text)
+    .filter((text) => text !== undefined)
+    .join(" ");
+  return (
+    <StatusBadge
+      tone="neutral"
+      title={hebrew ? t("lxxReview.macula.tip", { hebrew }) : t("lxxReview.macula.tipElsewhere")}
+    >
+      {t("lxxReview.badge.maculaDiffers")}
+    </StatusBadge>
+  );
+}
+
 function ChangedMark() {
   const { t } = useTranslation();
   return <span className="sr-only">{t("lxxReview.badge.changed")}</span>;
@@ -189,6 +214,7 @@ const WordCard = memo(function WordCard(props: RowProps) {
         <dt className="text-fg-muted">{t("lxxReview.col.hebrew")}</dt>
         <dd>
           <HebrewCell view={view} />
+          <MaculaDifference word={word} hebrewById={props.hebrewById} />
         </dd>
         <dt className="text-fg-muted">{t("lxxReview.col.confidence")}</dt>
         <dd>
@@ -240,6 +266,7 @@ const WordRow = memo(function WordRow(props: RowProps) {
         </td>
         <td className="px-2 py-1">
           <HebrewCell view={view} />
+          <MaculaDifference word={word} hebrewById={props.hebrewById} />
         </td>
         <td className="px-2 py-1">
           <Confidence word={word} />

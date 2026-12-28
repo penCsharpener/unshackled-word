@@ -68,4 +68,6 @@ Component: **`StrongsEquivalents`** (prop `strongs`; built in 0043.6f), a thin s
 
 ## Review page `/edit/lxx`
 
-Per LXX word the review response gets `maculaHebrewWordIds`. A word whose own links differ from MACULA gets a neutral `StatusBadge` "MACULA anders" with the Hebrew word as title. A filter "Nur Abweichungen" narrows the list of verses. There is **no button that takes over the MACULA link**: `links.csv` is CC0, so a link there must be the maintainer's own decision ([07](07-open-questions.md)).
+Per LXX word the review response gets `maculaHebrewWordIds` (also next to a confirmed link) and `differsFromMacula` (true or omitted). A word differs when it has confirmed links and MACULA's Hebrew word is not among them. Not a difference: a word without confirmed links (proposed links and AI answers included), a word MACULA has nothing certain for, and further links of ours, because MACULA gives an LXX word one Hebrew word at most. The verb `lxx-equivalents-check` lists the same differences in `lxx-equivalents-links.tsv`.
+
+A word whose own links differ from MACULA gets a neutral `StatusBadge` "MACULA anders" with the Hebrew word and the origin as title; it compares the stored links, so it goes when the corrected link is saved. A filter "Nur Abweichungen" narrows the list of verses. There is **no button that takes over the MACULA link**: `links.csv` is CC0, so a link there must be the maintainer's own decision ([07](07-open-questions.md)).

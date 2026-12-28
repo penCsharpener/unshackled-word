@@ -1,12 +1,15 @@
+using System.Transactions;
 using Dapper;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using UnshackledWord.Application.Features.Lxx;
+using UnshackledWord.Application.Features.Lxx.Review;
 using UnshackledWord.Application.Features.Macula;
 using UnshackledWord.Infrastructure.Lxx;
 using UnshackledWord.Infrastructure.Macula;
 using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.Models.Study;
+using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Infrastructure.Tests;
 
@@ -157,6 +160,41 @@ public class LxxEquivalentDatabaseTests
                                                                  """);
         (melech.Items.Sum(i => i.Count) + melech.WithoutStrongs + melech.WithoutResult).ShouldBe(occurrences);
         (await service.GetAsync("G1722", TestContext.Current.CancellationToken))!.Items.ShouldBeEmpty();
+    }
+
+    /// <summary>Rolled back (0043.7): Ruth 1:1 gets confirmed links, one as MACULA has it, one to another word; only the latter is flagged.</summary>
+    [Fact]
+    public async Task Review_of_ruth_1_flags_exactly_the_confirmed_link_that_differs()
+    {
+        var connectionString = await ConnectionStringOrSkipAsync();
+        var factory = new VerseCountingRepositoryTests.DirectFactory(connectionString);
+        using var scope = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled);
+
+        var unit = await ReviewUnitAsync();
+        var words = unit.Words.Where(w => w.MaculaHebrewWordIds is not null).Take(2).ToList();
+        var agreeing = words[0];
+        var differing = words[1];
+        var other = unit.Hebrew.First(h => !differing.MaculaHebrewWordIds!.Contains(h.Id)).Id;
+        await using (var connection = new NpgsqlConnection(connectionString))
+        {
+            await connection.ExecuteAsync(LxxReviewSql.DeleteLinks, new { Ids = unit.Words.Select(w => w.Id).ToArray() });
+            await connection.ExecuteAsync(LxxReviewSql.InsertConfirmedLinks, new
+            {
+                WordIds = new[] { agreeing.Id, differing.Id }, HebrewIds = new[] { agreeing.MaculaHebrewWordIds![0], other }, UserId = (int?)null,
+            });
+        }
+
+        var changed = await ReviewUnitAsync();
+
+        changed.Words.Where(w => w.DiffersFromMacula == true).Select(w => w.Id).ShouldBe([differing.Id]);
+        changed.Words.Select(w => w.MaculaHebrewWordIds).ShouldBe(unit.Words.Select(w => w.MaculaHebrewWordIds));
+
+        async Task<LxxReviewUnitResponse> ReviewUnitAsync()
+        {
+            var chapter = await new LxxReviewService(new LxxReviewRepository(factory), new LxxLexiconCache(factory)).GetChapterAsync(8, 1, TestContext.Current.CancellationToken);
+            await new LxxEquivalentResolver(new LxxEquivalentReadRepository(factory)).AddToAsync(chapter, TestContext.Current.CancellationToken);
+            return chapter.Units.First(u => u.Verse == 1);
+        }
     }
 
     private static async Task<string> ConnectionStringOrSkipAsync()

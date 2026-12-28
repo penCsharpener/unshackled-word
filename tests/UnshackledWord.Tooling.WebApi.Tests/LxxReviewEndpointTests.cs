@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.Auth;
+using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Application.Features.Lxx.Review;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using CoverageEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Maintainer.Lxx.GetCoverage.Endpoint;
@@ -60,6 +61,7 @@ public class LxxReviewEndpointTests
     }
 
     private readonly FakeRepository _repository = new();
+    private readonly ILxxEquivalentReadRepository _equivalents = Substitute.For<ILxxEquivalentReadRepository>();
 
     public LxxReviewEndpointTests()
     {
@@ -90,7 +92,7 @@ public class LxxReviewEndpointTests
             {
                 ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"));
             }
-        }, typeof(T) == typeof(MorphologyEndpoint) ? [] : [Service()]);
+        }, typeof(T) == typeof(MorphologyEndpoint) ? [] : typeof(T) == typeof(ChapterEndpoint) ? [Service(), new LxxEquivalentResolver(_equivalents)] : [Service()]);
 
     // ---- auth -------------------------------------------------------------------------------------------------------------------------
 
@@ -154,6 +156,29 @@ public class LxxReviewEndpointTests
         var empty = Create<ChapterEndpoint>();
         await empty.HandleAsync(new GetLxxReviewChapterRequest { BibleBookId = 8, Chapter = 99 }, CancellationToken.None);
         empty.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+    }
+
+    [Fact]
+    public async Task Chapter_FlagsAConfirmedLinkThatDiffersFromMacula()
+    {
+        _repository.State = new LxxReviewState
+        {
+            Units = _repository.State.Units,
+            Words = _repository.State.Words,
+            HebrewWords = _repository.State.HebrewWords,
+            Links = [new LxxReviewLinkRow { LxxWordId = 1001, StepHebrewWordId = 501, Status = "confirmed" }],
+        };
+        _equivalents.GetMaculaLinksAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([new LxxMaculaLinkRow { LxxWordId = 1001, StepWordId = 502 }]);
+        var endpoint = Create<ChapterEndpoint>();
+
+        await endpoint.HandleAsync(new GetLxxReviewChapterRequest { BibleBookId = 8, Chapter = 1 }, CancellationToken.None);
+
+        var word = endpoint.Response.Units.Single().Words.Single();
+        word.HebrewWordIds.ShouldBe([501]);
+        word.MaculaHebrewWordIds.ShouldBe([502]);
+        word.DiffersFromMacula.ShouldBe(true);
+        _repository.Written.ShouldBeNull();
     }
 
     [Theory]

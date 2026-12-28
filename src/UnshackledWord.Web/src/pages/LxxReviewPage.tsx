@@ -39,10 +39,10 @@ import { DiscardDialog } from "./lxxReview/DiscardDialog";
 import { SafeConfirmDialog } from "./lxxReview/SafeConfirmDialog";
 import { UnitCard } from "./lxxReview/UnitCard";
 
-export type LxxReviewFilter = "open" | "low" | "all";
+export type LxxReviewFilter = "open" | "low" | "diff" | "all";
 export type LxxReviewForm = "og" | "th" | "both";
 
-const FILTERS: LxxReviewFilter[] = ["open", "low", "all"];
+const FILTERS: LxxReviewFilter[] = ["open", "low", "diff", "all"];
 const FORMS: LxxReviewForm[] = ["both", "og", "th"];
 const DIGIT_WINDOW_MS = 600;
 
@@ -57,6 +57,7 @@ function visibleUnits(
     if (form !== "both" && unit.textForm && unit.textForm !== form) return false;
     if (keptVisible.has(unit.lxxVerseId) || filter === "all") return true;
     if (filter === "low") return unit.words.some((w) => w.ai?.confidence === "low");
+    if (filter === "diff") return unit.words.some((w) => w.differsFromMacula);
     return unit.open;
   });
 }
@@ -601,7 +602,9 @@ export function LxxReviewPage() {
         ) : units && units.length === 0 ? (
           <EmptyState title={t("lxxReview.empty.chapter")}>{null}</EmptyState>
         ) : units && shown.length === 0 ? (
-          <EmptyState title={t("lxxReview.empty.open")}>
+          <EmptyState
+            title={t(filter === "diff" ? "lxxReview.empty.diff" : "lxxReview.empty.open")}
+          >
             <Button variant="secondary" size="sm" onClick={() => setParam("f", "all")}>
               {t("lxxReview.action.showAll")}
             </Button>

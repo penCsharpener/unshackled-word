@@ -1,5 +1,6 @@
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
 using UnshackledWord.Domain.WebApi.Lxx;
+using UnshackledWord.Domain.WebApi.Maintainer;
 
 namespace UnshackledWord.Application.Features.Lxx;
 
@@ -58,6 +59,33 @@ public sealed class LxxEquivalentResolver
             word.MaculaHebrewWordIds = links[word.Id].ToList();
         }
     }
+
+    /// <summary>
+    /// Sets MACULA's Hebrew words and the difference flag on the words of the LXX review page (roadmap 0043.7). No precedence here: the page compares both
+    /// sources, so MACULA's link stays next to a confirmed one.
+    /// </summary>
+    public async Task AddToAsync(LxxReviewChapterResponse chapter, CancellationToken token = default)
+    {
+        var words = chapter.Units.SelectMany(u => u.Words).ToList();
+        if (words.Count == 0)
+        {
+            return;
+        }
+
+        var links = (await _repository.GetMaculaLinksAsync(words.Select(w => w.Id).ToList(), token)).ToLookup(l => l.LxxWordId, l => l.StepWordId);
+        foreach (var word in words.Where(w => links.Contains(w.Id)))
+        {
+            word.MaculaHebrewWordIds = links[word.Id].ToList();
+            word.DiffersFromMacula = word.LinksConfirmed && Differs(word.HebrewWordIds, word.MaculaHebrewWordIds) ? true : null;
+        }
+    }
+
+    /// <summary>
+    /// True when MACULA leads to a Hebrew word our confirmed links of the same LXX word do not have. A word without confirmed links does not differ. Further
+    /// links of ours are no difference: MACULA gives an LXX word one Hebrew word at most.
+    /// </summary>
+    public static bool Differs(IReadOnlyCollection<int> confirmed, IReadOnlyCollection<int> macula) =>
+        confirmed.Count > 0 && macula.Any(id => !confirmed.Contains(id));
 
     /// <summary>The equivalents by STEP word id; a word without a certain one is missing.</summary>
     public static IReadOnlyDictionary<int, LxxEquivalentsResponse> Resolve(LxxEquivalentRows rows)

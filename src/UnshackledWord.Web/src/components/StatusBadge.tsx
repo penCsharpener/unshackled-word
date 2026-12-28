@@ -10,6 +10,8 @@ export interface StatusBadgeProps {
   variant?: "badge" | "dot";
   /** Dot only: pulses (not under reduced motion) for a running state. */
   busy?: boolean;
+  /** Badge only: hover tip with detail; the badge text must be understandable without it. */
+  title?: string;
 }
 
 const TONES: Record<StatusTone, { border: string; icon: string; dot: string }> = {
@@ -24,7 +26,13 @@ const TONES: Record<StatusTone, { border: string; icon: string; dot: string }> =
  * Small status label (run state, token state): icon + text on a toned border, never colour alone.
  * The `dot` variant is only a mark: show the status word visibly next to it.
  */
-export function StatusBadge({ tone, children, variant = "badge", busy = false }: StatusBadgeProps) {
+export function StatusBadge({
+  tone,
+  children,
+  variant = "badge",
+  busy = false,
+  title,
+}: StatusBadgeProps) {
   const { border, icon, dot } = TONES[tone];
   if (variant === "dot") {
     return (
@@ -39,6 +47,7 @@ export function StatusBadge({ tone, children, variant = "badge", busy = false }:
   return (
     <span
       data-tone={tone}
+      title={title}
       className={`inline-flex items-center gap-1 rounded-md border bg-surface px-2 py-0.5 text-xs font-medium text-fg ${border}`}
     >
       <span aria-hidden="true">{icon}</span>

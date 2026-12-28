@@ -94,6 +94,15 @@ public sealed class LxxReviewWordResponse
     /// <summary>True when every stored link is <c>confirmed</c> (false without links).</summary>
     public bool LinksConfirmed { get; set; }
 
+    /// <summary>
+    /// The Hebrew words MACULA gives for this word (roadmap 0043.7), also next to our own links; absent without a certain one. Only for comparison: never
+    /// stored as links and never part of the seed.
+    /// </summary>
+    public List<int>? MaculaHebrewWordIds { get; set; }
+
+    /// <summary>True when the word has confirmed links and MACULA leads to a Hebrew word that is not among them; absent otherwise.</summary>
+    public bool? DiffersFromMacula { get; set; }
+
     /// <summary>The open AI proposal's answer for this word; absent when there is none or the word was dropped (see the proposal flags).</summary>
     public LxxReviewAiWordResponse? Ai { get; set; }
 }

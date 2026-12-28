@@ -63,6 +63,10 @@ export interface LxxReviewWord {
   tag?: LxxReviewTag;
   hebrewWordIds: number[];
   linksConfirmed: boolean;
+  /** Hebrew words MACULA gives for this word (roadmap 0043.7); for comparison only, there is no way to take them over. */
+  maculaHebrewWordIds?: number[];
+  /** The stored confirmed links lack a word MACULA gives. */
+  differsFromMacula?: boolean;
   ai?: LxxReviewAiWord;
 }
 

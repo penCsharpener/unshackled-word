@@ -11,8 +11,8 @@ namespace UnshackledWord.Tooling.SeedDb.Services.RepoSeed.Verbs;
 
 /// <summary>
 /// <c>lxx-equivalents-check</c> (roadmap 0043.2): runs <see cref="LxxEquivalentMatcher"/> over the pinned MACULA Hebrew TSV and the database and
-/// writes three reports to <c>temp/lxx/</c>: totals per book and level, the Strong's differences against our LXX tags, and 200 random <c>word</c>
-/// matches (fixed seed) to judge by hand. Writes nothing to the database. Needs MACULA aligned with STEP and the LXX text. A sample file with
+/// writes four reports to <c>temp/lxx/</c>: totals per book and level, the Strong's differences against our LXX tags, the <c>word</c> matches that differ
+/// from our confirmed links (0043.7), and 200 random <c>word</c> matches (fixed seed) to judge by hand. Writes nothing to the database. Needs MACULA aligned with STEP and the LXX text. A sample file with
 /// filled verdicts is never overwritten; the new one goes to <c>…sample.new.tsv</c>. Exit code 0, 1 when tokens or LXX words are missing.
 /// </summary>
 public sealed class LxxEquivalentsCheckVerb : ISeedVerb
@@ -42,9 +42,9 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
 
     public async Task<int> RunAsync(VerbArguments arguments, CancellationToken token)
     {
-        var verseKeys = await _repository.GetTokenVerseKeysAsync(token);
+        var stepWords = await _repository.GetTokenStepWordsAsync(token);
         var words = await _repository.GetWordsAsync(token);
-        if (verseKeys.Count == 0 || words.Count == 0)
+        if (stepWords.Count == 0 || words.Count == 0)
         {
             _logger.LogError("Aligned MACULA tokens or LXX words are missing. Run the steps macula and lxx-text first.");
             return 1;
@@ -59,7 +59,7 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
         }
 
         var cells = tokens
-            .Select(t => new LxxEquivalentCell(t.Id, verseKeys.TryGetValue(t.Id, out var key) ? key : null, t.Greek,
+            .Select(t => new LxxEquivalentCell(t.Id, stepWords.TryGetValue(t.Id, out var word) ? word.LxxRefId : null, t.Greek,
                 t.Class == LxxEquivalentMatcher.HebrewArticleClass))
             .ToList();
         var results = LxxEquivalentMatcher
@@ -74,6 +74,7 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
 
         await WriteAsync(directory, "lxx-equivalents-totals.tsv", Totals(tokens, results), token);
         await WriteAsync(directory, "lxx-equivalents-strongs.tsv", StrongsDifferences(tokens, results, tags, tbesg), token);
+        await WriteAsync(directory, "lxx-equivalents-links.tsv", LinkDifferences(tokens, results, stepWords, words, await _repository.GetConfirmedHebrewWordsAsync(token)), token);
         await WriteSampleAsync(directory, Sample(tokens, results, words), token);
         return 0;
     }
@@ -185,6 +186,37 @@ public sealed class LxxEquivalentsCheckVerb : ISeedVerb
             tsv.Append(CultureInfo.InvariantCulture, $"{source}\t{from?.Lemma}\t{from?.Note}\t{tag}\t{lexicon.GetValueOrDefault(tag)?.Lemma}\t{count}\t{mapped}\t{example}\n");
         }
 
+        return tsv.ToString();
+    }
+
+    /// <summary>Word matches of LXX words whose confirmed links lead elsewhere; the rule of the badge on <c>/edit/lxx</c>.</summary>
+    private string LinkDifferences(List<MaculaToken> tokens, Dictionary<string, LxxEquivalentResult> results, IReadOnlyDictionary<string, LxxEquivalentStepWord> stepWords,
+        IReadOnlyList<LxxEquivalentVerseWord> words, IReadOnlyDictionary<int, IReadOnlyList<LxxConfirmedHebrewWord>> confirmed)
+    {
+        var wordsById = words.ToDictionary(w => w.LxxWordId);
+        int comparable = 0, different = 0;
+        var tsv = new StringBuilder("Hebrew ref\tSwete ref\tSwete word\tMACULA\tConfirmed\tLxxWordId\tTokenId\n");
+        foreach (var token in tokens)
+        {
+            if (results[token.Id].LxxWordId is not int wordId || !confirmed.TryGetValue(wordId, out var own))
+            {
+                continue;
+            }
+
+            comparable++;
+            var macula = stepWords[token.Id];
+            if (!LxxEquivalentResolver.Differs(own.Select(w => w.StepWordId).ToList(), [macula.StepWordId]))
+            {
+                continue;
+            }
+
+            different++;
+            var word = wordsById[wordId];
+            tsv.Append(CultureInfo.InvariantCulture,
+                $"{MaculaRefOf(token)}\t{word.SweteRef}\t{word.Greek}\t{macula.Hebrew}\t{string.Join(' ', own.Select(w => w.Hebrew))}\t{wordId}\t{token.Id}\n");
+        }
+
+        _logger.LogInformation("Confirmed links: {Comparable} LXX words with a word match, {Different} differ from MACULA", comparable, different);
         return tsv.ToString();
     }
 

@@ -185,6 +185,45 @@ describe("LxxReviewPage (roadmap 0028.7f)", () => {
     expect(await screen.findByRole("heading", { name: "Rut 1:5" })).toBeInTheDocument();
   });
 
+  it("shows only verses whose confirmed links differ from MACULA; a corrected link removes the badge", async () => {
+    const hebrew = [
+      { id: 505, number: 1, text: "בֵּן" },
+      { id: 506, number: 2, text: "אִישׁ" },
+    ];
+    const word = unitD.words[0];
+    if (!word) throw new Error("fixture");
+    const linked = { ...word, linksConfirmed: true, maculaHebrewWordIds: [506] };
+    const units = [
+      unitA,
+      { ...unitD, hebrew, words: [{ ...linked, hebrewWordIds: [505], differsFromMacula: true }] },
+    ];
+    const calls = stubFetch({ units });
+    renderPage("/edit/lxx/8/1");
+    await screen.findByRole("heading", { name: "Rut 1:1" });
+    expect(screen.queryByText("MACULA anders")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText(/Anzeigen/), "Nur Abweichungen");
+
+    const d = await card("Rut 1:5");
+    expect(screen.queryByRole("heading", { name: "Rut 1:1" })).toBeNull();
+    expect(d.getByText("MACULA anders")).toHaveAttribute(
+      "title",
+      "אִישׁ (Zuordnung: MACULA, nicht von uns geprüft)",
+    );
+    expect(d.queryByRole("button", { name: /MACULA/ })).toBeNull();
+
+    await userEvent.click(row(1005));
+    await userEvent.click(d.getByRole("button", { name: /בֵּן/ }));
+    await userEvent.click(d.getByRole("button", { name: /אִישׁ/ }));
+    units[1] = { ...unitD, hebrew, words: [{ ...linked, hebrewWordIds: [506] }] };
+    await userEvent.click(d.getByRole("button", { name: "Vers bestätigen" }));
+    await waitFor(() => expect(screen.queryByText("MACULA anders")).toBeNull());
+    expect(posts(calls, "/review/confirm")[0]?.body).toMatchObject({
+      words: [{ lxxWordId: 1005, hebrewWordIds: [506] }],
+    });
+    // saved in this session: the verse stays in place
+    expect(screen.getByRole("heading", { name: "Rut 1:5" })).toBeInTheDocument();
+  });
+
   it("validates an edited parse code live and blocks confirm until it is valid", async () => {
     stubFetch();
     renderPage();

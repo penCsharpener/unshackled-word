@@ -4896,6 +4896,7 @@ export const en: Translation = {
       label: "Show",
       open: "Open verses",
       low: "Verses with uncertain words",
+      diff: "Differences only",
       all: "All verses",
     },
     form: { label: "Text form", both: "Both", og: "Old Greek", th: "Theodotion" },
@@ -4921,6 +4922,11 @@ export const en: Translation = {
       prefilled: "same as prefill",
       changed: "changed",
       invalid: "invalid",
+      maculaDiffers: "MACULA differs",
+    },
+    macula: {
+      tip: "{{hebrew}} (Match: MACULA, not checked by us)",
+      tipElsewhere: "A word outside this Hebrew verse (Match: MACULA, not checked by us)",
     },
     source: { "nt-form": "NT form", ai: "AI", human: "Human" },
     status: { proposed: "proposed", confirmed: "confirmed" },
@@ -4988,6 +4994,7 @@ export const en: Translation = {
         'Nothing to review. Start the NT-form prefill under Maintenance > LXX, or AI proposals with "AI redo for selection" in a chapter (address /edit/lxx/<book>/<chapter>, filter "All verses").',
       chapter: "This chapter has no verses.",
       open: "Nothing is open in this chapter.",
+      diff: "No confirmed link in this chapter differs from MACULA.",
     },
     ai: {
       selection:

@@ -3,8 +3,8 @@ namespace UnshackledWord.Application.Features.Lxx;
 /// <summary>Reads and writes for matching the MACULA Greek cells with the Swete text (roadmap 0043.2/0043.3, migration 0087).</summary>
 public interface ILxxEquivalentRepository
 {
-    /// <summary>The LXX verse key of every imported Hebrew MACULA token with an aligned STEP word, by token id.</summary>
-    Task<IReadOnlyDictionary<string, int>> GetTokenVerseKeysAsync(CancellationToken token = default);
+    /// <summary>The aligned STEP word of every imported Hebrew MACULA token whose verse has an LXX verse key, by token id.</summary>
+    Task<IReadOnlyDictionary<string, LxxEquivalentStepWord>> GetTokenStepWordsAsync(CancellationToken token = default);
 
     /// <summary>All Swete words whose verse has a key, in reading order.</summary>
     Task<IReadOnlyList<LxxEquivalentVerseWord>> GetWordsAsync(CancellationToken token = default);
@@ -24,6 +24,9 @@ public interface ILxxEquivalentRepository
     /// <summary>The Strong's number of every tagged LXX word (proposed and confirmed), by word id.</summary>
     Task<IReadOnlyDictionary<int, string>> GetTagStrongsAsync(CancellationToken token = default);
 
+    /// <summary>The Hebrew words of our confirmed <c>LxxHebrewLinks</c>, by LXX word id, in Hebrew order. Read only: MACULA never writes there.</summary>
+    Task<IReadOnlyDictionary<int, IReadOnlyList<LxxConfirmedHebrewWord>>> GetConfirmedHebrewWordsAsync(CancellationToken token = default);
+
     Task<IReadOnlyList<TbesgNumber>> GetTbesgNumbersAsync(CancellationToken token = default);
 }
 
@@ -33,6 +36,11 @@ public sealed record LxxEquivalentToken(string TokenId, string Class, int? LxxRe
 
 /// <summary>The derived columns <c>LxxForm</c>, <c>LxxStrongs</c> and <c>LxxWordId</c> of one token.</summary>
 public sealed record LxxEquivalentValue(string TokenId, string? Form, string? Strongs, int? LxxWordId);
+
+/// <param name="Hebrew">The word as STEP writes it.</param>
+public sealed record LxxEquivalentStepWord(int StepWordId, int LxxRefId, string Hebrew);
+
+public sealed record LxxConfirmedHebrewWord(int StepWordId, string Hebrew);
 
 /// <param name="SweteRef">Swete's own reference of the verse.</param>
 public sealed record LxxEquivalentVerseWord(int LxxWordId, int LxxRefId, string TextForm, string SweteRef, string Greek);

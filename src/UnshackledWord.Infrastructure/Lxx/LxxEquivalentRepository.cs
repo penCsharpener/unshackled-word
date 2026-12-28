@@ -16,8 +16,9 @@ public sealed class LxxEquivalentRepository : ILxxEquivalentRepository
         _factory = factory;
     }
 
-    public async Task<IReadOnlyDictionary<string, int>> GetTokenVerseKeysAsync(CancellationToken token = default)
-        => (await QueryAsync<(string Id, int LxxRefId)>(LxxEquivalentSql.TokenVerseKeys, token)).ToDictionary(r => r.Id, r => r.LxxRefId, StringComparer.Ordinal);
+    public async Task<IReadOnlyDictionary<string, LxxEquivalentStepWord>> GetTokenStepWordsAsync(CancellationToken token = default)
+        => (await QueryAsync<(string Id, int StepWordId, int LxxRefId, string Hebrew)>(LxxEquivalentSql.TokenStepWords, token))
+            .ToDictionary(r => r.Id, r => new LxxEquivalentStepWord(r.StepWordId, r.LxxRefId, r.Hebrew), StringComparer.Ordinal);
 
     public async Task<IReadOnlyList<LxxEquivalentVerseWord>> GetWordsAsync(CancellationToken token = default)
         => await QueryAsync<LxxEquivalentVerseWord>(LxxEquivalentSql.Words, token, new { From = 0, To = int.MaxValue });
@@ -46,6 +47,11 @@ public sealed class LxxEquivalentRepository : ILxxEquivalentRepository
     public async Task<IReadOnlyDictionary<int, string>> GetTagStrongsAsync(CancellationToken token = default)
         => (await QueryAsync<(int LxxWordId, string Strongs)>(LxxEquivalentSql.TagStrongs, token)).ToDictionary(r => r.LxxWordId, r => r.Strongs);
 
+    public async Task<IReadOnlyDictionary<int, IReadOnlyList<LxxConfirmedHebrewWord>>> GetConfirmedHebrewWordsAsync(CancellationToken token = default)
+        => (await QueryAsync<(int LxxWordId, int StepWordId, string Hebrew)>(LxxEquivalentSql.ConfirmedHebrewWords, token))
+            .GroupBy(r => r.LxxWordId)
+            .ToDictionary(g => g.Key, IReadOnlyList<LxxConfirmedHebrewWord> (g) => g.Select(r => new LxxConfirmedHebrewWord(r.StepWordId, r.Hebrew)).ToList());
+
     public async Task<IReadOnlyList<TbesgNumber>> GetTbesgNumbersAsync(CancellationToken token = default)
         => await QueryAsync<TbesgNumber>(LxxEquivalentSql.TbesgNumbers, token);
 
@@ -59,9 +65,11 @@ public sealed class LxxEquivalentRepository : ILxxEquivalentRepository
 /// <summary>The SQL of <see cref="LxxEquivalentRepository"/>.</summary>
 public static class LxxEquivalentSql
 {
-    public const string TokenVerseKeys = """
+    public const string TokenStepWords = """
                                          SELECT m."Id"
+                                              , s."Id" AS "StepWordId"
                                               , s."LxxRefId"
+                                              , s."Hebrew"
                                          FROM "unshackled-word"."MaculaHebrewTokens" m
                                                   INNER JOIN "unshackled-word"."StepHebrewWords" s ON s."Id" = m."StepWordId"
                                          WHERE 1=1
@@ -119,6 +127,17 @@ public static class LxxEquivalentSql
                                      FROM "unshackled-word"."LxxWordTags" t
                                      WHERE 1=1
                                      """;
+
+    public const string ConfirmedHebrewWords = """
+                                               SELECT k."LxxWordId"
+                                                    , k."StepHebrewWordId" AS "StepWordId"
+                                                    , s."Hebrew"
+                                               FROM "unshackled-word"."LxxHebrewLinks" k
+                                                        INNER JOIN "unshackled-word"."StepHebrewWords" s ON s."Id" = k."StepHebrewWordId"
+                                               WHERE 1=1
+                                                 AND k."Status" = 'confirmed'
+                                               ORDER BY k."LxxWordId", s."LxxRefId", s."PositionInVerse", s."Id"
+                                               """;
 
     public const string TbesgNumbers = """
                                        SELECT l."Number"
