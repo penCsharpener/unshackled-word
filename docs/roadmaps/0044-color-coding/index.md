@@ -28,5 +28,5 @@ Deviations kept:
 
 Open:
 
-- A background over a tall gap between lines looks odd; the maintainer has not decided.
+- A background over a tall gap between lines looks odd; the maintainer decided to keep it as it is.
 - Not checked in the review: a revised verse (the dev database has none), Safari, a real phone, and export and import between two installations with a maintainer login.
