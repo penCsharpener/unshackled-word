@@ -1,0 +1,25 @@
+meta {
+  name: CreateColorLayerWithoutCc0
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{url}}colorLayers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Testebene"
+  }
+}
+
+docs {
+  400: a layer is always public and CC0, so `cc0: true` is required.
+}
+
+settings {
+  encodeUrl: true
+}

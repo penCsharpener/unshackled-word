@@ -1,0 +1,19 @@
+meta {
+  name: GetColorLayer
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}colorLayers/{{colorLayerId}}
+  body: none
+  auth: inherit
+}
+
+docs {
+  Public. One layer with its styles.
+}
+
+settings {
+  encodeUrl: true
+}

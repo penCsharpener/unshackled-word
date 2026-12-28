@@ -1,0 +1,28 @@
+meta {
+  name: UpdateColorStyle
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{url}}colorLayers/{{colorLayerId}}/styles/{{colorStyleId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Engel",
+    "underline": "green",
+    "quotes": "red",
+    "quotesDouble": true
+  }
+}
+
+docs {
+  Creator only. Replaces name and all marks: an omitted mark is removed, an omitted `sortOrder` stays.
+}
+
+settings {
+  encodeUrl: true
+}

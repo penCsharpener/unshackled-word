@@ -166,6 +166,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarFormsRefresher>(sp => sp.GetRequiredService<UnshackledWord.Application.Features.GrammarForms.GrammarFormsRebuildService>());
         services.AddScoped<UnshackledWord.Application.Features.GrammarForms.IGrammarOccurrenceService, UnshackledWord.Application.Features.GrammarForms.GrammarOccurrenceService>();
 
+        // Colour layers (roadmap 0044)
+        services.AddScoped<UnshackledWord.Application.Features.ColorLayers.IColorLayerRepository, UnshackledWord.Infrastructure.ColorLayers.ColorLayerRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.ColorLayers.ColorLayerService>();
+
         // Notes (roadmap 0023)
         services.AddScoped<UnshackledWord.Application.Features.Notes.INoteRepository, UnshackledWord.Infrastructure.Notes.NoteRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Notes.NoteService>();

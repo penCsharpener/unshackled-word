@@ -1,0 +1,25 @@
+meta {
+  name: CreateColorStyleWithoutMark
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{url}}colorLayers/{{colorLayerId}}/styles
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Leer"
+  }
+}
+
+docs {
+  400: a style needs at least one mark.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -1,0 +1,33 @@
+meta {
+  name: CreateColorStyle
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}colorLayers/{{colorLayerId}}/styles
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Engel",
+    "background": "yellow",
+    "underline": "green"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("colorStyleId", String(res.body.styles[res.body.styles.length - 1].id));
+  }
+}
+
+docs {
+  Creator only. Two marks; answers with the layer and stores the id of the last style in `colorStyleId`. Colours: yellow, orange, red, pink, purple, blue, teal, green, brown, grey.
+}
+
+settings {
+  encodeUrl: true
+}

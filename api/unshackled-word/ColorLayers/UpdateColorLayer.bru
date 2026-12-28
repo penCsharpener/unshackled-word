@@ -1,0 +1,26 @@
+meta {
+  name: UpdateColorLayer
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{url}}colorLayers/{{colorLayerId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Testebene (neu)",
+    "description": "Geänderte Beschreibung"
+  }
+}
+
+docs {
+  Creator only; another user and also a maintainer get 403.
+}
+
+settings {
+  encodeUrl: true
+}

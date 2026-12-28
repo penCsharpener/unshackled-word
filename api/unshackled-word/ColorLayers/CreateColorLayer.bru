@@ -1,0 +1,33 @@
+meta {
+  name: CreateColorLayer
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}colorLayers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Testebene",
+    "description": "Nur ein Beispiel",
+    "cc0": true
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("colorLayerId", String(res.body.id));
+  }
+}
+
+docs {
+  Needs a login. 201; stores the id in `colorLayerId`. At most 20 layers per user.
+}
+
+settings {
+  encodeUrl: true
+}

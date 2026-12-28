@@ -1,0 +1,19 @@
+meta {
+  name: DeleteColorStyle
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{url}}colorLayers/{{colorLayerId}}/styles/{{colorStyleId}}
+  body: none
+  auth: inherit
+}
+
+docs {
+  Creator only, 204. A style in use needs `?moveTo=<styleId>` or `?withTags=true`, otherwise 409 with `spanCount` and `bulkTagCount`.
+}
+
+settings {
+  encodeUrl: true
+}

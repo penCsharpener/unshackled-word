@@ -1,0 +1,19 @@
+meta {
+  name: ListColorLayers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}colorLayers
+  body: none
+  auth: inherit
+}
+
+docs {
+  Public. Layers with styles and number of tags; `authorName` only when signed in, hidden layers only for their creator and maintainers.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -1,0 +1,19 @@
+meta {
+  name: DeleteColorLayer
+  type: http
+  seq: 10
+}
+
+delete {
+  url: {{url}}colorLayers/{{colorLayerId}}
+  body: none
+  auth: inherit
+}
+
+docs {
+  Creator only, 204. Deletes the layer with its styles, tags and rules.
+}
+
+settings {
+  encodeUrl: true
+}
