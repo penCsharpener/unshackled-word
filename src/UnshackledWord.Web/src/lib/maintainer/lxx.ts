@@ -25,10 +25,15 @@ export const lxxMaintainerKeys = { status: ["maintainer", "lxx"] as const };
 
 const POLL_MS = 1000;
 
-/** Query key prefixes of the reader's LXX data; a prefill changes the proposed tags in it. */
+/**
+ * Query key prefixes of the reader's LXX data; a prefill changes the proposed tags in it. A confirmed tag or link also changes the
+ * equivalents in the word detail and on the Strong's page (roadmap 0043).
+ */
 const READER_KEYS = [
   ["bible", "chapterLxx"],
   ["bible", "lxxWord"],
+  ["bible", "wordDetail"],
+  ["bible", "strongsEquivalents"],
 ] as const;
 
 /** Sum of the tag rows matching the filter (status and/or source). */
@@ -66,7 +71,7 @@ export function useStartLxxPrefill() {
   });
 }
 
-/** After a finished prefill: the reader's cached LXX chapters and word cards are stale. */
+/** After changed LXX tags or links: the reader's cached LXX chapters, word cards and equivalents are stale. */
 export function invalidateReaderLxx(queryClient: ReturnType<typeof useQueryClient>) {
   return Promise.all(READER_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 }

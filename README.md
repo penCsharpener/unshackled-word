@@ -19,7 +19,7 @@ In the spirit of thedoreanprinciple.org this project wants to go a different way
 2. A fully AI tagged Elberfelder 1871
    * [x] with the help of Google Gemini AI the Elb 1871 was fully tagged with the Step Bible Data
    * this does not mean this tagged Bible is done but it's a start that must be improved upon
-   * [ ] Hebrew OT tagged with the Greek LXX OT
+   * [ ] Hebrew OT tagged with the Greek LXX OT (built with the equivalents of MACULA, for maintainers only until a sample is checked by hand, roadmap 0043: `docs/roadmaps/0043-lxx-equivalents/`)
 3. Web frontend to study the Elberfelder 1871
    * [ ] for correcting and improving the tagging initially done with AI
    * [ ] for enhancing the data

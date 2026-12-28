@@ -1,9 +1,14 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+import { sidePanelKeys } from "@/lib/bible/sidePanel";
+import { strongsStatsKeys } from "@/lib/bible/strongsStats";
+import { wordDetailKeys } from "@/lib/bible/wordDetail";
 import { unitA, unitB, unitC, unitD } from "@/test/lxxReviewFixtures";
 import {
   buildConfirmRequest,
   initialUnitDraft,
   initialWordDraft,
+  invalidateAfterReview,
   isUnitDirty,
   type LxxReviewUnit,
   type LxxReviewWord,
@@ -206,5 +211,19 @@ describe("reconcileDraft", () => {
     const result = reconcileDraft(saved, unitA, changed);
     expect(result.saveState).toBe("saved");
     expect(result.proposalId).toBe(99);
+  });
+});
+
+describe("invalidateAfterReview", () => {
+  it("makes the equivalents of the reader stale, which prefer confirmed links (roadmap 0043)", async () => {
+    const client = new QueryClient();
+    const keys = [
+      sidePanelKeys.lxx(8, 1, true),
+      [...wordDetailKeys.detail(2), wordDetailKeys.maintainer],
+      strongsStatsKeys.equivalents("H2617", true),
+    ];
+    for (const key of keys) client.setQueryData(key, {});
+    await invalidateAfterReview(client, 8, 1);
+    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true, true]);
   });
 });
