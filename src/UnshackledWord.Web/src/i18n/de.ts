@@ -1161,6 +1161,27 @@ export const de = {
       statVerses_one: "{{count, number}} Vers",
       statVerses_other: "{{count, number}} Verse",
       statBooks: "{{count}} von {{total}} Büchern",
+      equivalents: {
+        title: {
+          hebrew: "In der Septuaginta",
+          greek: "Steht im Alten Testament für",
+        },
+        list: {
+          hebrew: "Griechische Wörter nach Häufigkeit",
+          greek: "Hebräische Wörter nach Häufigkeit",
+        },
+        once_one: "{{count, number}} weiteres, nur einmal",
+        once_other: "{{count, number}} weitere, je einmal",
+        onlyOnce_one: "{{count, number}} Wort, nur einmal",
+        onlyOnce_other: "{{count, number}} Wörter, je einmal",
+        withoutResult:
+          "Für {{count, number}} von {{total, number}} Stellen gibt es keine sichere Zuordnung.",
+        withoutStrongs_one:
+          "An {{count, number}} Stelle steht das griechische Wort fest, aber nicht seine Strong-Nummer.",
+        withoutStrongs_other:
+          "An {{count, number}} Stellen steht das griechische Wort fest, aber nicht seine Strong-Nummer.",
+        source: "Zuordnung: MACULA, nicht von uns geprüft",
+      },
       composedOf: {
         title: "Gebildet aus",
         unchecked: "Noch nicht ausgewertet.",

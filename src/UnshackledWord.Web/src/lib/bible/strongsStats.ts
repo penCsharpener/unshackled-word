@@ -1,6 +1,8 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
 import { qualityApi } from "@/lib/quality/api";
 import { bibleApi } from "./api";
 import type {
@@ -15,6 +17,9 @@ import type {
 
 export const strongsStatsKeys = {
   summary: (strongs: string) => ["bible", "strongsSummary", strongs] as const,
+  /** Only Admin/Maintainer have an entry (roadmap 0043.6f), under a key that does not outlive the session. */
+  equivalents: (strongs: string, isMaintainer: boolean) =>
+    ["bible", "strongsEquivalents", strongs, ...(isMaintainer ? ["maintainer"] : [])] as const,
   wordStats: (word: string, testament: WordStatsTestament, pos?: string) =>
     ["bible", "wordStats", word.toLowerCase(), testament, pos ?? ""] as const,
   originals: (q: string, top: number | undefined, includeFrequent: boolean) =>
@@ -54,6 +59,20 @@ export function useStrongsSummary(strongs: string | undefined, poll = false) {
     refetchInterval: (q) => (poll || q.state.data?.statsRefreshing ? STATS_POLL_MS : false),
   });
   return query;
+}
+
+/**
+ * Septuagint equivalents of a (normalized) Strong's number (roadmap 0043.6f). The server answers Admin/Maintainer only, so nobody
+ * else asks.
+ */
+export function useStrongsEquivalents(strongs: string) {
+  const isMaintainer = hasWriteRole(useAuth().user);
+  return useQuery({
+    queryKey: strongsStatsKeys.equivalents(strongs, isMaintainer),
+    queryFn: ({ signal }) => bibleApi.strongsEquivalents(strongs, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    enabled: isMaintainer,
+  });
 }
 
 /** Strong's numbers behind one German word in one testament; stays idle without a valid word. */

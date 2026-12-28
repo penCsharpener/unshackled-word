@@ -76,9 +76,12 @@ public static class ClaimsPrincipalExtensions
     /// <summary>True for Admin and Maintainer: the roles that may write (mirror of <c>hasWriteRole</c> in the frontend).</summary>
     public static bool HasWriteRole(this ClaimsPrincipal user) => user.IsInRole(AppRoles.Admin) || user.IsInRole(AppRoles.Maintainer);
 
+    /// <summary>The roles of <see cref="MaySeeLxxEquivalents"/> for an endpoint that returns nothing but LXX equivalents.</summary>
+    public static readonly string[] LxxEquivalentRoles = [AppRoles.Admin, AppRoles.Maintainer];
+
     /// <summary>
     /// Who gets the LXX equivalents (roadmap 0043): Admin/Maintainer until the hand check of the sample is done. The only place that decides it on the
     /// server, so opening them to everyone (0043.7a) is one change here.
     /// </summary>
-    public static bool MaySeeLxxEquivalents(this ClaimsPrincipal user) => user.HasWriteRole();
+    public static bool MaySeeLxxEquivalents(this ClaimsPrincipal user) => LxxEquivalentRoles.Any(user.IsInRole);
 }

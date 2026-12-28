@@ -5,6 +5,8 @@ using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Application.Features.Macula;
 using UnshackledWord.Infrastructure.Lxx;
 using UnshackledWord.Infrastructure.Macula;
+using UnshackledWord.Application.Repositories;
+using UnshackledWord.Domain.Models.Study;
 
 namespace UnshackledWord.Infrastructure.Tests;
 
@@ -127,6 +129,34 @@ public class LxxEquivalentDatabaseTests
         kai.SelectMany(k => k).ShouldAllBe(w => w.MaculaHebrewWordIds == null);
         var forms = daniel.Verses.SelectMany(v => v.Units).Where(u => u.Words.Any(w => w.MaculaHebrewWordIds != null)).Select(u => u.TextForm).Distinct();
         forms.ShouldBe(["og"]);
+    }
+
+    /// <summary>Reads only (0043.6): both directions agree, and a Hebrew number's counts add up to its words.</summary>
+    [Fact]
+    public async Task Equivalents_per_number_agree_in_both_directions()
+    {
+        var connectionString = await ConnectionStringOrSkipAsync();
+        var lexicon = Substitute.For<IStrongsLexiconRepository>();
+        lexicon.GetEntriesAsync(Arg.Any<StrongsNumber>(), Arg.Any<CancellationToken>()).Returns(call => call.Arg<StrongsNumber>().Number == 4428
+            ? [new LexiconEntry { Number = 4428, Extra = "G" }]
+            : [new LexiconEntry { Number = call.Arg<StrongsNumber>().Number, Extra = "A" }, new LexiconEntry { Number = call.Arg<StrongsNumber>().Number }]);
+        var service = new LxxStrongsEquivalentService(new LxxEquivalentReadRepository(new VerseCountingRepositoryTests.DirectFactory(connectionString)), lexicon);
+
+        var hesed = (await service.GetAsync("H2617", TestContext.Current.CancellationToken))!;
+        var eleos = (await service.GetAsync("G1656", TestContext.Current.CancellationToken))!;
+        var melech = (await service.GetAsync("H4428", TestContext.Current.CancellationToken))!;
+
+        hesed.Items[0].Strongs.ShouldBe("G1656");
+        eleos.Items.Where(i => i.Strongs.StartsWith("H2617", StringComparison.Ordinal)).Sum(i => i.Count).ShouldBe(hesed.Items[0].Count);
+        (await service.GetAsync("G3551", TestContext.Current.CancellationToken))!.Items[0].Strongs.ShouldStartWith("H8451");
+        await using var connection = new NpgsqlConnection(connectionString);
+        var occurrences = await connection.QuerySingleAsync<int>("""
+                                                                 SELECT COUNT(*)::int
+                                                                 FROM "unshackled-word"."StepHebrewWords" s
+                                                                 WHERE split_part(s."RootDisambiguatedStrongsInstance", '_', 1) IN ('H4428', 'H4428G')
+                                                                 """);
+        (melech.Items.Sum(i => i.Count) + melech.WithoutStrongs + melech.WithoutResult).ShouldBe(occurrences);
+        (await service.GetAsync("G1722", TestContext.Current.CancellationToken))!.Items.ShouldBeEmpty();
     }
 
     private static async Task<string> ConnectionStringOrSkipAsync()

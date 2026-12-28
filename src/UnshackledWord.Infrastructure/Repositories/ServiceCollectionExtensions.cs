@@ -140,6 +140,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxWordReadService, UnshackledWord.Application.Features.Lxx.LxxWordReadService>();
         services.AddScoped<UnshackledWord.Application.Features.Lxx.ILxxEquivalentReadRepository, UnshackledWord.Infrastructure.Lxx.LxxEquivalentReadRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Lxx.LxxEquivalentResolver>();
+        services.AddScoped<UnshackledWord.Application.Features.Lxx.LxxStrongsEquivalentService>();
         // Roadmap 0028.7: run mode lxx-tag; AgentPackageBuilder and AgentProposalService hand lxx-tag packages to these two.
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Lxx.ILxxAgentDataRepository, UnshackledWord.Infrastructure.Lxx.LxxAgentDataRepository>();
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Lxx.ILxxAgentPackageBuilder, UnshackledWord.Application.Features.AgentMapping.Lxx.LxxAgentPackageBuilder>();

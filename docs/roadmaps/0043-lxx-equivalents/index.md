@@ -15,8 +15,10 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-28)
 
-0043.2 (0.28.0), 0043.3 (0.28.1), 0043.4 and 0043.4f (0.28.2), 0043.5 and 0043.5f (0.28.3) implemented; next is 0043.6. **Open: the maintainer's hand check of the 200 matches** (`temp/lxx/lxx-equivalents-sample.tsv`), postponed on 2026-12-28. Until it is done, all read API and UI of 0043.4 to 0043.7 is for `Admin`/`Maintainer` only. An AI pre-check found 4.5 % clear errors ([02a](02a-measurements.md#error-rate-of-the-sample)); it does not replace the hand check. It led to one more rule: a Greek article counts only for a Hebrew article ([03](03-matching-and-model.md#matching-rule)).
+0043.2 (0.28.0), 0043.3 (0.28.1), 0043.4 and 0043.4f (0.28.2), 0043.5 and 0043.5f (0.28.3), 0043.6 and 0043.6f (0.28.4) implemented; next is 0043.7. **Open: the maintainer's hand check of the 200 matches** (`temp/lxx/lxx-equivalents-sample.tsv`), postponed on 2026-12-28. Until it is done, all read API and UI of 0043.4 to 0043.7 is for `Admin`/`Maintainer` only. An AI pre-check found 4.5 % clear errors ([02a](02a-measurements.md#error-rate-of-the-sample)); it does not replace the hand check. It led to one more rule: a Greek article counts only for a Hebrew article ([03](03-matching-and-model.md#matching-rule)).
 
 `GET lxx/chapter` for Psalm 119 with the MACULA links (2,081 words, 1,205 with a link; measured with .NET's fastest level): brotli 44.1 → 48.8 kB, gzip 66.4 → 73.4 kB, uncompressed 420 → 457 kB. Only `Admin`/`Maintainer` get the larger answer.
+
+`GET elberfelder/strongsEquivalents` on the dev database, service without HTTP, first call and median of the next three: H3068 122 and 81 ms, G2962 121 and 103 ms, G2316 57 and 55 ms. No statistics table is needed. H2617 → G1656 139 of 247 places (155 with a number, 21 without, 71 without a certain match), and G1656 → H2617A 139. H4428: 2,140 + 16 + 370 = 2,526.
 
 0043.1 decided on 2026-12-27: the maintainer accepts MACULA's stated CC BY 4.0 licence for `greek`/`greekstrong`, although the edition and alignment behind them are unknown (possibly CATSS).

@@ -57,10 +57,14 @@ Component: **`LxxEquivalentLine`** (props `items`, `source`; built in 0043.4f), 
 - **Greek number:** the same the other way round, Hebrew numbers from `StepHebrewWords.RootDisambiguatedStrongsInstance`.
 - Counted are the content morphemes only (class `noun`, `verb`, `adj`, `adv`, `num`), one per word. Prefixes, articles and pronouns are left out in both directions; a page for such a word shows no section.
 - Live query over the existing Strong's index and the new partial index, no statistics table. If G2316 or H3068 takes longer than 300 ms, a derived table filled by the matching step replaces it.
+- "Such a word": fewer than half of its places are content morphemes (עַל, ἐν). MACULA classes a few places of a preposition as noun or adverb; they alone would give a misleading list.
+- `occurrenceCount`, `withoutStrongs` and `withoutResult` are there for a Hebrew number only. For a Greek one the total is unknown, because most LXX words have no confirmed number. No `items` (also without MACULA or for an unknown number): nothing to show, status 200.
+- A Greek number counts without its variant letter (G1093G = G1093), because MACULA has none. A number without a lexicon entry of its own gets only the lemma and gloss that all its variants share ("lord" of "lord: God" and "lord: master").
+- A word with confirmed links to several Greek words counts the content word among them (from the confirmed tag's morphology). If several remain and MACULA's position does not decide, it counts as `withoutResult`.
 
 Section "In der Septuaginta" (Hebrew) or "Steht im Alten Testament für" (Greek): word, gloss, count, bar as in the renderings. Pairs that occur once are folded under "n weitere, je einmal", because source errors gather there. Below the list: "Für n von m Stellen gibt es keine sichere Zuordnung."
 
-Proposed component: **`StrongsEquivalents`** (props `strongs`), if the existing rendering bars cannot be reused through a prop.
+Component: **`StrongsEquivalents`** (prop `strongs`; built in 0043.6f), a thin section around the existing `RankedBarList`, which needed no change. The percentage is the share of the places with a certain word and number.
 
 ## Review page `/edit/lxx`
 

@@ -16,6 +16,7 @@ import type {
   GetReaderStatusResponse,
   GetSimilarVersesResponse,
   GetSpeakerChapterResponse,
+  GetStrongsEquivalentsResponse,
   GetStrongsOccurrencesResponse,
   GetStrongsSummaryResponse,
   GetSyntaxChapterResponse,
@@ -284,6 +285,12 @@ export const bibleApi = {
       `/elberfelder/strongsSummary/strongs/${encodeURIComponent(strongs)}`,
       signal,
       fresh ? { cache: "no-cache" } : undefined,
+    ),
+  /** Admin/Maintainer only for now (roadmap 0043.6). */
+  strongsEquivalents: (strongs: string, signal?: AbortSignal) =>
+    api.get<GetStrongsEquivalentsResponse>(
+      `/elberfelder/strongsEquivalents/${encodeURIComponent(strongs)}`,
+      signal,
     ),
   wordStats: (word: string, testament: WordStatsTestament, pos?: string, signal?: AbortSignal) => {
     const query = new URLSearchParams({ word, testament });

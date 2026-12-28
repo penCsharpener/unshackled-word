@@ -1150,6 +1150,26 @@ export const en: Translation = {
       statVerses_one: "{{count, number}} verse",
       statVerses_other: "{{count, number}} verses",
       statBooks: "{{count}} of {{total}} books",
+      equivalents: {
+        title: {
+          hebrew: "In the Septuagint",
+          greek: "Stands in the Old Testament for",
+        },
+        list: {
+          hebrew: "Greek words by frequency",
+          greek: "Hebrew words by frequency",
+        },
+        once_one: "{{count, number}} more, only once",
+        once_other: "{{count, number}} more, once each",
+        onlyOnce_one: "{{count, number}} word, only once",
+        onlyOnce_other: "{{count, number}} words, once each",
+        withoutResult: "{{count, number}} of {{total, number}} places have no certain match.",
+        withoutStrongs_one:
+          "At {{count, number}} place the Greek word is certain, but not its Strong's number.",
+        withoutStrongs_other:
+          "At {{count, number}} places the Greek word is certain, but not its Strong's number.",
+        source: "Match: MACULA, not checked by us",
+      },
       composedOf: {
         title: "Formed from",
         unchecked: "Not analysed yet.",

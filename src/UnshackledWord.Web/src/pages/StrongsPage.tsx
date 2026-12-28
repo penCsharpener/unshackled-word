@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Button, buttonClasses } from "@/components/Button";
+import { StrongsEquivalents } from "@/components/StrongsEquivalents";
 import { StrongsStatsHeader } from "@/components/StrongsStatsHeader";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
@@ -447,6 +448,7 @@ export function StrongsPage() {
         grammar={grammar}
         onSet={(key, value) => setFilter("grammar", setGrammarValue(grammar, key, value))}
       />
+      <StrongsEquivalents key={strongs} strongs={strongs} />
       <h2 className="mt-12 font-scripture text-2xl font-semibold">
         {t("bible.strongs.allOccurrences")}
       </h2>

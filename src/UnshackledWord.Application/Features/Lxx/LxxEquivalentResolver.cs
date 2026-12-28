@@ -92,6 +92,57 @@ public sealed class LxxEquivalentResolver
         return result;
     }
 
+    /// <summary>
+    /// The Greek word of the main word of every Hebrew word (roadmap 0043.6): one result per word, so that counts add up to the occurrences. Prefixes,
+    /// articles and pronouns do not count. Same precedence as <see cref="Resolve"/>.
+    /// </summary>
+    public static IReadOnlyList<LxxMainWord> ResolveMainWords(LxxMainWordRows rows)
+    {
+        var links = rows.Confirmed.ToLookup(l => l.StepWordId);
+        return rows.Tokens
+            .GroupBy(t => t.StepWordId)
+            .Select(g =>
+            {
+                var first = g.First();
+                var tokens = g.Where(t => t.IsContent).ToList();
+                var (result, strongs) = tokens.Count == 0 ? (LxxMainWordResult.NotContent, null)
+                    : links.Contains(g.Key) ? FromLinks(links[g.Key].ToList(), tokens)
+                    : FromMacula(tokens);
+                return new LxxMainWord(first.LxxRefId, first.HebrewStrongs, result, strongs);
+            })
+            .ToList();
+    }
+
+    private static (LxxMainWordResult Result, string? Strongs) FromMacula(IReadOnlyList<LxxMainWordTokenRow> tokens)
+    {
+        var certain = tokens.Where(t => t.HasForm && !t.LxxWordHasConfirmedLink).ToList();
+        var strongs = certain.Select(t => t.ConfirmedStrongs ?? t.Strongs).FirstOrDefault(s => s is not null);
+        return certain.Count == 0 ? (LxxMainWordResult.Nothing, null) : WithNumber(strongs);
+    }
+
+    /// <summary>Confirmed links belong to the whole word (ΕΝ and ΑΡΧΗ for בְּרֵאשִׁית): the content word among them counts, and nothing when it is not clear.</summary>
+    private static (LxxMainWordResult Result, string? Strongs) FromLinks(List<LxxMainWordLinkRow> links, IReadOnlyList<LxxMainWordTokenRow> tokens)
+    {
+        if (links.Any(l => l.TextForm == OldGreek))
+        {
+            links.RemoveAll(l => l.TextForm == Theodotion);
+        }
+
+        // An LXX word without a confirmed tag may be the content word, so it stays a candidate.
+        var candidates = links.Where(l => l.Morphology is null || IsContentMorphology(l.Morphology)).ToList();
+        if (candidates.Count > 1)
+        {
+            candidates = candidates.Where(l => tokens.Any(t => t.LxxWordId == l.LxxWordId)).ToList();
+        }
+
+        return candidates.Count == 1 ? WithNumber(candidates[0].ConfirmedStrongs) : (LxxMainWordResult.Nothing, null);
+    }
+
+    private static bool IsContentMorphology(string morphology) => morphology.Split('-')[0] is "N" or "V" or "A" or "ADV";
+
+    private static (LxxMainWordResult Result, string? Strongs) WithNumber(string? strongs) =>
+        strongs is null ? (LxxMainWordResult.NoNumber, null) : (LxxMainWordResult.Number, strongs);
+
     private static LxxEquivalentResponse ToItem(LxxEquivalentUnitRow unit, string? original, string greek, string? strongs, int? lxxWordId)
     {
         var item = new LxxEquivalentResponse { Original = original, Greek = greek, Strongs = strongs, LxxWordId = lxxWordId };
@@ -105,3 +156,20 @@ public sealed class LxxEquivalentResolver
         return item;
     }
 }
+
+public enum LxxMainWordResult
+{
+    /// <summary>The word has no content morpheme, or MACULA does not have it.</summary>
+    NotContent,
+
+    /// <summary>No certain equivalent.</summary>
+    Nothing,
+
+    /// <summary>The Greek word is certain, its Strong's number is unknown.</summary>
+    NoNumber,
+
+    Number,
+}
+
+/// <param name="Strongs">Greek number; set only for <see cref="LxxMainWordResult.Number"/>.</param>
+public sealed record LxxMainWord(int LxxRefId, string? HebrewStrongs, LxxMainWordResult Result, string? Strongs);

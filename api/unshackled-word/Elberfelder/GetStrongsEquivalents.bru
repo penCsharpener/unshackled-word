@@ -1,0 +1,28 @@
+meta {
+  name: GetStrongsEquivalents
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{url}}elberfelder/strongsEquivalents/:strongs
+  body: none
+  auth: inherit
+}
+
+params:path {
+  strongs: H2617
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Septuagint equivalents of a Strong's number with counts (roadmap 0043.6). Admin/Maintainer only for now (401/403 otherwise),
+  `no-store`. Hebrew number: Greek `items` (strongs, lemma, transliteration, gloss, count, verseCount), most frequent first, plus
+  `occurrenceCount`, `withoutStrongs` and `withoutResult`; all item counts and the last two add up to `occurrenceCount`.
+  Greek number: the Hebrew numbers it stands for, without the three totals. Counted is the main word of each Hebrew word only;
+  function words, unknown numbers and a database without MACULA return no items. Try G1656, H4428, G3551, G1722 (empty).
+}

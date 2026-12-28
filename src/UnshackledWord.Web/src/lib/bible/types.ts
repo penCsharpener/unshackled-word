@@ -227,6 +227,26 @@ export interface OriginalReading {
   lxx?: LxxEquivalents;
 }
 
+/** Septuagint equivalents of one Strong's number with counts (roadmap 0043.6); no `items`: nothing to show. */
+export interface GetStrongsEquivalentsResponse {
+  strongs: string; // normalized; Greek without the variant letter
+  language: "hebrew" | "greek"; // of `strongs`; the items are in the other language
+  items: StrongsEquivalent[]; // most frequent first
+  /** Hebrew number only: all item counts + `withoutStrongs` + `withoutResult` */
+  occurrenceCount?: number;
+  withoutStrongs?: number; // the Greek word is certain, its number is unknown
+  withoutResult?: number; // no certain match; does not mean "not translated"
+}
+
+export interface StrongsEquivalent {
+  strongs: string;
+  lemma?: string;
+  transliteration?: string;
+  gloss?: string; // English, STEP lexicon
+  count: number;
+  verseCount: number;
+}
+
 /** The Septuagint words for one Hebrew word (roadmap 0043.4). */
 export interface LxxEquivalents {
   /** `confirmed`: our own confirmed links; `macula`: MACULA Hebrew, not checked by us */

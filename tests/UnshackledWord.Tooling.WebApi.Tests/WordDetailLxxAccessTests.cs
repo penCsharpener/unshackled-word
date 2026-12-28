@@ -5,16 +5,19 @@ using UnshackledWord.Application.Features.Auth;
 using UnshackledWord.Application.Features.Lxx;
 using UnshackledWord.Application.Features.Revision;
 using UnshackledWord.Application.Features.WordDetail;
+using UnshackledWord.Application.Repositories;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
 using UnshackledWord.Domain.WebApi.Lxx;
+using UnshackledWord.Tooling.WebApi.Auth;
 using ChapterEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Lxx.GetLxxChapter.Endpoint;
 using ElbEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Elberfelder.GetWordDetail.Endpoint;
+using EquivalentsEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Elberfelder.GetStrongsEquivalents.Endpoint;
 using RevisionEndpoint = UnshackledWord.Tooling.WebApi.Endpoints.Revision.GetWordDetail.Endpoint;
 using RevisionRequest = UnshackledWord.Tooling.WebApi.Endpoints.Revision.GetWordDetail.Request;
 
 namespace UnshackledWord.Tooling.WebApi.Tests;
 
-/// <summary>Roadmap 0043.4/0043.5: only Admin/Maintainer get the LXX equivalents; for everyone else the data is not even read.</summary>
+/// <summary>Roadmap 0043.4 to 0043.6: only Admin/Maintainer get the LXX equivalents; for everyone else the data is not even read.</summary>
 public class WordDetailLxxAccessTests
 {
     private readonly ILxxEquivalentReadRepository _equivalents = Substitute.For<ILxxEquivalentReadRepository>();
@@ -79,5 +82,15 @@ public class WordDetailLxxAccessTests
         (word.MaculaHebrewWordIds is not null).ShouldBe(visible);
         endpoint.HttpContext.Response.Headers.CacheControl.ToString().ShouldBe("private, no-cache");
         await _equivalents.Received(visible ? 1 : 0).GetMaculaLinksAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Equivalents_per_number_need_the_role()
+    {
+        var endpoint = Factory.Create<EquivalentsEndpoint>(new LxxStrongsEquivalentService(_equivalents, Substitute.For<IStrongsLexiconRepository>()));
+
+        endpoint.Definition.AllowedRoles.ShouldBe([AppRoles.Admin, AppRoles.Maintainer]);
+        endpoint.Definition.AnonymousVerbs.ShouldBeNull();
+        typeof(EquivalentsEndpoint).GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldNotBeEmpty();
     }
 }
