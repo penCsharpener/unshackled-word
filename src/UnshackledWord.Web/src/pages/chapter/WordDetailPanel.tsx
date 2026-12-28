@@ -9,7 +9,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
-import { ColorTagLines } from "@/components/ColorTagLines";
 import { Icon } from "@/components/Icon";
 import { WordDetail } from "@/components/WordDetail";
 import { WordFlyout } from "@/components/WordFlyout";
@@ -211,17 +210,16 @@ function OpenWord({
       detail={detail.data}
       speaker={speaker}
       colorTags={
-        taggedLayer?.mine && tagLines.length > 0 ? (
-          <WordColorTags
-            lines={tagLines}
-            layer={taggedLayer}
-            tags={colorTags.data?.tags ?? []}
-            chapter={chapterRef}
-            level={level}
-          />
-        ) : (
-          <ColorTagLines lines={tagLines} />
-        )
+        <WordColorTags
+          lines={tagLines}
+          layer={taggedLayer?.mine ? taggedLayer : undefined}
+          tags={colorTags.data?.tags ?? []}
+          chapter={chapterRef}
+          level={level}
+          verse={open.verse}
+          position={open.word.position}
+          strongs={detail.data?.readings[0]?.strongs}
+        />
       }
       onRetry={() => void detail.refetch()}
       view={placement === "sheet" && sheetView === "peek" ? "summary" : "full"}

@@ -15,8 +15,10 @@ import type {
 import { normalizeStrongs } from "@/lib/bible/wordDetail";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
 import { separatorAfter } from "@/lib/bible/words";
+import { type OriginalTagAt, useOriginalTags } from "@/lib/colorLayers/useOriginalTags";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { Button } from "./Button";
+import { ColorTagLayer } from "./ColorTagLayer";
 import { WordInfoCard } from "./WordInfoCard";
 import { WordTipCard, type WordTipPosition, wordTipPosition } from "./WordTipCard";
 
@@ -46,6 +48,8 @@ export interface OriginalVerseProps {
   onSelectWord?: OriginalSelectHandler;
   /** Speaker colours; each original word subscribes to its own (Septuagint: that of its linked Hebrew words). */
   speakers?: SpeakerStore;
+  /** Where the words stand: they get the colour tags of the reader's layer (roadmap 0044.9f). */
+  tagAt?: OriginalTagAt;
   /** `panel`: original words to highlight (linked to the hovered German word). */
   linkedIds?: ReadonlySet<number>;
   /** Original words matched by the marked search (roadmap 0029.2f); the linked highlight wins over it. */
@@ -96,6 +100,8 @@ interface MarginWordProps {
   selection?: WordSelectionStore;
   selectable: boolean;
   speakers?: SpeakerStore;
+  /** Bold and italic of a colour tag. */
+  letters?: string;
   events: MarginWordEvents;
 }
 
@@ -110,6 +116,7 @@ const MarginWord = memo(function MarginWord({
   selection,
   selectable,
   speakers,
+  letters = "",
   events,
 }: MarginWordProps) {
   const { t } = useTranslation();
@@ -136,6 +143,7 @@ const MarginWord = memo(function MarginWord({
     <Button
       variant="inline"
       data-speaker={speaker}
+      data-tag-word=""
       data-original-word-id={id}
       aria-label={t(
         mapped ? "bible.sidePanel.selectOriginal" : "bible.sidePanel.unmappedOriginal",
@@ -144,7 +152,7 @@ const MarginWord = memo(function MarginWord({
         },
       )}
       aria-describedby={noteId}
-      className={`${variantMark} ${highlight}`}
+      className={`${variantMark} ${highlight} ${letters}`}
       onClick={(event) => events.select(id, event)}
       {...hover}
     >
@@ -154,9 +162,10 @@ const MarginWord = memo(function MarginWord({
     <Button
       variant="inline"
       data-speaker={speaker}
+      data-tag-word=""
       aria-label={t("bible.sidePanel.lxx.untaggedLink", { original })}
       aria-expanded={pinned}
-      className={`hover:underline ${highlight}`}
+      className={`hover:underline ${highlight} ${letters}`}
       onClick={(event) => events.enter(id, event.currentTarget, true)}
       onMouseEnter={() => events.hover(id)}
       onMouseLeave={() => events.hover(undefined)}
@@ -169,9 +178,10 @@ const MarginWord = memo(function MarginWord({
     <Link
       to={`/bible/strongs/${strongs}`}
       data-speaker={speaker}
+      data-tag-word=""
       aria-label={t("bible.sidePanel.strongsLink", { original, strongs })}
       aria-describedby={noteId}
-      className={`rounded-sm hover:underline ${variantMark} ${highlight}`}
+      className={`rounded-sm hover:underline ${variantMark} ${highlight} ${letters}`}
       onClick={(event) => {
         // Septuagint: a plain click opens the detail card; modified clicks still follow the link
         if (!isLxx || event.button !== 0) return;
@@ -186,8 +196,9 @@ const MarginWord = memo(function MarginWord({
   ) : (
     <span
       data-speaker={speaker}
+      data-tag-word=""
       aria-describedby={noteId}
-      className={`rounded-sm ${variantMark} ${highlight}`}
+      className={`rounded-sm ${variantMark} ${highlight} ${letters}`}
       {...hover}
     >
       {original}
@@ -212,7 +223,9 @@ const PanelText = memo(function PanelText({
   original,
   noteId,
   speakers,
+  letters,
 }: {
+  letters?: string;
   id: number;
   original: string;
   /** set for a Greek word that is not in all main editions */
@@ -223,8 +236,9 @@ const PanelText = memo(function PanelText({
   return (
     <span
       data-speaker={speaker}
+      data-tag-word=""
       aria-describedby={noteId}
-      className={noteId ? VARIANT_MARK : undefined}
+      className={[noteId && VARIANT_MARK, letters].filter(Boolean).join(" ") || undefined}
     >
       {original}
     </span>
@@ -240,6 +254,7 @@ export function OriginalVerse({
   selection,
   onSelectWord,
   speakers,
+  tagAt,
   linkedIds,
   searchIds,
   onHoverWord,
@@ -261,6 +276,7 @@ export function OriginalVerse({
     data.originalWords,
     variant === "margin" && data.language === "greek" ? edition : null,
   );
+  const colorTags = useOriginalTags(data.originalWords, words, tagAt);
   // edition facts of Greek words (chapter originals); the catalog only loads when a word carries them
   const hasVariants = data.language === "greek" && words.some((w) => w.editionCodes);
   const { data: catalog } = useGreekEditions(hasVariants);
@@ -368,30 +384,38 @@ export function OriginalVerse({
   if (variant === "margin") {
     return (
       <>
-        <p
+        {/* the box the colour tags are measured in: direction and font size of the words */}
+        <div
           dir={isRtl ? "rtl" : "ltr"}
-          lang={lang}
-          className={`font-original leading-snug ${isRtl ? "text-3xl" : "text-2xl"}`}
+          className={`relative font-original leading-snug ${isRtl ? "text-3xl" : "text-2xl"}`}
         >
-          {words.map((word) => {
-            const note = editionNote(word);
-            return (
-              <MarginWord
-                key={word.id}
-                word={word}
-                isLxx={isLxx}
-                note={note}
-                noteId={note ? `${idBase}-edition-${word.id}` : undefined}
-                searchHit={searchIds?.has(word.id) === true}
-                pinned={tip?.pinned === true && tip.id === word.id}
-                selection={selection}
-                selectable={onSelectWord !== undefined}
-                speakers={speakers}
-                events={wordEvents}
-              />
-            );
-          })}
-        </p>
+          {colorTags.runs && <ColorTagLayer runs={colorTags.runs} pointed={isRtl} lazy />}
+          <p
+            dir={isRtl ? "rtl" : "ltr"}
+            lang={lang}
+            className={`relative font-original leading-snug ${isRtl ? "text-3xl" : "text-2xl"}`}
+          >
+            {words.map((word) => {
+              const note = editionNote(word);
+              return (
+                <MarginWord
+                  key={word.id}
+                  word={word}
+                  isLxx={isLxx}
+                  note={note}
+                  noteId={note ? `${idBase}-edition-${word.id}` : undefined}
+                  searchHit={searchIds?.has(word.id) === true}
+                  pinned={tip?.pinned === true && tip.id === word.id}
+                  selection={selection}
+                  selectable={onSelectWord !== undefined}
+                  speakers={speakers}
+                  letters={colorTags.letters.get(word.id)}
+                  events={wordEvents}
+                />
+              );
+            })}
+          </p>
+        </div>
         {hidden > 0 && edition && (
           <p
             title={t("bible.sidePanel.edition.info")}
@@ -467,62 +491,66 @@ export function OriginalVerse({
       className="map-panel"
     >
       <div className="map-sec flex flex-wrap items-start justify-between gap-3">
-        <p
-          dir={isRtl ? "rtl" : "ltr"}
-          lang={lang}
-          className="flex flex-wrap gap-x-3 gap-y-2 font-original text-2xl leading-tight"
-        >
-          {words.map((word) => {
-            const note = editionNote(word);
-            const noteId = note ? `${idBase}-edition-${word.id}` : undefined;
-            return (
-              // biome-ignore lint/a11y/noStaticElementInteractions: mouse-only hover hint; the same data is in the word popover
-              <span
-                key={word.id}
-                className={`map-word inline-flex flex-col items-center rounded-sm ${linkedIds?.has(word.id) ? "bg-mark-linked" : searchIds?.has(word.id) ? "bg-mark-search" : ""}`}
-                onMouseEnter={(event) => {
-                  onHoverWord?.(word.id);
-                  setPanelTip({
-                    id: word.id,
-                    position: wordTipPosition(event.currentTarget.getBoundingClientRect(), {
-                      width: window.innerWidth,
-                      height: window.innerHeight,
-                    }),
-                  });
-                }}
-                onMouseLeave={() => {
-                  onHoverWord?.(undefined);
-                  setPanelTip(undefined);
-                }}
-              >
-                <PanelText
-                  id={word.id}
-                  original={word.original}
-                  noteId={noteId}
-                  speakers={speakers}
-                />
-                {note && (
-                  <span id={noteId} hidden>
-                    {note}
-                  </span>
-                )}
-                {showLemma && word.lemma && (
-                  <span className="text-base text-fg-muted">{word.lemma}</span>
-                )}
-                {showStrongs && word.strongs && (
-                  <code className="font-sans text-xs text-fg-muted" dir="ltr">
-                    {word.strongs}
-                  </code>
-                )}
-                {showMorphology && word.morphologyCode && (
-                  <code className="font-sans text-xs text-fg-muted" dir="ltr">
-                    {word.morphologyCode}
-                  </code>
-                )}
-              </span>
-            );
-          })}
-        </p>
+        <div dir={isRtl ? "rtl" : "ltr"} className="relative font-original text-2xl leading-tight">
+          {colorTags.runs && <ColorTagLayer runs={colorTags.runs} pointed={isRtl} freeLines />}
+          <p
+            dir={isRtl ? "rtl" : "ltr"}
+            lang={lang}
+            className="relative flex flex-wrap gap-x-3 gap-y-2 font-original text-2xl leading-tight"
+          >
+            {words.map((word) => {
+              const note = editionNote(word);
+              const noteId = note ? `${idBase}-edition-${word.id}` : undefined;
+              return (
+                // biome-ignore lint/a11y/noStaticElementInteractions: mouse-only hover hint; the same data is in the word popover
+                <span
+                  key={word.id}
+                  className={`map-word inline-flex flex-col items-center rounded-sm ${linkedIds?.has(word.id) ? "bg-mark-linked" : searchIds?.has(word.id) ? "bg-mark-search" : ""}`}
+                  onMouseEnter={(event) => {
+                    onHoverWord?.(word.id);
+                    setPanelTip({
+                      id: word.id,
+                      position: wordTipPosition(event.currentTarget.getBoundingClientRect(), {
+                        width: window.innerWidth,
+                        height: window.innerHeight,
+                      }),
+                    });
+                  }}
+                  onMouseLeave={() => {
+                    onHoverWord?.(undefined);
+                    setPanelTip(undefined);
+                  }}
+                >
+                  <PanelText
+                    id={word.id}
+                    original={word.original}
+                    noteId={noteId}
+                    speakers={speakers}
+                    letters={colorTags.letters.get(word.id)}
+                  />
+                  {note && (
+                    <span id={noteId} hidden>
+                      {note}
+                    </span>
+                  )}
+                  {showLemma && word.lemma && (
+                    <span className="text-base text-fg-muted">{word.lemma}</span>
+                  )}
+                  {showStrongs && word.strongs && (
+                    <code className="font-sans text-xs text-fg-muted" dir="ltr">
+                      {word.strongs}
+                    </code>
+                  )}
+                  {showMorphology && word.morphologyCode && (
+                    <code className="font-sans text-xs text-fg-muted" dir="ltr">
+                      {word.morphologyCode}
+                    </code>
+                  )}
+                </span>
+              );
+            })}
+          </p>
+        </div>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" aria-pressed={showLemma} onClick={onToggleLemma}>
             {t("bible.mapping.showLemma")}

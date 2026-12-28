@@ -95,6 +95,7 @@ export const VerseSide = memo(function VerseSide({
   onHoverLxxWord,
 }: VerseSideProps) {
   const { t, i18n } = useTranslation();
+  const tagAt = useMemo(() => ({ bookId, chapter, verse }), [bookId, chapter, verse]);
   const hoverLxxWord = useMemo(
     () => onHoverLxxWord && ((id: number | undefined) => onHoverLxxWord(verse, id)),
     [onHoverLxxWord, verse],
@@ -162,6 +163,7 @@ export const VerseSide = memo(function VerseSide({
                       originalWords: lxxOriginalWords(block.units, books, i18n.language),
                     }}
                     reference={reference}
+                    tagAt={tagAt}
                     speakers={speakers}
                     selection={words}
                     onHoverWord={hoverLxxWord}
@@ -183,6 +185,7 @@ export const VerseSide = memo(function VerseSide({
                       originalWords: lxxOriginalWords([block.unit], books, i18n.language),
                     }}
                     reference={reference}
+                    tagAt={tagAt}
                     speakers={speakers}
                     selection={words}
                     onHoverWord={hoverLxxWord}
@@ -199,7 +202,7 @@ export const VerseSide = memo(function VerseSide({
   if (german !== undefined) {
     return (
       <VerseSidePanel mode="original" label={t("bible.sidePanel.verseGerman", { verse })}>
-        <p className="font-scripture text-lg leading-relaxed">{german}</p>
+        <p className="relative font-scripture text-lg leading-relaxed">{german}</p>
       </VerseSidePanel>
     );
   }
@@ -216,6 +219,7 @@ export const VerseSide = memo(function VerseSide({
           data={{ language, originalWords: original.words }}
           lexicon={lexicon}
           reference={reference}
+          tagAt={tagAt}
           selection={words}
           onSelectWord={onSelectOriginal}
           speakers={speakers}

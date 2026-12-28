@@ -187,6 +187,12 @@ describe("ChapterPage tagging in the reader", () => {
         if (url.includes("/meta-bible/structure")) return json({ books: [...fixtureBooks, john] });
         if (url.includes("/auth/me"))
           return json({ userId: 1, email: "a@b.c", displayName: "Ada" });
+        if (url.includes("/bulkTags/4/word"))
+          return json({ occurrences: [{ lxxRefId: 43003003, position: 1, occurrence: 0 }] });
+        if (url.includes("/exceptions")) {
+          writes.push({ method, url, body: init?.body && JSON.parse(String(init.body)) });
+          return json({ ...layer, mine: true });
+        }
         if (url.includes("/spans")) {
           writes.push({ method, url, body: init?.body && JSON.parse(String(init.body)) });
           return refusal
@@ -276,6 +282,23 @@ describe("ChapterPage tagging in the reader", () => {
       method: "POST",
       body: { styleId: 1, verses: [{ verse: 2, positions: [2, 3] }] },
     });
+  });
+
+  it("leaves one occurrence out of a rule and takes it back", async () => {
+    stubSignedIn();
+    setActiveColorLayer(1);
+    await openChapter();
+    await waitFor(() => expect(surfaces()).toHaveLength(2));
+    await userEvent.click(word(9) as HTMLElement);
+    const detail = within(await screen.findByRole("dialog"));
+    await userEvent.click(await detail.findByRole("button", { name: "Nur hier nicht" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[0]).toMatchObject({
+      method: "PUT",
+      body: { lxxRefId: 43003003, position: 1, occurrence: 0 },
+    });
+    expect(writes[1]?.method).toBe("DELETE");
   });
 
   it("selecting renders no other word; a new tag renders only the verse it touches (render count)", async () => {

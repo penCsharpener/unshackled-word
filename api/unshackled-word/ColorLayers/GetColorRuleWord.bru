@@ -1,0 +1,19 @@
+meta {
+  name: GetColorRuleWord
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{url}}colorLayers/{{colorLayerId}}/bulkTags/{{colorBulkTagId}}/word?bibleBookId=1&chapter=16&verse=7&position=3&level=0
+  body: none
+  auth: inherit
+}
+
+docs {
+  Signed in. The occurrences of a rule that colour one shown German word; "only here" excepts them.
+}
+
+settings {
+  encodeUrl: true
+}

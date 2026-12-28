@@ -933,6 +933,11 @@ export const de = {
       gone: "Die Farbebene gibt es nicht (mehr). Die Farben sind aus.",
       word: "Farbe:",
       everywhere: "alle Vorkommen",
+      except: "Nur hier nicht",
+      editRule: "Regel bearbeiten",
+      excepted: "Hier nicht mehr gefärbt.",
+      allOccurrences: "Alle Vorkommen färben",
+      switchedOn: "Ebene „{{name}}“ ist eingeschaltet.",
       tag: "Farbe",
       newStyle: "Neuer Stil …",
       newStyleTitle: "Neuer Stil",
@@ -2425,6 +2430,7 @@ export const de = {
         composition: "Wortbildung",
         "strongs-german": "Deutsche Strong-Texte",
         "speaker-tags": "Sprecher-Markierungen",
+        "color-layers": "Farbebenen",
         "grammar-form-additions": "Ergänzte Grammatikformen",
       },
       export: "Seed exportieren",
@@ -2624,6 +2630,8 @@ export const de = {
         strongsGermanSeedImport: "Deutsche Strong-Texte importieren",
         speakerTagsSeedExport: "Sprecher-Markierungen exportieren",
         speakerTagsSeedImport: "Sprecher-Markierungen importieren",
+        colorLayersSeedExport: "Farbebenen exportieren",
+        colorLayersSeedImport: "Farbebenen importieren",
         grammarAdditionsSeedExport: "Ergänzte Grammatikformen exportieren",
         grammarAdditionsSeedImport: "Ergänzte Grammatikformen importieren",
         grammarGlossesSeedExport: "Formen-Glossen exportieren",
@@ -2732,6 +2740,10 @@ export const de = {
         itemsUnchanged: "KI-Antworten unverändert",
         itemsKept: "KI-Antworten lokal behalten",
         speakersInserted: "Sprecher neu",
+        layers: "Ebenen",
+        styles: "Stile",
+        spans: "Markierungen",
+        bulkTags: "Regeln",
       },
       lists: {
         conflicts: "Hier geändert und behalten",
@@ -2743,6 +2755,7 @@ export const de = {
         removed: "Entfernt",
         skipped: "Übersprungen (Autor unbekannt)",
         skippedRows: "Übersprungen",
+        conflictLayers: "Ebenen mit eigenem Ersteller, nicht angefasst",
         newerInDatabase: "In der Datenbank neuer, behalten",
         disagreements: "Abweichung zur Text-Auswertung (als Vorschlag)",
       },
@@ -2848,6 +2861,21 @@ export const de = {
     },
   },
   imports: {
+    colorLayers: {
+      title: "Farbebenen",
+      what: "Spielt die Farbebenen aus assets/seed/color-layers ein und schreibt die für den Seed gewählten Ebenen dorthin. Gewählt wird auf der Seite der Ebene mit „In den Seed aufnehmen“.",
+      rules:
+        "Ohne Nutzerdaten. Importierte Ebenen sind schreibgeschützt; Ebenen mit eigenem Ersteller bleiben unberührt. Ausgeblendete Ebenen werden nicht exportiert.",
+      picked: "Wird exportiert (bitte Name und Beschreibung auf persönliche Daten prüfen):",
+      nonePicked: "Keine Ebene ist für den Seed gewählt.",
+      preview:
+        "Vorschau Import: Ebenen {{inserted}} neu, {{updated}} geändert, {{unchanged}} unverändert, {{conflicts}} Konflikte; {{skipped}} Zeilen übersprungen.",
+      previewFailed: "Die Vorschau konnte nicht geladen werden.",
+      noSeed: "Im Seed-Ordner liegt keine Farbebene.",
+      import: "Ebenen importieren",
+      export: "Ebenen exportieren",
+      startFailed: "Der Auftrag konnte nicht gestartet werden.",
+    },
     speakerTags: {
       title: "Wer spricht",
       what: "Spielt die eigenen Sprecher-Markierungen aus assets/seed/speakers ein: bestätigte und vorgeschlagene Wörter, die KI-Antworten samt Stand der Prüfung und in der App angelegte Sprecher. Exportiert wird hier oder unter „Wartung“.",
@@ -3148,6 +3176,7 @@ export const de = {
       speakers: "Sprecher",
       "speaker-source": "Wer spricht (Quelldaten)",
       "speaker-tags-seed": "Sprecher-Markierungen (Seed)",
+      "color-layers-seed": "Farbebenen (Seed)",
       "strongs-german-seed": "Deutsche Strong-Texte (Seed)",
       "revision-seed": "Revision (Seed)",
       macula: "MACULA (Satzbau)",
@@ -3413,6 +3442,8 @@ export const de = {
         print_layout_rejected: "Druckausgabe abgelehnt",
         print_layout_proposal_accepted: "Seitenvorschlag angenommen",
         print_layout_proposal_rejected: "Seitenvorschlag abgelehnt",
+        color_layer_hidden: "Farbebene ausgeblendet",
+        color_layer_unhidden: "Farbebene wieder eingeblendet",
       },
       section: {
         title: "Protokoll",
@@ -6181,6 +6212,16 @@ export const de = {
     },
   },
   colorLayers: {
+    maintenance: {
+      inSeed: "In den Seed aufnehmen",
+      hide: "Ausblenden",
+      show: "Wieder einblenden",
+      hideTitle: "Ebene ausblenden?",
+      hideText:
+        "„{{name}}“ sehen danach nur noch der Ersteller und die Maintainer. Der Ersteller sieht auch die Begründung.",
+      reason: "Begründung",
+      failed: "Die Änderung konnte nicht gespeichert werden.",
+    },
     tabs: {
       label: "Bereiche der Farbebene",
       styles: "Stile",

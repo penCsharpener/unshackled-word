@@ -68,8 +68,23 @@ export const colorLayerApi = {
     api.delete<ColorLayer>(
       `${BASE}/${id}/bulkTags/${ruleId}/exceptions?lxxRefId=${at.lxxRefId}&position=${at.position}&occurrence=${at.occurrence}`,
     ),
+  /** The occurrences of a rule that colour the shown German word. */
+  ruleWord: (
+    id: number,
+    ruleId: number,
+    at: { bibleBookId: number; chapter: number; level: number; verse: number; position: number },
+  ) =>
+    api.get<{ occurrences: ColorOccurrence[] }>(
+      `${BASE}/${id}/bulkTags/${ruleId}/word?bibleBookId=${at.bibleBookId}&chapter=${at.chapter}&level=${at.level}&verse=${at.verse}&position=${at.position}`,
+    ),
   previewRule: (body: ColorRulePreviewRequest, signal?: AbortSignal) =>
     api.post<ColorRulePreview>(`${BASE}/bulkTags/preview`, body, signal),
+  /** Maintainers only: picks the layer for the seed export, or takes it out. */
+  setInSeed: (id: number, inSeed: boolean) =>
+    api.put<ColorLayer>(`/maintainer${BASE}/${id}/seed`, { inSeed }),
+  /** Maintainers only: hiding needs a reason; both go to the admin log. */
+  setHidden: (id: number, hidden: boolean, reason?: string) =>
+    api.put<ColorLayer>(`/maintainer${BASE}/${id}/hidden`, { hidden, reason }),
   /** Without `tags` a style in use is refused, see `styleUsage`. */
   removeStyle: (id: number, styleId: number, tags?: ColorStyleTags) => {
     const query = !tags ? "" : "moveTo" in tags ? `?moveTo=${tags.moveTo}` : "?withTags=true";

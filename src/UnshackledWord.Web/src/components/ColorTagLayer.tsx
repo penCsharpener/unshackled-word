@@ -55,6 +55,8 @@ export interface ColorTagLayerProps extends Omit<ShapeOptions, "first"> {
   words?: string;
   /** Measures only while the parent is near the viewport. */
   lazy?: boolean;
+  /** The words stand in lines of different distances. */
+  freeLines?: boolean;
   /**
    * The surface of a book column instead: `first` and `words` come from it. Its lines are fixed and its lengths are em,
    * so zooming only scales the drawing and measures nothing. Must be stable.
@@ -77,6 +79,7 @@ export const ColorTagLayer = memo(function ColorTagLayer({
   pointed,
   marginGap,
   lazy,
+  freeLines,
   column,
 }: ColorTagLayerProps) {
   const ref = useRef<SVGSVGElement>(null);
@@ -99,7 +102,7 @@ export const ColorTagLayer = memo(function ColorTagLayer({
       if (runs.length > 0) {
         measured = column
           ? measureColumn(host, column)
-          : measureWords(host, [...host.querySelectorAll(words)]);
+          : measureWords(host, [...host.querySelectorAll(words)], freeLines);
       }
       size = column && measured ? sizeNow() : undefined;
       const next: Drawing = measured
@@ -156,7 +159,19 @@ export const ColorTagLayer = memo(function ColorTagLayer({
       text.disconnect();
       document.fonts?.removeEventListener("loadingdone", measure);
     };
-  }, [runs, first, words, marginSide, marginGap, throughGaps, underlines, pointed, lazy, column]);
+  }, [
+    runs,
+    first,
+    words,
+    marginSide,
+    marginGap,
+    throughGaps,
+    underlines,
+    pointed,
+    lazy,
+    freeLines,
+    column,
+  ]);
 
   return (
     <svg

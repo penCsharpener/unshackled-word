@@ -19,6 +19,9 @@ export interface ColorTagChanges {
   styles: readonly ColorStyle[];
   onStyle: (tagId: string, styleId: number) => void;
   onRemove: (tagId: string) => void;
+  /** A rule: leave out what it colours at this word. */
+  onExcept: (tagId: string) => void;
+  onEditRule: (tagId: string) => void;
 }
 
 /** The colour tags of one word in its detail (roadmap 0044): one line each, so colours need not be told apart. */
@@ -41,6 +44,16 @@ export const ColorTagLines = memo(function ColorTagLines({
           <ColorStyleSample marks={style} text={style.name} />
           {byRule && (
             <span className="text-sm text-fg-muted">{t("bible.colorTags.everywhere")}</span>
+          )}
+          {changes && byRule && (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => changes.onExcept(tagId)}>
+                {t("bible.colorTags.except")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => changes.onEditRule(tagId)}>
+                {t("bible.colorTags.editRule")}
+              </Button>
+            </>
           )}
           {changes && !byRule && (
             <>

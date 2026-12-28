@@ -38,6 +38,8 @@ export interface ColorLayer {
   authorName?: string;
   hidden: boolean;
   hiddenReason?: string;
+  /** Picked for the seed export; only sent to maintainers. */
+  inSeed?: boolean;
   spanCount: number;
   bulkTagCount: number;
   /** In the order of the legend. */
@@ -168,6 +170,8 @@ export interface ColorTag {
   byClass?: boolean;
   german: ColorRange[];
   original: ColorRange[];
+  /** Single words of positions that two words share, where only some of them are tagged. */
+  originalShared?: { verse: number; position: number; occurrence: number }[];
 }
 
 /** What one layer shows in one chapter. */

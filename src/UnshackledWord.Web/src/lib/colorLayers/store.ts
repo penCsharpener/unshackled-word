@@ -3,6 +3,7 @@ import { MARK_KINDS, placeRuns } from "@/lib/bible/colorShapes";
 import type { VerseWords } from "@/lib/bible/types";
 import { wordKey } from "@/lib/bible/words";
 import { letterClasses } from "./marks";
+import { OriginalTagStore } from "./originalTags";
 import type { ColorStyle, ColorTag } from "./types";
 
 /** What the surface behind one verse draws. */
@@ -14,6 +15,8 @@ export interface VerseSurface {
 }
 
 export interface ChapterTags {
+  /** Its number; needed for the tags on original words. */
+  chapter?: number;
   verses: readonly VerseWords[];
   tags: readonly ColorTag[];
   styles: readonly ColorStyle[];
@@ -47,9 +50,22 @@ export function chapterRuns({ verses, tags, styles }: ChapterTags): {
   const styleOf = new Map(styles.map((style) => [style.id, style]));
   const all: Run[] = [];
   const marked = new Map<number, { bold: boolean; italic: boolean }>();
-  tags.forEach((tag, order) => {
+  // per kind of mark: the words a reader tag or an earlier rule has taken (04-model.md "Precedence")
+  const claimed = new Map<MarkKind | "bold" | "italic", Set<number>>();
+  const claimedOf = (kind: MarkKind | "bold" | "italic") => {
+    let words = claimed.get(kind);
+    if (!words) {
+      words = new Set();
+      claimed.set(kind, words);
+    }
+    return words;
+  };
+  const byRule = (tag: ColorTag) => tag.id.startsWith("b");
+  // reader tags first; rules keep the order of the answer, which is their precedence
+  const ordered = [...tags.entries()].sort(([, a], [, b]) => Number(byRule(a)) - Number(byRule(b)));
+  for (const [order, tag] of ordered) {
     const style = styleOf.get(tag.styleId);
-    if (!style) return;
+    if (!style) continue;
     const blocks = tag.german.map(({ verse, from, to }) => {
       const found: number[] = [];
       for (let position = from; position <= to; position++) {
@@ -58,30 +74,41 @@ export function chapterRuns({ verses, tags, styles }: ChapterTags): {
       }
       return found;
     });
-    const runsOfTag = tag.id.startsWith("b")
+    const runsOfTag = byRule(tag)
       ? // a range of a rule belongs together, but one range is no run with the next
         blocks.flatMap((block): [number, number][] =>
           block.length ? [[block[0] as number, block.at(-1) as number]] : [],
         )
       : // by hand the ranges of two verses, or two that touch, are one run
         neighbours(blocks.flat());
-    for (const [from, to] of runsOfTag) {
-      MARK_KINDS.forEach((kind) => {
-        const color = style[kind];
-        if (!color) return;
-        const double = kind === "quotes" && style.quotesDouble;
-        all.push({ kind, color, from, to, order, double, styleId: style.id });
-      });
-      if (!style.bold && !style.italic) continue;
-      for (let i = from; i <= to; i++) {
-        const before = marked.get(i);
-        marked.set(i, {
-          bold: style.bold || !!before?.bold,
-          italic: style.italic || !!before?.italic,
-        });
+    const indexes = runsOfTag.map(([from, to]) =>
+      Array.from({ length: to - from + 1 }, (_, i) => from + i),
+    );
+    for (const kind of [...MARK_KINDS, "bold", "italic"] as const) {
+      const color = kind === "bold" || kind === "italic" ? undefined : style[kind];
+      if (!style[kind]) continue;
+      const taken = claimedOf(kind);
+      for (const [at, block] of indexes.entries()) {
+        const [from, to] = runsOfTag[at] as [number, number];
+        // reader tags are all drawn, a rule only where the kind is still free
+        const pieces = byRule(tag)
+          ? neighbours(block.filter((word) => !taken.has(word)))
+          : ([[from, to]] as const);
+        for (const [first, last] of pieces) {
+          for (let i = first; i <= last; i++) {
+            taken.add(i);
+            if (kind === "bold" || kind === "italic") {
+              const before = marked.get(i) ?? { bold: false, italic: false };
+              marked.set(i, { ...before, [kind]: true });
+            }
+          }
+          if (kind === "bold" || kind === "italic" || !color) continue;
+          const double = kind === "quotes" && style.quotesDouble;
+          all.push({ kind, color, from: first, to: last, order, double, styleId: style.id });
+        }
       }
     }
-  });
+  }
   const letters = new Map<string, string>();
   for (const [index, marks] of marked) {
     letters.set(keys[index] as string, letterClasses({ ...marks, quotesDouble: false }));
@@ -131,6 +158,8 @@ function joinRuleRuns(runs: readonly Run[], tags: readonly ColorTag[]): TagRun[]
  * and every word only to its bold and italic, so arriving or changed tags render only what they touch.
  */
 export class ColorTagStore {
+  /** The same tags for the panels with original words (roadmap 0044.9f). */
+  readonly originals = new OriginalTagStore();
   private surfaces: ReadonlyMap<number, VerseSurface> = new Map();
   private letters: ReadonlyMap<string, string> = new Map();
   private signatures: ReadonlyMap<number, string> = new Map();
@@ -149,6 +178,7 @@ export class ColorTagStore {
 
   /** `undefined`: no layer is on. */
   set(chapter: ChapterTags | undefined): void {
+    this.originals.set(chapter ? [chapter] : []);
     const { runs, letters } = chapter
       ? chapterRuns(chapter)
       : { runs: [], letters: new Map<string, string>() };
@@ -185,6 +215,8 @@ export interface BookChapterTags extends ChapterTags {
  * for by the words a column holds.
  */
 export class BookColorTagStore {
+  /** The same tags for the panels with original words (roadmap 0044.9f). */
+  readonly originals = new OriginalTagStore();
   private runs: readonly PlacedRun[] = [];
   private letters: ReadonlyMap<string, string> = new Map();
   private columns = new Map<string, { signature: string; runs: readonly PlacedRun[] }>();
@@ -212,6 +244,7 @@ export class BookColorTagStore {
 
   /** Empty: no layer is on. */
   set(chapters: readonly BookChapterTags[]): void {
+    this.originals.set(chapters);
     const runs: PlacedRun[] = [];
     const letters = new Map<string, string>();
     for (const chapter of chapters) {
@@ -223,6 +256,11 @@ export class BookColorTagStore {
       }
       for (const [key, classes] of found.letters) letters.set(key, classes);
     }
+    this.show(runs, letters);
+  }
+
+  /** Runs that are computed already, in the indexes the columns ask with. */
+  show(runs: readonly PlacedRun[], letters: ReadonlyMap<string, string>): void {
     this.runs = runs;
     this.letters = letters;
     for (const listener of this.listeners) listener();

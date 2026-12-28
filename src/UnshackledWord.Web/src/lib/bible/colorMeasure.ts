@@ -29,6 +29,8 @@ export interface ColumnWords {
   /** The first word is the rest of a broken one, the last one its beginning. */
   cutStart: boolean;
   cutEnd: boolean;
+  /** Words of the original text (roadmap 0044.9f): counted by `data-tag-index`, in the script of their lines. */
+  original?: boolean;
 }
 
 /**
@@ -48,10 +50,16 @@ export function measureColumn(host: HTMLElement, column: ColumnWords): Measured 
       () => ({ full: [], trimmed: [] }),
     );
     const range = document.createRange();
+    const selector = column.original ? "[data-tag-index]" : "[data-word-index]";
+    // the original text has its own size and, in Hebrew, direction; a column can hold lines of both Testaments
+    const own = column.original ? lines.find((line) => line.querySelector(selector)) : undefined;
+    const script = own ? getComputedStyle(own) : style;
+    const rtl = script.direction === "rtl";
     const rows = lines.map((line, row) => {
       const rect = line.getBoundingClientRect();
-      for (const word of line.querySelectorAll<HTMLElement>("[data-word-index]")) {
-        const box = boxes[Number(word.dataset.wordIndex) - column.first];
+      for (const word of line.querySelectorAll<HTMLElement>(selector)) {
+        const index = column.original ? word.dataset.tagIndex : word.dataset.wordIndex;
+        const box = boxes[Number(index) - column.first];
         const text = word.firstChild;
         if (!box || !(text instanceof Text)) continue;
         const add = (into: LineBox[], end: number) => {
@@ -59,7 +67,12 @@ export function measureColumn(host: HTMLElement, column: ColumnWords): Measured 
           range.setEnd(text, end);
           for (const r of range.getClientRects()) {
             if (r.width <= 0.2) continue;
-            into.push({ row, left: r.left - origin.left, right: r.right - origin.left });
+            const [left, right] = [r.left - origin.left, r.right - origin.left];
+            into.push(
+              rtl
+                ? { row, left: origin.width - right, right: origin.width - left }
+                : { row, left, right },
+            );
           }
         };
         add(box.full, text.data.length);
@@ -70,10 +83,13 @@ export function measureColumn(host: HTMLElement, column: ColumnWords): Measured 
         top: rect.top - origin.top,
         bottom: rect.bottom - origin.top,
         // the outline follows the room of the chapter number, not the indent of a paragraph
-        indent: beyondParagraph(Number.parseFloat(getComputedStyle(line).paddingInlineStart), em),
+        indent: beyondParagraph(
+          Number.parseFloat(getComputedStyle(line).paddingInlineStart),
+          column.original ? Number.parseFloat(getComputedStyle(line).fontSize) : em,
+        ),
       };
     });
-    const lineHeight = 1.25 * em;
+    const lineHeight = (own && Number.parseFloat(script.lineHeight)) || 1.25 * em;
     return {
       boxes,
       surface: {
@@ -82,8 +98,8 @@ export function measureColumn(host: HTMLElement, column: ColumnWords): Measured 
         em,
         lineHeight,
         middle: lineHeight / 2,
-        baseline: baselineBelowMiddle(style),
-        rtl: false,
+        baseline: baselineBelowMiddle(script),
+        rtl,
         lines: rows,
         printedHyphens: true,
       },
@@ -101,17 +117,23 @@ const beyondParagraph = (indent: number, em: number) =>
 export function measureWords(
   host: HTMLElement,
   words: readonly Element[],
+  /** The lines do not all have the same distance (words with their lemma under them). */
+  freeLines = false,
 ): { surface: TagSurface; boxes: WordBox[] } | undefined {
   // the box around a slanted word is wider than the word
   host.classList.add("tag-measuring");
   try {
-    return measure(host, words);
+    return measure(host, words, freeLines);
   } finally {
     host.classList.remove("tag-measuring");
   }
 }
 
-function measure(host: HTMLElement, words: readonly Element[]): ReturnType<typeof measureWords> {
+function measure(
+  host: HTMLElement,
+  words: readonly Element[],
+  freeLines: boolean,
+): ReturnType<typeof measureWords> {
   const line = words[0]?.getClientRects()[0];
   if (!line) return undefined;
 
@@ -123,6 +145,16 @@ function measure(host: HTMLElement, words: readonly Element[]): ReturnType<typeo
   const width = origin.width;
   const middle = (line.top + line.bottom) / 2 - origin.top;
 
+  const lines: { top: number; bottom: number; indent: number }[] = [];
+  /** The row of a rect: by the distance of the lines, or with `freeLines` in the order they appear. */
+  const rowOf = (rect: DOMRect): number => {
+    const [top, bottom] = [rect.top - origin.top, rect.bottom - origin.top];
+    const centre = (top + bottom) / 2;
+    if (!freeLines) return Math.round((centre - middle) / lineHeight);
+    const found = lines.findIndex((l) => l.top < centre && centre < l.bottom);
+    return found >= 0 ? found : lines.push({ top, bottom, indent: 0 }) - 1;
+  };
+
   const range = document.createRange();
   const boxesOf = (text: Text, end: number): LineBox[] => {
     range.setStart(text, 0);
@@ -132,7 +164,7 @@ function measure(host: HTMLElement, words: readonly Element[]): ReturnType<typeo
       .map((rect) => {
         const [left, right] = [rect.left - origin.left, rect.right - origin.left];
         return {
-          row: Math.round(((rect.top + rect.bottom) / 2 - origin.top - middle) / lineHeight),
+          row: rowOf(rect),
           left: rtl ? width - right : left,
           right: rtl ? width - left : right,
         };
@@ -156,6 +188,7 @@ function measure(host: HTMLElement, words: readonly Element[]): ReturnType<typeo
       middle,
       baseline: baselineBelowMiddle(style),
       rtl,
+      ...(freeLines && { lines }),
     },
     boxes,
   };

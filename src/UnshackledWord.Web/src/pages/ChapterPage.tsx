@@ -57,6 +57,7 @@ import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import { hasWordDetail } from "@/lib/bible/wordSelection";
 import { wordKey } from "@/lib/bible/words";
 import { useActiveColorLayer } from "@/lib/colorLayers/choice";
+import { OriginalTagsContext } from "@/lib/colorLayers/originalTags";
 import { ColorTagStore } from "@/lib/colorLayers/store";
 import type { Note, NoteTarget } from "@/lib/notes/api";
 import { useChapterNotes } from "@/lib/notes/queries";
@@ -772,538 +773,555 @@ function FlowChapterPage() {
   const showLinkHint = linkMode && (linkSelection || link.pending || link.error || link.proposed);
 
   return (
-    <StudyToolContext value={renderSheetTool}>
-      <title>{title}</title>
-      <BookChapterPicker
-        books={books}
-        currentBookId={book.id}
-        currentChapter={ref.chapter}
-        placement="header"
-      />
-      <HeaderSlot slot="version">
-        <VersionMenu
-          levels={reader.levels}
-          value={reader.level}
-          onChange={(level) => {
-            reader.setLevel(level);
-            trackRevisionLevel(level);
-          }}
+    <OriginalTagsContext value={tagStore.originals}>
+      <StudyToolContext value={renderSheetTool}>
+        <title>{title}</title>
+        <BookChapterPicker
+          books={books}
+          currentBookId={book.id}
+          currentChapter={ref.chapter}
+          placement="header"
         />
-        <ReaderViewMenu />
-      </HeaderSlot>
-      <ColumnToggles
-        layout={layout}
-        leftShown={sideMode !== "off"}
-        rightShown={rightMode !== undefined}
-        onToggle={side.toggleColumn}
-      />
-      <ReaderColumns
-        ref={colRef}
-        columns={side.columns}
-        title={
-          <header className="flex items-center justify-center gap-1">
-            <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
-              {reference(ref)}
-            </h1>
-            {markerFor("chapter", (count) =>
-              t("notes.markerChapter", { count, reference: reference(ref) }),
-            )}
-            <ChapterMenu
-              onNote={onChapterNote}
-              tracking={chapterTracking}
-              onAiRedo={canRevise ? onChapterAi : undefined}
-            />
-          </header>
-        }
-        strip={
-          search.bar || showLinkHint ? (
-            <>
-              {search.bar && (
-                <div className="flex justify-center py-1">
-                  <SearchMarkBar {...search.bar} />
-                </div>
-              )}
-              {showLinkHint && (
-                <TskLinkHint
-                  selection={
-                    linkSelection && {
-                      verse: linkSelection.verse,
-                      count: linkSelection.keys.length,
-                    }
-                  }
-                  proposed={link.proposed}
-                  pending={link.pending}
-                  error={link.error}
-                  onCancel={link.cancel}
-                />
-              )}
-            </>
-          ) : undefined
-        }
-        left={
-          hasLeftColumn && sideMode !== "off"
-            ? {
-                tools: side.leftTools,
-                active: sideMode,
-                onChange: changeSideMode,
-                children: toolHead(sideMode),
-                pane: sideMode === "similar" && pane(sideMode),
-              }
-            : undefined
-        }
-        right={
-          rightMode && {
-            tools: layout.right,
-            active: rightMode,
-            onChange: (tool) => isPaneTool(tool) && side.setRightTool(tool),
-            children: toolHead(rightMode),
-            pane: rightMode === "similar" && pane(rightMode),
-          }
-        }
-        overlay={
-          <WordDetailPanel
-            id={detailId}
-            store={words}
-            placement={layout.flyout}
-            chapterLabel={reference(ref)}
-            actions={detailActions}
-            canEditMapping={signedIn}
-            takesFocus={detailTakesFocus}
-            sheet={sheet}
-            activeVerse={activeVerse}
-            level={reader.level}
-            chapterOf={chapterOf}
-            lxxAvailable={lxxAvailable}
-            syntaxAvailable={syntaxAvailable}
-          />
-        }
-      >
-        {speakerSetting !== "off" && (
-          <SpeakerLegend
-            entries={legendEntries}
-            status={speakers.data ? "ready" : speakers.isError ? "error" : "loading"}
-            mode={speakerSetting}
-            onRetry={retrySpeakers}
-          />
-        )}
-        {layerId !== undefined && (
-          <ChapterColorTags
-            layerId={layerId}
-            chapter={ref}
-            level={reader.level}
-            verses={verses.data}
-            store={tagStore}
-          />
-        )}
-        {aiRange && (
-          <AgentRunDialog
-            open
-            onClose={() => setAiRange(undefined)}
-            bookName={bookName(book, language)}
-            initial={{
-              book: ref.bookId,
-              fromChapter: ref.chapter,
-              fromVerse: aiRange.fromVerse,
-              toChapter: ref.chapter,
-              toVerse: aiRange.toVerse,
+        <HeaderSlot slot="version">
+          <VersionMenu
+            levels={reader.levels}
+            value={reader.level}
+            onChange={(level) => {
+              reader.setLevel(level);
+              trackRevisionLevel(level);
             }}
           />
-        )}
-        {/* a failed tool under the verses, with its status (the sheet has the options) */}
-        {!hasLeftColumn && heads.length > 0 && (
-          <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
-            {heads.map((tool) => (
-              <Fragment key={tool}>{toolHead(tool)}</Fragment>
-            ))}
-          </div>
-        )}
-        <ReanchorNotice notes={noteActions} chapterLabel={reference(ref)} />
-        {reading && verseNumbers.length > 0 && (
-          <ChapterReadingStatus
-            reading={reading}
-            verses={verseNumbers}
-            nextPath={nextPath ?? undefined}
-            nextLabel={next ? reference(next) : undefined}
-          />
-        )}
-        <article
-          {...paint}
-          lang="de"
-          aria-busy={verses.isLoading}
-          data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
-          className={`reader-text mt-2 font-scripture md:mt-6 text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
+          <ReaderViewMenu />
+        </HeaderSlot>
+        <ColumnToggles
+          layout={layout}
+          leftShown={sideMode !== "off"}
+          rightShown={rightMode !== undefined}
+          onToggle={side.toggleColumn}
+        />
+        <ReaderColumns
+          ref={colRef}
+          columns={side.columns}
+          title={
+            <header className="flex items-center justify-center gap-1">
+              <h1 className="text-center font-scripture text-3xl font-semibold md:text-4xl">
+                {reference(ref)}
+              </h1>
+              {markerFor("chapter", (count) =>
+                t("notes.markerChapter", { count, reference: reference(ref) }),
+              )}
+              <ChapterMenu
+                onNote={onChapterNote}
+                tracking={chapterTracking}
+                onAiRedo={canRevise ? onChapterAi : undefined}
+              />
+            </header>
+          }
+          strip={
+            search.bar || showLinkHint ? (
+              <>
+                {search.bar && (
+                  <div className="flex justify-center py-1">
+                    <SearchMarkBar {...search.bar} />
+                  </div>
+                )}
+                {showLinkHint && (
+                  <TskLinkHint
+                    selection={
+                      linkSelection && {
+                        verse: linkSelection.verse,
+                        count: linkSelection.keys.length,
+                      }
+                    }
+                    proposed={link.proposed}
+                    pending={link.pending}
+                    error={link.error}
+                    onCancel={link.cancel}
+                  />
+                )}
+              </>
+            ) : undefined
+          }
+          left={
+            hasLeftColumn && sideMode !== "off"
+              ? {
+                  tools: side.leftTools,
+                  active: sideMode,
+                  onChange: changeSideMode,
+                  children: toolHead(sideMode),
+                  pane: sideMode === "similar" && pane(sideMode),
+                }
+              : undefined
+          }
+          right={
+            rightMode && {
+              tools: layout.right,
+              active: rightMode,
+              onChange: (tool) => isPaneTool(tool) && side.setRightTool(tool),
+              children: toolHead(rightMode),
+              pane: rightMode === "similar" && pane(rightMode),
+            }
+          }
+          overlay={
+            <WordDetailPanel
+              id={detailId}
+              store={words}
+              placement={layout.flyout}
+              chapterLabel={reference(ref)}
+              actions={detailActions}
+              canEditMapping={signedIn}
+              takesFocus={detailTakesFocus}
+              sheet={sheet}
+              activeVerse={activeVerse}
+              level={reader.level}
+              chapterOf={chapterOf}
+              lxxAvailable={lxxAvailable}
+              syntaxAvailable={syntaxAvailable}
+            />
+          }
         >
-          {textTheme && !!verses.data?.length && (
-            <div aria-hidden="true" data-theme={textTheme} className="reader-sheet" />
+          {speakerSetting !== "off" && (
+            <SpeakerLegend
+              entries={legendEntries}
+              status={speakers.data ? "ready" : speakers.isError ? "error" : "loading"}
+              mode={speakerSetting}
+              onRetry={retrySpeakers}
+            />
           )}
-          {verses.isLoading && <p className="text-fg-muted">{t("bible.chapter.loading")}</p>}
-          {verses.isError && (
-            <div role="alert" className="flex flex-wrap items-center gap-4">
-              <p>{t("bible.chapter.error")}</p>
-              <Button variant="secondary" onClick={() => verses.refetch()}>
-                {t("bible.retry")}
-              </Button>
+          {layerId !== undefined && (
+            <ChapterColorTags
+              layerId={layerId}
+              chapter={ref}
+              level={reader.level}
+              verses={verses.data}
+              store={tagStore}
+            />
+          )}
+          {aiRange && (
+            <AgentRunDialog
+              open
+              onClose={() => setAiRange(undefined)}
+              bookName={bookName(book, language)}
+              initial={{
+                book: ref.bookId,
+                fromChapter: ref.chapter,
+                fromVerse: aiRange.fromVerse,
+                toChapter: ref.chapter,
+                toVerse: aiRange.toVerse,
+              }}
+            />
+          )}
+          {/* a failed tool under the verses, with its status (the sheet has the options) */}
+          {!hasLeftColumn && heads.length > 0 && (
+            <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+              {heads.map((tool) => (
+                <Fragment key={tool}>{toolHead(tool)}</Fragment>
+              ))}
             </div>
           )}
-          {verses.isSuccess && verses.data.length === 0 && noText && (
-            <EmptyState>
-              <p role="status">{t("bible.noText.message")}</p>
-              {isAdmin(auth.user) && (
-                <Link to="/edit/setup" className="text-accent underline">
-                  {t("bible.noText.setupLink")}
-                </Link>
-              )}
-            </EmptyState>
+          <ReanchorNotice notes={noteActions} chapterLabel={reference(ref)} />
+          {reading && verseNumbers.length > 0 && (
+            <ChapterReadingStatus
+              reading={reading}
+              verses={verseNumbers}
+              nextPath={nextPath ?? undefined}
+              nextLabel={next ? reference(next) : undefined}
+            />
           )}
-          {verses.isSuccess && verses.data.length === 0 && !noText && (
-            <p className="text-fg-muted">{t("bible.chapter.empty")}</p>
-          )}
-          {verses.isSuccess &&
-            verses.data.map((v) => {
-              const editing = editingVerse === v.verse;
-              const revising = reviseVerse === v.verse;
-              const bracket = noteMarkers.ranges.find(
-                (r) => r.start <= v.verse && v.verse <= r.end,
-              );
-              return (
-                <VerseRow
-                  key={v.verse}
-                  store={activeVerse}
-                  verse={v.verse}
-                  inPassage={passageVerses.has(v.verse)}
-                  theme={hasLeftColumn ? undefined : textTheme}
-                  revisedLabel={v.revised && revisedLabel(v.revised.level)}
-                >
-                  {bracket && (
-                    <span
-                      aria-hidden="true"
-                      data-theme={textTheme}
-                      data-note-bracket={
-                        v.verse === bracket.start
-                          ? "start"
-                          : v.verse === bracket.end
-                            ? "end"
-                            : "mid"
-                      }
-                      className={`pointer-events-none absolute -left-6 hidden w-1.5 border-l-2 laptop:block ${bracket.own ? "border-accent" : "border-note-other"} ${v.verse === bracket.start ? "top-1 rounded-tl-sm border-t-2" : "top-0"} ${v.verse === bracket.end ? "bottom-1 rounded-bl-sm border-b-2" : "-bottom-2"}`}
-                    />
-                  )}
-                  <div
-                    className="verse-main"
-                    data-theme={textTheme}
-                    data-tagged={layerId === undefined ? undefined : ""}
+          <article
+            {...paint}
+            lang="de"
+            aria-busy={verses.isLoading}
+            data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
+            className={`reader-text mt-2 font-scripture md:mt-6 text-lg leading-relaxed md:text-xl laptop:text-2xl ${dragging ? "select-none" : ""}`}
+          >
+            {textTheme && !!verses.data?.length && (
+              <div aria-hidden="true" data-theme={textTheme} className="reader-sheet" />
+            )}
+            {verses.isLoading && <p className="text-fg-muted">{t("bible.chapter.loading")}</p>}
+            {verses.isError && (
+              <div role="alert" className="flex flex-wrap items-center gap-4">
+                <p>{t("bible.chapter.error")}</p>
+                <Button variant="secondary" onClick={() => verses.refetch()}>
+                  {t("bible.retry")}
+                </Button>
+              </div>
+            )}
+            {verses.isSuccess && verses.data.length === 0 && noText && (
+              <EmptyState>
+                <p role="status">{t("bible.noText.message")}</p>
+                {isAdmin(auth.user) && (
+                  <Link to="/edit/setup" className="text-accent underline">
+                    {t("bible.noText.setupLink")}
+                  </Link>
+                )}
+              </EmptyState>
+            )}
+            {verses.isSuccess && verses.data.length === 0 && !noText && (
+              <p className="text-fg-muted">{t("bible.chapter.empty")}</p>
+            )}
+            {verses.isSuccess &&
+              verses.data.map((v) => {
+                const editing = editingVerse === v.verse;
+                const revising = reviseVerse === v.verse;
+                const bracket = noteMarkers.ranges.find(
+                  (r) => r.start <= v.verse && v.verse <= r.end,
+                );
+                return (
+                  <VerseRow
+                    key={v.verse}
+                    store={activeVerse}
+                    verse={v.verse}
+                    inPassage={passageVerses.has(v.verse)}
+                    theme={hasLeftColumn ? undefined : textTheme}
+                    revisedLabel={v.revised && revisedLabel(v.revised.level)}
                   >
-                    {layerId !== undefined && (
-                      <VerseColorTags
-                        store={tagStore}
-                        verse={v.verse}
-                        throughGaps={
-                          !editing &&
-                          !revising &&
-                          speakerVerse !== v.verse &&
-                          !(noSideColumns && rowTools.length > 0)
+                    {bracket && (
+                      <span
+                        aria-hidden="true"
+                        data-theme={textTheme}
+                        data-note-bracket={
+                          v.verse === bracket.start
+                            ? "start"
+                            : v.verse === bracket.end
+                              ? "end"
+                              : "mid"
                         }
+                        className={`pointer-events-none absolute -left-6 hidden w-1.5 border-l-2 laptop:block ${bracket.own ? "border-accent" : "border-note-other"} ${v.verse === bracket.start ? "top-1 rounded-tl-sm border-t-2" : "top-0"} ${v.verse === bracket.end ? "bottom-1 rounded-bl-sm border-b-2" : "-bottom-2"}`}
                       />
                     )}
-                    <p className={VERSE_NUMBER_GUTTER}>
-                      {reading ? (
-                        <ReadingVerseNumber store={reading.store} verse={v.verse} />
-                      ) : (
-                        <VerseNumber store={activeVerse} verse={v.verse} onSelect={selectVerse} />
+                    <div
+                      className="verse-main"
+                      data-theme={textTheme}
+                      data-tagged={layerId === undefined ? undefined : ""}
+                    >
+                      {layerId !== undefined && (
+                        <VerseColorTags
+                          store={tagStore}
+                          verse={v.verse}
+                          throughGaps={
+                            !editing &&
+                            !revising &&
+                            speakerVerse !== v.verse &&
+                            !(noSideColumns && rowTools.length > 0)
+                          }
+                        />
                       )}
-                      {markerFor(v.verse, (count) =>
-                        t("notes.markerVerse", { count, verse: v.verse }),
-                      )}
-                      {v.words.map((word, index) => {
-                        const key = wordKey(word);
-                        const point = { verse: v.verse, index };
-                        const dropTarget =
-                          link.targetVerse === v.verse && word.basePosition !== undefined;
-                        const pageMark: PageMark | undefined =
-                          dropTarget && link.isDropHover(point)
-                            ? "drop"
-                            : isWordSelected(selection, point)
-                              ? "note"
-                              : isLinked(v.verse, word)
-                                ? "linked"
-                                : isSearchHit(searchMarks, v.verse, word)
-                                  ? "search"
-                                  : undefined;
-                        const actionHere =
-                          selected &&
-                          selected.end.verse === v.verse &&
-                          selected.end.index === index;
-                        return (
-                          <Fragment key={key}>
-                            <ReaderWord
-                              store={words}
+                      <p className={VERSE_NUMBER_GUTTER}>
+                        {reading ? (
+                          <ReadingVerseNumber store={reading.store} verse={v.verse} />
+                        ) : (
+                          <VerseNumber store={activeVerse} verse={v.verse} onSelect={selectVerse} />
+                        )}
+                        {markerFor(v.verse, (count) =>
+                          t("notes.markerVerse", { count, verse: v.verse }),
+                        )}
+                        {v.words.map((word, index) => {
+                          const key = wordKey(word);
+                          const point = { verse: v.verse, index };
+                          const dropTarget =
+                            link.targetVerse === v.verse && word.basePosition !== undefined;
+                          const pageMark: PageMark | undefined =
+                            dropTarget && link.isDropHover(point)
+                              ? "drop"
+                              : isWordSelected(selection, point)
+                                ? "note"
+                                : isLinked(v.verse, word)
+                                  ? "linked"
+                                  : isSearchHit(searchMarks, v.verse, word)
+                                    ? "search"
+                                    : undefined;
+                          const actionHere =
+                            selected &&
+                            selected.end.verse === v.verse &&
+                            selected.end.index === index;
+                          return (
+                            <Fragment key={key}>
+                              <ReaderWord
+                                store={words}
+                                speakers={speakerStore}
+                                tags={tagStore}
+                                events={wordEvents}
+                                word={word}
+                                verse={v.verse}
+                                index={index}
+                                pageMark={pageMark}
+                                carriesLink={hasPosition(tskLinkedWords.get(v.verse), word)}
+                                dropTarget={dropTarget}
+                                detailId={detailId}
+                              />
+                              {renderMarker(
+                                noteMarkers.byWord.get(key),
+                                undefined,
+                                (count, first) =>
+                                  t("notes.markerWords", {
+                                    count,
+                                    quote: first.anchor.quotedText ?? word.text,
+                                  }),
+                              )}
+                              {actionHere && (
+                                <NoteSelectionAction
+                                  target={selected.target}
+                                  reanchoring={reanchor !== undefined}
+                                  pending={selection?.pending === true}
+                                  onAct={noteActions.actOnSelection}
+                                  onCancel={() => setSelection(undefined)}
+                                  extra={
+                                    signedIn &&
+                                    reanchor === undefined &&
+                                    selection && (
+                                      <ColorTagAction
+                                        selection={selection}
+                                        verses={verses.data ?? NO_VERSES}
+                                        chapter={ref}
+                                        level={reader.level}
+                                        onDone={() => setSelection(undefined)}
+                                      />
+                                    )
+                                  }
+                                />
+                              )}{" "}
+                            </Fragment>
+                          );
+                        })}
+                        <VerseActions
+                          verse={v.verse}
+                          activeVerse={activeVerse}
+                          onSelect={selectVerse}
+                          editing={editing}
+                          view={verseView}
+                          canRevise={canRevise}
+                          revising={revising}
+                          onNote={startVerseNote}
+                          onCycle={cycleVerse}
+                          onRevise={toggleRevision}
+                          onSpeakers={signedIn ? toggleSpeakers : undefined}
+                          speaking={speakerVerse === v.verse}
+                          reading={reading?.store}
+                        />
+                        {signedIn && !canRevise && (
+                          <OwnSpeakerPending chapter={ref} verse={v.verse} />
+                        )}
+                      </p>
+                      {editing && (
+                        <div id={`mapping-v${v.verse}`}>
+                          {mapping.isLoading && (
+                            <p role="status" className="mt-3 font-sans text-sm text-fg-muted">
+                              {t("bible.mapping.loading")}
+                            </p>
+                          )}
+                          {mapping.isError && (
+                            <div
+                              role="alert"
+                              className="mt-3 flex flex-wrap items-center gap-4 font-sans text-sm"
+                            >
+                              <p>{t("bible.mapping.loadError")}</p>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => mapping.refetch()}
+                              >
+                                {t("bible.retry")}
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={closeEditor}>
+                                {t("bible.mapping.actions.close")}
+                              </Button>
+                            </div>
+                          )}
+                          {mappingData && verseView === "original" && (
+                            <OriginalVerse
+                              data={mappingData}
+                              reference={`${reference(ref)},${v.verse}`}
+                              tagAt={{ bookId: ref.bookId, chapter: ref.chapter, verse: v.verse }}
+                              linkedIds={linked.original}
+                              searchIds={searchMarks.original.get(v.verse)}
+                              onHoverWord={setHoveredOriginalId}
                               speakers={speakerStore}
-                              tags={tagStore}
-                              events={wordEvents}
-                              word={word}
-                              verse={v.verse}
-                              index={index}
-                              pageMark={pageMark}
-                              carriesLink={hasPosition(tskLinkedWords.get(v.verse), word)}
-                              dropTarget={dropTarget}
-                              detailId={detailId}
+                              showLemma={showLemma}
+                              onToggleLemma={() => setShowLemma(!showLemma)}
+                              showStrongs={showStrongs}
+                              showMorphology={showMorphology}
+                              onToggleStrongs={() => setShowStrongs(!showStrongs)}
+                              onToggleMorphology={() => setShowMorphology(!showMorphology)}
                             />
-                            {renderMarker(noteMarkers.byWord.get(key), undefined, (count, first) =>
-                              t("notes.markerWords", {
-                                count,
-                                quote: first.anchor.quotedText ?? word.text,
-                              }),
+                          )}
+                          {mappingData &&
+                            verseView === "original" &&
+                            !side.tskInline &&
+                            !showTsk && (
+                              <EyeCrossReferences
+                                references={referencesByVerse.get(v.verse)}
+                                loading={crossReferences.isPending}
+                                books={books}
+                                preview={{
+                                  bookId: ref.bookId,
+                                  chapter: ref.chapter,
+                                  verse: v.verse,
+                                  level: reader.level,
+                                }}
+                              />
                             )}
-                            {actionHere && (
-                              <NoteSelectionAction
-                                target={selected.target}
-                                reanchoring={reanchor !== undefined}
-                                pending={selection?.pending === true}
-                                onAct={noteActions.actOnSelection}
-                                onCancel={() => setSelection(undefined)}
-                                extra={
-                                  signedIn &&
-                                  reanchor === undefined &&
-                                  selection && (
-                                    <ColorTagAction
-                                      selection={selection}
-                                      verses={verses.data ?? NO_VERSES}
-                                      chapter={ref}
-                                      level={reader.level}
-                                      onDone={() => setSelection(undefined)}
-                                    />
-                                  )
+                          {mappingData && verseView === "align" && (
+                            <ReaderWide>
+                              <MappingEditor
+                                data={mappingData}
+                                review={reviewWords}
+                                reference={`${reference(ref)},${v.verse}`}
+                                saving={saveMapping.isPending}
+                                saveError={saveError()}
+                                saveErrorDetails={describeApiErrors(saveMapping.error)}
+                                partsEditable={revisedId === undefined}
+                                onAiRedo={
+                                  canRevise && revisedId === undefined
+                                    ? () => setAiRange({ fromVerse: v.verse, toVerse: v.verse })
+                                    : undefined
+                                }
+                                onCancel={closeEditor}
+                                onSave={(links, { clearParts }) =>
+                                  revisedId !== undefined
+                                    ? saveRevisionMapping.mutate(
+                                        { id: revisedId, links },
+                                        { onSuccess: closeEditor },
+                                      )
+                                    : saveBaseMapping.mutate(
+                                        { ref: { ...ref, verse: v.verse }, links, clearParts },
+                                        { onSuccess: closeEditor },
+                                      )
                                 }
                               />
-                            )}{" "}
-                          </Fragment>
-                        );
-                      })}
-                      <VerseActions
-                        verse={v.verse}
-                        activeVerse={activeVerse}
-                        onSelect={selectVerse}
-                        editing={editing}
-                        view={verseView}
-                        canRevise={canRevise}
-                        revising={revising}
-                        onNote={startVerseNote}
-                        onCycle={cycleVerse}
-                        onRevise={toggleRevision}
-                        onSpeakers={signedIn ? toggleSpeakers : undefined}
-                        speaking={speakerVerse === v.verse}
-                        reading={reading?.store}
-                      />
-                      {signedIn && !canRevise && (
-                        <OwnSpeakerPending chapter={ref} verse={v.verse} />
+                            </ReaderWide>
+                          )}
+                        </div>
                       )}
-                    </p>
-                    {editing && (
-                      <div id={`mapping-v${v.verse}`}>
-                        {mapping.isLoading && (
-                          <p role="status" className="mt-3 font-sans text-sm text-fg-muted">
-                            {t("bible.mapping.loading")}
-                          </p>
-                        )}
-                        {mapping.isError && (
-                          <div
-                            role="alert"
-                            className="mt-3 flex flex-wrap items-center gap-4 font-sans text-sm"
-                          >
-                            <p>{t("bible.mapping.loadError")}</p>
-                            <Button variant="secondary" size="sm" onClick={() => mapping.refetch()}>
-                              {t("bible.retry")}
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={closeEditor}>
-                              {t("bible.mapping.actions.close")}
-                            </Button>
-                          </div>
-                        )}
-                        {mappingData && verseView === "original" && (
-                          <OriginalVerse
-                            data={mappingData}
-                            reference={`${reference(ref)},${v.verse}`}
-                            linkedIds={linked.original}
-                            searchIds={searchMarks.original.get(v.verse)}
-                            onHoverWord={setHoveredOriginalId}
-                            speakers={speakerStore}
-                            showLemma={showLemma}
-                            onToggleLemma={() => setShowLemma(!showLemma)}
-                            showStrongs={showStrongs}
-                            showMorphology={showMorphology}
-                            onToggleStrongs={() => setShowStrongs(!showStrongs)}
-                            onToggleMorphology={() => setShowMorphology(!showMorphology)}
-                          />
-                        )}
-                        {mappingData && verseView === "original" && !side.tskInline && !showTsk && (
-                          <EyeCrossReferences
-                            references={referencesByVerse.get(v.verse)}
-                            loading={crossReferences.isPending}
-                            books={books}
-                            preview={{
-                              bookId: ref.bookId,
-                              chapter: ref.chapter,
-                              verse: v.verse,
-                              level: reader.level,
-                            }}
-                          />
-                        )}
-                        {mappingData && verseView === "align" && (
+                      {signedIn && speakerVerse === v.verse && (
+                        <div id={`speakers-v${v.verse}`}>
                           <ReaderWide>
-                            <MappingEditor
-                              data={mappingData}
-                              review={reviewWords}
-                              reference={`${reference(ref)},${v.verse}`}
-                              saving={saveMapping.isPending}
-                              saveError={saveError()}
-                              saveErrorDetails={describeApiErrors(saveMapping.error)}
-                              partsEditable={revisedId === undefined}
-                              onAiRedo={
-                                canRevise && revisedId === undefined
-                                  ? () => setAiRange({ fromVerse: v.verse, toVerse: v.verse })
-                                  : undefined
-                              }
-                              onCancel={closeEditor}
-                              onSave={(links, { clearParts }) =>
-                                revisedId !== undefined
-                                  ? saveRevisionMapping.mutate(
-                                      { id: revisedId, links },
-                                      { onSuccess: closeEditor },
-                                    )
-                                  : saveBaseMapping.mutate(
-                                      { ref: { ...ref, verse: v.verse }, links, clearParts },
-                                      { onSuccess: closeEditor },
-                                    )
-                              }
+                            <SpeakerEditor
+                              chapter={ref}
+                              verse={v.verse}
+                              level={reader.level}
+                              role={canRevise ? "maintainer" : "user"}
+                              onClose={closeSpeakers}
                             />
                           </ReaderWide>
-                        )}
-                      </div>
-                    )}
-                    {signedIn && speakerVerse === v.verse && (
-                      <div id={`speakers-v${v.verse}`}>
-                        <ReaderWide>
-                          <SpeakerEditor
-                            chapter={ref}
-                            verse={v.verse}
-                            level={reader.level}
-                            role={canRevise ? "maintainer" : "user"}
-                            onClose={closeSpeakers}
+                        </div>
+                      )}
+                      {revising && (
+                        <div id={`revision-v${v.verse}`}>
+                          <RevisionEditor
+                            verseRef={{ ...ref, verse: v.verse }}
+                            reference={`${reference(ref)},${v.verse}`}
+                            onClose={closeRevision}
                           />
-                        </ReaderWide>
-                      </div>
-                    )}
-                    {revising && (
-                      <div id={`revision-v${v.verse}`}>
-                        <RevisionEditor
-                          verseRef={{ ...ref, verse: v.verse }}
-                          reference={`${reference(ref)},${v.verse}`}
-                          onClose={closeRevision}
+                        </div>
+                      )}
+                    </div>
+                    {rowTools.map((tool) =>
+                      tool === "tsk" && !layout.dock ? (
+                        <VerseRefsRow
+                          key={tool}
+                          verse={v.verse}
+                          bookId={ref.bookId}
+                          chapter={ref.chapter}
+                          level={reader.level}
+                          side={rightMode === "tsk" ? "right" : undefined}
+                          books={books}
+                          words={words}
+                          referencesByVerse={referencesByVerse}
+                          tsk={tskTools}
+                          linkKeys={
+                            linkSelection?.verse === v.verse ? linkSelection.keys : undefined
+                          }
                         />
-                      </div>
+                      ) : isPaneTool(tool) ? (
+                        <VerseRefsCompact
+                          key={tool}
+                          tool={tool}
+                          verse={v.verse}
+                          books={books}
+                          references={tool === "tsk" ? referencesByVerse.get(v.verse) : undefined}
+                          tsk={tskTools}
+                          similar={
+                            tool === "similar" ? side.similarByVerse.get(v.verse) : undefined
+                          }
+                          onOpen={openRefs}
+                        />
+                      ) : (
+                        <VerseSide
+                          key={tool}
+                          mode={tool}
+                          verse={v.verse}
+                          numbered={hasLeftColumn}
+                          bookId={ref.bookId}
+                          chapter={ref.chapter}
+                          reference={`${reference(ref)},${v.verse}`}
+                          books={books}
+                          original={side.originalsByVerse.get(v.verse)}
+                          language={side.originals.data?.language ?? "greek"}
+                          lexicon={side.originals.data?.lexicon}
+                          words={words}
+                          onSelectOriginal={selectOriginal}
+                          speakers={speakerStore}
+                          searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
+                          edition={side.greekEdition}
+                          syntax={side.syntaxByVerse.get(v.verse)}
+                          syntaxStore={side.syntaxStore}
+                          onSyntaxNavigate={side.onSyntaxNavigate}
+                          lxx={side.lxxByVerse.get(v.verse)}
+                          lxxForm={side.lxxForm}
+                          onHoverLxxWord={side.onHoverLxxWord}
+                        />
+                      ),
                     )}
-                  </div>
-                  {rowTools.map((tool) =>
-                    tool === "tsk" && !layout.dock ? (
-                      <VerseRefsRow
-                        key={tool}
-                        verse={v.verse}
-                        bookId={ref.bookId}
-                        chapter={ref.chapter}
-                        level={reader.level}
-                        side={rightMode === "tsk" ? "right" : undefined}
-                        books={books}
-                        words={words}
-                        referencesByVerse={referencesByVerse}
-                        tsk={tskTools}
-                        linkKeys={linkSelection?.verse === v.verse ? linkSelection.keys : undefined}
-                      />
-                    ) : isPaneTool(tool) ? (
-                      <VerseRefsCompact
-                        key={tool}
-                        tool={tool}
-                        verse={v.verse}
-                        books={books}
-                        references={tool === "tsk" ? referencesByVerse.get(v.verse) : undefined}
-                        tsk={tskTools}
-                        similar={tool === "similar" ? side.similarByVerse.get(v.verse) : undefined}
-                        onOpen={openRefs}
-                      />
-                    ) : (
-                      <VerseSide
-                        key={tool}
-                        mode={tool}
-                        verse={v.verse}
-                        numbered={hasLeftColumn}
-                        bookId={ref.bookId}
-                        chapter={ref.chapter}
-                        reference={`${reference(ref)},${v.verse}`}
-                        books={books}
-                        original={side.originalsByVerse.get(v.verse)}
-                        language={side.originals.data?.language ?? "greek"}
-                        lexicon={side.originals.data?.lexicon}
-                        words={words}
-                        onSelectOriginal={selectOriginal}
-                        speakers={speakerStore}
-                        searchIds={searchMarks.original.get(v.verse) ?? NO_IDS}
-                        edition={side.greekEdition}
-                        syntax={side.syntaxByVerse.get(v.verse)}
-                        syntaxStore={side.syntaxStore}
-                        onSyntaxNavigate={side.onSyntaxNavigate}
-                        lxx={side.lxxByVerse.get(v.verse)}
-                        lxxForm={side.lxxForm}
-                        onHoverLxxWord={side.onHoverLxxWord}
-                      />
-                    ),
-                  )}
-                </VerseRow>
-              );
-            })}
-          {side.showSyntax && side.syntax.data && side.originals.data && (
-            <div className="verse-row mt-2">
-              <div className="verse-main" />
-              <MaculaFooter tool="syntax" language={side.syntax.data.language} />
-            </div>
-          )}
-          {side.rowTools.includes("lxx") && side.lxxHasMacula && (
-            <div className="verse-row mt-2">
-              <div className="verse-main" />
-              <MaculaFooter tool="lxx" language="hebrew" />
-            </div>
-          )}
-        </article>
-        <ChapterEndNav
-          previous={prev ? { path: chapterPath(prev), label: reference(prev) } : undefined}
-          next={next ? { path: chapterPath(next), label: reference(next) } : undefined}
+                  </VerseRow>
+                );
+              })}
+            {side.showSyntax && side.syntax.data && side.originals.data && (
+              <div className="verse-row mt-2">
+                <div className="verse-main" />
+                <MaculaFooter tool="syntax" language={side.syntax.data.language} />
+              </div>
+            )}
+            {side.rowTools.includes("lxx") && side.lxxHasMacula && (
+              <div className="verse-row mt-2">
+                <div className="verse-main" />
+                <MaculaFooter tool="lxx" language="hebrew" />
+              </div>
+            )}
+          </article>
+          <ChapterEndNav
+            previous={prev ? { path: chapterPath(prev), label: reference(prev) } : undefined}
+            next={next ? { path: chapterPath(next), label: reference(next) } : undefined}
+          />
+        </ReaderColumns>
+        <WordHoverTip store={words} />
+        <NotesOverlay
+          request={notesRequest}
+          onClose={() => setNotesRequest(undefined)}
+          bookId={ref.bookId}
+          chapter={ref.chapter}
+          chapterLabel={reference(ref)}
+          verses={verses.data}
+          notes={notes.data ?? []}
+          status={notes.status}
+          onRetry={() => void notes.refetch()}
+          signedIn={signedIn}
+          showOthers={showOthers}
+          onShowOthersChange={setShowOthers}
+          onReanchor={signedIn ? noteActions.startReanchor : undefined}
         />
-      </ReaderColumns>
-      <WordHoverTip store={words} />
-      <NotesOverlay
-        request={notesRequest}
-        onClose={() => setNotesRequest(undefined)}
-        bookId={ref.bookId}
-        chapter={ref.chapter}
-        chapterLabel={reference(ref)}
-        verses={verses.data}
-        notes={notes.data ?? []}
-        status={notes.status}
-        onRetry={() => void notes.refetch()}
-        signedIn={signedIn}
-        showOthers={showOthers}
-        onShowOthersChange={setShowOthers}
-        onReanchor={signedIn ? noteActions.startReanchor : undefined}
-      />
-      {layout.dock && (
-        <ReaderDock
-          previousPath={prevPath ?? undefined}
-          previousLabel={prev ? reference(prev) : undefined}
-          nextPath={nextPath ?? undefined}
-          nextLabel={next ? reference(next) : undefined}
-          store={sheet}
-          inlineTools={side.inlineTools}
-          syntaxAvailable={syntaxAvailable}
-        />
-      )}
-    </StudyToolContext>
+        {layout.dock && (
+          <ReaderDock
+            previousPath={prevPath ?? undefined}
+            previousLabel={prev ? reference(prev) : undefined}
+            nextPath={nextPath ?? undefined}
+            nextLabel={next ? reference(next) : undefined}
+            store={sheet}
+            inlineTools={side.inlineTools}
+            syntaxAvailable={syntaxAvailable}
+          />
+        )}
+      </StudyToolContext>
+    </OriginalTagsContext>
   );
 }

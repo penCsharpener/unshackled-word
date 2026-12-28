@@ -12,6 +12,7 @@ import type { BookLineItem } from "@/lib/bible/bookLayout";
 import type { OriginalCardStore } from "@/lib/bible/originalCard";
 import { originalSpeakerKey, type SpeakerStore } from "@/lib/bible/speakers";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
+import type { BookColorTagStore } from "@/lib/colorLayers/store";
 
 /** Handlers of the reader; stable functions. */
 export interface BookOriginalEvents {
@@ -40,6 +41,10 @@ export interface BookOriginalWordProps {
   verseKey?: string;
   card: OriginalCardStore;
   events: BookOriginalEvents;
+  /** Bold and italic of the colour tags (roadmap 0044.9f), by word id. */
+  tags: Pick<BookColorTagStore, "subscribe" | "lettersOf">;
+  /** Its place among the original words of the pages, for the column surface; absent for a word without tags. */
+  tagIndex?: number;
   labels: OriginalLabels;
   /** Id of the word detail. */
   detailId: string;
@@ -58,6 +63,8 @@ export const BookOriginalWord = memo(function BookOriginalWord({
   verseKey,
   card,
   events,
+  tags,
+  tagIndex,
   labels,
   detailId,
   cardId,
@@ -79,6 +86,7 @@ export const BookOriginalWord = memo(function BookOriginalWord({
     card.subscribe,
     useCallback(() => card.isOpen(id, lxx), [card, id, lxx]),
   );
+  const letters = useSyncExternalStore(tags.subscribe, () => tags.lettersOf(String(id)));
   const linked = key !== undefined;
   const open = mark === "open" || pinned;
   const highlight = open ? "bg-mark-same" : mark === "linked" ? "bg-mark-linked" : "";
@@ -86,6 +94,7 @@ export const BookOriginalWord = memo(function BookOriginalWord({
     <Button
       variant="inline"
       data-original-id={id}
+      data-tag-index={tagIndex}
       data-speaker={speaker}
       data-word-key={key}
       data-word-trigger={linked ? "" : undefined}
@@ -94,7 +103,7 @@ export const BookOriginalWord = memo(function BookOriginalWord({
       aria-controls={open ? (pinned ? cardId : detailId) : undefined}
       aria-label={linked ? labels.linked(item.text) : labels.own(item.text)}
       title={item.partial && labels.partial}
-      className={`p-0! ${item.partial ? VARIANT_MARK : ""} ${highlight}`}
+      className={`p-0! ${item.partial ? VARIANT_MARK : ""} ${highlight} ${letters}`}
       onClick={(event) => events.click(event, item)}
       onPointerEnter={(event) => events.hover(event, item)}
       onPointerLeave={events.unhover}

@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { colorLayerApi, colorLayerKeys } from "./api";
 import { colorErrorMessage } from "./errors";
 import { keepLastStyle } from "./lastStyle";
+import { keepColorLayer } from "./queries";
 import { rangePositions } from "./selection";
 import type { ColorChapter, ColorSpanVerse, ColorTag } from "./types";
 
@@ -60,8 +61,34 @@ export function useColorTagWrites(ref: TaggedChapter | null, level: number) {
         }),
       );
     };
+    /** "Nur hier nicht": leaves out what a rule colours at one shown word. */
+    const except = async (layerId: number, ruleId: number, verse: number, position: number) => {
+      try {
+        const at = { bibleBookId: bookId, chapter, level, verse, position };
+        const { occurrences } = await colorLayerApi.ruleWord(layerId, ruleId, at);
+        const change = async (one: typeof colorLayerApi.addException) => {
+          for (const occurrence of occurrences) {
+            keepColorLayer(client, await one(layerId, ruleId, occurrence), userId);
+          }
+          void client.invalidateQueries({ queryKey: colorLayerKeys.previews });
+        };
+        await change(colorLayerApi.addException);
+        toast.show(t("bible.colorTags.excepted"), "success", {
+          action: {
+            label: t("colorLayers.undo"),
+            onAction: () =>
+              void change(colorLayerApi.removeException).catch((error) =>
+                toast.show(colorErrorMessage(error, t("bible.colorTags.failed")), "error"),
+              ),
+          },
+        });
+      } catch (error) {
+        toast.show(colorErrorMessage(error, t("bible.colorTags.failed")), "error");
+      }
+    };
     return {
       create,
+      except,
       restyle: (layerId: number, spanId: number, styleId: number) => {
         keepLastStyle(layerId, styleId);
         return write(layerId, () => colorLayerApi.updateSpan(layerId, spanId, { styleId, level }));
@@ -83,5 +110,5 @@ export function useColorTagWrites(ref: TaggedChapter | null, level: number) {
         });
       },
     };
-  }, [write, bookId, chapter, level, toast, t]);
+  }, [write, client, userId, bookId, chapter, level, toast, t]);
 }

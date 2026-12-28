@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Button, buttonClasses } from "@/components/Button";
+import { ColorAllOccurrences } from "@/components/ColorAllOccurrences";
 import { StrongsEquivalents } from "@/components/StrongsEquivalents";
 import { StrongsStatsHeader } from "@/components/StrongsStatsHeader";
 import { bookName } from "@/lib/bible/books";
@@ -442,6 +443,7 @@ export function StrongsPage() {
         onSelectBook={(bookId) => setFilter("book", bookId === null ? null : String(bookId))}
         onSelectRendering={(key) => setFilter("rendering", key)}
       />
+      <ColorAllOccurrences strongs={strongs} />
       <AllFormsLinks strongs={strongs} />
       <FormsBlock
         strongs={strongs}

@@ -931,6 +931,11 @@ export const en: Translation = {
       gone: "This colour layer does not exist (any more). Colours are off.",
       word: "Colour:",
       everywhere: "all occurrences",
+      except: "Not here",
+      editRule: "Edit rule",
+      excepted: "No longer coloured here.",
+      allOccurrences: "Colour all occurrences",
+      switchedOn: 'Layer "{{name}}" is switched on.',
       tag: "Colour",
       newStyle: "New style …",
       newStyleTitle: "New style",
@@ -2394,6 +2399,7 @@ export const en: Translation = {
         composition: "Word formation",
         "strongs-german": "German Strong's texts",
         "speaker-tags": "Speaker tags",
+        "color-layers": "Colour layers",
         "grammar-form-additions": "Added grammar forms",
       },
       export: "Export seed",
@@ -2592,6 +2598,8 @@ export const en: Translation = {
         strongsGermanSeedImport: "Import German Strong's texts",
         speakerTagsSeedExport: "Export speaker tags",
         speakerTagsSeedImport: "Import speaker tags",
+        colorLayersSeedExport: "Export colour layers",
+        colorLayersSeedImport: "Import colour layers",
         grammarAdditionsSeedExport: "Export added grammar forms",
         grammarAdditionsSeedImport: "Import added grammar forms",
         grammarGlossesSeedExport: "Export form glosses",
@@ -2700,6 +2708,10 @@ export const en: Translation = {
         itemsUnchanged: "AI answers unchanged",
         itemsKept: "AI answers kept as here",
         speakersInserted: "New speakers",
+        layers: "Layers",
+        styles: "Styles",
+        spans: "Tags",
+        bulkTags: "Rules",
       },
       lists: {
         conflicts: "Changed here and kept",
@@ -2711,6 +2723,7 @@ export const en: Translation = {
         removed: "Removed",
         skipped: "Skipped (unknown author)",
         skippedRows: "Skipped",
+        conflictLayers: "Layers with a creator here, not touched",
         newerInDatabase: "Newer in the database, kept",
         disagreements: "Differs from the text parse (as a proposal)",
       },
@@ -2815,6 +2828,21 @@ export const en: Translation = {
     },
   },
   imports: {
+    colorLayers: {
+      title: "Colour layers",
+      what: "Imports the colour layers of assets/seed/color-layers and writes the layers picked for the seed there. Pick a layer on its page with “Include in the seed”.",
+      rules:
+        "No user data. Imported layers are read-only; layers with a creator here are not touched. Hidden layers are not exported.",
+      picked: "Will be exported (please check name and description for personal data):",
+      nonePicked: "No layer is picked for the seed.",
+      preview:
+        "Import preview: layers {{inserted}} new, {{updated}} changed, {{unchanged}} unchanged, {{conflicts}} conflicts; {{skipped}} rows skipped.",
+      previewFailed: "The preview could not be loaded.",
+      noSeed: "The seed folder holds no colour layer.",
+      import: "Import layers",
+      export: "Export layers",
+      startFailed: "The job could not be started.",
+    },
     speakerTags: {
       title: "Who speaks",
       what: "Imports the own speaker tags from assets/seed/speakers: confirmed and proposed words, the AI answers with their review state and the speakers created in the app. Export here or under “Maintenance”.",
@@ -3110,6 +3138,7 @@ export const en: Translation = {
       speakers: "Speakers",
       "speaker-source": "Who speaks (source data)",
       "speaker-tags-seed": "Speaker tags (seed)",
+      "color-layers-seed": "Colour layers (seed)",
       "strongs-german-seed": "German Strong's texts (seed)",
       "revision-seed": "Revision (seed)",
       macula: "MACULA (syntax)",
@@ -3368,6 +3397,8 @@ export const en: Translation = {
         print_layout_rejected: "Printed edition rejected",
         print_layout_proposal_accepted: "Page suggestion accepted",
         print_layout_proposal_rejected: "Page suggestion rejected",
+        color_layer_hidden: "Colour layer hidden",
+        color_layer_unhidden: "Colour layer shown again",
       },
       section: {
         title: "Log",
@@ -6103,6 +6134,16 @@ export const en: Translation = {
     },
   },
   colorLayers: {
+    maintenance: {
+      inSeed: "Include in the seed",
+      hide: "Hide",
+      show: "Show again",
+      hideTitle: "Hide this layer?",
+      hideText:
+        "Afterwards only its creator and the maintainers see “{{name}}”. The creator also sees the reason.",
+      reason: "Reason",
+      failed: "The change could not be saved.",
+    },
     tabs: {
       label: "Sections of the colour layer",
       styles: "Styles",

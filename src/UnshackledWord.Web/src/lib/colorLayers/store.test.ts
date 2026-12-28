@@ -49,6 +49,31 @@ describe("chapterRuns", () => {
     ).toEqual(["background 1-3", "box 1-3"]);
   });
 
+  it("lets a reader tag win over a rule, per kind of mark", () => {
+    // the rule comes first in the list and still gives way
+    expect(runsOf([tag("b1", 1, [[1, 1, 3]]), tag("s1", 2, [[1, 2, 2]])]).sort()).toEqual([
+      "background 0-0",
+      "background 1-1",
+      "background 2-2",
+      "box 0-2",
+    ]);
+    // a background by hand keeps the underline of the rule
+    expect(runsOf([tag("s1", 2, [[1, 1, 1]]), tag("b1", 3, [[1, 1, 1]])]).sort()).toEqual([
+      "background 0-0",
+      "circle 0-0",
+      "underline 0-0",
+    ]);
+  });
+
+  it("gives a kind of mark to the first of two rules", () => {
+    const found = chapterRuns({
+      verses,
+      tags: [tag("b2", 2, [[1, 1, 1]]), tag("b1", 1, [[1, 1, 2]])],
+      styles,
+    }).runs.map(({ kind, color, from, to }) => `${kind} ${color} ${from}-${to}`);
+    expect(found.sort()).toEqual(["background pink 1-1", "background yellow 0-0", "box blue 0-1"]);
+  });
+
   it("keeps every hit of a rule apart, except backgrounds and underlines of one style", () => {
     const hits = [tag("b1", 3, [[1, 1, 1]]), tag("b1", 3, [[1, 2, 2]]), tag("b2", 3, [[1, 3, 3]])];
     expect(runsOf(hits).sort()).toEqual([

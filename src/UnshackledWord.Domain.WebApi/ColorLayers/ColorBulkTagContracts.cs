@@ -92,6 +92,31 @@ public sealed class ColorBulkTagExceptionRequest
     public int Occurrence { get; set; }
 }
 
+/// <summary><c>GET api/colorLayers/{id}/bulkTags/{tagId}/word</c>: which occurrences of a rule colour one shown German word.</summary>
+public sealed class GetColorRuleWordRequest
+{
+    public int Id { get; set; }
+    public int TagId { get; set; }
+    public int BibleBookId { get; set; }
+    public int Chapter { get; set; }
+    public int Verse { get; set; }
+    /// <summary>Position of the shown word at <see cref="Level"/>.</summary>
+    public int Position { get; set; }
+    public int Level { get; set; }
+}
+
+public sealed class ColorOccurrenceResponse
+{
+    public int LxxRefId { get; set; }
+    public int Position { get; set; }
+    public int Occurrence { get; set; }
+}
+
+public sealed class ColorRuleWordResponse
+{
+    public List<ColorOccurrenceResponse> Occurrences { get; set; } = [];
+}
+
 /// <summary><c>POST api/colorLayers/bulkTags/preview</c>: what a rule hits, saved or not.</summary>
 public sealed class PreviewColorBulkTagRequest : ColorRuleTargets
 {

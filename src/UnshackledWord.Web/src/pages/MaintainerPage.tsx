@@ -15,6 +15,7 @@ import { exportSeed, type SeedKind } from "@/lib/maintainer/api";
 import { AgentExampleSection } from "./agent/AgentExampleSection";
 import { AgentRunsSection } from "./agent/AgentRunsSection";
 import { ApiTokensSection } from "./agent/ApiTokensSection";
+import { ColorLayerSeedCard } from "./ColorLayerSeedCard";
 import { CompositionSection } from "./CompositionSection";
 import { FormFillReviewSection } from "./FormFillReviewSection";
 import { FormFillRunCard } from "./FormFillRunCard";
@@ -129,6 +130,7 @@ export function MaintainerPage() {
       <>
         {seedExport}
         <SeedRoundTripSection />
+        {write ? <ColorLayerSeedCard /> : null}
       </>
     ),
     revision: (

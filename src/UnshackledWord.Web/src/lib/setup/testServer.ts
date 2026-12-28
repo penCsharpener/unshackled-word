@@ -188,6 +188,14 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     { resumable: false },
   ),
   spec(
+    "color-layers-seed",
+    "other",
+    "assets",
+    ["elb1871-text", "step-text", "ai-mappings"],
+    [{ name: "ColorLayers", rows: 0 }],
+    { note: "nothingToImport" },
+  ),
+  spec(
     "lxx-text",
     "other",
     "download",

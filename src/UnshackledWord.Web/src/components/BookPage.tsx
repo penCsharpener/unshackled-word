@@ -38,6 +38,8 @@ export interface BookPageContent {
   renderMargin?: (from: number, to: number) => ReactNode;
   /** What is drawn behind a column with German words (colour tags): the first child of the column. */
   renderSurface?: (words: ColumnWords, margin: "left" | "right") => ReactNode;
+  /** The same behind a column of original text, from its words with an id. */
+  renderOriginalSurface?: (items: BookLineItem[], margin: "left" | "right") => ReactNode;
 }
 
 /** The German words of a column; `undefined` if it holds none. */
@@ -55,6 +57,11 @@ function columnWords({ lines }: BookColumn): ColumnWords | undefined {
     cutEnd: last.part === "start",
   };
 }
+
+const originalItems = ({ lines }: BookColumn): BookLineItem[] =>
+  lines.flatMap((line) =>
+    line.kind === "text" && line.script ? line.items.filter((item) => item.id !== undefined) : [],
+  );
 
 const directionOf = (lang: string) => (lang === "he" ? "rtl" : "ltr");
 
@@ -226,6 +233,7 @@ export const BookPage = memo(function BookPage({
         const margin =
           geometry.columns === 2 ? (index === 0 ? "left" : "right") : left ? "left" : "right";
         const words = content?.renderSurface && columnWords(column);
+        const original = content?.renderOriginalSurface && originalItems(column);
         return (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: a page has its columns in place
@@ -237,6 +245,7 @@ export const BookPage = memo(function BookPage({
             data-margin={margin}
           >
             {words && content?.renderSurface?.(words, margin)}
+            {original && original.length > 0 && content?.renderOriginalSurface?.(original, margin)}
             {column.lines.map((line, row) =>
               line.kind === "space" ? (
                 <div

@@ -230,12 +230,9 @@ public sealed class ColorChapterService
             .ToList();
     }
 
-    /// <summary>
-    /// Resolves the rules on the source words of the chapter (04-model.md "Bulk tags"). First the hits by Strong's number of all rules, then those by
-    /// word class, each in the order of the rules. Every source word is a run of its own: ranges are not joined over source words.
-    /// </summary>
-    private async Task AddRuleTagsAsync(ColorChapterResponse response, IReadOnlyList<ColorBulkTagRecord> rules, Chapter text, int bibleBookId,
-        int chapter, CancellationToken token)
+    /// <summary>The source words of the chapter with what the rules need, and the German words each of them would colour.</summary>
+    private async Task<(bool Hebrew, IReadOnlyList<ColorSourceWordRow> Sources, IReadOnlyDictionary<int, IReadOnlyList<ColorGermanWord>> German)> RuleSourcesAsync(
+        Chapter text, int bibleBookId, int chapter, CancellationToken token)
     {
         var hebrew = RevisionSql.IsHebrew(bibleBookId);
         var (from, to) = RevisionSql.ChapterRange(bibleBookId, chapter);
@@ -249,6 +246,41 @@ public sealed class ColorChapterService
             .ToLookup(x => x.Id, x => x.Word);
         var german = sources.ToDictionary(s => s.StepWordId, s => ColorRuleMatcher.ContentWords(linked[s.StepWordId].ToList(),
             w => w.BasePosition is { } position ? stts.GetValueOrDefault(new SpeakerWordKey(w.Key.HebRefId, position)) : null));
+
+        return (hebrew, sources, german);
+    }
+
+    /// <summary>
+    /// The occurrences of one rule that colour the shown German word, i.e. what leaving out "only here" has to except. Null when there is no such book,
+    /// layer or rule, or the viewer may not see the layer.
+    /// </summary>
+    public async Task<ColorRuleWordResponse?> RuleWordAsync(ColorLayerViewer viewer, GetColorRuleWordRequest request, CancellationToken token = default)
+    {
+        if (_rules is null || request.BibleBookId is < 1 or > 66 || (await _layers.ListAsync(viewer, request.Id, token)).Count == 0
+            || (await _rules.ListAsync(request.Id, token)).SingleOrDefault(r => r.Id == request.TagId) is not { } rule)
+        {
+            return null;
+        }
+
+        var text = await LoadAsync(request.BibleBookId, request.Chapter, request.Level, token);
+        var (hebrew, sources, german) = await RuleSourcesAsync(text, request.BibleBookId, request.Chapter, token);
+        var response = new ColorRuleWordResponse();
+        response.Occurrences.AddRange(ColorRuleEvaluator.Occurrences(hebrew, rule.Definition, rule.Exceptions, sources)
+            .Where(o => !o.Excluded && german.GetValueOrDefault(o.Word.StepWordId, [])
+                .Any(w => w.Key.HebRefId % 1000 == request.Verse && w.Key.Position == request.Position))
+            .Select(o => new ColorOccurrenceResponse { LxxRefId = o.Word.LxxRefId, Position = o.Word.Position, Occurrence = o.Word.Occurrence }));
+
+        return response;
+    }
+
+    /// <summary>
+    /// Resolves the rules on the source words of the chapter (04-model.md "Bulk tags"). First the hits by Strong's number of all rules, then those by
+    /// word class, each in the order of the rules. Every source word is a run of its own: ranges are not joined over source words.
+    /// </summary>
+    private async Task AddRuleTagsAsync(ColorChapterResponse response, IReadOnlyList<ColorBulkTagRecord> rules, Chapter text, int bibleBookId,
+        int chapter, CancellationToken token)
+    {
+        var (hebrew, sources, german) = await RuleSourcesAsync(text, bibleBookId, chapter, token);
         var positions = text.Originals.GroupBy(o => (o.HebRefId, o.Position))
             .Select(g => (g.Key, Ids: g.OrderBy(o => o.Id).Select(o => o.Id).ToList()))
             .OrderBy(g => g.Key.HebRefId).ThenBy(g => g.Key.Position)

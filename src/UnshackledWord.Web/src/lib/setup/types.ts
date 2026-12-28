@@ -31,6 +31,7 @@ export const SETUP_STEP_KEYS = [
   "sr-gnt",
   "sbl",
   "ai-mappings",
+  "color-layers-seed",
   "lxx-text",
   "lxx-tags",
   "strongs-dictionary",

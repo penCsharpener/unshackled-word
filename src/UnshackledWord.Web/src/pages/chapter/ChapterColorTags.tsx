@@ -50,9 +50,11 @@ export function ChapterColorTags({
   const data = tags.data;
   useLayoutEffect(() => {
     store.set(
-      data && layer && verses ? { verses, tags: data.tags, styles: layer.styles } : undefined,
+      data && layer && verses
+        ? { chapter: chapter?.chapter, verses, tags: data.tags, styles: layer.styles }
+        : undefined,
     );
-  }, [store, data, layer, verses]);
+  }, [store, chapter?.chapter, data, layer, verses]);
   useLayoutEffect(() => () => store.set(undefined), [store]);
 
   const used = useMemo(() => {

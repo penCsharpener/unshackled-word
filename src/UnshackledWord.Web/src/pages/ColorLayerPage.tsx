@@ -6,9 +6,12 @@ import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
 import { Tabs } from "@/components/Tabs";
 import { ApiError, describeApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
 import { useColorLayer } from "@/lib/colorLayers/queries";
 import { ActivateColorLayer } from "./colorLayers/ActivateColorLayer";
 import { ColorLayerDialog } from "./colorLayers/ColorLayerDialog";
+import { ColorLayerMaintenance } from "./colorLayers/ColorLayerMaintenance";
 import { ColorRuleList } from "./colorLayers/ColorRuleList";
 import { ColorSpanList } from "./colorLayers/ColorSpanList";
 import { ColorStyleList } from "./colorLayers/ColorStyleList";
@@ -18,6 +21,7 @@ import { LayerFacts } from "./colorLayers/LayerFacts";
 /** One colour layer (`/color-layers/:id`, roadmap 0044): its creator edits, everybody else sees it without controls. */
 export function ColorLayerPage() {
   const { t } = useTranslation();
+  const maintainer = hasWriteRole(useAuth().user);
   const { id: param } = useParams();
   const id = param && /^\d{1,9}$/.test(param) ? Number(param) : undefined;
   const query = useColorLayer(id);
@@ -64,6 +68,7 @@ export function ColorLayerPage() {
               )}
             </div>
           </div>
+          {maintainer && <ColorLayerMaintenance key={layer.id} layer={layer} />}
           <Tabs
             label={t("colorLayers.tabs.label")}
             tabs={[

@@ -67,7 +67,7 @@ export const BookColorTags = memo(function BookColorTags({
           const start = starts.get(`${chapter}:${verse}`);
           return words.map((_, offset) => (start === undefined ? undefined : start + offset));
         });
-        return [{ verses, tags, styles: layer.styles, indexes }];
+        return [{ chapter, verses, tags, styles: layer.styles, indexes }];
       }),
     );
   }, [store, chapters, data, layer, versesOf, starts]);

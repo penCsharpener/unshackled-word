@@ -156,6 +156,12 @@ public class ColorChapterServiceTests
         tags[0].German.Select(r => (r.From, r.To)).ShouldBe([(3, 3)]);
         tags[1].German.Select(r => (r.From, r.To)).ShouldBe([(4, 4)]);
         tags[1].OriginalShared!.Select(w => (w.Position, w.Occurrence)).ShouldBe([(2, 0)]);
+
+        var service = new ColorChapterService(_layers, _spans, _words, _originals, _rules);
+        var request = new GetColorRuleWordRequest { Id = 1, TagId = 5, BibleBookId = 1, Chapter = 1, Verse = Verse2 % 1000, Position = 3, Level = 200 };
+        (await service.RuleWordAsync(Creator, request, TestContext.Current.CancellationToken))!.Occurrences.Count.ShouldBe(1);
+        request.Position = 4; // the word of the other rule
+        (await service.RuleWordAsync(Creator, request, TestContext.Current.CancellationToken))!.Occurrences.ShouldBeEmpty();
     }
 
     [Fact]

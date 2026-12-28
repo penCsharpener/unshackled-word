@@ -19,6 +19,7 @@ export const STEP_LINKS: Partial<Record<SetupStepKey, SetupStepLink[]>> = {
   "tsk-curation": [{ to: "/edit/imports", label: "imports" }],
   "print-layouts-seed": [{ to: "/edit/imports", label: "imports" }],
   "ai-mappings": [{ to: "/edit/imports", label: "imports" }],
+  "color-layers-seed": [{ to: "/edit/imports", label: "imports" }],
   "lxx-text": [{ to: "/edit/lxx", label: "lxx" }],
   "lxx-tags": [
     { to: "/edit/imports", label: "imports" },

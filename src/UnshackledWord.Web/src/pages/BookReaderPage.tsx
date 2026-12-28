@@ -66,6 +66,7 @@ import { useReaderLayout } from "@/lib/bible/useReaderLayout";
 import { parseVerseSelection } from "@/lib/bible/verseSelection";
 import { wordKey } from "@/lib/bible/words";
 import { useActiveColorLayer } from "@/lib/colorLayers/choice";
+import { OriginalTagsContext } from "@/lib/colorLayers/originalTags";
 import { BookColorTagStore } from "@/lib/colorLayers/store";
 import type { Note, NoteTarget } from "@/lib/notes/api";
 import { chapterNotesQuery } from "@/lib/notes/queries";
@@ -77,8 +78,9 @@ import { useReaderLevel } from "@/lib/revision/readerLevel";
 import { useAfterPaint } from "@/lib/useAfterPaint";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { BookColorTags } from "./chapter/BookColorTags";
-import { BookColumnTags } from "./chapter/BookColumnTags";
+import { BookColumnTags, BookPaneTags } from "./chapter/BookColumnTags";
 import { BookOriginalCard } from "./chapter/BookOriginalCard";
+import { BookOriginalTags } from "./chapter/BookOriginalTags";
 import {
   type BookOriginalEvents,
   BookOriginalWord,
@@ -97,6 +99,7 @@ import { ColorTagAction } from "./chapter/ColorTagAction";
 import { ColumnToggles } from "./chapter/ColumnToggles";
 import { type EditorRequest, requestEditor } from "./chapter/editorHandoff";
 import { MaculaFooter } from "./chapter/MaculaFooter";
+import { pageOriginalWords } from "./chapter/originalTagWords";
 import { hasPosition } from "./chapter/pageMarks";
 import { ReaderDock } from "./chapter/ReaderDock";
 import { ReanchorNotice } from "./chapter/ReanchorNotice";
@@ -230,6 +233,8 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   // Colour layer (roadmap 0044.7f): `BookColorTags` in the page bar fills the store, every column draws behind its words
   const layerId = useActiveColorLayer();
   const [tagStore] = useState(() => new BookColorTagStore());
+  // the columns with original text count their words apart (roadmap 0044.9f)
+  const [originalTagStore] = useState(() => new BookColorTagStore());
   const layout = useReaderLayout();
   const detailId = useId();
   const sorted = useMemo(() => [...books].sort((a, b) => a.id - b.id), [books]);
@@ -701,9 +706,18 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     if (!onOriginal) return undefined;
     return (chapter: number, verse: number): ReactNode => {
       const parts: ReactNode[] = [];
-      for (let index = starts.get(`${chapter}:${verse}`) ?? words?.length ?? 0; ; index++) {
+      const first = starts.get(`${chapter}:${verse}`) ?? words?.length ?? 0;
+      for (let index = first; ; index++) {
         const word = words?.[index];
-        if (word?.chapter !== chapter || word.verse !== verse) return parts;
+        if (word?.chapter !== chapter || word.verse !== verse) {
+          return (
+            <>
+              <BookPaneTags store={tagStore} first={first} last={index - 1} />
+              {/* above the colour tags */}
+              <span className="relative">{parts}</span>
+            </>
+          );
+        }
         parts.push(
           <Fragment key={index}>
             <BookWordButton
@@ -781,8 +795,9 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       ),
       // the words on the pages lead to their German ones
       ...(ownOriginal ? (["original"] as const) : []),
-      // a Septuagint word takes the speaker colour of the Hebrew words it renders
+      // a Septuagint word takes the speaker colour and the colour tags of the Hebrew words it renders
       ...(chosenLxx && onOriginal && speakerSetting !== "off" ? (["lxx"] as const) : []),
+      ...(chosenLxx && onOriginal && layerId !== undefined ? (["lxx", "original"] as const) : []),
     ],
     showOriginal: (leftMode === "original" && !onOriginal) || ownOriginal,
     tskCurate: side.tskCurate,
@@ -1108,6 +1123,14 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     };
   }, [t]);
   const count = words?.length ?? 0;
+  const originalWords = useMemo(
+    () => (pages && all ? pageOriginalWords(pages, all, offset, offset + count) : []),
+    [pages, all, offset, count],
+  );
+  const originalIndexes = useMemo(
+    () => new Map(originalWords.map((word, index) => [word.id, index])),
+    [originalWords],
+  );
   // the pages count the words of everything laid out, what hangs on them those of the open Bible book
   const content = useMemo<BookPageContent>(() => {
     const own = (index: number) => index >= offset && index < offset + count;
@@ -1153,9 +1176,30 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           margin={margin}
         />
       ),
+      renderOriginalSurface: (items, margin) => {
+        const found = items.flatMap((item) =>
+          item.addition ? [] : (originalIndexes.get(item.id ?? 0) ?? []),
+        );
+        const first = found[0];
+        const last = found.at(-1);
+        return first === undefined || last === undefined ? null : (
+          <BookColumnTags
+            store={originalTagStore}
+            first={first}
+            last={last}
+            cutStart={false}
+            cutEnd={false}
+            original
+            margin={margin}
+            pointed={ref.bookId < 40 && !chosenLxx}
+          />
+        );
+      },
       renderOriginal: (item) => (
         <BookOriginalWord
           item={item}
+          tags={originalTagStore}
+          tagIndex={item.addition ? undefined : originalIndexes.get(item.id ?? 0)}
           words={selection}
           speakers={speakerStore}
           verseKey={verseKeyOf(item)}
@@ -1212,6 +1256,10 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     originalEvents,
     originalLabels,
     tagStore,
+    originalTagStore,
+    originalIndexes,
+    chosenLxx,
+    ref.bookId,
   ]);
 
   const keys = useStableCallbacks({
@@ -1402,177 +1450,191 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
   );
 
   return (
-    <StudyToolContext value={renderSheetTool}>
-      <title>{`${bookName(book, i18n.language)} ${ref.chapter} – ${t("app.name")}`}</title>
-      <BookChapterPicker
-        books={books}
-        currentBookId={book.id}
-        currentChapter={ref.chapter}
-        placement="header"
-      />
-      <HeaderSlot slot="version">
-        <VersionMenu
-          levels={reader.levels}
-          value={reader.level}
-          onChange={(level) => {
-            reader.setLevel(level);
-            trackRevisionLevel(level);
-          }}
-        />
-        <ReaderViewMenu
-          chapter={{
-            id: chapterId(book.id, ref.chapter),
-            name: `${bookName(book, i18n.language)} ${ref.chapter}`,
-          }}
-        />
-        <ChapterMenu
-          onNote={menu.note}
-          tracking={chapterTracking}
-          onAiRedo={canRevise ? menu.aiRedo : undefined}
-          onRevise={canRevise ? menu.revise : undefined}
-        />
-      </HeaderSlot>
-      <ColumnToggles
-        layout={layout}
-        leftShown={leftMode !== undefined}
-        rightShown={rightMode !== undefined}
-        onToggle={side.toggleColumn}
-      />
-      <h1 className="sr-only">{`${bookName(book, i18n.language)} ${ref.chapter}`}</h1>
-      <div
-        ref={layoutRef}
-        className="book-layout"
-        data-columns={side.columns}
-        data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
-        data-tagged={layerId === undefined ? undefined : ""}
-      >
-        {leftMode && panelOf("left", leftMode)}
-        <BookView
-          bookId={printed ? 0 : book.id}
-          geometry={geometry}
-          maxPages={maxPages}
-          minFont={minFont}
-          pages={pages}
-          words={all}
-          anchor={anchor}
-          rangeOf={rangeOf}
-          hasPreviousBook={printed ? !!laid.hasPrevious : !!previousBook}
-          hasNextBook={printed ? !!laid.hasNext : !!nextBook}
-          onMove={turn}
-          onLeave={leave}
-          content={content}
-          arrival={arrival.current}
-          recordHref={recordHref}
-          texts={texts}
-          barStart={legend}
-          onShow={onShow}
-          onArrow={keys.arrow}
-          areaProps={paint}
-          strip={
-            search.bar || noteActions.reanchor || laid.gone ? (
-              <>
-                {laid.gone && (
-                  <div role="status" className="flex flex-wrap items-center gap-3 text-sm">
-                    <p>{t("bible.book.editionGone")}</p>
-                    <Button variant="secondary" size="sm" onClick={() => setBookEdition(undefined)}>
-                      {t("bible.book.editionGoneOk")}
-                    </Button>
-                  </div>
-                )}
-                {search.bar && (
-                  <SearchMarkBar
-                    {...search.bar}
-                    note={onOriginal ? t("search.mark.germanOnly") : undefined}
-                  />
-                )}
-                <ReanchorNotice
-                  notes={noteActions}
-                  chapterLabel={`${bookName(book, i18n.language)} ${chosenChapter}`}
-                />
-              </>
-            ) : undefined
-          }
-          overlay={
-            (wordsFailed || laid.originalLoading || laid.retryOriginal) && (
-              <div className="absolute inset-x-0 top-0 flex flex-col items-center">
-                {wordsFailed && retry(t("bible.chapter.error"), retryWords)}
-                {laid.originalLoading && (
-                  <p role="status" className="book-overlay">
-                    {t(chosenLxx ? "bible.book.text.loadingLxx" : "bible.book.text.loading")}
-                  </p>
-                )}
-                {laid.retryOriginal && (
-                  <div className="book-overlay">
-                    {retry(
-                      t(chosenLxx ? "bible.book.text.errorLxx" : "bible.book.text.error"),
-                      laid.retryOriginal,
-                    )}
-                  </div>
-                )}
-              </div>
-            )
-          }
-        >
-          {status}
-        </BookView>
-        {rightMode && panelOf("right", rightMode)}
-        <WordDetailPanel
-          id={detailId}
-          store={selection}
-          placement={placement}
-          chapterLabel={chapterLabel}
-          chapterName={chapterName}
-          actions={detailActions}
-          canEditMapping={signedIn}
-          takesFocus={detailTakesFocus}
-          sheet={sheet}
-          activeVerse={activeVerse}
-          level={reader.level}
-          chapterOf={chapterOf}
-          lxxAvailable={side.lxxAvailable}
-          germanOriginal={onOriginal}
-          syntaxAvailable={side.syntaxAvailable}
-        />
-      </div>
-      <WordHoverTip store={selection} />
-      <BookOriginalCard id={cardId} store={card} books={books} onClose={closeCard} />
-      {tracked &&
-        chapters.map((chapter) => (
-          <BookChapterReading
-            key={`${ref.bookId}-${chapter}`}
-            bookId={ref.bookId}
-            chapter={chapter}
-            verses={chapterNumbers.get(chapter) ?? NO_NUMBERS}
-            store={readingStore}
+    <OriginalTagsContext value={tagStore.originals}>
+      <StudyToolContext value={renderSheetTool}>
+        {layerId !== undefined && originalWords.length > 0 && (
+          <BookOriginalTags
+            source={tagStore.originals}
+            store={originalTagStore}
+            words={originalWords}
+            studies={study.studies}
           />
-        ))}
-      <NotesOverlay
-        request={noteActions.request}
-        onClose={() => noteActions.setRequest(undefined)}
-        bookId={ref.bookId}
-        chapter={noteChapter}
-        chapterLabel={`${bookName(book, i18n.language)} ${noteChapter}`}
-        verses={versesOf.get(noteChapter)}
-        notes={noteQueries.data[notesAt] ?? NO_NOTE_LIST}
-        status={noteQueries.status[notesAt] ?? "pending"}
-        onRetry={() => noteQueries.retry(notesAt)}
-        signedIn={signedIn}
-        showOthers={showOthers}
-        onShowOthersChange={setShowOthers}
-        onReanchor={signedIn ? noteActions.startReanchor : undefined}
-      />
-      {layout.dock && (
-        <ReaderDock
-          previousPath={previous ? chapterPath(previous) : undefined}
-          previousLabel={previous ? labelOf(previous) : undefined}
-          nextPath={next ? chapterPath(next) : undefined}
-          nextLabel={next ? labelOf(next) : undefined}
-          store={sheet}
-          inlineTools={NO_TOOLS}
-          syntaxAvailable={side.syntaxAvailable}
-          germanOriginal={onOriginal}
+        )}
+        <title>{`${bookName(book, i18n.language)} ${ref.chapter} – ${t("app.name")}`}</title>
+        <BookChapterPicker
+          books={books}
+          currentBookId={book.id}
+          currentChapter={ref.chapter}
+          placement="header"
         />
-      )}
-    </StudyToolContext>
+        <HeaderSlot slot="version">
+          <VersionMenu
+            levels={reader.levels}
+            value={reader.level}
+            onChange={(level) => {
+              reader.setLevel(level);
+              trackRevisionLevel(level);
+            }}
+          />
+          <ReaderViewMenu
+            chapter={{
+              id: chapterId(book.id, ref.chapter),
+              name: `${bookName(book, i18n.language)} ${ref.chapter}`,
+            }}
+          />
+          <ChapterMenu
+            onNote={menu.note}
+            tracking={chapterTracking}
+            onAiRedo={canRevise ? menu.aiRedo : undefined}
+            onRevise={canRevise ? menu.revise : undefined}
+          />
+        </HeaderSlot>
+        <ColumnToggles
+          layout={layout}
+          leftShown={leftMode !== undefined}
+          rightShown={rightMode !== undefined}
+          onToggle={side.toggleColumn}
+        />
+        <h1 className="sr-only">{`${bookName(book, i18n.language)} ${ref.chapter}`}</h1>
+        <div
+          ref={layoutRef}
+          className="book-layout"
+          data-columns={side.columns}
+          data-speakers={speakerSetting === "off" ? undefined : speakerSetting}
+          data-tagged={layerId === undefined ? undefined : ""}
+        >
+          {leftMode && panelOf("left", leftMode)}
+          <BookView
+            bookId={printed ? 0 : book.id}
+            geometry={geometry}
+            maxPages={maxPages}
+            minFont={minFont}
+            pages={pages}
+            words={all}
+            anchor={anchor}
+            rangeOf={rangeOf}
+            hasPreviousBook={printed ? !!laid.hasPrevious : !!previousBook}
+            hasNextBook={printed ? !!laid.hasNext : !!nextBook}
+            onMove={turn}
+            onLeave={leave}
+            content={content}
+            arrival={arrival.current}
+            recordHref={recordHref}
+            texts={texts}
+            barStart={legend}
+            onShow={onShow}
+            onArrow={keys.arrow}
+            areaProps={paint}
+            strip={
+              search.bar || noteActions.reanchor || laid.gone ? (
+                <>
+                  {laid.gone && (
+                    <div role="status" className="flex flex-wrap items-center gap-3 text-sm">
+                      <p>{t("bible.book.editionGone")}</p>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setBookEdition(undefined)}
+                      >
+                        {t("bible.book.editionGoneOk")}
+                      </Button>
+                    </div>
+                  )}
+                  {search.bar && (
+                    <SearchMarkBar
+                      {...search.bar}
+                      note={onOriginal ? t("search.mark.germanOnly") : undefined}
+                    />
+                  )}
+                  <ReanchorNotice
+                    notes={noteActions}
+                    chapterLabel={`${bookName(book, i18n.language)} ${chosenChapter}`}
+                  />
+                </>
+              ) : undefined
+            }
+            overlay={
+              (wordsFailed || laid.originalLoading || laid.retryOriginal) && (
+                <div className="absolute inset-x-0 top-0 flex flex-col items-center">
+                  {wordsFailed && retry(t("bible.chapter.error"), retryWords)}
+                  {laid.originalLoading && (
+                    <p role="status" className="book-overlay">
+                      {t(chosenLxx ? "bible.book.text.loadingLxx" : "bible.book.text.loading")}
+                    </p>
+                  )}
+                  {laid.retryOriginal && (
+                    <div className="book-overlay">
+                      {retry(
+                        t(chosenLxx ? "bible.book.text.errorLxx" : "bible.book.text.error"),
+                        laid.retryOriginal,
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            }
+          >
+            {status}
+          </BookView>
+          {rightMode && panelOf("right", rightMode)}
+          <WordDetailPanel
+            id={detailId}
+            store={selection}
+            placement={placement}
+            chapterLabel={chapterLabel}
+            chapterName={chapterName}
+            actions={detailActions}
+            canEditMapping={signedIn}
+            takesFocus={detailTakesFocus}
+            sheet={sheet}
+            activeVerse={activeVerse}
+            level={reader.level}
+            chapterOf={chapterOf}
+            lxxAvailable={side.lxxAvailable}
+            germanOriginal={onOriginal}
+            syntaxAvailable={side.syntaxAvailable}
+          />
+        </div>
+        <WordHoverTip store={selection} />
+        <BookOriginalCard id={cardId} store={card} books={books} onClose={closeCard} />
+        {tracked &&
+          chapters.map((chapter) => (
+            <BookChapterReading
+              key={`${ref.bookId}-${chapter}`}
+              bookId={ref.bookId}
+              chapter={chapter}
+              verses={chapterNumbers.get(chapter) ?? NO_NUMBERS}
+              store={readingStore}
+            />
+          ))}
+        <NotesOverlay
+          request={noteActions.request}
+          onClose={() => noteActions.setRequest(undefined)}
+          bookId={ref.bookId}
+          chapter={noteChapter}
+          chapterLabel={`${bookName(book, i18n.language)} ${noteChapter}`}
+          verses={versesOf.get(noteChapter)}
+          notes={noteQueries.data[notesAt] ?? NO_NOTE_LIST}
+          status={noteQueries.status[notesAt] ?? "pending"}
+          onRetry={() => noteQueries.retry(notesAt)}
+          signedIn={signedIn}
+          showOthers={showOthers}
+          onShowOthersChange={setShowOthers}
+          onReanchor={signedIn ? noteActions.startReanchor : undefined}
+        />
+        {layout.dock && (
+          <ReaderDock
+            previousPath={previous ? chapterPath(previous) : undefined}
+            previousLabel={previous ? labelOf(previous) : undefined}
+            nextPath={next ? chapterPath(next) : undefined}
+            nextLabel={next ? labelOf(next) : undefined}
+            store={sheet}
+            inlineTools={NO_TOOLS}
+            syntaxAvailable={side.syntaxAvailable}
+            germanOriginal={onOriginal}
+          />
+        )}
+      </StudyToolContext>
+    </OriginalTagsContext>
   );
 }

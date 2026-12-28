@@ -26,6 +26,8 @@ export type SeedOperation =
   | "strongsGermanSeedImport"
   | "speakerTagsSeedExport"
   | "speakerTagsSeedImport"
+  | "colorLayersSeedExport"
+  | "colorLayersSeedImport"
   | "verseSimilarity"
   | "grammarForms"
   | "lxxPrefill";
@@ -107,7 +109,8 @@ export interface SeedJob {
     | "strongs-german"
     | "grammar-form-additions"
     | "grammar-form-glosses"
-    | "speaker-tags";
+    | "speaker-tags"
+    | "color-layers";
   status: SeedJobState;
   startedAt: string;
   finishedAt?: string;

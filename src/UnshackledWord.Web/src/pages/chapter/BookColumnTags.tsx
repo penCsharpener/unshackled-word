@@ -16,15 +16,17 @@ export const BookColumnTags = memo(function BookColumnTags({
   last,
   cutStart,
   cutEnd,
+  original,
   margin,
-}: ColumnWords & { store: BookColorTagStore; margin: "left" | "right" }) {
+  pointed,
+}: ColumnWords & { store: BookColorTagStore; margin: "left" | "right"; pointed?: boolean }) {
   const runs = useSyncExternalStore(
     store.subscribe,
     useCallback(() => store.surfaceOf(first, last), [store, first, last]),
   );
   const column = useMemo(
-    () => ({ first, last, cutStart, cutEnd }),
-    [first, last, cutStart, cutEnd],
+    () => ({ first, last, cutStart, cutEnd, original }),
+    [first, last, cutStart, cutEnd, original],
   );
   if (!runs) return null;
   return (
@@ -34,6 +36,28 @@ export const BookColumnTags = memo(function BookColumnTags({
       marginSide={margin}
       marginGap={MARGIN_GAP}
       underlines={2}
+      pointed={pointed}
     />
   );
+});
+
+/**
+ * The same behind one verse of the pane "Deutsch" beside the pages (roadmap 0044.9f): the German words `first` to `last`,
+ * first child of a `relative` box.
+ */
+export const BookPaneTags = memo(function BookPaneTags({
+  store,
+  first,
+  last,
+}: {
+  store: BookColorTagStore;
+  first: number;
+  last: number;
+}) {
+  const runs = useSyncExternalStore(
+    store.subscribe,
+    useCallback(() => store.surfaceOf(first, last), [store, first, last]),
+  );
+  if (!runs) return null;
+  return <ColorTagLayer runs={runs} first={first} words="[data-word-key]" lazy />;
 });

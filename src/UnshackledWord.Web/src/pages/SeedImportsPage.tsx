@@ -23,6 +23,7 @@ import {
   useVocabSeedImportPreview,
 } from "@/lib/maintainer/seedJobs";
 import { strongsGermanApi, useStartStrongsGermanSeedJob } from "@/lib/strongsGerman/api";
+import { ColorLayerSeedCard } from "./ColorLayerSeedCard";
 import { GrammarFormsSection } from "./GrammarFormsSection";
 import { LxxSeedJobsSection } from "./LxxSeedJobsSection";
 import { NotesJobsSection } from "./NotesJobsSection";
@@ -439,6 +440,9 @@ export function SeedImportsPage() {
         </li>
         <li>
           <SpeakerTagSeedCard blocked={blocked} />
+        </li>
+        <li>
+          <ColorLayerSeedCard />
         </li>
       </ul>
 
