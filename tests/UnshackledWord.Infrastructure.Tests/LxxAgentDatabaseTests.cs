@@ -5,6 +5,7 @@ using Npgsql;
 using UnshackledWord.Application.Features.AgentMapping;
 using UnshackledWord.Application.Features.AgentMapping.Lxx;
 using UnshackledWord.Application.Features.Lxx;
+using UnshackledWord.Application.Features.Lxx.Review;
 using UnshackledWord.Domain.WebApi.Maintainer;
 using UnshackledWord.Infrastructure.Lxx;
 using UnshackledWord.Infrastructure.Repositories;
@@ -108,6 +109,32 @@ public class LxxAgentDatabaseTests
         hebrew.ShouldAllBe(h => h.RefId == hebRefId);
         hebrew.Select(h => h.Position).ShouldBe(Enumerable.Range(1, count));
         new string([.. hebrew[0].Text.Where(ch => ch is >= 'א' and <= 'ת')]).ShouldBe(first);
+    });
+
+    /// <summary>
+    /// Elberfelder counts some chapters its own way: the review page's German line is the Elb verse of the unit's Hebrew verse, not the Elb verse with the
+    /// same number. Ps 20:2 needs the mapped words, because the counting table is wrong there.
+    /// </summary>
+    [Theory]
+    [InlineData(23_008_023, "Doch nicht bleibt")]
+    [InlineData(23_009_001, "Das Volk, das")]
+    [InlineData(19_060_003, "Gott, du hast")]
+    [InlineData(19_143_001, "Ein Psalm. Von")]
+    [InlineData(19_034_023, "Den Gesetzlosen wird")]
+    [InlineData(19_020_002, "Jahwe erhöre dich")]
+    [InlineData(21_006_011, "Denn es gibt")]
+    [InlineData(19_051_003, "Sei mir gnädig,")]
+    public async Task GermanVerseWords_WhereElbCountsDifferently_AreThoseOfTheUnitsHebrewVerse(int hebRefId, string start) => await WithTransactionAsync(async (c, t) =>
+    {
+        var imported = await c.ExecuteScalarAsync<bool>("""SELECT EXISTS (SELECT 1 FROM "unshackled-word"."LxxVerses" l WHERE l."HebRefId" = @hebRefId)""", new { hebRefId }, t);
+        Assert.SkipWhen(!imported, "The LXX text is not imported.");
+        var mapped = await c.ExecuteScalarAsync<bool>("""SELECT EXISTS (SELECT 1 FROM "unshackled-word"."Elb1871HebrewMapping")""", transaction: t);
+        Assert.SkipWhen(hebRefId == 19_020_002 && !mapped, "No mapping: the counting table alone is wrong for this verse.");
+
+        var words = (await c.QueryAsync<LxxReviewGermanVerseWordRow>(LxxReviewSql.GermanVerseWords, new { HebRefIds = new[] { hebRefId } }, t)).ToList();
+
+        words.ShouldAllBe(w => w.HebRefId == hebRefId);
+        string.Join(' ', words.Select(w => w.Text)).ShouldStartWith(start);
     });
 
     /// <summary>

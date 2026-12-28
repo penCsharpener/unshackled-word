@@ -260,17 +260,63 @@ public static class LxxReviewSql
                                               , w."Id"
                                        """;
 
-    /// <summary>The Elb1871 words of the given verses as printed, in reading order.</summary>
+    /// <summary>
+    /// The Elb1871 verse of each unit's Hebrew verse, <c>HebRefId</c> = the unit's one (Hebrew counting), which Elberfelder does not follow everywhere. The unit's
+    /// own number is kept when <c>BibleVerseCountingMapping</c> (no row = same number) leads from it to the unit's <c>LxxRefId</c>, or when most mapped words of
+    /// the unit's Hebrew words stand in it (Ps 20:2, where that table is wrong). Otherwise the lowest Elb verse the table gives for <c>LxxRefId</c>.
+    /// </summary>
     public const string GermanVerseWords = """
+                                           WITH unit_verses AS (SELECT DISTINCT l."HebRefId"
+                                                                     , l."LxxRefId"
+                                                                FROM "unshackled-word"."LxxVerses" l
+                                                                WHERE 1=1
+                                                                    AND l."HebRefId" = ANY(@HebRefIds))
+                                              , elb_verses AS (SELECT u."HebRefId"
+                                                                    , CASE
+                                                                          WHEN EXISTS (SELECT 1 FROM "unshackled-word"."Elb1871Words" e WHERE e."HebRefId" = u."HebRefId")
+                                                                               AND (EXISTS (SELECT 1
+                                                                                            FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                                                            WHERE m."HebRefId" = u."HebRefId" AND m."LxxRefId" = u."LxxRefId")
+                                                                                    OR (u."HebRefId" = u."LxxRefId" AND own."HebRefId" IS NULL)
+                                                                                    OR linked."HebRefId" = u."HebRefId")
+                                                                              THEN u."HebRefId"
+                                                                          ELSE COALESCE((SELECT min(m."HebRefId")
+                                                                                         FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                                                         WHERE m."LxxRefId" = u."LxxRefId"
+                                                                                             AND EXISTS (SELECT 1 FROM "unshackled-word"."Elb1871Words" e WHERE e."HebRefId" = m."HebRefId")),
+                                                                                        CASE
+                                                                                            WHEN NOT EXISTS (SELECT 1
+                                                                                                             FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                                                                             WHERE m."HebRefId" = u."LxxRefId")
+                                                                                                THEN u."LxxRefId"
+                                                                                        END,
+                                                                                        u."HebRefId")
+                                                                      END "ElbRefId"
+                                                               FROM unit_verses u
+                                                                   LEFT JOIN LATERAL (SELECT m."HebRefId"
+                                                                                      FROM "unshackled-word"."BibleVerseCountingMapping" m
+                                                                                      WHERE m."HebRefId" = u."HebRefId"
+                                                                                      LIMIT 1) own ON TRUE
+                                                                   LEFT JOIN LATERAL (SELECT e."HebRefId"
+                                                                                      FROM "unshackled-word"."StepHebrewWords" shw
+                                                                                          JOIN "unshackled-word"."Elb1871HebrewMapping" ehm ON ehm."StepWordId" = shw."Id"
+                                                                                          JOIN "unshackled-word"."Elb1871Words" e ON e."Id" = ehm."ElbWordId"
+                                                                                      WHERE 1=1
+                                                                                          AND shw."LxxRefId" = u."LxxRefId"
+                                                                                          AND u."HebRefId" = COALESCE(shw."LxxRefId" / 1000000 * 1000000 + shw."AltChapter" * 1000 + shw."AltVerse", shw."LxxRefId")
+                                                                                      GROUP BY e."HebRefId"
+                                                                                      ORDER BY count(*) DESC
+                                                                                             , e."HebRefId"
+                                                                                      LIMIT 1) linked ON TRUE)
                                            SELECT w."Id"
-                                                , w."HebRefId"
+                                                , v."HebRefId"
                                                 , w."WordInContext" "Text"
-                                           FROM "unshackled-word"."Elb1871Words" w
-                                           WHERE 1=1
-                                               AND w."HebRefId" = ANY(@HebRefIds)
-                                           ORDER BY w."HebRefId"
+                                           FROM elb_verses v
+                                               JOIN "unshackled-word"."Elb1871Words" w ON w."HebRefId" = v."ElbRefId"
+                                           ORDER BY v."HebRefId"
                                                   , w."PositionInVerse"
                                            """;
+
 
     /// <summary>Hebrew (0) and Aramaic (1) Strong's lexicon rows of the given numbers.</summary>
     public const string HebrewLexicon = """
