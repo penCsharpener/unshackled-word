@@ -14,7 +14,7 @@ export function wordTagLines(
       (r) => r.verse === verse && r.from <= position && position <= r.to,
     );
     return style && here
-      ? [{ key: `${tag.id}:${index}`, style, byRule: tag.id.startsWith("b") }]
+      ? [{ key: `${tag.id}:${index}`, style, tagId: tag.id, byRule: tag.id.startsWith("b") }]
       : [];
   });
 }

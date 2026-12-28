@@ -16,11 +16,13 @@ const samples = vi.hoisted(() => new Map<string, number>());
 vi.mock("@/components/ColorStyleSample", async () => {
   const { memo } = await import("react");
   return {
-    ColorStyleSample: memo(({ marks, variant }: { marks: { name?: string }; variant?: string }) => {
-      const key = variant === "lines" ? "form" : (marks.name ?? "?");
-      samples.set(key, (samples.get(key) ?? 0) + 1);
-      return <span data-testid="sample" />;
-    }),
+    ColorStyleSample: memo(
+      ({ marks, variant, text }: { marks: { name?: string }; variant?: string; text?: string }) => {
+        const key = variant === "lines" ? "form" : (text ?? marks.name ?? "?");
+        samples.set(key, (samples.get(key) ?? 0) + 1);
+        return <span data-testid="sample">{text}</span>;
+      },
+    ),
   };
 });
 
@@ -267,5 +269,109 @@ describe("colour layers: styles", () => {
     open();
     await user.click(await screen.findByRole("button", { name: "Ebene löschen" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("2 Stile, 2 Regeln und 5 Markierungen");
+  });
+});
+
+describe("colour layers: tags", () => {
+  const john = {
+    id: 43,
+    testament: "nt",
+    nameDe: "Johannes",
+    nameEn: "John",
+    abbreviationDe: "Joh",
+    abbreviationEn: "John",
+    versesPerChapter: Array<number>(21).fill(51),
+  };
+  const item = (spanId: number, text: string, over = {}) => ({
+    spanId,
+    styleId: 1,
+    bibleBookId: 43,
+    chapter: 14,
+    german: [{ verse: 9, from: 1, to: 2 }],
+    text,
+    stale: false,
+    ...over,
+  });
+  const spans = (items: ReturnType<typeof item>[], over = {}) => ({
+    total: items.length,
+    page: 1,
+    pageSize: 50,
+    items,
+    staleSpans: 0,
+    staleExceptions: 0,
+    stale: [],
+    ...over,
+  });
+  const chapter = () => json({ layerId: 3, updatedAt: "", tags: [] });
+
+  async function openTags(answer: () => unknown, mine = true) {
+    const calls = show("/color-layers/3", {
+      "GET /colorLayers/3": () => json(layer({ mine })),
+      "GET /meta-bible/structure": () => json({ books: [john] }),
+      "GET /colorLayers/3/spans?page=1&level=200": () => json(answer()),
+      "PUT /colorLayers/3/spans/11": chapter,
+      "DELETE /colorLayers/3/spans/11?level=200": chapter,
+      "POST /colorLayers/3/spans": chapter,
+    });
+    await userEvent.click(await screen.findByRole("tab", { name: "Markierungen" }));
+    return calls;
+  }
+
+  it("lists reference, words and link by book; somebody else's layer has no controls", async () => {
+    await openTags(() => spans([item(11, "Wer mich sieht")]), false);
+    expect(await screen.findByRole("link", { name: "Johannes 14,9" })).toHaveAttribute(
+      "href",
+      "/bible/43/14#v9",
+    );
+    expect(screen.getByRole("heading", { name: "Johannes" })).toBeVisible();
+    expect(screen.getByText("Wer mich sieht")).toBeVisible();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /entfernen/ })).not.toBeInTheDocument();
+  });
+
+  it("says which tags and exceptions no longer match", async () => {
+    await openTags(() =>
+      spans([item(11, "", { stale: true, german: [] })], {
+        staleSpans: 1,
+        staleExceptions: 2,
+        stale: [{ spanId: 11, bibleBookId: 43, chapter: 14, verse: 9 }],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "1 Markierung passt nicht mehr zum Text, 2 Ausnahmen passen nicht mehr zum Text",
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("Passt nicht mehr zum Text.")).toBeVisible();
+  });
+
+  it("changes the style and renders only that row again (render count)", async () => {
+    let styleId = 1;
+    const calls = await openTags(() => spans([item(11, "erste", { styleId }), item(12, "zweite")]));
+    const [select] = await screen.findAllByRole("combobox", { name: "Stil für Johannes 14,9" });
+    const before = samples.get("zweite");
+    styleId = 2;
+    await userEvent.selectOptions(select as HTMLElement, "2");
+    await waitFor(() => expect(samples.get("erste")).toBeGreaterThan(1));
+    expect(calls("PUT")).toEqual([
+      { url: "/colorLayers/3/spans/11", body: { styleId: 2, level: 200 } },
+    ]);
+    expect(samples.get("zweite")).toBe(before);
+  });
+
+  it("removes a tag and brings it back", async () => {
+    const calls = await openTags(() => spans([item(11, "erste")]));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Markierung in Johannes 14,9 entfernen" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(calls("POST")).toHaveLength(1));
+    expect(calls("DELETE")).toHaveLength(1);
+    expect(calls("POST")[0]?.body).toMatchObject({
+      styleId: 1,
+      bibleBookId: 43,
+      chapter: 14,
+      verses: [{ verse: 9, positions: [1, 2] }],
+    });
   });
 });

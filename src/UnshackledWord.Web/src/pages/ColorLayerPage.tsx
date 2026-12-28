@@ -4,10 +4,12 @@ import { Link, useParams } from "react-router";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
+import { Tabs } from "@/components/Tabs";
 import { ApiError, describeApiError } from "@/lib/api";
 import { useColorLayer } from "@/lib/colorLayers/queries";
 import { ActivateColorLayer } from "./colorLayers/ActivateColorLayer";
 import { ColorLayerDialog } from "./colorLayers/ColorLayerDialog";
+import { ColorSpanList } from "./colorLayers/ColorSpanList";
 import { ColorStyleList } from "./colorLayers/ColorStyleList";
 import { DeleteColorLayer } from "./colorLayers/DeleteColorLayer";
 import { LayerFacts } from "./colorLayers/LayerFacts";
@@ -19,6 +21,7 @@ export function ColorLayerPage() {
   const id = param && /^\d{1,9}$/.test(param) ? Number(param) : undefined;
   const query = useColorLayer(id);
   const [renaming, setRenaming] = useState(false);
+  const [tab, setTab] = useState("styles");
   const layer = query.data;
   const missing =
     id === undefined || (query.error instanceof ApiError && query.error.status === 404);
@@ -60,7 +63,21 @@ export function ColorLayerPage() {
               )}
             </div>
           </div>
-          <ColorStyleList key={layer.id} layer={layer} />
+          <Tabs
+            label={t("colorLayers.tabs.label")}
+            tabs={[
+              { key: "styles", label: t("colorLayers.tabs.styles") },
+              { key: "spans", label: t("colorLayers.tabs.spans") },
+            ]}
+            active={tab}
+            onChange={setTab}
+          >
+            {tab === "styles" ? (
+              <ColorStyleList key={layer.id} layer={layer} />
+            ) : (
+              <ColorSpanList key={layer.id} layer={layer} />
+            )}
+          </Tabs>
           {renaming && (
             <ColorLayerDialog
               layer={layer}

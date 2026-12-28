@@ -157,4 +157,55 @@ public class ColorChapterServiceTests
         tags[1].German.Select(r => (r.From, r.To)).ShouldBe([(4, 4)]);
         tags[1].OriginalShared!.Select(w => (w.Position, w.Occurrence)).ShouldBe([(2, 0)]);
     }
+
+    [Fact]
+    public async Task The_list_of_a_layer_names_reference_and_German_words_by_book_and_chapter()
+    {
+        _spans.ListLayerAsync(1, Arg.Any<CancellationToken>()).Returns(
+        [
+            new ColorSpanRecord { Id = 4, StyleId = 3, BibleBookId = 1, Chapter = 1, Words = [Word(1, "a")] },
+        ]);
+        _rules.GetSourceWordsOfVersesAsync(true, Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([new ColorSourceWordRow { LxxRefId = 7, Position = 1, Text = "a" }]);
+
+        var list = (await Service().ListSpansAsync(Creator, new ListColorSpansRequest { Id = 1 }, TestContext.Current.CancellationToken))!;
+
+        list.Total.ShouldBe(1);
+        list.StaleSpans.ShouldBe(0);
+        var item = list.Items.ShouldHaveSingleItem();
+        (item.SpanId, item.StyleId, item.Text, item.Stale).ShouldBe((4, 3, "Und die Erde", false));
+        item.German.Select(r => (r.Verse, r.From, r.To)).ShouldBe([(2, 1, 3)]);
+    }
+
+    [Fact]
+    public async Task The_list_counts_tags_and_exceptions_whose_word_no_longer_matches()
+    {
+        _spans.ListLayerAsync(1, Arg.Any<CancellationToken>()).Returns(
+        [
+            new ColorSpanRecord { Id = 1, BibleBookId = 1, Chapter = 1, Words = [Word(1, "a")] },
+            new ColorSpanRecord { Id = 2, BibleBookId = 1, Chapter = 1, Words = [Word(1, "changed")] },
+        ]);
+        _rules.ListAsync(1, Arg.Any<CancellationToken>()).Returns(
+        [
+            new ColorBulkTagRecord { Id = 9, Exceptions = [new ColorExceptionRow { BulkTagId = 9, LxxRefId = 1001002, Position = 3, WordHash = SourceKey.Hash("gone") }] },
+        ]);
+        _rules.GetSourceWordsOfVersesAsync(true, Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns([new ColorSourceWordRow { LxxRefId = 7, Position = 1, Text = "a" }]);
+
+        var list = (await Service().ListSpansAsync(Creator, new ListColorSpansRequest { Id = 1 }, TestContext.Current.CancellationToken))!;
+
+        (list.StaleSpans, list.StaleExceptions).ShouldBe((1, 1));
+        list.Stale.Select(x => (x.SpanId, x.BulkTagId, x.Chapter, x.Verse)).ShouldBe([(2, null, 1, 7), (null, 9, 1, 2)]);
+        list.Items.Select(i => (i.SpanId, i.Stale)).ShouldBe([(1, false), (2, true)]);
+    }
+
+    [Fact]
+    public async Task A_layer_the_viewer_may_not_see_has_no_list()
+    {
+        _layers.ListAsync(Arg.Any<ColorLayerViewer>(), 2, Arg.Any<CancellationToken>()).Returns([]);
+
+        (await Service().ListSpansAsync(Creator, new ListColorSpansRequest { Id = 2 }, TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    private ColorChapterService Service() => new(_layers, _spans, _words, _originals, _rules);
 }

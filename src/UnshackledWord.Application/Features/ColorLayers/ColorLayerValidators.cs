@@ -81,6 +81,15 @@ public sealed class GetColorChapterRequestValidator : AbstractValidator<GetColor
     }
 }
 
+public sealed class ListColorSpansRequestValidator : AbstractValidator<ListColorSpansRequest>
+{
+    public ListColorSpansRequestValidator()
+    {
+        RuleFor(x => x.Page).InclusiveBetween(1, ColorLayerLimits.SpansPerLayer);
+        RuleFor(x => x.Level).InclusiveBetween(0, 1000);
+    }
+}
+
 public sealed class CreateColorSpanRequestValidator : AbstractValidator<CreateColorSpanRequest>
 {
     public CreateColorSpanRequestValidator()

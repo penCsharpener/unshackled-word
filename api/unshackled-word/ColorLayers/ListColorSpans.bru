@@ -1,0 +1,24 @@
+meta {
+  name: ListColorSpans
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{url}}colorLayers/{{colorLayerId}}/spans?page=1&level=200
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+  level: 200
+}
+
+docs {
+  Public. The reader tags of a layer by book, chapter and first word (50 per page), with the number and list of tags and exceptions that no longer match the text.
+}
+
+settings {
+  encodeUrl: true
+}

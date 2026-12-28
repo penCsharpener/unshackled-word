@@ -60,26 +60,12 @@ public sealed class ColorChapterService
 
         var text = await LoadAsync(bibleBookId, chapter, level, token);
         // corrections are checked against the words of the unrevised text
-        var baseRows = level == RevisionSql.BaseOnlyLevel ? text.ShownRows : await RowsAsync(bibleBookId, chapter, RevisionSql.BaseOnlyLevel, token);
-        var baseHashes = baseRows.DistinctBy(r => (r.HebRefId, r.Position))
-            .ToDictionary(r => new SpeakerWordKey(r.HebRefId, r.Position), r => SourceKey.Hash(r.Text));
-        var sources = text.Originals.ToDictionary(o => (o.Key.LxxRefId, o.Key.Position, o.Key.Occurrence));
+        var baseHashes = await BaseHashesAsync(text, bibleBookId, chapter, level, token);
         var order = text.Originals.Select(o => o.Id).ToList();
 
         foreach (var span in spans)
         {
-            // a word that changed with an import no longer matches its hash and is not applied
-            var set = span.Words
-                .Select(w => sources.TryGetValue((w.LxxRefId, w.Position, w.Occurrence), out var found) && found.Key.WordHash == w.WordHash
-                    ? found.Id
-                    : (int?)null)
-                .OfType<int>()
-                .ToHashSet();
-            var corrections = span.German
-                .Where(g => baseHashes.GetValueOrDefault(new SpeakerWordKey(g.HebRefId, g.PositionInVerse)) == g.WordHash)
-                .ToDictionary(g => new SpeakerWordKey(g.HebRefId, g.PositionInVerse), g => g.Added);
-
-            var german = ColorTagResolver.German(text.Shown, set, corrections);
+            var (set, german) = Resolve(span, text, baseHashes);
             var original = ColorTagResolver.Original(order, text.Linked, set);
             if (german.Count == 0 && original.Count == 0)
             {
@@ -103,6 +89,145 @@ public sealed class ColorChapterService
         }
 
         return response;
+    }
+
+    /// <summary>The source words of a tag that still match, and the German words it colours in this text.</summary>
+    private static (HashSet<int> Source, IReadOnlySet<SpeakerWordKey> German) Resolve(ColorSpanRecord span, Chapter text,
+        IReadOnlyDictionary<SpeakerWordKey, string> baseHashes)
+    {
+        var sources = text.Originals.ToDictionary(o => (o.Key.LxxRefId, o.Key.Position, o.Key.Occurrence));
+        // a word that changed with an import no longer matches its hash and is not applied
+        var set = span.Words
+            .Select(w => sources.TryGetValue((w.LxxRefId, w.Position, w.Occurrence), out var found) && found.Key.WordHash == w.WordHash
+                ? found.Id
+                : (int?)null)
+            .OfType<int>()
+            .ToHashSet();
+        var corrections = span.German
+            .Where(g => baseHashes.GetValueOrDefault(new SpeakerWordKey(g.HebRefId, g.PositionInVerse)) == g.WordHash)
+            .ToDictionary(g => new SpeakerWordKey(g.HebRefId, g.PositionInVerse), g => g.Added);
+
+        return (set, ColorTagResolver.German(text.Shown, set, corrections));
+    }
+
+    private async Task<IReadOnlyDictionary<SpeakerWordKey, string>> BaseHashesAsync(Chapter text, int bibleBookId, int chapter, int level,
+        CancellationToken token)
+    {
+        var rows = level == RevisionSql.BaseOnlyLevel ? text.ShownRows : await RowsAsync(bibleBookId, chapter, RevisionSql.BaseOnlyLevel, token);
+
+        return rows.DistinctBy(r => (r.HebRefId, r.Position)).ToDictionary(r => new SpeakerWordKey(r.HebRefId, r.Position), r => SourceKey.Hash(r.Text));
+    }
+
+    /// <summary>
+    /// One page of the reader tags of a layer, ordered by book, chapter and first word, with what no longer matches the text. Null when there is no such
+    /// layer or the viewer may not see it.
+    /// </summary>
+    public async Task<ColorSpanListResponse?> ListSpansAsync(ColorLayerViewer viewer, ListColorSpansRequest request, CancellationToken token = default)
+    {
+        if ((await _layers.ListAsync(viewer, request.Id, token)).SingleOrDefault() is not { } layer)
+        {
+            return null;
+        }
+
+        var spans = (await _spans.ListLayerAsync(request.Id, token))
+            .OrderBy(s => s.BibleBookId).ThenBy(s => s.Chapter)
+            .ThenBy(s => s.Words.Select(w => (w.LxxRefId, w.Position, w.Occurrence)).DefaultIfEmpty().Min())
+            .ThenBy(s => s.Id)
+            .ToList();
+        var response = new ColorSpanListResponse
+        {
+            LayerId = request.Id,
+            UpdatedAt = layer.UpdatedAt,
+            Total = spans.Count,
+            Page = request.Page,
+            PageSize = ColorSpanListResponse.ItemsPerPage,
+        };
+        await AddStaleAsync(response, spans, token);
+        var stale = response.Stale.Where(s => s.SpanId is not null).Select(s => s.SpanId!.Value).ToHashSet();
+
+        foreach (var group in spans.Skip((request.Page - 1) * response.PageSize).Take(response.PageSize).GroupBy(s => (s.BibleBookId, s.Chapter)))
+        {
+            var (bibleBookId, chapter) = group.Key;
+            var text = await LoadAsync(bibleBookId, chapter, request.Level, token);
+            var baseHashes = await BaseHashesAsync(text, bibleBookId, chapter, request.Level, token);
+            var words = text.ShownRows.DistinctBy(r => (r.HebRefId, r.Position))
+                .ToDictionary(r => new SpeakerWordKey(r.HebRefId, r.Position), r => r.Text);
+            foreach (var span in group)
+            {
+                var (_, german) = Resolve(span, text, baseHashes);
+                var ranges = Ranges(text.Shown.Select(w => (w.Key.HebRefId, w.Key.Position, german.Contains(w.Key))));
+                response.Items.Add(new ColorSpanItemResponse
+                {
+                    SpanId = span.Id,
+                    StyleId = span.StyleId,
+                    BibleBookId = bibleBookId,
+                    Chapter = chapter,
+                    German = ranges,
+                    // the words of the tag as shown; an ellipsis where they do not follow each other
+                    Text = string.Join(" … ", ranges.Select(r => string.Join(' ', Enumerable.Range(r.From, r.To - r.From + 1)
+                        .Select(position => words.GetValueOrDefault(new SpeakerWordKey(RevisionSql.HebRefId(bibleBookId, chapter, r.Verse), position)))
+                        .OfType<string>()))),
+                    Stale = stale.Contains(span.Id),
+                });
+            }
+        }
+
+        return response;
+    }
+
+    /// <summary>Counts and lists the tags and exceptions with a word whose hash no longer matches, over the whole layer.</summary>
+    private async Task AddStaleAsync(ColorSpanListResponse response, IReadOnlyList<ColorSpanRecord> spans, CancellationToken token)
+    {
+        if (_rules is null)
+        {
+            return;
+        }
+
+        var exceptions = (await _rules.ListAsync(response.LayerId, token)).SelectMany(r => r.Exceptions).ToList();
+        var sources = new Dictionary<(bool Hebrew, int LxxRefId, int Position, short Occurrence), string>();
+        foreach (var testament in spans.SelectMany(s => s.Words.Select(w => (Hebrew: RevisionSql.IsHebrew(s.BibleBookId), w.LxxRefId)))
+                     .Concat(exceptions.Select(e => (Hebrew: RevisionSql.IsHebrew(e.LxxRefId / 1_000_000), e.LxxRefId)))
+                     .Distinct()
+                     .GroupBy(x => x.Hebrew, x => x.LxxRefId))
+        {
+            foreach (var word in await _rules.GetSourceWordsOfVersesAsync(testament.Key, testament.ToList(), token))
+            {
+                sources[(testament.Key, word.LxxRefId, word.Position, word.Occurrence)] = SourceKey.Hash(word.Text);
+            }
+        }
+
+        var corrected = spans.SelectMany(s => s.German.Select(g => g.HebRefId)).Distinct().ToList();
+        var german = corrected.Count == 0
+            ? []
+            : (await _rules.GetGermanWordsAsync(corrected, token)).ToDictionary(w => new SpeakerWordKey(w.HebRefId, w.Position), w => SourceKey.Hash(w.Text));
+
+        bool Matches(int bibleBookId, int lxxRefId, int position, short occurrence, string hash) =>
+            sources.GetValueOrDefault((RevisionSql.IsHebrew(bibleBookId), lxxRefId, position, occurrence)) == hash;
+
+        var staleSpans = spans
+            .Where(s => s.Words.Any(w => !Matches(s.BibleBookId, w.LxxRefId, w.Position, w.Occurrence, w.WordHash))
+                        || s.German.Any(g => german.GetValueOrDefault(new SpeakerWordKey(g.HebRefId, g.PositionInVerse)) != g.WordHash))
+            .ToList();
+        var staleExceptions = exceptions.Where(e => !Matches(e.LxxRefId / 1_000_000, e.LxxRefId, e.Position, e.Occurrence, e.WordHash)).ToList();
+
+        response.StaleSpans = staleSpans.Count;
+        response.StaleExceptions = staleExceptions.Count;
+        response.Stale = staleSpans
+            .Select(s => new ColorStaleResponse
+            {
+                SpanId = s.Id,
+                BibleBookId = s.BibleBookId,
+                Chapter = s.Chapter,
+                Verse = s.Words.Count == 0 ? null : s.Words.Min(w => w.LxxRefId) % 1000,
+            })
+            .Concat(staleExceptions.Select(e => new ColorStaleResponse
+            {
+                BulkTagId = e.BulkTagId,
+                BibleBookId = e.LxxRefId / 1_000_000,
+                Chapter = e.LxxRefId / 1000 % 1000,
+                Verse = e.LxxRefId % 1000,
+            }))
+            .ToList();
     }
 
     /// <summary>

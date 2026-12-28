@@ -78,6 +78,7 @@ import { BookReaderPage } from "./BookReaderPage";
 import { ChapterColorTags } from "./chapter/ChapterColorTags";
 import { ChapterMenu } from "./chapter/ChapterMenu";
 import { ChapterReadingStatus } from "./chapter/ChapterReadingStatus";
+import { ColorTagAction } from "./chapter/ColorTagAction";
 import { ColumnToggles } from "./chapter/ColumnToggles";
 import { EyeCrossReferences } from "./chapter/EyeCrossReferences";
 import { clearEditorRequest, pendingEditor } from "./chapter/editorHandoff";
@@ -1056,6 +1057,19 @@ function FlowChapterPage() {
                                 pending={selection?.pending === true}
                                 onAct={noteActions.actOnSelection}
                                 onCancel={() => setSelection(undefined)}
+                                extra={
+                                  signedIn &&
+                                  reanchor === undefined &&
+                                  selection && (
+                                    <ColorTagAction
+                                      selection={selection}
+                                      verses={verses.data ?? NO_VERSES}
+                                      chapter={ref}
+                                      level={reader.level}
+                                      onDone={() => setSelection(undefined)}
+                                    />
+                                  )
+                                }
                               />
                             )}{" "}
                           </Fragment>

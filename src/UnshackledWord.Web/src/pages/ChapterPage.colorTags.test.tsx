@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -172,5 +172,190 @@ describe("ChapterPage colour layer", () => {
     await openChapter();
     await screen.findByText("Die Farbebene gibt es nicht (mehr). Die Farben sind aus.");
     expect(localStorage.getItem("uw.reader.colorLayer")).toBeNull();
+  });
+});
+
+describe("ChapterPage tagging in the reader", () => {
+  const writes: { method: string; url: string; body?: unknown }[] = [];
+  function stubSignedIn(refusal?: string, after: () => unknown = () => tags) {
+    writes.length = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+        if (url.includes("/meta-bible/structure")) return json({ books: [...fixtureBooks, john] });
+        if (url.includes("/auth/me"))
+          return json({ userId: 1, email: "a@b.c", displayName: "Ada" });
+        if (url.includes("/spans")) {
+          writes.push({ method, url, body: init?.body && JSON.parse(String(init.body)) });
+          return refusal
+            ? new Response(JSON.stringify({ errors: { verses: [refusal] } }), { status: 400 })
+            : json({ layerId: 1, updatedAt: "", tags: after() });
+        }
+        if (url.includes("/colorLayers/1/chapter/43/3"))
+          return json({ layerId: 1, updatedAt: "", tags });
+        if (url.endsWith("/colorLayers")) return json({ layers: [{ ...layer, mine: true }] });
+        if (url.includes("chapterWords")) return json(fixtureChapterWords);
+        return new Response("{}", { status: 404 });
+      }),
+    );
+  }
+
+  async function select() {
+    const user = userEvent.setup();
+    await user.click(word(5) as HTMLElement);
+    await user.keyboard("{Shift>}");
+    await user.click(word(6) as HTMLElement);
+    await user.keyboard("{/Shift}");
+    return user;
+  }
+
+  it("tags the selected words with a style; the popup renders no word", async () => {
+    stubSignedIn();
+    setActiveColorLayer(1);
+    await openChapter();
+    await waitFor(() => expect(surfaces()).toHaveLength(2));
+    const user = await select();
+    const trigger = await screen.findByRole("button", { name: "Farbe" });
+    // leaving the word renders it: not part of the popup
+    await user.hover(trigger);
+    const before = new Map(wordRenders);
+    await user.click(trigger);
+    expect(changedSince(before)).toEqual([]);
+    await user.click(screen.getByRole("button", { name: /Zusage/ }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({
+      method: "POST",
+      body: {
+        styleId: 1,
+        bibleBookId: 43,
+        chapter: 3,
+        level: 200,
+        verses: [{ verse: 2, positions: [1, 2] }],
+      },
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Farbe" })).not.toBeInTheDocument(),
+    );
+  });
+
+  it("shows a refusal in the language of the reader", async () => {
+    stubSignedIn("These words have no counterpart in the original text.");
+    setActiveColorLayer(1);
+    await openChapter();
+    const user = await select();
+    await user.click(await screen.findByRole("button", { name: "Farbe" }));
+    await user.click(await screen.findByRole("button", { name: /Zusage/ }));
+    await screen.findByText("Diese Wörter haben keine Entsprechung im Grundtext.");
+  });
+
+  it("offers the own layers when none is on", async () => {
+    stubSignedIn();
+    await openChapter();
+    const user = await select();
+    await user.click(await screen.findByRole("button", { name: "Farbe" }));
+    expect(screen.getByRole("button", { name: "Neue Ebene …" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Verheißungen" }));
+    expect(localStorage.getItem("uw.reader.colorLayer")).toBe("1");
+    expect(await screen.findByRole("button", { name: "Neuer Stil …" })).toBeVisible();
+  });
+
+  it("removes a tag from the word detail and brings it back", async () => {
+    stubSignedIn();
+    setActiveColorLayer(1);
+    await openChapter();
+    await waitFor(() => expect(surfaces()).toHaveLength(2));
+    await userEvent.click(word(6) as HTMLElement);
+    const detail = within(await screen.findByRole("dialog"));
+    await userEvent.click(await detail.findByRole("button", { name: "Entfernen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[0]).toMatchObject({ method: "DELETE" });
+    expect(writes[1]).toMatchObject({
+      method: "POST",
+      body: { styleId: 1, verses: [{ verse: 2, positions: [2, 3] }] },
+    });
+  });
+
+  it("selecting renders no other word; a new tag renders only the verse it touches (render count)", async () => {
+    const bold = { id: "s9", styleId: 2, german: [{ verse: 2, from: 3, to: 3 }], original: [] };
+    let answered: unknown[] = tags;
+    stubSignedIn(undefined, () => {
+      answered = [...tags, bold];
+      return answered;
+    });
+    setActiveColorLayer(1);
+    await openChapter();
+    await waitFor(() => expect(surfaces().length).toBeGreaterThan(0));
+    const user = userEvent.setup();
+    await user.click(word(7) as HTMLElement);
+    await user.keyboard("{Escape}");
+    let before = new Map(wordRenders);
+    await user.keyboard("{Shift>}");
+    await user.click(word(7) as HTMLElement);
+    await user.keyboard("{/Shift}");
+    expect(changedSince(before)).toEqual(["b7"]);
+    const trigger = await screen.findByRole("button", { name: "Farbe" });
+    await user.click(trigger);
+    before = new Map(wordRenders);
+    await user.click(screen.getByRole("button", { name: /Name/ }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await waitFor(() => expect(trigger).not.toBeInTheDocument());
+    expect(changedSince(before)).toEqual(["b7"]);
+  });
+
+  it("tags a phrase over two verses", async () => {
+    stubSignedIn();
+    setActiveColorLayer(1);
+    await openChapter();
+    const user = userEvent.setup();
+    await user.click(word(6) as HTMLElement);
+    await user.keyboard("{Escape}{Shift>}");
+    await user.click(word(9) as HTMLElement);
+    await user.keyboard("{/Shift}");
+    await user.click(await screen.findByRole("button", { name: "Farbe" }));
+    await user.click(await screen.findByRole("button", { name: /Zusage/ }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({
+      verses: [
+        { verse: 2, positions: [2, 3, 4] },
+        { verse: 3, positions: [1] },
+      ],
+    });
+  });
+
+  it("tags by long press and tap on touch", async () => {
+    stubSignedIn();
+    setActiveColorLayer(1);
+    await openChapter();
+    fireEvent.pointerDown(word(5) as HTMLElement, { pointerType: "touch", pointerId: 1 });
+    await screen.findByRole("button", { name: "Farbe" }, { timeout: 2000 });
+    fireEvent.pointerUp(word(5) as HTMLElement, { pointerType: "touch", pointerId: 1 });
+    await userEvent.click(word(6) as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Farbe" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Zusage/ }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ verses: [{ verse: 2, positions: [1, 2] }] });
+  });
+
+  it("marks first and last word with Shift+Enter; the popup takes the focus and gives it back", async () => {
+    stubSignedIn();
+    setActiveColorLayer(1);
+    await openChapter();
+    const user = userEvent.setup();
+    const press = async (id: number) => {
+      act(() => (word(id) as HTMLElement).focus());
+      await user.keyboard("{Shift>}{Enter}{/Shift}");
+    };
+    await press(5);
+    expect(document.activeElement).toBe(word(5));
+    await press(6);
+    const popup = document.querySelector("[data-note-selection]") as HTMLElement;
+    expect(popup).toContainElement(document.activeElement as HTMLElement);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(popup).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(word(6));
   });
 });

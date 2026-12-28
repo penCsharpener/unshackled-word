@@ -106,3 +106,65 @@ public sealed class DeleteColorSpanRequest
     /// <summary>Query: level of the answered chapter.</summary>
     public int Level { get; set; } = 200;
 }
+
+/// <summary><c>GET api/colorLayers/{id}/spans?page=&amp;level=</c>: the reader tags of a layer, for everybody who may see it.</summary>
+public sealed class ListColorSpansRequest
+{
+    public int Id { get; set; }
+    public int Page { get; set; } = 1;
+
+    /// <summary>Level of the German words, as in <c>chapterWords</c>.</summary>
+    public int Level { get; set; } = 200;
+}
+
+public sealed class ColorSpanListResponse
+{
+    public const int ItemsPerPage = 50;
+
+    public int LayerId { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
+    /// <summary>Number of reader tags of the layer.</summary>
+    public int Total { get; set; }
+
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+
+    /// <summary>By book, chapter and first word.</summary>
+    public List<ColorSpanItemResponse> Items { get; set; } = [];
+
+    /// <summary>Tags of the whole layer with a word that no longer matches the text.</summary>
+    public int StaleSpans { get; set; }
+
+    /// <summary>Exceptions of the layer's rules whose word no longer matches.</summary>
+    public int StaleExceptions { get; set; }
+
+    /// <summary>The stale tags, then the stale exceptions.</summary>
+    public List<ColorStaleResponse> Stale { get; set; } = [];
+}
+
+public sealed class ColorSpanItemResponse
+{
+    public int SpanId { get; set; }
+    public int StyleId { get; set; }
+    public int BibleBookId { get; set; }
+    public int Chapter { get; set; }
+
+    /// <summary>The German words the tag colours, as in the chapter answer; empty when none match any more.</summary>
+    public List<ColorRangeResponse> German { get; set; } = [];
+
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>A word of the tag no longer matches the text and is not applied.</summary>
+    public bool Stale { get; set; }
+}
+
+/// <summary>Either a reader tag (<see cref="SpanId"/>) or an exception of a rule (<see cref="BulkTagId"/>).</summary>
+public sealed class ColorStaleResponse
+{
+    public int? SpanId { get; set; }
+    public int? BulkTagId { get; set; }
+    public int BibleBookId { get; set; }
+    public int Chapter { get; set; }
+    public int? Verse { get; set; }
+}

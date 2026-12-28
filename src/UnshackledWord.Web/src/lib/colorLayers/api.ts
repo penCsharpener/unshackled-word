@@ -2,8 +2,10 @@ import { ApiError, api } from "@/lib/api";
 import type {
   ColorChapter,
   ColorLayer,
+  ColorSpanPage,
   ColorStyleTags,
   ColorStyleUsage,
+  CreateColorSpanRequest,
   SaveColorStyleRequest,
 } from "./types";
 
@@ -14,6 +16,9 @@ export const colorLayerKeys = {
   all: ["colorLayers"] as const,
   list: (userId: number | null) => ["colorLayers", "list", userId] as const,
   detail: (id: number, userId: number | null) => ["colorLayers", "detail", id, userId] as const,
+  spans: ["colorLayers", "spans"] as const,
+  spanPage: (id: number, userId: number | null, page: number, level: number) =>
+    ["colorLayers", "spans", id, userId, page, level] as const,
   chapters: ["colorLayers", "chapter"] as const,
   chapter: (id: number, userId: number | null, bookId: number, chapter: number, level: number) =>
     ["colorLayers", "chapter", id, userId, bookId, chapter, level] as const,
@@ -25,6 +30,8 @@ export const colorLayerApi = {
   get: (id: number, signal?: AbortSignal) => api.get<ColorLayer>(`${BASE}/${id}`, signal),
   chapter: (id: number, bookId: number, chapter: number, level: number, signal?: AbortSignal) =>
     api.get<ColorChapter>(`${BASE}/${id}/chapter/${bookId}/${chapter}?level=${level}`, signal),
+  spans: (id: number, page: number, level: number, signal?: AbortSignal) =>
+    api.get<ColorSpanPage>(`${BASE}/${id}/spans?page=${page}&level=${level}`, signal),
   create: (body: { name: string; description?: string; cc0: boolean }) =>
     api.post<ColorLayer>(BASE, body),
   update: (id: number, body: { name: string; description?: string }) =>
@@ -34,6 +41,13 @@ export const colorLayerApi = {
     api.post<ColorLayer>(`${BASE}/${id}/styles`, body),
   updateStyle: (id: number, styleId: number, body: SaveColorStyleRequest) =>
     api.put<ColorLayer>(`${BASE}/${id}/styles/${styleId}`, body),
+  /** The writes on tags answer the chapter as it then is, at `level`. */
+  createSpan: (id: number, body: CreateColorSpanRequest) =>
+    api.post<ColorChapter>(`${BASE}/${id}/spans`, body),
+  updateSpan: (id: number, spanId: number, body: { styleId: number; level: number }) =>
+    api.put<ColorChapter>(`${BASE}/${id}/spans/${spanId}`, body),
+  removeSpan: (id: number, spanId: number, level: number) =>
+    api.delete<ColorChapter>(`${BASE}/${id}/spans/${spanId}?level=${level}`),
   /** Without `tags` a style in use is refused, see `styleUsage`. */
   removeStyle: (id: number, styleId: number, tags?: ColorStyleTags) => {
     const query = !tags ? "" : "moveTo" in tags ? `?moveTo=${tags.moveTo}` : "?withTags=true";

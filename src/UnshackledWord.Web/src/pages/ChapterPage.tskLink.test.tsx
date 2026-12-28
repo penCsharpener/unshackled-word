@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { TSK_ONLY_HIGHLIGHTED_KEY } from "@/lib/bible/sidePanel";
@@ -186,7 +187,9 @@ function renderAt(path: string) {
   return render(
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>,
   );

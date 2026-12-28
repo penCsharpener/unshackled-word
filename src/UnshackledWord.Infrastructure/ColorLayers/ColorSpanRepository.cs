@@ -22,6 +22,53 @@ public sealed class ColorSpanRepository : IColorSpanRepository
         return await ListAsync(connection, null, layerId, bibleBookId, chapter, token);
     }
 
+    public async Task<IReadOnlyList<ColorSpanRecord>> ListLayerAsync(int layerId, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT s."Id"
+                                , s."StyleId"
+                                , s."BibleBookId"
+                                , s."Chapter"
+                           FROM "unshackled-word"."ColorSpans" s
+                           WHERE 1=1
+                               AND s."LayerId" = @LayerId
+                           ORDER BY s."Id";
+
+                           SELECT w."SpanId"
+                                , w."LxxRefId"
+                                , w."Position"
+                                , w."Occurrence"
+                                , w."WordHash"
+                           FROM "unshackled-word"."ColorSpanWords" w
+                               JOIN "unshackled-word"."ColorSpans" s ON s."Id" = w."SpanId"
+                           WHERE 1=1
+                               AND s."LayerId" = @LayerId;
+
+                           SELECT g."SpanId"
+                                , g."HebRefId"
+                                , g."PositionInVerse"
+                                , g."Added"
+                                , g."WordHash"
+                           FROM "unshackled-word"."ColorSpanGerman" g
+                               JOIN "unshackled-word"."ColorSpans" s ON s."Id" = g."SpanId"
+                           WHERE 1=1
+                               AND s."LayerId" = @LayerId
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        await using var results = await connection.QueryMultipleAsync(new CommandDefinition(sql, new { LayerId = layerId }, cancellationToken: token));
+        var spans = (await results.ReadAsync<ColorSpanRecord>()).AsList();
+        var words = (await results.ReadAsync<ColorSpanWordRow>()).ToLookup(w => w.SpanId);
+        var german = (await results.ReadAsync<ColorSpanGermanRow>()).ToLookup(g => g.SpanId);
+        foreach (var span in spans)
+        {
+            span.Words = words[span.Id].ToList();
+            span.German = german[span.Id].ToList();
+        }
+
+        return spans;
+    }
+
     public async Task<ColorSpanRecord?> FindAsync(int layerId, int spanId, CancellationToken token = default)
     {
         const string sql = """

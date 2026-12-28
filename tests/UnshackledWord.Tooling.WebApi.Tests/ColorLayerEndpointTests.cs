@@ -30,14 +30,14 @@ public class ColorLayerEndpointTests
     };
 
     [Fact]
-    public void Every_endpoint_that_writes_needs_a_login_and_the_three_reads_are_public()
+    public void Every_endpoint_that_writes_needs_a_login_and_the_four_reads_are_public()
     {
         var endpoints = typeof(RouteGroupConfig).Assembly.GetTypes()
             .Where(type => type is { IsAbstract: false, Name: "Endpoint" } && type.Namespace!.StartsWith(typeof(RouteGroupConfig).Namespace! + ".", StringComparison.Ordinal))
             .ToList();
 
-        endpoints.Where(e => !e.IsDefined(typeof(RequiresLoginAttribute), false)).Select(e => e.Namespace!.Split('.')[^1]).Order().ShouldBe(["Get", "GetChapter", "List"]);
-        endpoints.Count.ShouldBe(18);
+        endpoints.Where(e => !e.IsDefined(typeof(RequiresLoginAttribute), false)).Select(e => e.Namespace!.Split('.')[^1]).Order().ShouldBe(["Get", "GetChapter", "List", "ListSpans"]);
+        endpoints.Count.ShouldBe(19);
     }
 
     [Theory]

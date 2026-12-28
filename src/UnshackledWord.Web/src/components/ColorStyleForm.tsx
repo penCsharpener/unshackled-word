@@ -33,6 +33,8 @@ export interface ColorStyleFormProps {
   saving?: boolean;
   /** Why the last save failed. */
   error?: string;
+  /** False where the surrounding dialog already has the title. */
+  heading?: boolean;
 }
 
 /** Meaning and marks of a style with a live sample (roadmap 0044). The draft stays in here until it is saved. */
@@ -43,6 +45,7 @@ export function ColorStyleForm({
   onCancel,
   saving = false,
   error = "",
+  heading = true,
 }: ColorStyleFormProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(style?.name ?? "");
@@ -87,9 +90,11 @@ export function ColorStyleForm({
       aria-label={t(style ? "colorLayers.style.editTitle" : "colorLayers.style.newTitle")}
       className="flex flex-col gap-4 rounded-lg border border-accent bg-surface p-4"
     >
-      <h3 className="text-lg font-semibold">
-        {t(style ? "colorLayers.style.editTitle" : "colorLayers.style.newTitle")}
-      </h3>
+      {heading && (
+        <h3 className="text-lg font-semibold">
+          {t(style ? "colorLayers.style.editTitle" : "colorLayers.style.newTitle")}
+        </h3>
+      )}
       <TextField
         label={t("colorLayers.style.name")}
         value={name}

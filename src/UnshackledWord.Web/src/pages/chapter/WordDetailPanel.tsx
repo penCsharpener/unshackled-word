@@ -29,6 +29,7 @@ import { useActiveColorLayer } from "@/lib/colorLayers/choice";
 import { useColorChapter, useColorLayers } from "@/lib/colorLayers/queries";
 import { wordTagLines } from "@/lib/colorLayers/wordTags";
 import { ReaderSheet } from "./ReaderSheet";
+import { WordColorTags } from "./WordColorTags";
 
 /** What the page does for the word detail; stable functions (`useStableCallbacks`). */
 export interface WordDetailActions {
@@ -142,11 +143,12 @@ function OpenWord({
   const tagged = useReaderView() === "flow" ? layerId : undefined;
   const colorLayers = useColorLayers();
   const colorTags = useColorChapter(tagged, chapterRef, level);
+  const taggedLayer = colorLayers.data?.find((l) => l.id === tagged);
   const tagLines =
     tagged !== undefined && open.word.position !== undefined
       ? wordTagLines(
           colorTags.data?.tags ?? [],
-          colorLayers.data?.find((l) => l.id === tagged)?.styles ?? [],
+          taggedLayer?.styles ?? [],
           open.verse,
           open.word.position,
         )
@@ -210,7 +212,19 @@ function OpenWord({
       status={detail.status}
       detail={detail.data}
       speaker={speaker}
-      colorTags={<ColorTagLines lines={tagLines} />}
+      colorTags={
+        taggedLayer?.mine && tagLines.length > 0 ? (
+          <WordColorTags
+            lines={tagLines}
+            layer={taggedLayer}
+            tags={colorTags.data?.tags ?? []}
+            chapter={chapterRef}
+            level={level}
+          />
+        ) : (
+          <ColorTagLines lines={tagLines} />
+        )
+      }
       onRetry={() => void detail.refetch()}
       view={placement === "sheet" && sheetView === "peek" ? "summary" : "full"}
       onStep={actions.step}

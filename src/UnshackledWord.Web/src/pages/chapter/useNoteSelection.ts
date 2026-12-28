@@ -17,7 +17,8 @@ const CLICK_SUPPRESS_MS = 400;
 
 /**
  * Word selection for notes (roadmap 0023.2f), the same in both reader views: mouse drag or click, shift-click; touch:
- * long-press, then tap the last word. `canExtend` limits how far a selection reaches.
+ * long-press, then tap the last word; keyboard: Shift+Enter on the first and on the last word (roadmap 0044.6f), the
+ * popup takes the focus and gets it back to that word when it goes. `canExtend` limits how far a selection reaches.
  */
 export function useNoteSelection(
   words: WordSelectionStore,
@@ -39,6 +40,22 @@ export function useNoteSelection(
     /** the last press on a word was a touch */
     touch: boolean;
   }>({ x: 0, y: 0, touch: false });
+  /** keyboard selection: the popup still has to take the focus, and the word it goes back to */
+  const keyboard = useRef<{ focusPopup: boolean; returnTo?: HTMLElement }>({ focusPopup: false });
+  useEffect(() => {
+    const state = keyboard.current;
+    if (!selection) {
+      // only a focus that went with the popup; a click elsewhere keeps its own
+      if (state.returnTo?.isConnected && document.activeElement === document.body) {
+        state.returnTo.focus();
+      }
+      state.returnTo = undefined;
+      state.focusPopup = false;
+    } else if (state.focusPopup) {
+      state.focusPopup = false;
+      document.querySelector<HTMLElement>("[data-note-selection] button")?.focus();
+    }
+  }, [selection]);
   useEffect(() => {
     const press = longPress.current;
     function onUp() {
@@ -124,6 +141,19 @@ export function useNoteSelection(
   }
   /** A click on a word; true when it was one of the selection and the word detail stays closed. */
   function clickSelect(event: ReactMouseEvent, point: WordPoint, reanchoring: boolean): boolean {
+    // Shift+Enter: a click without a pointer (detail 0)
+    if (event.shiftKey && event.detail === 0) {
+      words.close();
+      const word = event.currentTarget as HTMLElement;
+      if (selection?.pending && canExtend(selection.anchor, point)) {
+        keyboard.current = { focusPopup: true, returnTo: word };
+        setSelection({ anchor: selection.anchor, focus: point });
+      } else {
+        keyboard.current = { focusPopup: false, returnTo: word };
+        setSelection({ anchor: point, focus: point, pending: true });
+      }
+      return true;
+    }
     if (selection?.pending && canExtend(selection.anchor, point)) {
       setSelection({ anchor: selection.anchor, focus: point });
       return true;

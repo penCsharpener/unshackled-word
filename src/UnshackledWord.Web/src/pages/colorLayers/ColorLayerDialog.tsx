@@ -5,9 +5,9 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { FormError } from "@/components/FormError";
 import { TextField } from "@/components/TextField";
-import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { colorLayerApi } from "@/lib/colorLayers/api";
+import { colorErrorMessage } from "@/lib/colorLayers/errors";
 import { keepColorLayer } from "@/lib/colorLayers/queries";
 import type { ColorLayer } from "@/lib/colorLayers/types";
 
@@ -94,7 +94,7 @@ export function ColorLayerDialog({ layer, onClose, onSaved }: ColorLayerDialogPr
         <FormError
           message={
             problem ||
-            (save.isError ? describeApiError(save.error, t("colorLayers.saveFailed")) : "")
+            (save.isError ? colorErrorMessage(save.error, t("colorLayers.saveFailed")) : "")
           }
         />
       </form>

@@ -5,9 +5,9 @@ import { Button } from "@/components/Button";
 import { type ColorStyleDraft, ColorStyleForm } from "@/components/ColorStyleForm";
 import { EmptyState } from "@/components/EmptyState";
 import { useToast } from "@/components/Toast";
-import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { colorLayerApi, colorLayerKeys, styleUsage } from "@/lib/colorLayers/api";
+import { colorErrorMessage } from "@/lib/colorLayers/errors";
 import { marksOf } from "@/lib/colorLayers/marks";
 import { moveStyle } from "@/lib/colorLayers/order";
 import { keepColorLayer } from "@/lib/colorLayers/queries";
@@ -42,7 +42,7 @@ export function ColorStyleList({ layer }: { layer: ColorLayer }) {
   const keep = (saved: ColorLayer) => keepColorLayer(client, saved, userId);
   const reload = () => client.invalidateQueries({ queryKey: colorLayerKeys.all });
   const failed = (error: unknown, key: "saveFailed" | "deleteFailed") =>
-    toast.show(describeApiError(error, t(`colorLayers.${key}`)), "error");
+    toast.show(colorErrorMessage(error, t(`colorLayers.${key}`)), "error");
 
   const save = useMutation({
     mutationFn: ({ name, marks }: ColorStyleDraft) =>
@@ -132,7 +132,7 @@ export function ColorStyleList({ layer }: { layer: ColorLayer }) {
       colorStyle={style}
       styles={styles}
       saving={save.isPending}
-      error={save.isError ? describeApiError(save.error, t("colorLayers.saveFailed")) : ""}
+      error={save.isError ? colorErrorMessage(save.error, t("colorLayers.saveFailed")) : ""}
       onSave={save.mutate}
       onCancel={() => setEditing(undefined)}
     />
@@ -191,7 +191,7 @@ export function ColorStyleList({ layer }: { layer: ColorLayer }) {
           deleting={remove.isPending}
           error={
             remove.isError && !styleUsage(remove.error)
-              ? describeApiError(remove.error, t("colorLayers.deleteFailed"))
+              ? colorErrorMessage(remove.error, t("colorLayers.deleteFailed"))
               : ""
           }
           onDelete={(tags) => remove.mutate({ style: leaving.style, tags })}

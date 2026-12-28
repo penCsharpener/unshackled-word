@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import type { BibleStructureBook, GetWordsOfChapterResponse } from "@/lib/bible/types";
@@ -111,7 +112,9 @@ function renderAt(path: string) {
   return render(
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -357,7 +360,7 @@ describe("ChapterPage note selection", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Notiz zu Vers 2 öffnen" }));
     await user.click(screen.getByRole("button", { name: "Neu verankern" }));
-    expect(screen.getByRole("status")).toHaveTextContent(
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(
       "Markiere die neue Stelle für die Notiz zu Johannes 3,2.",
     );
     const verse2 = container.querySelector("#v2") as HTMLElement;
