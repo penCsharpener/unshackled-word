@@ -13,6 +13,8 @@ import { BiblePage } from "@/pages/BiblePage";
 import { BulkReplacePage } from "@/pages/BulkReplacePage";
 import { ChangePasswordPage } from "@/pages/ChangePasswordPage";
 import { ChapterPage } from "@/pages/ChapterPage";
+import { ColorLayerPage } from "@/pages/ColorLayerPage";
+import { ColorLayersPage } from "@/pages/ColorLayersPage";
 import { DataQualityPage } from "@/pages/DataQualityPage";
 import { ForgotPasswordPage, MagicLinkRequestPage } from "@/pages/EmailRequestPage";
 import { GrammarPage } from "@/pages/GrammarPage";
@@ -66,6 +68,8 @@ export const router = createBrowserRouter([
       { path: "grammar/:lemmaKey?", element: <GrammarPage />, handle: { width: "full" } },
       { path: "learn", element: <LearnPage /> },
       { path: "learn/:course", element: <StudySessionPage /> },
+      { path: "color-layers", element: <ColorLayersPage /> },
+      { path: "color-layers/:id", element: <ColorLayerPage /> },
       { path: "print-layouts", element: <PrintLayoutsPage /> },
       { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
       { path: "print-layouts/:id", element: <PrintLayoutPage /> },

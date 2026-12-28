@@ -117,6 +117,30 @@
   /* Tagging coverage (CoverageHeatmap mode "tagging"): AI-tagged (yellow) and confirmed (green) layered over the surface by word share. */
   --uw-tag-ai: oklch(0.87 0.16 95);
   --uw-tag-ok: oklch(0.62 0.16 150);
+  /*
+   * Colour tags (roadmap 0044): fill for areas, line for everything drawn. Light only, every surface that shows them is
+   * light; contrast: tagColors.test.ts.
+   */
+  --uw-tag-yellow-fill: oklch(0.93 0.13 102);
+  --uw-tag-yellow-line: oklch(0.535 0.11 95);
+  --uw-tag-orange-fill: oklch(0.87 0.09 62);
+  --uw-tag-orange-line: oklch(0.55 0.145 52);
+  --uw-tag-red-fill: oklch(0.85 0.08 22);
+  --uw-tag-red-line: oklch(0.51 0.2 26);
+  --uw-tag-pink-fill: oklch(0.88 0.075 350);
+  --uw-tag-pink-line: oklch(0.56 0.215 352);
+  --uw-tag-purple-fill: oklch(0.87 0.07 302);
+  --uw-tag-purple-line: oklch(0.48 0.2 300);
+  --uw-tag-blue-fill: oklch(0.88 0.062 245);
+  --uw-tag-blue-line: oklch(0.52 0.17 257);
+  --uw-tag-teal-fill: oklch(0.9 0.075 192);
+  --uw-tag-teal-line: oklch(0.52 0.09 200);
+  --uw-tag-green-fill: oklch(0.89 0.11 142);
+  --uw-tag-green-line: oklch(0.46 0.13 146);
+  --uw-tag-brown-fill: oklch(0.84 0.045 70);
+  --uw-tag-brown-line: oklch(0.41 0.075 58);
+  --uw-tag-grey-fill: oklch(0.87 0.004 80);
+  --uw-tag-grey-line: oklch(0.48 0.008 80);
   /* Status colours (data-quality severity); always paired with an icon and a label. */
   --uw-sev-error: #d03b3b;
   --uw-sev-warning: #fab219;
@@ -899,6 +923,26 @@
   --color-heat-5: var(--uw-heat-5);
   --color-tag-ai: var(--uw-tag-ai);
   --color-tag-ok: var(--uw-tag-ok);
+  --color-tag-yellow-fill: var(--uw-tag-yellow-fill);
+  --color-tag-yellow-line: var(--uw-tag-yellow-line);
+  --color-tag-orange-fill: var(--uw-tag-orange-fill);
+  --color-tag-orange-line: var(--uw-tag-orange-line);
+  --color-tag-red-fill: var(--uw-tag-red-fill);
+  --color-tag-red-line: var(--uw-tag-red-line);
+  --color-tag-pink-fill: var(--uw-tag-pink-fill);
+  --color-tag-pink-line: var(--uw-tag-pink-line);
+  --color-tag-purple-fill: var(--uw-tag-purple-fill);
+  --color-tag-purple-line: var(--uw-tag-purple-line);
+  --color-tag-blue-fill: var(--uw-tag-blue-fill);
+  --color-tag-blue-line: var(--uw-tag-blue-line);
+  --color-tag-teal-fill: var(--uw-tag-teal-fill);
+  --color-tag-teal-line: var(--uw-tag-teal-line);
+  --color-tag-green-fill: var(--uw-tag-green-fill);
+  --color-tag-green-line: var(--uw-tag-green-line);
+  --color-tag-brown-fill: var(--uw-tag-brown-fill);
+  --color-tag-brown-line: var(--uw-tag-brown-line);
+  --color-tag-grey-fill: var(--uw-tag-grey-fill);
+  --color-tag-grey-line: var(--uw-tag-grey-line);
   --color-sev-error: var(--uw-sev-error);
   --color-sev-warning: var(--uw-sev-warning);
   --color-sev-info: var(--uw-sev-info);
@@ -1458,6 +1502,24 @@
     --switch-h: calc(var(--spacing) * 4);
     --switch-inset: calc(var(--spacing) * 0.5);
     --switch-knob: calc(var(--switch-h) - var(--switch-inset) * 2);
+  }
+
+  /*
+   * Letters of a colour tag (roadmap 0044): an outline and a slant instead of other cuts of the font, so no word gets
+   * wider and no line moves. `font-style: italic` would take a real italic where the system font has one. Hebrew stays
+   * upright. `ColorTagLayer` measures without the slant.
+   */
+  .tag-bold {
+    -webkit-text-stroke: 0.032em currentColor;
+  }
+
+  .tag-italic:not([lang="he"] *) {
+    display: inline-block;
+    transform: skewX(-12deg);
+  }
+
+  .tag-measuring .tag-italic {
+    transform: none;
   }
 
   .switch-track {

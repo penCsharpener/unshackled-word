@@ -1,0 +1,136 @@
+import { memo, useLayoutEffect, useRef, useState } from "react";
+import { measureWords } from "@/lib/bible/colorMeasure";
+import {
+  type PlacedRun,
+  type ShapeOptions,
+  type TagColor,
+  type TagShape,
+  tagShapes,
+} from "@/lib/bible/colorShapes";
+
+const FILL: Record<TagColor, string> = {
+  yellow: "fill-tag-yellow-fill",
+  orange: "fill-tag-orange-fill",
+  red: "fill-tag-red-fill",
+  pink: "fill-tag-pink-fill",
+  purple: "fill-tag-purple-fill",
+  blue: "fill-tag-blue-fill",
+  teal: "fill-tag-teal-fill",
+  green: "fill-tag-green-fill",
+  brown: "fill-tag-brown-fill",
+  grey: "fill-tag-grey-fill",
+};
+
+const STROKE: Record<TagColor, string> = {
+  yellow: "stroke-tag-yellow-line",
+  orange: "stroke-tag-orange-line",
+  red: "stroke-tag-red-line",
+  pink: "stroke-tag-pink-line",
+  purple: "stroke-tag-purple-line",
+  blue: "stroke-tag-blue-line",
+  teal: "stroke-tag-teal-line",
+  green: "stroke-tag-green-line",
+  brown: "stroke-tag-brown-line",
+  grey: "stroke-tag-grey-line",
+};
+
+export interface ColorTagLayerProps extends Omit<ShapeOptions, "first"> {
+  /** The marks with their places (`placeRuns`); a stable array, a new one measures again. */
+  runs: readonly PlacedRun[];
+  /** Running index of the first word on this surface. */
+  first?: number;
+  /** Selector of the word elements in the parent, in reading order. */
+  words?: string;
+}
+
+/**
+ * The surface behind a text that draws its colour tags (roadmap 0044): SVG, so no mark takes room and no word renders.
+ * Put it first into a `relative` parent and the words into a `relative` element after it. It measures the words again when
+ * the parent changes its size, a font arrives or the text changes.
+ */
+export const ColorTagLayer = memo(function ColorTagLayer({
+  runs,
+  first = 0,
+  words = "[data-tag-word]",
+  marginSide,
+  throughGaps,
+  underlines,
+  pointed,
+}: ColorTagLayerProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [shapes, setShapes] = useState<TagShape[]>([]);
+
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    const host = svg?.parentElement;
+    if (!svg || !host) return;
+    const measure = () => {
+      const measured =
+        runs.length > 0 ? measureWords(host, [...host.querySelectorAll(words)]) : undefined;
+      const next = measured
+        ? tagShapes(measured.boxes, runs, measured.surface, {
+            first,
+            marginSide,
+            throughGaps,
+            underlines,
+            pointed,
+          })
+        : [];
+      setShapes((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
+    };
+    measure();
+    if (runs.length === 0) return;
+
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    resize?.observe(host);
+    // an arriving marker can move words without changing the height; the shapes themselves do not count
+    const text = new MutationObserver((records) => {
+      if (records.some((record) => !svg.contains(record.target))) measure();
+    });
+    text.observe(host, { childList: true, characterData: true, subtree: true });
+    document.fonts?.addEventListener("loadingdone", measure);
+    return () => {
+      resize?.disconnect();
+      text.disconnect();
+      document.fonts?.removeEventListener("loadingdone", measure);
+    };
+  }, [runs, first, words, marginSide, throughGaps, underlines, pointed]);
+
+  return (
+    <svg
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 size-full overflow-visible"
+    >
+      {shapes.map((shape, index) => {
+        // biome-ignore lint/suspicious/noArrayIndexKey: shapes have no identity, a changed one is drawn anew
+        return <Shape key={index} shape={shape} />;
+      })}
+    </svg>
+  );
+});
+
+function Shape({ shape }: { shape: TagShape }) {
+  if (shape.type === "area") {
+    const { x, y, width, height, color } = shape;
+    return <rect x={x} y={y} width={width} height={height} className={FILL[color]} />;
+  }
+  if (shape.type === "path") {
+    return (
+      <path d={shape.d} fill="none" strokeWidth={shape.width} className={STROKE[shape.color]} />
+    );
+  }
+  const { x1, y1, x2, y2, width, dots, color } = shape;
+  return (
+    <line
+      x1={x1}
+      y1={y1}
+      x2={x2}
+      y2={y2}
+      strokeWidth={width}
+      strokeLinecap={dots === undefined ? undefined : "round"}
+      strokeDasharray={dots === undefined ? undefined : `0 ${dots}`}
+      className={STROKE[color]}
+    />
+  );
+}
