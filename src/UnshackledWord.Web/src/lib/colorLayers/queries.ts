@@ -61,4 +61,5 @@ export function keepColorLayer(client: QueryClient, layer: ColorLayer, userId: n
   client.setQueryData(colorLayerKeys.detail(layer.id, userId), layer);
   void client.invalidateQueries({ queryKey: colorLayerKeys.list(userId) });
   void client.invalidateQueries({ queryKey: colorLayerKeys.chapters });
+  void client.invalidateQueries({ queryKey: colorLayerKeys.spans });
 }

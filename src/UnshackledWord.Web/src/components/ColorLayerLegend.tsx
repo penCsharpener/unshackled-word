@@ -12,6 +12,8 @@ export interface ColorLayerLegendProps {
   styles: readonly ColorStyle[];
   status: "loading" | "ready" | "error";
   onRetry: () => void;
+  /** The Septuagint is shown and has only our few confirmed links, so most of its words stay without a mark. */
+  fewLxxLinks?: boolean;
   /** `bar`: a button in the page bar of the book that opens the legend upwards, so the bar keeps its height. */
   variant?: "block" | "bar";
 }
@@ -76,7 +78,7 @@ function BarLegend(props: ColorLayerLegendProps) {
   );
 }
 
-function LegendContent({ name, styles, status, onRetry }: ColorLayerLegendProps) {
+function LegendContent({ name, styles, status, onRetry, fewLxxLinks }: ColorLayerLegendProps) {
   const { t } = useTranslation();
   return (
     <section aria-label={t("bible.colorTags.legend")} className="color-legend">
@@ -106,6 +108,9 @@ function LegendContent({ name, styles, status, onRetry }: ColorLayerLegendProps)
             </li>
           ))}
         </ul>
+      )}
+      {status === "ready" && fewLxxLinks && (
+        <p className="mt-1 text-fg-muted">{t("bible.colorTags.fewLxxLinks")}</p>
       )}
     </section>
   );

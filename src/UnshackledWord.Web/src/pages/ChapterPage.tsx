@@ -895,6 +895,7 @@ function FlowChapterPage() {
               level={reader.level}
               verses={verses.data}
               store={tagStore}
+              fewLxxLinks={side.fewLxxLinks}
             />
           )}
           {aiRange && (

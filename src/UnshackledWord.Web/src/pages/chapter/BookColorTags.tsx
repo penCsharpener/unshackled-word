@@ -27,6 +27,8 @@ export interface BookColorTagsProps {
   /** Index of the first word of every verse ("chapter:verse"). */
   starts: ReadonlyMap<string, number>;
   store: BookColorTagStore;
+  /** See `ColorLayerLegend`. */
+  fewLxxLinks?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ export const BookColorTags = memo(function BookColorTags({
   versesOf,
   starts,
   store,
+  fewLxxLinks,
 }: BookColorTagsProps) {
   const { status: authStatus, user } = useAuth();
   const layers = useColorLayers();
@@ -97,6 +100,7 @@ export const BookColorTags = memo(function BookColorTags({
         layer && data.every(Boolean) ? "ready" : error || layers.isError ? "error" : "loading"
       }
       onRetry={retryAll}
+      fewLxxLinks={fewLxxLinks}
     />
   );
 });

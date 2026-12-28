@@ -212,5 +212,13 @@ export function useVisibleStudy({
     for (const query of queriesOf(tool)) if (query.isError) void query.refetch();
   };
 
-  return { studies, linkedWords, lxxHasMacula: lxxLinks !== undefined, statusOf, retry };
+  return {
+    studies,
+    linkedWords,
+    lxxHasMacula: lxxLinks !== undefined,
+    /** The Septuagint is shown with only our few confirmed links (readers do not get those of MACULA yet). */
+    fewLxxLinks: lxxLinks === undefined && lxx.some((r) => r.data?.verses.length),
+    statusOf,
+    retry,
+  };
 }

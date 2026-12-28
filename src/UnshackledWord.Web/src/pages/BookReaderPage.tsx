@@ -828,6 +828,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
           versesOf={versesOf}
           starts={starts}
           store={tagStore}
+          fewLxxLinks={study.fewLxxLinks}
         />
       ) : speakerSetting === "off" ? undefined : (
         <SpeakerLegend
@@ -846,6 +847,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
       versesOf,
       starts,
       tagStore,
+      study.fewLxxLinks,
       speakerSetting,
       speakers.entries,
       speakers.status,

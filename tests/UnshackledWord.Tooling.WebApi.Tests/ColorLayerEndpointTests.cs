@@ -37,7 +37,7 @@ public class ColorLayerEndpointTests
             .ToList();
 
         endpoints.Where(e => !e.IsDefined(typeof(RequiresLoginAttribute), false)).Select(e => e.Namespace!.Split('.')[^1]).Order().ShouldBe(["Get", "GetChapter", "List", "ListSpans"]);
-        endpoints.Count.ShouldBe(19);
+        endpoints.Count.ShouldBe(20);
     }
 
     [Theory]

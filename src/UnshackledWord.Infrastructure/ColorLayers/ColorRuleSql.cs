@@ -59,8 +59,17 @@ public static class ColorRuleSql
                                          AND w."Id" = ANY(@Ids)
                                      """;
 
+    // the lowest reader verse mapping to the STEP verse
+    private const string ReaderVerse = """
+                                       COALESCE((SELECT min(c."HebRefId")
+                                                 FROM "unshackled-word"."BibleVerseCountingMapping" c
+                                                 WHERE 1=1
+                                                     AND c."LxxRefId" = w."LxxRefId"), w."LxxRefId") "HebRefId"
+                                       """;
+
     public const string HebrewByVerse = $"""
                                          SELECT {HebrewColumns}
+                                              , {ReaderVerse}
                                          FROM "unshackled-word"."StepHebrewWords" w
                                              {HebrewOccurrence}
                                          WHERE 1=1
@@ -69,6 +78,7 @@ public static class ColorRuleSql
 
     public const string GreekByVerse = $"""
                                         SELECT {GreekColumns}
+                                             , {ReaderVerse}
                                         FROM "unshackled-word"."StepGreekWords" w
                                             {GreekOccurrence}
                                         WHERE 1=1

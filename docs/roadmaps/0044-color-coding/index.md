@@ -17,6 +17,16 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2026-12-28)
 
-Done: 0044.1f (approved), 0044.2f, 0044.3, 0044.3f, 0044.3g, 0044.4, 0044.4b, 0044.5f, 0044.8, 0044.11.
+All rows are implemented (0.29.0 to 0.29.11, migrations 0088 and 0089), 0044.1f approved by the maintainer, 0044.12 with the review of the code.
 
-Open: 0044.6f, 0044.7f, 0044.8f, 0044.8g, 0044.9f, 0044.10, 0044.11f, 0044.12, and the Opus review of the whole implementation.
+Deviations kept:
+
+- Italic is a CSS slant (`skewX`), because EB Garamond is shipped without italics and a real one would move lines. Hebrew stays upright.
+- The cardinals are 39 Hebrew and Aramaic and 37 Greek Strong's numbers, more than first planned ([04](04-model.md#word-classes-and-data)).
+- The legend sentence about the LXX depends on the data, not on 0043.5: it shows while the shown Septuagint has no MACULA links. That is so for all readers but `Admin`/`Maintainer` until 0043.7a.
+- Components beyond the approved plan, still to be approved or renamed: `BookColumnTags`, `BookColorTags`, `ColorRuleDialog`, `ColorAllOccurrences`.
+
+Open:
+
+- A background over a tall gap between lines looks odd; the maintainer has not decided.
+- Not checked in the review: a revised verse (the dev database has none), Safari, a real phone, and export and import between two installations with a maintainer login.

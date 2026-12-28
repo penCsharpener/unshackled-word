@@ -185,6 +185,7 @@ public sealed class ColorChapterService
 
         var exceptions = (await _rules.ListAsync(response.LayerId, token)).SelectMany(r => r.Exceptions).ToList();
         var sources = new Dictionary<(bool Hebrew, int LxxRefId, int Position, short Occurrence), string>();
+        var verses = new Dictionary<(bool Hebrew, int LxxRefId), int>();
         foreach (var testament in spans.SelectMany(s => s.Words.Select(w => (Hebrew: RevisionSql.IsHebrew(s.BibleBookId), w.LxxRefId)))
                      .Concat(exceptions.Select(e => (Hebrew: RevisionSql.IsHebrew(e.LxxRefId / 1_000_000), e.LxxRefId)))
                      .Distinct()
@@ -193,6 +194,10 @@ public sealed class ColorChapterService
             foreach (var word in await _rules.GetSourceWordsOfVersesAsync(testament.Key, testament.ToList(), token))
             {
                 sources[(testament.Key, word.LxxRefId, word.Position, word.Occurrence)] = SourceKey.Hash(word.Text);
+                if (word.HebRefId > 0)
+                {
+                    verses[(testament.Key, word.LxxRefId)] = word.HebRefId;
+                }
             }
         }
 
@@ -203,6 +208,9 @@ public sealed class ColorChapterService
 
         bool Matches(int bibleBookId, int lxxRefId, int position, short occurrence, string hash) =>
             sources.GetValueOrDefault((RevisionSql.IsHebrew(bibleBookId), lxxRefId, position, occurrence)) == hash;
+
+        // the verse as the reader counts it; a verse STEP no longer has keeps its own number
+        int ShownVerse(int lxxRefId) => verses.GetValueOrDefault((RevisionSql.IsHebrew(lxxRefId / 1_000_000), lxxRefId), lxxRefId);
 
         var staleSpans = spans
             .Where(s => s.Words.Any(w => !Matches(s.BibleBookId, w.LxxRefId, w.Position, w.Occurrence, w.WordHash))
@@ -218,14 +226,14 @@ public sealed class ColorChapterService
                 SpanId = s.Id,
                 BibleBookId = s.BibleBookId,
                 Chapter = s.Chapter,
-                Verse = s.Words.Count == 0 ? null : s.Words.Min(w => w.LxxRefId) % 1000,
+                Verse = s.Words.Count == 0 ? null : s.Words.Min(w => ShownVerse(w.LxxRefId)) % 1000,
             })
             .Concat(staleExceptions.Select(e => new ColorStaleResponse
             {
                 BulkTagId = e.BulkTagId,
                 BibleBookId = e.LxxRefId / 1_000_000,
-                Chapter = e.LxxRefId / 1000 % 1000,
-                Verse = e.LxxRefId % 1000,
+                Chapter = ShownVerse(e.LxxRefId) / 1000 % 1000,
+                Verse = ShownVerse(e.LxxRefId) % 1000,
             }))
             .ToList();
     }

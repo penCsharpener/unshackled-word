@@ -577,6 +577,8 @@ export function useChapterSidePanel({
     lxxByVerse,
     /** The shown Septuagint words carry links from MACULA, which must be named. */
     lxxHasMacula: lxxLinks !== undefined,
+    /** The Septuagint is shown with only our few confirmed links (readers do not get those of MACULA yet). */
+    fewLxxLinks: wantsLxx && !!lxx.data?.verses.length && lxxLinks === undefined,
     onHoverLxxWord,
   };
 }

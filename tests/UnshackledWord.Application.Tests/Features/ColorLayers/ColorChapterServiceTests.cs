@@ -196,12 +196,17 @@ public class ColorChapterServiceTests
             new ColorBulkTagRecord { Id = 9, Exceptions = [new ColorExceptionRow { BulkTagId = 9, LxxRefId = 1001002, Position = 3, WordHash = SourceKey.Hash("gone") }] },
         ]);
         _rules.GetSourceWordsOfVersesAsync(true, Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
-            .Returns([new ColorSourceWordRow { LxxRefId = 7, Position = 1, Text = "a" }]);
+            .Returns(
+            [
+                new ColorSourceWordRow { LxxRefId = 7, Position = 1, Text = "a" },
+                // the reader counts this verse as 2,1
+                new ColorSourceWordRow { LxxRefId = 1001002, HebRefId = 1002001, Position = 3, Text = "new" },
+            ]);
 
         var list = (await Service().ListSpansAsync(Creator, new ListColorSpansRequest { Id = 1 }, TestContext.Current.CancellationToken))!;
 
         (list.StaleSpans, list.StaleExceptions).ShouldBe((1, 1));
-        list.Stale.Select(x => (x.SpanId, x.BulkTagId, x.Chapter, x.Verse)).ShouldBe([(2, null, 1, 7), (null, 9, 1, 2)]);
+        list.Stale.Select(x => (x.SpanId, x.BulkTagId, x.Chapter, x.Verse)).ShouldBe([(2, null, 1, 7), (null, 9, 2, 1)]);
         list.Items.Select(i => (i.SpanId, i.Stale)).ShouldBe([(1, false), (2, true)]);
     }
 

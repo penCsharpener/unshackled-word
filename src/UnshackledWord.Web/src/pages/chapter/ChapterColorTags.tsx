@@ -25,6 +25,8 @@ export interface ChapterColorTagsProps {
   level: number;
   verses: readonly VerseWords[] | undefined;
   store: ColorTagStore;
+  /** See `ColorLayerLegend`. */
+  fewLxxLinks?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function ChapterColorTags({
   level,
   verses,
   store,
+  fewLxxLinks,
 }: ChapterColorTagsProps) {
   const layers = useColorLayers();
   const tags = useColorChapter(layerId, chapter, level);
@@ -75,6 +78,7 @@ export function ChapterColorTags({
       styles={used}
       status={data && layer ? "ready" : tags.isError || layers.isError ? "error" : "loading"}
       onRetry={retry}
+      fewLxxLinks={fewLxxLinks}
     />
   );
 }

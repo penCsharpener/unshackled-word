@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { READER_LEFT_KEY } from "@/lib/bible/readerSettings";
@@ -11,6 +12,7 @@ import type {
   GetLxxChapterResponse,
   LxxWord,
 } from "@/lib/bible/types";
+import { setActiveColorLayer } from "@/lib/colorLayers/choice";
 import { fixtureBooks } from "@/test/fixtures/bibleStructure";
 import { ChapterPage } from "./ChapterPage";
 
@@ -101,6 +103,10 @@ function stubFetch(macula = false) {
         const chapter = Number(url.split("/").pop());
         return new Response(JSON.stringify(lxxResponse(chapter, macula)));
       }
+      if (url.includes("/colorLayers/1/chapter/"))
+        return Response.json({ layerId: 1, updatedAt: "", tags: [] });
+      if (url.endsWith("/colorLayers"))
+        return Response.json({ layers: [{ id: 1, name: "Namen", mine: false, styles: [] }] });
       if (url.includes("/wordDetail/"))
         return Response.json({
           wordId: 2,
@@ -144,7 +150,9 @@ function renderAt(path: string) {
   render(
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>,
   );
@@ -187,6 +195,26 @@ describe("ChapterPage LXX hover link (0028.10f)", () => {
 
     await user.unhover(greek);
     expect(marked("Warum").className).not.toContain("bg-mark-linked");
+  });
+
+  it("the legend of a colour layer says that few words are linked, not with links from MACULA", async () => {
+    const note = "In der LXX sind erst wenige Wörter verknüpft.";
+    act(() => setActiveColorLayer(1));
+    try {
+      stubFetch();
+      renderAt("/bible/19/10");
+      expect(await screen.findByText(note)).toBeVisible();
+      cleanup();
+
+      stubFetch(true);
+      renderAt("/bible/19/10");
+      await screen.findByRole("button", { name: /ΙΝΑΤΙ/ });
+      await screen.findByText("In diesem Kapitel ist nichts markiert.");
+      expect(screen.queryByText(note)).toBeNull();
+    } finally {
+      cleanup();
+      act(() => setActiveColorLayer(undefined));
+    }
   });
 
   it("marks nothing for a word without links, also with an empty list", async () => {

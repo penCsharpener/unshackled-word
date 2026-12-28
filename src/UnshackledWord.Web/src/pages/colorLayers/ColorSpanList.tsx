@@ -61,8 +61,10 @@ export function ColorSpanList({ layer }: { layer: ColorLayer }) {
             {t("colorLayers.tags.staleExceptions", { count: data.staleExceptions })}
           </p>
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {data.stale.map((entry) => (
-              <li key={`${entry.spanId}-${entry.bulkTagId}-${entry.chapter}-${entry.verse}`}>
+            {data.stale.map((entry, index) => (
+              // several exceptions of a rule can stand in one verse
+              // biome-ignore lint/suspicious/noArrayIndexKey: plain links without state
+              <li key={index}>
                 <Link
                   to={`${chapterPath({ bookId: entry.bibleBookId, chapter: entry.chapter })}${entry.verse ? `#v${entry.verse}` : ""}`}
                   className="text-accent hover:underline"
