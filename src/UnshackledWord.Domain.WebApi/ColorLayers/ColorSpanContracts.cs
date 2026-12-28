@@ -26,10 +26,16 @@ public sealed class ColorChapterResponse
 
 public sealed class ColorTagResponse
 {
-    /// <summary><c>s12</c> = reader tag 12 (<c>…/spans/12</c>).</summary>
+    /// <summary>
+    /// <c>s12</c> = reader tag 12 (<c>…/spans/12</c>), <c>b4</c> = rule 4 (<c>…/bulkTags/4</c>). A rule with keys and word classes may come twice, see
+    /// <see cref="ByClass"/>. The rules come in the order of precedence: for one word and one kind of mark the first rule wins.
+    /// </summary>
     public string Id { get; set; } = string.Empty;
 
     public int StyleId { get; set; }
+
+    /// <summary>Rules only: true for the words hit through a word class; they rank behind all words hit by their Strong's number.</summary>
+    public bool? ByClass { get; set; }
 
     /// <summary>Ranges of German word positions, the positions of <c>chapterWords</c> at the same level.</summary>
     public List<ColorRangeResponse> German { get; set; } = [];

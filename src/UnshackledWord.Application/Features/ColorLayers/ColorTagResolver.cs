@@ -5,8 +5,10 @@ namespace UnshackledWord.Application.Features.ColorLayers;
 /// <summary>
 /// A German word of a chapter. <see cref="Links"/>: the STEP words it stands for (empty = none). <see cref="Parent"/>: the word an added word belongs to.
 /// <see cref="BasePosition"/>: its position in the unrevised Elb1871, null for a word only a revision has.
+/// <see cref="Added"/>: a word the translation added, which no rule colours.
 /// </summary>
-public sealed record ColorGermanWord(SpeakerWordKey Key, int? BasePosition, IReadOnlyList<int> Links, SpeakerWordKey? Parent = null);
+public sealed record ColorGermanWord(SpeakerWordKey Key, int? BasePosition, IReadOnlyList<int> Links, SpeakerWordKey? Parent = null,
+    bool Added = false);
 
 /// <summary>What a reader tag stores. A correction names a word of the unrevised Elb1871: true = added to the projection, false = left out.</summary>
 public sealed record ColorTagEncoding(IReadOnlySet<int> Source, IReadOnlyDictionary<SpeakerWordKey, bool> Corrections);

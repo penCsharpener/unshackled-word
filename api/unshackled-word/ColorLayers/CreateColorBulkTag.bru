@@ -1,0 +1,30 @@
+meta {
+  name: CreateColorBulkTag
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{url}}colorLayers/{{colorLayerId}}/bulkTags
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "styleId": {{colorStyleId}}, "keys": ["H4397H"], "excludedKeys": [], "wordClasses": [] }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    const ids = res.body.bulkTags.map(t => t.id);
+    bru.setEnvVar("colorBulkTagId", String(Math.max(...ids)));
+  }
+}
+
+docs {
+  Creator only. A rule for the angel number H4397H; read Genesis 16:7 (book 1, chapter 16) with GetColorChapter. Stores the id in `colorBulkTagId`.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -17,10 +17,12 @@ public class ColorChapterServiceTests
     private readonly IColorSpanRepository _spans = Substitute.For<IColorSpanRepository>();
     private readonly ISpeakerChapterRepository _words = Substitute.For<ISpeakerChapterRepository>();
     private readonly IVerseMappingRepository _originals = Substitute.For<IVerseMappingRepository>();
+    private readonly IColorBulkTagRepository _rules = Substitute.For<IColorBulkTagRepository>();
     private static readonly ColorLayerViewer Creator = new(5, false);
 
     public ColorChapterServiceTests()
     {
+        _rules.ListAsync(1, Arg.Any<CancellationToken>()).Returns([]);
         _layers.ListAsync(Arg.Any<ColorLayerViewer>(), 1, Arg.Any<CancellationToken>()).Returns([new ColorLayerRecord { Id = 1, CreatorUserId = 5 }]);
         // "Und die Erde": one Hebrew word for three German words; "war": two Hebrew words share position 2
         _words.GetGermanRowsAsync(1, 1, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(
@@ -60,7 +62,7 @@ public class ColorChapterServiceTests
             ],
         });
 
-        var tag = (await new ColorChapterService(_layers, _spans, _words, _originals).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!
+        var tag = (await new ColorChapterService(_layers, _spans, _words, _originals, _rules).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!
             .Tags.ShouldHaveSingleItem();
 
         tag.Id.ShouldBe("s12");
@@ -78,7 +80,7 @@ public class ColorChapterServiceTests
         _originals.GetChapterOriginalWordsAsync(true, 1, 1, Arg.Any<CancellationToken>()).Returns([Original(900, 1)]);
         _words.GetStepValuesAsync(true, Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns([Step(900, 1, 0, "a")]);
 
-        var tags = (await new ColorChapterService(_layers, _spans, _words, _originals).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!.Tags;
+        var tags = (await new ColorChapterService(_layers, _spans, _words, _originals, _rules).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!.Tags;
 
         tags.ShouldHaveSingleItem().German.Select(r => (r.From, r.To)).ShouldBe([(3, 3)]);
     }
@@ -94,7 +96,7 @@ public class ColorChapterServiceTests
             },
             new ColorSpanRecord { Id = 2, Words = [Word(1, "changed")] });
 
-        var tags = (await new ColorChapterService(_layers, _spans, _words, _originals).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!.Tags;
+        var tags = (await new ColorChapterService(_layers, _spans, _words, _originals, _rules).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!.Tags;
 
         tags.ShouldHaveSingleItem().German.Select(r => (r.From, r.To)).ShouldBe([(1, 3)]);
     }
@@ -106,7 +108,7 @@ public class ColorChapterServiceTests
         _spans.CreateAsync(5, 1, Arg.Do<ColorSpanValues>(v => stored = v), Arg.Any<CancellationToken>()).Returns(ColorWriteResult.Ok(1));
         _spans.ListAsync(1, 1, 1, Arg.Any<CancellationToken>()).Returns([]);
 
-        var result = await new ColorChapterService(_layers, _spans, _words, _originals).CreateAsync(Creator, Request(3), TestContext.Current.CancellationToken);
+        var result = await new ColorChapterService(_layers, _spans, _words, _originals, _rules).CreateAsync(Creator, Request(3), TestContext.Current.CancellationToken);
 
         result.Status.ShouldBe(ColorWriteStatus.Ok);
         result.Error.ShouldBeNull();
@@ -117,7 +119,7 @@ public class ColorChapterServiceTests
     [Fact]
     public async Task An_unknown_position_and_another_user_are_refused_without_a_write()
     {
-        var service = new ColorChapterService(_layers, _spans, _words, _originals);
+        var service = new ColorChapterService(_layers, _spans, _words, _originals, _rules);
 
         (await service.CreateAsync(Creator, Request(9), TestContext.Current.CancellationToken)).Error.ShouldBe(ColorChapterService.UnknownWord);
         (await service.CreateAsync(new ColorLayerViewer(6, true), Request(3), TestContext.Current.CancellationToken)).Status.ShouldBe(ColorWriteStatus.Forbidden);
@@ -127,4 +129,32 @@ public class ColorChapterServiceTests
 
     private static CreateColorSpanRequest Request(int position) =>
         new() { Id = 1, StyleId = 3, BibleBookId = 1, Chapter = 1, Verses = [new ColorSpanVerse { Verse = 2, Positions = [position] }] };
+
+    [Fact]
+    public async Task Rules_colour_each_source_word_by_itself_and_key_hits_come_before_class_hits()
+    {
+        _spans.ListAsync(1, 1, 1, Arg.Any<CancellationToken>()).Returns([]);
+        _rules.ListAsync(1, Arg.Any<CancellationToken>()).Returns(
+        [
+            new ColorBulkTagRecord { Id = 4, StyleId = 2, WordClasses = ["cardinal"] },
+            new ColorBulkTagRecord { Id = 5, StyleId = 3, Keys = ["H0001"] },
+        ]);
+        _rules.GetSourceWordsByIdAsync(true, Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            new ColorSourceWordRow { StepWordId = 100, Strongs = "H0001" }, new ColorSourceWordRow { StepWordId = 101, Strongs = "H8147" },
+        ]);
+        _rules.GetMorphologyAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(
+        [
+            new ColorGermanTextRow { HebRefId = Verse2, Position = 1, Stts = "KON" },
+            new ColorGermanTextRow { HebRefId = Verse2, Position = 2, Stts = "ART" },
+            new ColorGermanTextRow { HebRefId = Verse2, Position = 3, Stts = "NN" },
+        ]);
+
+        var tags = (await new ColorChapterService(_layers, _spans, _words, _originals, _rules).GetAsync(Creator, 1, 1, 1, 200, TestContext.Current.CancellationToken))!.Tags;
+
+        tags.Select(t => (t.Id, t.ByClass)).ShouldBe([("b5", null), ("b4", true)]);
+        tags[0].German.Select(r => (r.From, r.To)).ShouldBe([(3, 3)]);
+        tags[1].German.Select(r => (r.From, r.To)).ShouldBe([(4, 4)]);
+        tags[1].OriginalShared!.Select(w => (w.Position, w.Occurrence)).ShouldBe([(2, 0)]);
+    }
 }

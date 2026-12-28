@@ -7,17 +7,68 @@ public sealed class ColorLayerService
 {
     private readonly IColorLayerRepository _repository;
 
-    public ColorLayerService(IColorLayerRepository repository)
+    private readonly IColorBulkTagRepository _rules;
+
+    public ColorLayerService(IColorLayerRepository repository, IColorBulkTagRepository rules)
     {
         _repository = repository;
+        _rules = rules;
     }
 
     public async Task<ColorLayersResponse> ListAsync(ColorLayerViewer viewer, CancellationToken token = default) =>
         new() { Layers = await ReadAsync(viewer, null, token) };
 
     /// <summary>Null when there is no such layer or the viewer may not see it.</summary>
-    public async Task<ColorLayerResponse?> GetAsync(ColorLayerViewer viewer, int layerId, CancellationToken token = default) =>
-        (await ReadAsync(viewer, layerId, token)).SingleOrDefault();
+    public async Task<ColorLayerResponse?> GetAsync(ColorLayerViewer viewer, int layerId, CancellationToken token = default)
+    {
+        if ((await ReadAsync(viewer, layerId, token)).SingleOrDefault() is not { } layer)
+        {
+            return null;
+        }
+
+        layer.BulkTags = await BulkTagsAsync(layerId, token);
+
+        return layer;
+    }
+
+    /// <summary>The rules of a layer with the number of source words each hits in the whole Bible.</summary>
+    private async Task<List<ColorBulkTagDto>> BulkTagsAsync(int layerId, CancellationToken token)
+    {
+        var tags = await _rules.ListAsync(layerId, token);
+        if (tags.Count == 0)
+        {
+            return [];
+        }
+
+        // one read per testament for all rules together
+        var counts = tags.ToDictionary(t => t.Id, _ => 0);
+        var definitions = tags.Select(t => t.Definition).ToList();
+        foreach (var hebrew in new[] { true, false })
+        {
+            if (ColorRuleEvaluator.Filter(hebrew, definitions) is not { } filter)
+            {
+                continue;
+            }
+
+            var words = await _rules.FindSourceWordsAsync(hebrew, filter, token);
+            foreach (var tag in tags)
+            {
+                counts[tag.Id] += ColorRuleEvaluator.Occurrences(hebrew, tag.Definition, tag.Exceptions, words).Count(o => !o.Excluded);
+            }
+        }
+
+        return tags.Select(tag => new ColorBulkTagDto
+        {
+            Id = tag.Id,
+            StyleId = tag.StyleId,
+            SortOrder = tag.SortOrder,
+            WordClasses = tag.WordClasses.ToList(),
+            Keys = tag.Keys,
+            ExcludedKeys = tag.ExcludedKeys,
+            HitCount = counts[tag.Id],
+            ExceptionCount = tag.Exceptions.Count,
+        }).ToList();
+    }
 
     public Task<ColorWriteResult> CreateLayerAsync(int userId, CreateColorLayerRequest request, CancellationToken token = default) =>
         _repository.CreateLayerAsync(userId, request.Name.Trim(), TrimToNull(request.Description), token);

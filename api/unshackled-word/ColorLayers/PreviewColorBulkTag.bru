@@ -1,0 +1,23 @@
+meta {
+  name: PreviewColorBulkTag
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{url}}colorLayers/bulkTags/preview
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "keys": ["H4397H"], "book": 1, "page": 1 }
+}
+
+docs {
+  Signed in. Counts and one page of occurrences of a rule, saved (layerId + bulkTagId) or not.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -1,0 +1,23 @@
+meta {
+  name: AddColorBulkTagException
+  type: http
+  seq: 19
+}
+
+put {
+  url: {{url}}colorLayers/{{colorLayerId}}/bulkTags/{{colorBulkTagId}}/exceptions
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "lxxRefId": 1016007, "position": 2, "occurrence": 0 }
+}
+
+docs {
+  Creator only. Leaves one occurrence out; take lxxRefId, position and occurrence from the preview.
+}
+
+settings {
+  encodeUrl: true
+}

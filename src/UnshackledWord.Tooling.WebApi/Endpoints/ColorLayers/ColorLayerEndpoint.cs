@@ -54,10 +54,10 @@ public abstract class ColorLayerEndpoint<TRequest, TResponse> : Endpoint<TReques
 
         var (status, message) = result.Status switch
         {
-            ColorWriteStatus.NotFound => (StatusCodes.Status404NotFound, "No such layer, style or tag."),
+            ColorWriteStatus.NotFound => (StatusCodes.Status404NotFound, "No such layer, style, tag or rule."),
             ColorWriteStatus.Forbidden => (StatusCodes.Status403Forbidden, "Only the creator may change a layer."),
             ColorWriteStatus.LimitReached => (StatusCodes.Status400BadRequest,
-                $"The limit is reached: {ColorLayerLimits.LayersPerUser} layers per user, {ColorLayerLimits.StylesPerLayer} styles and {ColorLayerLimits.SpansPerLayer} reader tags per layer."),
+                $"The limit is reached: {ColorLayerLimits.LayersPerUser} layers per user, {ColorLayerLimits.StylesPerLayer} styles, {ColorLayerLimits.SpansPerLayer} reader tags and {ColorLayerLimits.BulkTagsPerLayer} rules per layer."),
             ColorWriteStatus.BadMoveTarget => (StatusCodes.Status400BadRequest, "moveTo must be another style of the same layer."),
             _ => throw new InvalidOperationException($"{result.Status} is not a refusal."),
         };

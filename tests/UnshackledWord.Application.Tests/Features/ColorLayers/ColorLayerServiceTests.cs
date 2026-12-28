@@ -8,7 +8,7 @@ public class ColorLayerServiceTests
 {
     private readonly IColorLayerRepository _repository = Substitute.For<IColorLayerRepository>();
 
-    private ColorLayerService Service() => new(_repository);
+    private ColorLayerService Service() => new(_repository, Substitute.For<IColorBulkTagRepository>());
 
     [Theory]
     [InlineData(5, true)]

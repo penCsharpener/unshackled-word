@@ -70,6 +70,9 @@ public sealed class ColorLayerResponse
 
     public DateTime UpdatedAt { get; set; }
     public List<ColorStyleDto> Styles { get; set; } = [];
+
+    /// <summary>The rules in their order; only in the answer for one layer, omitted in the list.</summary>
+    public List<ColorBulkTagDto>? BulkTags { get; set; }
 }
 
 /// <summary>Answer of <c>GET api/colorLayers</c>.</summary>

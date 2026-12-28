@@ -8,6 +8,9 @@ public static class ColorLayerLimits
     public const int LayerDescription = 500;
     public const int StyleName = 60;
     public const int SpansPerLayer = 5000;
+    public const int BulkTagsPerLayer = 100;
+    public const int KeysPerBulkTag = 200;
+    public const int ExceptionsPerRequest = 5000;
 }
 
 /// <summary>Who asks: anonymous (null id), a user, or a maintainer, who also sees hidden layers of others.</summary>
@@ -69,7 +72,7 @@ public enum ColorWriteStatus
     /// <summary>The caller did not create the layer, or it has no creator.</summary>
     Forbidden,
 
-    /// <summary>The user has all layers, or the layer all styles or reader tags it may have.</summary>
+    /// <summary>The user has all layers, or the layer all styles, reader tags or rules it may have.</summary>
     LimitReached,
 
     /// <summary><c>moveTo</c> is not another style of the same layer.</summary>

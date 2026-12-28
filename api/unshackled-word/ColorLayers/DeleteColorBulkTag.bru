@@ -1,0 +1,19 @@
+meta {
+  name: DeleteColorBulkTag
+  type: http
+  seq: 21
+}
+
+delete {
+  url: {{url}}colorLayers/{{colorLayerId}}/bulkTags/{{colorBulkTagId}}
+  body: none
+  auth: inherit
+}
+
+docs {
+  Creator only. Deletes the rule with its exceptions.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -1,0 +1,19 @@
+meta {
+  name: RemoveColorBulkTagException
+  type: http
+  seq: 20
+}
+
+delete {
+  url: {{url}}colorLayers/{{colorLayerId}}/bulkTags/{{colorBulkTagId}}/exceptions?lxxRefId=1016007&position=2&occurrence=0
+  body: none
+  auth: inherit
+}
+
+docs {
+  Creator only. Takes the occurrence back into the rule.
+}
+
+settings {
+  encodeUrl: true
+}

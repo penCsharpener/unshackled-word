@@ -1,0 +1,23 @@
+meta {
+  name: UpdateColorBulkTag
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{url}}colorLayers/{{colorLayerId}}/bulkTags/{{colorBulkTagId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "styleId": {{colorStyleId}}, "wordClasses": ["cardinal", "ordinal"], "excludedKeys": ["G1520", "H0259"] }
+}
+
+docs {
+  Creator only. Replaces style and targets; exceptions stay.
+}
+
+settings {
+  encodeUrl: true
+}

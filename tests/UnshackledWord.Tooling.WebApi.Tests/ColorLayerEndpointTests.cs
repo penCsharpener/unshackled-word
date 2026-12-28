@@ -35,7 +35,7 @@ public class ColorLayerEndpointTests
             .ToList();
 
         endpoints.Where(e => !e.IsDefined(typeof(RequiresLoginAttribute), false)).Select(e => e.Namespace!.Split('.')[^1]).Order().ShouldBe(["Get", "GetChapter", "List"]);
-        endpoints.Count.ShouldBe(12);
+        endpoints.Count.ShouldBe(18);
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public class ColorLayerEndpointTests
     public async Task A_refused_write_gets_its_status_also_for_a_maintainer(ColorWriteStatus refusal, int expected)
     {
         _repository.UpdateLayerAsync(5, 1, "Neu", null, Arg.Any<CancellationToken>()).Returns(new ColorWriteResult(refusal));
-        var endpoint = Factory.Create<UpdateEndpoint>(As(AppRoles.Maintainer), new ColorLayerService(_repository));
+        var endpoint = Factory.Create<UpdateEndpoint>(As(AppRoles.Maintainer), new ColorLayerService(_repository, Substitute.For<IColorBulkTagRepository>()));
 
         await endpoint.HandleAsync(new UpdateColorLayerRequest { Id = 1, Name = "Neu" }, TestContext.Current.CancellationToken);
 
@@ -60,7 +60,7 @@ public class ColorLayerEndpointTests
     public async Task Only_admins_and_maintainers_ask_for_hidden_layers_of_others(string? role, bool expected)
     {
         _repository.ListAsync(Arg.Any<ColorLayerViewer>(), Arg.Any<int?>(), Arg.Any<CancellationToken>()).Returns([]);
-        var endpoint = Factory.Create<ListEndpoint>(As(role), new ColorLayerService(_repository));
+        var endpoint = Factory.Create<ListEndpoint>(As(role), new ColorLayerService(_repository, Substitute.For<IColorBulkTagRepository>()));
 
         await endpoint.HandleAsync(EmptyRequest.Instance, TestContext.Current.CancellationToken);
 

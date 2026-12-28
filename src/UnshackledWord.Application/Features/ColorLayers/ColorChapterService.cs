@@ -22,10 +22,13 @@ public sealed class ColorChapterService
     private readonly IColorSpanRepository _spans;
     private readonly ISpeakerChapterRepository _words;
     private readonly IVerseMappingRepository _originals;
+    private readonly IColorBulkTagRepository? _rules;
 
+    /// <param name="rules">Null = only reader tags are resolved (checks that are about them alone).</param>
     public ColorChapterService(IColorLayerRepository layers, IColorSpanRepository spans, ISpeakerChapterRepository words,
-        IVerseMappingRepository originals)
+        IVerseMappingRepository originals, IColorBulkTagRepository? rules = null)
     {
+        _rules = rules;
         _layers = layers;
         _spans = spans;
         _words = words;
@@ -49,7 +52,8 @@ public sealed class ColorChapterService
 
         var response = new ColorChapterResponse { LayerId = layerId, UpdatedAt = layer.UpdatedAt, Hidden = layer.HiddenAt is not null };
         var spans = await _spans.ListAsync(layerId, bibleBookId, chapter, token);
-        if (spans.Count == 0)
+        var rules = _rules is null ? [] : await _rules.ListAsync(layerId, token);
+        if (spans.Count == 0 && rules.Count == 0)
         {
             return response;
         }
@@ -93,7 +97,115 @@ public sealed class ColorChapterService
             });
         }
 
+        if (rules.Count > 0)
+        {
+            await AddRuleTagsAsync(response, rules, text, bibleBookId, chapter, token);
+        }
+
         return response;
+    }
+
+    /// <summary>
+    /// Resolves the rules on the source words of the chapter (04-model.md "Bulk tags"). First the hits by Strong's number of all rules, then those by
+    /// word class, each in the order of the rules. Every source word is a run of its own: ranges are not joined over source words.
+    /// </summary>
+    private async Task AddRuleTagsAsync(ColorChapterResponse response, IReadOnlyList<ColorBulkTagRecord> rules, Chapter text, int bibleBookId,
+        int chapter, CancellationToken token)
+    {
+        var hebrew = RevisionSql.IsHebrew(bibleBookId);
+        var (from, to) = RevisionSql.ChapterRange(bibleBookId, chapter);
+        var words = (await _rules!.GetSourceWordsByIdAsync(hebrew, text.Originals.Select(o => o.Id).ToList(), token))
+            .ToDictionary(w => w.StepWordId);
+        var sources = text.Originals.Where(o => words.ContainsKey(o.Id)).Select(o => words[o.Id]).ToList();
+        var stts = (await _rules!.GetMorphologyAsync(from, to, token)).ToDictionary(m => new SpeakerWordKey(m.HebRefId, m.Position), m => m.Stts);
+
+        var linked = text.Shown.Where(w => !w.Added)
+            .SelectMany(w => w.Links.Select(id => (Id: id, Word: w)))
+            .ToLookup(x => x.Id, x => x.Word);
+        var german = sources.ToDictionary(s => s.StepWordId, s => ColorRuleMatcher.ContentWords(linked[s.StepWordId].ToList(),
+            w => w.BasePosition is { } position ? stts.GetValueOrDefault(new SpeakerWordKey(w.Key.HebRefId, position)) : null));
+        var positions = text.Originals.GroupBy(o => (o.HebRefId, o.Position))
+            .Select(g => (g.Key, Ids: g.OrderBy(o => o.Id).Select(o => o.Id).ToList()))
+            .OrderBy(g => g.Key.HebRefId).ThenBy(g => g.Key.Position)
+            .ToList();
+
+        var byKey = new List<ColorTagResponse>();
+        var byClass = new List<ColorTagResponse>();
+        foreach (var rule in rules)
+        {
+            var hits = ColorRuleEvaluator.Occurrences(hebrew, rule.Definition, rule.Exceptions, sources)
+                .Where(o => !o.Excluded)
+                .ToLookup(o => o.Hit, o => o.Word.StepWordId);
+            foreach (var kind in hits)
+            {
+                var tag = RuleTag(rule, kind.ToHashSet(), german, positions);
+                if (kind.Key == ColorRuleHit.ByKey)
+                {
+                    byKey.Add(tag);
+                }
+                else
+                {
+                    tag.ByClass = true;
+                    byClass.Add(tag);
+                }
+            }
+        }
+
+        response.Tags.AddRange(byKey);
+        response.Tags.AddRange(byClass);
+    }
+
+    private static ColorTagResponse RuleTag(ColorBulkTagRecord rule, IReadOnlySet<int> hits, IReadOnlyDictionary<int, IReadOnlyList<ColorGermanWord>> german,
+        IReadOnlyList<((int HebRefId, int Position) Key, List<int> Ids)> positions)
+    {
+        var tag = new ColorTagResponse { Id = FormattableString.Invariant($"b{rule.Id}"), StyleId = rule.StyleId };
+        var shared = new List<ColorSharedWordResponse>();
+        var done = new HashSet<SpeakerWordKey>();
+        foreach (var (key, ids) in positions)
+        {
+            if (!ids.Any(hits.Contains))
+            {
+                continue;
+            }
+
+            if (ids.All(hits.Contains))
+            {
+                tag.Original.Add(new ColorRangeResponse { Verse = key.HebRefId % 1000, From = key.Position, To = key.Position });
+            }
+            else
+            {
+                shared.AddRange(ids.Select((id, occurrence) => (id, occurrence))
+                    .Where(x => hits.Contains(x.id))
+                    .Select(x => new ColorSharedWordResponse { Verse = key.HebRefId % 1000, Position = key.Position, Occurrence = x.occurrence }));
+            }
+
+            foreach (var id in ids.Where(hits.Contains))
+            {
+                var coloured = german.GetValueOrDefault(id, []).Where(w => done.Add(w.Key)).OrderBy(w => w.Key.HebRefId).ThenBy(w => w.Key.Position);
+                tag.German.AddRange(Ranges(Gaps(coloured)));
+            }
+        }
+
+        tag.German = tag.German.OrderBy(r => r.Verse).ThenBy(r => r.From).ToList();
+        tag.OriginalShared = shared.Count == 0 ? null : shared;
+
+        return tag;
+    }
+
+    /// <summary>The words as <see cref="Ranges"/> wants them: with an uncoloured entry wherever positions are not next to each other.</summary>
+    private static IEnumerable<(int HebRefId, int Position, bool Coloured)> Gaps(IEnumerable<ColorGermanWord> words)
+    {
+        SpeakerWordKey? last = null;
+        foreach (var word in words)
+        {
+            if (last is { } previous && (previous.HebRefId != word.Key.HebRefId || previous.Position + 1 != word.Key.Position))
+            {
+                yield return (previous.HebRefId, previous.Position, false);
+            }
+
+            yield return (word.Key.HebRefId, word.Key.Position, true);
+            last = word.Key;
+        }
     }
 
     public async Task<ColorSpanResult> CreateAsync(ColorLayerViewer viewer, CreateColorSpanRequest request, CancellationToken token = default)
@@ -251,7 +363,8 @@ public sealed class ColorChapterService
                 var key = new SpeakerWordKey(g.Key.HebRefId, g.Key.Position);
                 // a link to a word outside the chapter is still a link: such a word is not filled
                 var (linking, parent) = GermanWordLinks.Of(key, g.ToList(), shown, id => verseOf.GetValueOrDefault(id) == key.HebRefId, _ => true);
-                return new ColorGermanWord(key, g.First().BasePosition, linking.Select(e => e.StepWordId!.Value).Distinct().ToList(), parent);
+                var added = g.Any(e => e.IsAddedWord) && !g.Any(e => !e.IsAddedWord && e.StepWordId is not null);
+                return new ColorGermanWord(key, g.First().BasePosition, linking.Select(e => e.StepWordId!.Value).Distinct().ToList(), parent, added);
             })
             .ToList();
 
