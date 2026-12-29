@@ -6,6 +6,9 @@ public interface ILemmaFormsReadRepository
     /// <summary>All groups of the language (all languages when null), with the German gloss; the filtering and ranking is <see cref="LemmaSearch"/>.</summary>
     Task<IReadOnlyList<LemmaGroupInfo>> GetGroupsAsync(string? language, CancellationToken token = default);
 
+    /// <summary>Elberfelder renderings per base Strong's number for the languages of the search; empty until the statistics were refreshed once.</summary>
+    Task<IReadOnlyList<LemmaRenderingInfo>> GetRenderingsAsync(string? language, CancellationToken token = default);
+
     /// <summary>The group with this <c>LemmaKey</c> (exact, NFC), or null.</summary>
     Task<LemmaGroupInfo?> FindGroupAsync(string lemmaKey, CancellationToken token = default);
 

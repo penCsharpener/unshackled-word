@@ -29,7 +29,7 @@ public sealed class Endpoint : Endpoint<SearchGrammarLemmasRequest, SearchGramma
         Get("lemmas");
         Group<RouteGroupConfig>();
         AllowAnonymous();
-        Summary(s => s.Summary = "Lemma suggestions: q is split into tokens; a Strong's token (G3089, h6965b, G30 as prefix) filters on the base number or a variant, every other token matches lemma (accent-insensitive), transliteration or a gloss word by prefix. Order: exact Strong's, exact lemma/transliteration, prefix, then frequency. language = grc | hbo | arc, take 1 to 50 (default 20).");
+        Summary(s => s.Summary = "Lemma suggestions: q is split into tokens; a Strong's token (G3089, h6965b, G30 as prefix) filters on the base number or a variant, every other token matches lemma (accent-insensitive), transliteration a gloss word or an Elberfelder word that renders the number by prefix. Order: exact Strong's, exact lemma/transliteration, prefix or whole Elberfelder word, start of an Elberfelder word, then frequency. language = grc | hbo | arc, take 1 to 50 (default 20).");
     }
 
     public override async Task HandleAsync(SearchGrammarLemmasRequest req, CancellationToken ct)
@@ -57,7 +57,8 @@ public sealed class Endpoint : Endpoint<SearchGrammarLemmasRequest, SearchGramma
             async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = GroupsLifetime;
-                return LemmaSearch.Prepare(await _repository.GetGroupsAsync(language, CancellationToken.None));
+                return LemmaSearch.Prepare(await _repository.GetGroupsAsync(language, CancellationToken.None),
+                    await _repository.GetRenderingsAsync(language, CancellationToken.None));
             }) ?? [];
         var hits = LemmaSearch.Rank(groups, query, req.Take is > 0 ? req.Take : LemmaSearch.DefaultTake);
 

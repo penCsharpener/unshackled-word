@@ -78,6 +78,18 @@ public class LemmaFormsReadDatabaseTests
     });
 
     [Fact]
+    public async Task Search_GermanRendering_FindsGreekAndHebrew() => await WithRepositoryAsync(async (repository, groups) =>
+    {
+        var renderings = await repository.GetRenderingsAsync(null, TestContext.Current.CancellationToken);
+        Assert.SkipWhen(renderings.Count == 0, "StatsStrongsRenderings is not populated (refresh the statistics).");
+
+        var hits = LemmaSearch.Rank(LemmaSearch.Prepare(groups, renderings), LemmaSearchQuery.Parse("Zeichen"), 8).Select(h => h.BaseStrongs).ToList();
+
+        hits.ShouldContain("G4592");
+        hits.ShouldContain("H0226");
+    });
+
+    [Fact]
     public async Task FindGroup_ReturnsRowsAndNullForUnknownKey() => await WithRepositoryAsync(async (repository, _) =>
     {
         var group = await repository.FindGroupAsync("G3089 λύω", TestContext.Current.CancellationToken);

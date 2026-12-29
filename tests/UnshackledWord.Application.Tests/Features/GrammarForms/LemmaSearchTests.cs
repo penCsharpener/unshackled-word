@@ -92,4 +92,38 @@ public class LemmaSearchTests
 
     [Fact]
     public void Rank_Take_IsClamped() => LemmaSearch.Rank(All, LemmaSearchQuery.Parse("G"), 0).ShouldBeEmpty();
+
+    private static readonly LemmaGroupInfo Semeion = Group("G4592", "σημεῖον", "sēmeion", "sign", 77);
+    private static readonly LemmaGroupInfo Oth = Group("H0226", "אוֹת", "ot", "sign", 80);
+    private static readonly LemmaGroupInfo Ho = Group("G3588", "ὁ", "ho", "the", 20000);
+
+    private static readonly LemmaRenderingInfo[] Renderings =
+    [
+        new("G4592", "zeichen", "NOUN", 77),
+        new("H0226", "zeichen", "NOUN", 29),
+        new("H0226", "der zeichen", "DET NOUN", 20),
+        new("H0226", "wunderzeichen", "NOUN", 2),
+        new("G3588", "der", "DET", 19000),
+        new("G3588", "zeichen", "NOUN", 100),
+    ];
+
+    private static IReadOnlyList<LemmaGroupInfo> Find(string q) =>
+        LemmaSearch.Rank(LemmaSearch.Prepare([Ho, Oth, Semeion], Renderings), LemmaSearchQuery.Parse(q), 20);
+
+    [Theory]
+    [InlineData("Zeichen")]
+    [InlineData("zeich")]
+    public void Rank_GermanRendering_MostOftenRenderedFirst_WithoutRareRenderings(string q) => Find(q).ShouldBe([Semeion, Oth]);
+
+    [Fact]
+    public void Rank_WordsOfAPhraseThatAreNoContentWords_AreNotSearchable() => Find("der").ShouldBe([Ho]);
+
+    [Fact]
+    public void Rank_StartOfAnotherRendering_ComesAfterTheWholeWord()
+    {
+        LemmaGroupInfo wonder = Group("G5059", "τέρας", "teras", "wonders", 16), wonderful = Group("G2298", "θαυμάσιος", "thaumasios", "marvelous", 90);
+        var entries = LemmaSearch.Prepare([wonderful, wonder], [new("G5059", "wunder", "NOUN", 16), new("G2298", "wunderbar", "ADJ", 90)]);
+
+        LemmaSearch.Rank(entries, LemmaSearchQuery.Parse("Wunder"), 20).ShouldBe([wonder, wonderful]);
+    }
 }

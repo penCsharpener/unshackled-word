@@ -48,6 +48,38 @@ public sealed class LemmaFormsReadRepository : ILemmaFormsReadRepository
         return [.. rows.Select(r => r.ToInfo())];
     }
 
+    public async Task<IReadOnlyList<LemmaRenderingInfo>> GetRenderingsAsync(string? language, CancellationToken token = default)
+    {
+        // a materialized view that was never refreshed cannot be selected from
+        const string populatedSql = """
+                                    SELECT EXISTS (SELECT 1
+                                                   FROM pg_matviews m
+                                                   WHERE 1=1
+                                                       AND m.schemaname = 'unshackled-word'
+                                                       AND m.matviewname = 'StatsStrongsRenderings'
+                                                       AND m.ispopulated)
+                                    """;
+
+        const string sql = """
+                           SELECT r."StrongsBase"            AS "BaseStrongs"
+                                , r."GermanKey"              AS "GermanKey"
+                                , r."Pos"                    AS "Pos"
+                                , SUM(r."SourceCount")::int  AS "Count"
+                           FROM "unshackled-word"."StatsStrongsRenderings" r
+                           WHERE 1=1
+                               AND (@Lang::text IS NULL OR r."Lang" = @Lang)
+                           GROUP BY r."StrongsBase", r."GermanKey", r."Pos"
+                           """;
+        var lang = language switch { null => null, "grc" => "G", _ => "H" };
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        if (!await connection.ExecuteScalarAsync<bool>(new CommandDefinition(populatedSql, cancellationToken: token)))
+        {
+            return [];
+        }
+
+        return [.. await connection.QueryAsync<LemmaRenderingInfo>(new CommandDefinition(sql, new { Lang = lang }, cancellationToken: token))];
+    }
+
     public async Task<LemmaGroupInfo?> FindGroupAsync(string lemmaKey, CancellationToken token = default)
     {
         const string sql = $"""
