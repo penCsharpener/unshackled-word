@@ -1,12 +1,20 @@
 namespace UnshackledWord.Domain.WebApi.ColorLayers;
 
-/// <summary>The colours of a mark (roadmap 0044): names of design tokens, never values. Same list as the check constraints of <c>ColorStyles</c>.</summary>
-public static class ColorNames
+/// <summary>
+/// The colours of a mark (roadmap 0044): a name of a design token, or a user's own colour as <c>#rrggbb</c>. Same rule as
+/// the check constraints of <c>ColorStyles</c>.
+/// </summary>
+public static partial class ColorNames
 {
     public static readonly string[] All = ["yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "brown", "grey"];
+
+    public static bool IsColor(string value) => All.Contains(value) || Custom().IsMatch(value);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^#[0-9a-f]{6}\z")]
+    private static partial System.Text.RegularExpressions.Regex Custom();
 }
 
-/// <summary>The marks of a style: every kind at most once, in any combination. A colour is one of <see cref="ColorNames"/>, null = no such mark.</summary>
+/// <summary>The marks of a style: every kind at most once, in any combination. A colour is one <see cref="ColorNames.IsColor"/> accepts, null = no such mark.</summary>
 public abstract class ColorMarks
 {
     public string? Background { get; set; }

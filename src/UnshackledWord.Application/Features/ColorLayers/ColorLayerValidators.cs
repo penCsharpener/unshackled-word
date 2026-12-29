@@ -54,9 +54,9 @@ public sealed class SaveColorStyleRequestValidator : AbstractValidator<SaveColor
         RuleFor(x => x).Must(HaveAMark).WithName("marks").WithMessage("A style needs at least one mark.");
     }
 
-    private static readonly string UnknownColor = "'{PropertyValue}' is not a colour (" + string.Join(", ", ColorNames.All) + ").";
+    private static readonly string UnknownColor = "'{PropertyValue}' is not a colour (" + string.Join(", ", ColorNames.All) + ", or #rrggbb in lower case).";
 
-    private static bool BeAColor(string? value) => value is null || ColorNames.All.Contains(value);
+    private static bool BeAColor(string? value) => value is null || ColorNames.IsColor(value);
 
     private static bool HaveAMark(ColorMarks marks) =>
         marks.Bold || marks.Italic

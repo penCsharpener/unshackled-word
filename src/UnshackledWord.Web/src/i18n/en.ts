@@ -6300,7 +6300,9 @@ export const en: Translation = {
       bold: "Bold",
       italic: "Italic",
     },
+    customColor: "Custom colour: {{mark}}",
     colors: {
+      custom: "Custom",
       yellow: "Yellow",
       orange: "Orange",
       red: "Red",

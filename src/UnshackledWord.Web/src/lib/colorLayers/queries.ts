@@ -1,6 +1,7 @@
-import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { bibleApi } from "@/lib/bible/api";
 import { retryUnlessRateLimited } from "@/lib/queryClient";
 import { colorLayerApi, colorLayerKeys } from "./api";
 import type { ColorLayer } from "./types";
@@ -63,3 +64,12 @@ export function keepColorLayer(client: QueryClient, layer: ColorLayer, userId: n
   void client.invalidateQueries({ queryKey: colorLayerKeys.chapters });
   void client.invalidateQueries({ queryKey: colorLayerKeys.spans });
 }
+
+/** The lexicon entry of a rule's Strong's number; an entry never changes while the app runs. */
+export const strongsQuery = (strongs: string) =>
+  queryOptions({
+    queryKey: ["colorLayers", "strongs", strongs],
+    queryFn: ({ signal }) => bibleApi.strongsSummary(strongs, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });

@@ -3,12 +3,11 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { bibleApi } from "@/lib/bible/api";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { colorLayerApi, colorLayerKeys } from "@/lib/colorLayers/api";
 import { colorErrorMessage } from "@/lib/colorLayers/errors";
-import { keepColorLayer } from "@/lib/colorLayers/queries";
+import { keepColorLayer, strongsQuery } from "@/lib/colorLayers/queries";
 import {
   COLOR_WORD_CLASSES,
   type ColorHit,
@@ -223,7 +222,7 @@ export function ColorRuleForm({
         <KeyList
           label={t("colorLayers.rule.keys")}
           keys={targets.keys}
-          onChange={(keys) => change((current) => ({ ...current, keys }))}
+          onChange={(update) => change((current) => ({ ...current, keys: update(current.keys) }))}
         />
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {COLOR_WORD_CLASSES.map((wordClass) => (
@@ -245,7 +244,9 @@ export function ColorRuleForm({
       <KeyList
         label={t("colorLayers.rule.except")}
         keys={targets.excludedKeys}
-        onChange={(excludedKeys) => change((current) => ({ ...current, excludedKeys }))}
+        onChange={(update) =>
+          change((current) => ({ ...current, excludedKeys: update(current.excludedKeys) }))
+        }
       />
       <div className="flex flex-wrap items-center gap-3">
         <Select
@@ -351,21 +352,33 @@ const toggled = (classes: ColorWordClass[], wordClass: ColorWordClass, on: boole
 interface KeyListProps {
   label: string;
   keys: readonly string[];
-  onChange: (keys: string[]) => void;
+  /** Gets the keys as they are now: entries picked in quick succession must not undo each other. */
+  onChange: (update: (keys: string[]) => string[]) => void;
 }
 
 /** The chosen Strong's numbers, and the search that adds one. */
 function KeyList({ label, keys, onChange }: KeyListProps) {
   const { remove } = useStableCallbacks({
-    remove: (strongs: string) => onChange(keys.filter((other) => other !== strongs)),
+    remove: (strongs: string) =>
+      onChange((current) => current.filter((other) => other !== strongs)),
   });
   const add = (value: StrongsKeyValue | null) => {
-    if (value && !keys.includes(value.strongs)) onChange([...keys, value.strongs]);
+    if (!value) return;
+    onChange((current) =>
+      current.includes(value.strongs) ? current : [...current, value.strongs],
+    );
   };
   return (
     <div className="flex flex-col gap-1">
       <div className="md:max-w-md">
-        <StrongsKeyPicker source="public" label={label} value={null} onChange={add} />
+        <StrongsKeyPicker
+          source="public"
+          label={label}
+          value={null}
+          onChange={add}
+          picked={keys}
+          onUnpick={remove}
+        />
       </div>
       {keys.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label={label}>
@@ -386,12 +399,7 @@ const KeyChip = memo(function KeyChip({
   onRemove: (strongs: string) => void;
 }) {
   const { t } = useTranslation();
-  const entry = useQuery({
-    queryKey: ["colorLayers", "strongs", strongs],
-    queryFn: ({ signal }) => bibleApi.strongsSummary(strongs, signal),
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-  }).data;
+  const entry = useQuery(strongsQuery(strongs)).data;
   return (
     <li className="flex items-center gap-1 rounded-md border border-border bg-bg py-0.5 pr-1 pl-2 text-sm">
       <Link

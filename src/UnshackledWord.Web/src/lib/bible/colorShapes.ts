@@ -15,7 +15,11 @@ export const TAG_COLORS = [
   "brown",
   "grey",
 ] as const;
-export type TagColor = (typeof TAG_COLORS)[number];
+export type PaletteColor = (typeof TAG_COLORS)[number];
+/** A colour of the palette, or a user's own as `#rrggbb`. */
+export type TagColor = PaletteColor | `#${string}`;
+
+export const isCustomColor = (color: TagColor): color is `#${string}` => color.startsWith("#");
 
 /** The marks drawn on the surface, in the order of the style form. Bold and italic belong to the letters. */
 export const MARK_KINDS = [

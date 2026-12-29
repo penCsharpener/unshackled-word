@@ -28,7 +28,7 @@ public class ColorLayerValidatorsTests
     }
 
     [Fact]
-    public void Every_mark_takes_only_the_known_colour_names()
+    public void Every_mark_takes_only_a_known_colour_name_or_a_hex_colour()
     {
         Action<CreateColorStyleRequest, string>[] marks =
         [
@@ -38,12 +38,16 @@ public class ColorLayerValidatorsTests
 
         foreach (var set in marks)
         {
-            foreach (var color in new[] { "#ff0000", "Yellow", "" })
+            foreach (var color in new[] { "#FF0000", "#ff00", "#ff0000\n", "red;", "Yellow", "" })
             {
                 var request = new CreateColorStyleRequest { Name = "Engel", Bold = true };
                 set(request, color);
                 StyleIsValid(request).ShouldBeFalse();
             }
+
+            var own = new CreateColorStyleRequest { Name = "Engel" };
+            set(own, "#ff0000");
+            StyleIsValid(own).ShouldBeTrue();
         }
     }
 

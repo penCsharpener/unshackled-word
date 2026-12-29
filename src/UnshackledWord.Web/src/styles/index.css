@@ -3323,3 +3323,20 @@ main:has(> .book-layout) {
     transform: translateX(calc(var(--spacing) * -8));
   }
 }
+
+/*
+ * A user's own tag colour (`--uw-tag-custom`): hue kept, lightness bounded as in the palette, so text stays readable on
+ * an area and a line stays visible.
+ */
+@utility tag-custom-fill {
+  fill: oklch(from var(--uw-tag-custom) clamp(0.85, l, 0.93) min(c, 0.11) h);
+}
+@utility tag-custom-bg-fill {
+  background-color: oklch(from var(--uw-tag-custom) clamp(0.85, l, 0.93) min(c, 0.11) h);
+}
+@utility tag-custom-stroke {
+  stroke: oklch(from var(--uw-tag-custom) min(l, 0.55) c h);
+}
+@utility tag-custom-bg-line {
+  background-color: oklch(from var(--uw-tag-custom) min(l, 0.55) c h);
+}

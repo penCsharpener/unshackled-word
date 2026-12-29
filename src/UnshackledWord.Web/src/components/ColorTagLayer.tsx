@@ -6,14 +6,15 @@ import {
   measureWords,
 } from "@/lib/bible/colorMeasure";
 import {
+  type PaletteColor,
   type PlacedRun,
   type ShapeOptions,
-  type TagColor,
   type TagShape,
   tagShapes,
 } from "@/lib/bible/colorShapes";
+import { tagPaint } from "@/lib/colorLayers/paint";
 
-const FILL: Record<TagColor, string> = {
+const FILL: Record<PaletteColor, string> = {
   yellow: "fill-tag-yellow-fill",
   orange: "fill-tag-orange-fill",
   red: "fill-tag-red-fill",
@@ -26,7 +27,7 @@ const FILL: Record<TagColor, string> = {
   grey: "fill-tag-grey-fill",
 };
 
-const STROKE: Record<TagColor, string> = {
+const STROKE: Record<PaletteColor, string> = {
   yellow: "stroke-tag-yellow-line",
   orange: "stroke-tag-orange-line",
   red: "stroke-tag-red-line",
@@ -192,11 +193,24 @@ export const ColorTagLayer = memo(function ColorTagLayer({
 function Shape({ shape }: { shape: TagShape }) {
   if (shape.type === "area") {
     const { x, y, width, height, color } = shape;
-    return <rect x={x} y={y} width={width} height={height} className={FILL[color]} />;
+    return (
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        {...tagPaint(color, FILL, "tag-custom-fill")}
+      />
+    );
   }
   if (shape.type === "path") {
     return (
-      <path d={shape.d} fill="none" strokeWidth={shape.width} className={STROKE[shape.color]} />
+      <path
+        d={shape.d}
+        fill="none"
+        strokeWidth={shape.width}
+        {...tagPaint(shape.color, STROKE, "tag-custom-stroke")}
+      />
     );
   }
   const { x1, y1, x2, y2, width, dots, color } = shape;
@@ -209,7 +223,7 @@ function Shape({ shape }: { shape: TagShape }) {
       strokeWidth={width}
       strokeLinecap={dots === undefined ? undefined : "round"}
       strokeDasharray={dots === undefined ? undefined : `0 ${dots}`}
-      className={STROKE[color]}
+      {...tagPaint(color, STROKE, "tag-custom-stroke")}
     />
   );
 }

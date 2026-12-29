@@ -6378,7 +6378,9 @@ export const de = {
       bold: "Fett",
       italic: "Kursiv",
     },
+    customColor: "Eigene Farbe: {{mark}}",
     colors: {
+      custom: "Eigene",
       yellow: "Gelb",
       orange: "Orange",
       red: "Rot",

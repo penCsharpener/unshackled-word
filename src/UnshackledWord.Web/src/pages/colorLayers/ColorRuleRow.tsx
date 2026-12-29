@@ -1,7 +1,9 @@
-import { memo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { Fragment, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { ColorStyleSample } from "@/components/ColorStyleSample";
+import { strongsQuery } from "@/lib/colorLayers/queries";
 import type { ColorRule, ColorStyle } from "@/lib/colorLayers/types";
 
 export interface ColorRuleRowProps {
@@ -30,18 +32,25 @@ export const ColorRuleRow = memo(function ColorRuleRow({
 }: ColorRuleRowProps) {
   const { t } = useTranslation();
   const { id } = rule;
-  const name = [
-    ...rule.wordClasses.map((wordClass) => t(`colorLayers.rule.classes.${wordClass}`)),
-    ...rule.keys,
-  ].join(", ");
+  const keys = [...rule.keys, ...rule.excludedKeys];
+  const entries = useQueries({ queries: keys.map(strongsQuery) });
+  // the number stands in until the lemma is there, and for good if the lexicon has none
+  const lemmas = new Map(keys.map((key, index) => [key, entries[index]?.data?.lemma || key]));
+  const classes = rule.wordClasses.map((wordClass) => t(`colorLayers.rule.classes.${wordClass}`));
+  const name = [...classes, ...rule.keys.map((key) => lemmas.get(key))].join(", ");
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface p-4">
       {style && <ColorStyleSample marks={style} />}
       <div className="min-w-0 flex-1 basis-40">
-        <h3 className="break-words font-medium">{name}</h3>
+        <h3 className="break-words font-medium">
+          {classes.join(", ")}
+          {classes.length > 0 && rule.keys.length > 0 && ", "}
+          <Lemmas keys={rule.keys} lemmas={lemmas} />
+        </h3>
         {rule.excludedKeys.length > 0 && (
           <p className="break-words text-sm">
-            {t("colorLayers.rule.without", { keys: rule.excludedKeys.join(", ") })}
+            {t("colorLayers.rule.without", { keys: "" })}
+            <Lemmas keys={rule.excludedKeys} lemmas={lemmas} />
           </p>
         )}
         <p className="text-sm text-fg-muted">
@@ -88,3 +97,21 @@ export const ColorRuleRow = memo(function ColorRuleRow({
     </div>
   );
 });
+
+/** The lemmas of the keys, each with its Strong's number as hover tip. */
+function Lemmas({
+  keys,
+  lemmas,
+}: {
+  keys: readonly string[];
+  lemmas: ReadonlyMap<string, string>;
+}) {
+  return keys.map((key, index) => (
+    <Fragment key={key}>
+      {index > 0 && ", "}
+      <span title={key} className="font-original">
+        {lemmas.get(key)}
+      </span>
+    </Fragment>
+  ));
+}

@@ -32,6 +32,12 @@ export interface StrongsKeyPickerProps {
    * maintainers. Default: the maintainer endpoints.
    */
   source?: "maintainer" | "public";
+  /**
+   * Several entries: the keys already chosen. The list then stays open after a pick, marks them, and picking a marked
+   * one calls `onUnpick`; `value` stays null.
+   */
+  picked?: readonly string[];
+  onUnpick?: (key: string) => void;
 }
 
 /** A lexicon entry by its key; rejects with 404 when there is none. */
@@ -71,6 +77,8 @@ export function StrongsKeyPicker({
   onChange,
   invalid,
   source = "maintainer",
+  picked,
+  onUnpick,
 }: StrongsKeyPickerProps) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -150,18 +158,23 @@ export function StrongsKeyPicker({
     detail: h.detail || undefined,
     trailing: h.count,
     dimmed: h.dimmed,
+    checked: picked?.includes(h.strongs),
   }));
-  const open = listOpen && text.trim().length > 0 && !checking;
+  const open = listOpen && text.trim().length > 0 && (picked !== undefined || !checking);
 
   const pick = (index: number) => {
     const hit = hits[index];
     if (!hit) return;
+    if (picked?.includes(hit.strongs)) {
+      onUnpick?.(hit.strongs);
+      return;
+    }
     setChecking(true);
     setError("");
     lookup(source, hit.strongs).then(
       (entry) => {
         setChecking(false);
-        setText("");
+        if (picked === undefined) setText("");
         onChange(entry);
       },
       (err: unknown) => {
