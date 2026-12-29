@@ -93,6 +93,8 @@ export function ColorRuleForm({
   const [onlyExceptions, setOnlyExceptions] = useState(false);
   const [page, setPage] = useState(1);
   const [problem, setProblem] = useState("");
+  /** The pair of buttons last used: the message of a failed save shows next to it. */
+  const [usedTop, setUsedTop] = useState(false);
 
   const style = layer.styles.find((other) => other.id === styleId);
   const marks: ColorMarks = style ?? NO_STYLE;
@@ -180,11 +182,34 @@ export function ColorRuleForm({
     },
   });
 
-  const submit = () => {
+  const submit = (top: boolean) => {
+    setUsedTop(top);
     const missing = !hasTargets ? "targetsMissing" : !style ? "styleMissing" : undefined;
     setProblem(missing ? t(`colorLayers.rule.${missing}`) : "");
     if (!missing && style) save.mutate(style.id);
   };
+
+  // above and below the hits, which can be long
+  const actions = (top: boolean) => (
+    <>
+      <FormError
+        message={
+          top === (usedTop && hasTargets)
+            ? problem ||
+              (save.isError ? colorErrorMessage(save.error, t("colorLayers.saveFailed")) : "")
+            : ""
+        }
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" disabled={save.isPending} onClick={() => submit(top)}>
+          {t("colorLayers.save")}
+        </Button>
+        <Button disabled={save.isPending} onClick={onCancel}>
+          {t("colorLayers.cancel")}
+        </Button>
+      </div>
+    </>
+  );
 
   const title = t(rule ? "colorLayers.rule.editTitle" : "colorLayers.rule.newTitle");
   return (
@@ -251,6 +276,8 @@ export function ColorRuleForm({
         />
       )}
 
+      {hasTargets && actions(true)}
+
       {!hasTargets ? (
         <p className="text-sm text-fg-muted">{t("colorLayers.rule.noTargets")}</p>
       ) : (
@@ -313,20 +340,7 @@ export function ColorRuleForm({
         </div>
       )}
 
-      <FormError
-        message={
-          problem ||
-          (save.isError ? colorErrorMessage(save.error, t("colorLayers.saveFailed")) : "")
-        }
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={save.isPending} onClick={submit}>
-          {t("colorLayers.save")}
-        </Button>
-        <Button disabled={save.isPending} onClick={onCancel}>
-          {t("colorLayers.cancel")}
-        </Button>
-      </div>
+      {actions(false)}
     </section>
   );
 }

@@ -142,7 +142,11 @@ describe("colour layers: rules", () => {
     await user.click(colorSwitch(2));
     expect(colorSwitch(2)).not.toBeChecked();
     await user.selectOptions(screen.getByRole("combobox", { name: /Stil/ }), "1");
-    await user.click(button("Speichern"));
+    // above and below the hits
+    const [top, bottom] = screen.getAllByRole("button", { name: "Speichern" });
+    expect(bottom).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "Abbrechen" })).toHaveLength(2);
+    if (top) await user.click(top);
     await waitFor(() => {
       const create = sent("POST").find((call) => call.url === "/colorLayers/3/bulkTags");
       expect(create?.body).toEqual({
