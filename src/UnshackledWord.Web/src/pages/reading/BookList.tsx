@@ -74,11 +74,11 @@ const BookRow = memo(function BookRow({
           aria-label={t("reading.overview.bookCheck", { name })}
           disabled={disabled}
           onClick={() => onMark(bookId, undefined, !full)}
-          className="size-11 shrink-0 p-0"
+          className="size-11 shrink-0 p-0!"
         >
           <span
             aria-hidden="true"
-            className={`flex size-5 items-center justify-center rounded-sm border font-semibold ${
+            className={`flex size-5 shrink-0 items-center justify-center rounded-sm border font-semibold ${
               state ? "border-read text-read" : "border-border"
             }`}
           >
