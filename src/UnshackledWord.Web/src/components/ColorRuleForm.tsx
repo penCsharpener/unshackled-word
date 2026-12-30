@@ -2,13 +2,20 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { hasWriteRole } from "@/lib/auth/roles";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { colorLayerApi, colorLayerKeys } from "@/lib/colorLayers/api";
 import { toggleKeys } from "@/lib/colorLayers/chapterKeys";
 import { colorErrorMessage } from "@/lib/colorLayers/errors";
-import { useColorGroups } from "@/lib/colorLayers/groups";
+import {
+  type ColorGroup,
+  colorGroupApi,
+  colorGroupKeys,
+  useColorGroups,
+} from "@/lib/colorLayers/groups";
 import { keepColorLayer } from "@/lib/colorLayers/queries";
 import {
   COLOR_WORD_CLASSES,
@@ -34,6 +41,8 @@ import { Pagination } from "./Pagination";
 import { Select } from "./Select";
 import { StrongsKeyChips } from "./StrongsKeyChips";
 import { Switch } from "./Switch";
+import { TextField } from "./TextField";
+import { useToast } from "./Toast";
 
 const PREVIEW_DEBOUNCE_MS = 400;
 /** Strong's numbers of the counts shown before "show all": a word class has thousands. */
@@ -80,7 +89,9 @@ export function ColorRuleForm({
 }: ColorRuleFormProps) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
-  const userId = useAuth().user?.userId ?? null;
+  const { user } = useAuth();
+  const userId = user?.userId ?? null;
+  const maintainer = hasWriteRole(user);
   const books = useBibleStructure().data;
   const [targets, setTargets] = useState<ColorRuleTargets>(() => ({
     wordClasses: rule?.wordClasses ?? [],
@@ -251,6 +262,19 @@ export function ColorRuleForm({
             </Switch>
           ))}
         </div>
+        {maintainer && targets.keys.length > 0 && (
+          <SaveAsGroup
+            keys={targets.keys}
+            onSaved={(group) =>
+              // the numbers now come from the group, so the rule does not list them twice
+              change((current) => ({
+                ...current,
+                keys: current.keys.filter((key) => !group.keys?.includes(key)),
+                groupIds: [...current.groupIds, group.id],
+              }))
+            }
+          />
+        )}
         <GroupChoice
           chosen={targets.groupIds}
           onChange={(update) =>
@@ -365,6 +389,69 @@ export function ColorRuleForm({
 
 const toggled = (classes: ColorWordClass[], wordClass: ColorWordClass, on: boolean) =>
   on ? [...classes, wordClass] : classes.filter((other) => other !== wordClass);
+
+/** Makes a word group of the rule's numbers (roadmap 0045.4). Maintainers only; the group is saved at once. */
+function SaveAsGroup({
+  keys,
+  onSaved,
+}: {
+  keys: readonly string[];
+  onSaved: (group: ColorGroup) => void;
+}) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [name, setName] = useState<string>();
+  const create = useMutation({
+    mutationFn: (chosen: string) => colorGroupApi.create({ name: chosen, keys: [...keys] }),
+    onSuccess: (group) => {
+      // the list first: the chip of the group needs its name
+      client.setQueryData<ColorGroup[]>(colorGroupKeys.list, (groups) => [
+        ...(groups ?? []),
+        group,
+      ]);
+      void client.invalidateQueries({ queryKey: colorGroupKeys.list });
+      toast.show(t("colorGroups.saved", { name: group.name }));
+      setName(undefined);
+      onSaved(group);
+    },
+  });
+
+  if (name === undefined) {
+    return (
+      <Button size="sm" className="self-start" onClick={() => setName("")}>
+        {t("colorLayers.rule.saveAsGroup")}
+      </Button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-border bg-bg p-3 md:max-w-md">
+      <TextField
+        label={t("colorGroups.name")}
+        value={name}
+        maxLength={60}
+        required={false}
+        onChange={setName}
+      />
+      <FormError
+        message={create.isError ? describeApiError(create.error, t("colorGroups.saveFailed")) : ""}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={create.isPending || !name.trim()}
+          onClick={() => create.mutate(name.trim())}
+        >
+          {t("colorLayers.rule.createGroup")}
+        </Button>
+        <Button size="sm" disabled={create.isPending} onClick={() => setName(undefined)}>
+          {t("colorLayers.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 /** The word groups of the rule, and the choice that adds one; nothing while there is no group. */
 function GroupChoice({

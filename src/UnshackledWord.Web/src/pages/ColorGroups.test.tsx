@@ -56,4 +56,10 @@ describe("word groups", () => {
     expect(await screen.findByRole("link", { name: "Flüche" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "Neue Wortgruppe" })).toBeNull();
   });
+
+  it("has its texts", async () => {
+    open("/color-groups", ["Maintainer"]);
+    expect(await screen.findByRole("link", { name: "Neue Wortgruppe" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Wortgruppen" })).toBeVisible();
+  });
 });

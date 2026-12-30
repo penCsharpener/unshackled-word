@@ -162,6 +162,34 @@ describe("colour layers: rules", () => {
     expect(sent("PUT")).toHaveLength(0);
   });
 
+  it("turns the numbers of a rule into a word group, for maintainers", async () => {
+    const user = userEvent.setup();
+    const group = { id: 7, name: "Flüche", keyCount: 1, ruleCount: 0, keys: ["H1"] };
+    let made = false;
+    const sent = show([{ ...rule, wordClasses: [], keys: ["H1"] }], {
+      "GET /auth/me": () => json({ ...me, roles: ["Maintainer"] }),
+      "GET /colorGroups": () => json({ groups: made ? [group] : [] }),
+      "POST /colorGroups": () => {
+        made = true;
+        return json(group, 201);
+      },
+      "GET /bible/strongs/H1": () => json({ strongs: "H1", lemma: "אָב" }),
+    });
+    await openTab(user);
+    await user.click(await screen.findByRole("button", { name: /bearbeiten/ }));
+    await user.click(await screen.findByRole("button", { name: "Als Gruppe speichern" }));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Flüche");
+    await user.click(button("Gruppe anlegen"));
+
+    expect(
+      await screen.findByRole("button", { name: /Wortgruppe Flüche entfernen/ }),
+    ).toBeVisible();
+    expect(sent("POST").find((call) => call.url === "/colorGroups")?.body).toEqual({
+      name: "Flüche",
+      keys: ["H1"],
+    });
+  });
+
   it("stores an exception of a saved rule at once and renders only its row (render count)", async () => {
     const user = userEvent.setup();
     const sent = show([rule], {
