@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { pageSize } from "@/lib/bible/bookLayout";
 import {
   BOOK_LIMITS,
@@ -27,7 +26,7 @@ import type { ColorLayer } from "@/lib/colorLayers/types";
 import { geometryOf } from "@/lib/printLayouts/editionPages";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { Button, buttonClasses } from "./Button";
+import { Button } from "./Button";
 import { HeaderMenu } from "./HeaderMenu";
 import { Select } from "./Select";
 import { Switch } from "./Switch";
@@ -267,34 +266,17 @@ function BookSettings({ chapter }: { chapter?: OpenChapter }) {
   );
 }
 
-/** Which layer, and the way to the layer pages (roadmap 0044). */
-function ColorLayerChoice({
-  layers,
-  active,
-  close,
-}: {
-  layers: readonly ColorLayer[];
-  active: number;
-  close: () => void;
-}) {
+/** Which layer (roadmap 0044); the layer pages are in the main menu. */
+function ColorLayerChoice({ layers, active }: { layers: readonly ColorLayer[]; active: number }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-2 px-2 pb-1">
-      {layers.length > 0 && (
-        <Select
-          label={t("bible.colorTags.layer")}
-          value={String(active)}
-          options={layers.map((l) => ({ value: String(l.id), label: l.name }))}
-          onChange={(value) => setActiveColorLayer(Number(value))}
-        />
-      )}
-      <Link
-        to="/color-layers"
-        className={buttonClasses({ variant: "ghost", size: "sm" })}
-        onClick={close}
-      >
-        {t("bible.colorTags.manage")}
-      </Link>
+      <Select
+        label={t("bible.colorTags.layer")}
+        value={String(active)}
+        options={layers.map((l) => ({ value: String(l.id), label: l.name }))}
+        onChange={(value) => setActiveColorLayer(Number(value))}
+      />
     </div>
   );
 }
@@ -376,10 +358,10 @@ export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
       ]}
       footer={
         view === "book" || active !== undefined
-          ? (close) => (
+          ? () => (
               <>
-                {active !== undefined && (
-                  <ColorLayerChoice layers={layers} active={active} close={close} />
+                {active !== undefined && layers.length > 0 && (
+                  <ColorLayerChoice layers={layers} active={active} />
                 )}
                 {view === "book" && <BookSettings chapter={chapter} />}
               </>
