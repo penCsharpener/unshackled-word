@@ -143,7 +143,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true   # trust X-Forwarded-Proto/-For from the proxy
     volumes:
-      - dataprotection:/home/app/.aspnet           # see §6: keeps sessions valid across restarts
+      - dataprotection:/home/ubuntu/.aspnet        # see §6: keeps sessions valid across restarts
 
   mailpit:
     profiles: ["dev"]                # never started in production
@@ -239,12 +239,17 @@ What the services do:
 
 ### Session keys
 
-The API uses ASP.NET cookie authentication, whose cookies are encrypted with Data Protection keys. The code does not configure key persistence, so in a container the keys live in `/home/app/.aspnet/DataProtection-Keys` and are lost with the container: **every deploy would log everyone out**. The `dataprotection` volume in `compose.prod.yml` fixes this without a code change. If the volume is created root-owned, make it writable for UID 1654 once:
+The API uses ASP.NET cookie authentication, whose cookies are encrypted with Data Protection keys. The code does not configure key persistence, so the keys live in `$HOME/.aspnet/DataProtection-Keys` inside the container and are lost with it: **every deploy would log everyone out**. The `dataprotection` volume in `compose.prod.yml` fixes this without a code change.
+
+`compose.yml` runs the API as `user: "1000:1000"`. In the .NET image that is the user `ubuntu`, so the mount target is `/home/ubuntu/.aspnet` (not `/home/app/.aspnet`, the home of the image's default UID 1654). A new named volume is root-owned there: make it writable for UID 1000 once, also when switching from the old target:
 
 ```bash
 docker compose -f compose.yml -f compose.prod.yml run --rm --user root --entrypoint sh unshackledword.tooling.webapi \
-  -c "mkdir -p /home/app/.aspnet && chown -R 1654:1654 /home/app/.aspnet"
+  -c "chown -R 1000:1000 /home/ubuntu/.aspnet"
+docker compose -f compose.yml -f compose.prod.yml restart unshackledword.tooling.webapi
 ```
+
+With a bind mount instead of the named volume, create the host folder first and give it to `1000:1000` (`chown -R 1000:1000 <folder>`, mode `700`). To check: after a login the folder holds `DataProtection-Keys/key-*.xml`.
 
 ### Personal AI keys
 
