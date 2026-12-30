@@ -59,6 +59,6 @@ over a word class), in `ColorRuleMatcher` and in `ColorRuleSql`.
 - Main menu "Wortgruppen", page `/color-groups` (list) and `/color-groups/:id` (name, description, keys, rules that use it).
 - Keys are filled with the existing Strong's search and `ColorRuleChapterBox`; lemmas shown, number as hover tip.
 - Rule editor: a choice "Wortgruppe hinzufügen" below the word classes, chosen groups as removable chips.
-- One new shared component: `StrongsKeyList` (search plus chips), moved out of `ColorRuleForm`. Page parts are page-local.
+- One new shared component: `StrongsKeyChips` (search plus chips; `StrongsKeyList` was taken), moved out of `ColorRuleForm`. Page parts are page-local.
 - "Als Gruppe speichern" on a rule's keys, for maintainers.
 - Without the role the pages are read-only.

@@ -13,6 +13,8 @@ import { BiblePage } from "@/pages/BiblePage";
 import { BulkReplacePage } from "@/pages/BulkReplacePage";
 import { ChangePasswordPage } from "@/pages/ChangePasswordPage";
 import { ChapterPage } from "@/pages/ChapterPage";
+import { ColorGroupPage } from "@/pages/ColorGroupPage";
+import { ColorGroupsPage } from "@/pages/ColorGroupsPage";
 import { ColorLayerPage } from "@/pages/ColorLayerPage";
 import { ColorLayersPage } from "@/pages/ColorLayersPage";
 import { DataQualityPage } from "@/pages/DataQualityPage";
@@ -70,6 +72,8 @@ export const router = createBrowserRouter([
       { path: "learn/:course", element: <StudySessionPage /> },
       { path: "color-layers", element: <ColorLayersPage /> },
       { path: "color-layers/:id", element: <ColorLayerPage /> },
+      { path: "color-groups", element: <ColorGroupsPage /> },
+      { path: "color-groups/:id", element: <ColorGroupPage /> },
       { path: "print-layouts", element: <PrintLayoutsPage /> },
       { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
       { path: "print-layouts/:id", element: <PrintLayoutPage /> },

@@ -11,4 +11,4 @@ Folder roadmap: open only the file you need.
 
 ## Status (2026-12-30)
 
-0045.1 implemented (0.30.0, migration 0091). The rest is open.
+0045.1 and 0045.2 implemented (0.30.0, 0.30.1, migration 0091). The rest is open.

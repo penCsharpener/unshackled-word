@@ -85,6 +85,7 @@ function AppShellContent() {
               { key: "grammar", to: "/grammar", label: t("nav.grammar") },
               { key: "printLayouts", to: "/print-layouts", label: t("nav.printLayouts") },
               { key: "colorLayers", to: "/color-layers", label: t("nav.colorLayers") },
+              { key: "colorGroups", to: "/color-groups", label: t("nav.colorGroups") },
             ]}
           />
           {/* The book picker (BookChapterPicker) renders here: in the middle, empty on pages without one. */}

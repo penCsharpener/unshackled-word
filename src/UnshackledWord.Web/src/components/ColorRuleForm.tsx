@@ -1,14 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { colorLayerApi, colorLayerKeys } from "@/lib/colorLayers/api";
 import { toggleKeys } from "@/lib/colorLayers/chapterKeys";
 import { colorErrorMessage } from "@/lib/colorLayers/errors";
-import { keepColorLayer, strongsQuery } from "@/lib/colorLayers/queries";
+import { keepColorLayer } from "@/lib/colorLayers/queries";
 import {
   COLOR_WORD_CLASSES,
   type ColorHit,
@@ -21,7 +20,6 @@ import {
   type ColorRuleTargets,
   type ColorWordClass,
 } from "@/lib/colorLayers/types";
-import type { StrongsKeyValue } from "@/lib/composition/review";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { Button } from "./Button";
@@ -32,7 +30,7 @@ import { ColorStyleSample } from "./ColorStyleSample";
 import { FormError } from "./FormError";
 import { Pagination } from "./Pagination";
 import { Select } from "./Select";
-import { StrongsKeyPicker } from "./StrongsKeyPicker";
+import { StrongsKeyChips } from "./StrongsKeyChips";
 import { Switch } from "./Switch";
 
 const PREVIEW_DEBOUNCE_MS = 400;
@@ -226,7 +224,7 @@ export function ColorRuleForm({
       {heading && <h3 className="text-lg font-semibold">{title}</h3>}
       <fieldset className="flex flex-col gap-2">
         <legend className="pb-1 text-sm font-medium">{t("colorLayers.rule.what")}</legend>
-        <KeyList
+        <StrongsKeyChips
           label={t("colorLayers.rule.keys")}
           keys={targets.keys}
           onChange={(update) => change((current) => ({ ...current, keys: update(current.keys) }))}
@@ -249,7 +247,7 @@ export function ColorRuleForm({
           ))}
         </div>
       </fieldset>
-      <KeyList
+      <StrongsKeyChips
         label={t("colorLayers.rule.except")}
         keys={targets.excludedKeys}
         onChange={(update) =>
@@ -356,78 +354,6 @@ export function ColorRuleForm({
 
 const toggled = (classes: ColorWordClass[], wordClass: ColorWordClass, on: boolean) =>
   on ? [...classes, wordClass] : classes.filter((other) => other !== wordClass);
-
-interface KeyListProps {
-  label: string;
-  keys: readonly string[];
-  /** Gets the keys as they are now: entries picked in quick succession must not undo each other. */
-  onChange: (update: (keys: string[]) => string[]) => void;
-}
-
-/** The chosen Strong's numbers, and the search that adds one. */
-function KeyList({ label, keys, onChange }: KeyListProps) {
-  const { remove } = useStableCallbacks({
-    remove: (strongs: string) =>
-      onChange((current) => current.filter((other) => other !== strongs)),
-  });
-  const add = (value: StrongsKeyValue | null) => {
-    if (!value) return;
-    onChange((current) =>
-      current.includes(value.strongs) ? current : [...current, value.strongs],
-    );
-  };
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="md:max-w-md">
-        <StrongsKeyPicker
-          source="public"
-          label={label}
-          value={null}
-          onChange={add}
-          picked={keys}
-          onUnpick={remove}
-        />
-      </div>
-      {keys.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label={label}>
-          {keys.map((key) => (
-            <KeyChip key={key} strongs={key} onRemove={remove} />
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-const KeyChip = memo(function KeyChip({
-  strongs,
-  onRemove,
-}: {
-  strongs: string;
-  onRemove: (strongs: string) => void;
-}) {
-  const { t } = useTranslation();
-  const entry = useQuery(strongsQuery(strongs)).data;
-  return (
-    <li className="flex items-center gap-1 rounded-md border border-border bg-bg py-0.5 pr-1 pl-2 text-sm">
-      <Link
-        to={`/bible/strongs/${encodeURIComponent(strongs)}`}
-        className="text-accent hover:underline"
-      >
-        {strongs}
-        {entry?.lemma && <span className="font-original"> {entry.lemma}</span>}
-      </Link>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label={t("colorLayers.rule.removeKey", { key: strongs })}
-        onClick={() => onRemove(strongs)}
-      >
-        <span aria-hidden="true">✕</span>
-      </Button>
-    </li>
-  );
-});
 
 /** Source and German words per testament and per Strong's number, and the notice about a testament without a hit. */
 const HitCounts = memo(function HitCounts({ data }: { data: ColorRulePreview }) {
