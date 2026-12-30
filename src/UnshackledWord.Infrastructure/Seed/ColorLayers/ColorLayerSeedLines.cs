@@ -88,6 +88,9 @@ public sealed class ColorBulkTagSeedLine
 
     /// <summary>Occurrences left out, as <see cref="ColorSpanSeedLine.Words"/>.</summary>
     public string Exceptions { get; set; } = string.Empty;
+
+    /// <summary>Seed keys of the word groups the rule names (roadmap 0045.5).</summary>
+    public string Groups { get; set; } = string.Empty;
 }
 
 public sealed class ColorBulkTagSeedLineMap : ClassMap<ColorBulkTagSeedLine>
@@ -100,5 +103,27 @@ public sealed class ColorBulkTagSeedLineMap : ClassMap<ColorBulkTagSeedLine>
         Map(x => x.Keys).Index(3).Name("Keys");
         Map(x => x.ExcludedKeys).Index(4).Name("ExcludedKeys");
         Map(x => x.Exceptions).Index(5).Name("Exceptions");
+        // files written before the word groups have no such column
+        Map(x => x.Groups).Index(6).Name("Groups").Optional();
+    }
+}
+
+/// <summary>One line of <c>color-layers/groups.csv</c>: a word group; the numbers are separated by spaces. Neither creator nor times.</summary>
+public sealed class ColorGroupSeedLine
+{
+    public string SeedKey { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Keys { get; set; } = string.Empty;
+}
+
+public sealed class ColorGroupSeedLineMap : ClassMap<ColorGroupSeedLine>
+{
+    public ColorGroupSeedLineMap()
+    {
+        Map(x => x.SeedKey).Index(0).Name("SeedKey");
+        Map(x => x.Name).Index(1).Name("Name");
+        Map(x => x.Description).Index(2).Name("Description");
+        Map(x => x.Keys).Index(3).Name("Keys");
     }
 }

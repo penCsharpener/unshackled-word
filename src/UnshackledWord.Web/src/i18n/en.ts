@@ -2714,6 +2714,7 @@ export const en: Translation = {
         styles: "Styles",
         spans: "Tags",
         bulkTags: "Rules",
+        groups: "Word groups",
       },
       lists: {
         conflicts: "Changed here and kept",

@@ -34,7 +34,8 @@ public class ColorLayerSeedFileTests
         Text(ColorLayerSeedFiles.Serialize(Array.Empty<ColorStyleSeedLine>()))
             .ShouldBe("Layer,Style,Name,Background,Brackets,Quotes,QuotesDouble,Underline,DottedUnderline,Box,Circle,MarginLine,Bold,Italic\n");
         Text(ColorLayerSeedFiles.Serialize(Array.Empty<ColorSpanSeedLine>())).ShouldBe("Layer,Style,Book,Chapter,Words,German\n");
-        Text(ColorLayerSeedFiles.Serialize(Array.Empty<ColorBulkTagSeedLine>())).ShouldBe("Layer,Style,Classes,Keys,ExcludedKeys,Exceptions\n");
+        Text(ColorLayerSeedFiles.Serialize(Array.Empty<ColorBulkTagSeedLine>())).ShouldBe("Layer,Style,Classes,Keys,ExcludedKeys,Exceptions,Groups\n");
+        Text(ColorLayerSeedFiles.Serialize(Array.Empty<ColorGroupSeedLine>())).ShouldBe("SeedKey,Name,Description,Keys\n");
     }
 
     [Theory]
@@ -51,6 +52,18 @@ public class ColorLayerSeedFileTests
         read.Styles.ToList().ShouldBeEquivalentTo(data.Styles.ToList());
         read.Spans.ToList().ShouldBeEquivalentTo(data.Spans.ToList());
         read.BulkTags.ToList().ShouldBeEquivalentTo(data.BulkTags.ToList());
+    }
+
+    [Fact]
+    public void A_rule_may_name_only_a_group_of_the_files()
+    {
+        var data = Data() with { Groups = [new ColorGroupSeedLine { SeedKey = Key, Name = "Flüche", Keys = "H0779" }] };
+        data.BulkTags[0].Classes = "";
+        data.BulkTags[0].Keys = "";
+        data.BulkTags[0].Groups = Key;
+
+        ColorLayerSeedFiles.Validate(data);
+        Should.Throw<InvalidDataException>(() => ColorLayerSeedFiles.Validate(data with { Groups = [] })).Message.ShouldContain("unknown word group");
     }
 
     public static TheoryData<string, Action<ColorLayerSeedData>> Broken => new()

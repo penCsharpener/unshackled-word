@@ -48,7 +48,7 @@ public sealed class ColorLayerSeedService
     {
         layout ??= RequireRepoLayout();
         using var connection = await _factory.CreateDbConnectionAsync(token);
-        // one snapshot, so that the four files belong together
+        // one snapshot, so that the files belong together
         using var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
 
         return await ExportAsync(connection, transaction, layout, progress, token);
@@ -68,6 +68,7 @@ public sealed class ColorLayerSeedService
             await WriteAsync(layout, SeedLayout.ColorStylesPath, data.Styles.Count, ColorLayerSeedFiles.Serialize(data.Styles), token),
             await WriteAsync(layout, SeedLayout.ColorSpansPath, data.Spans.Count, ColorLayerSeedFiles.Serialize(data.Spans), token),
             await WriteAsync(layout, SeedLayout.ColorBulkTagsPath, data.BulkTags.Count, ColorLayerSeedFiles.Serialize(data.BulkTags), token),
+            await WriteAsync(layout, SeedLayout.ColorGroupsPath, data.Groups.Count, ColorLayerSeedFiles.Serialize(data.Groups), token),
         ];
         var manifest = await _manifestStore.ReadAsync(layout.ManifestPath, token) ?? new SeedManifest();
         manifest.ColorLayers = new SeedKind { SeedVersion = SeedVersion.Compute(entries), Rows = entries.Sum(e => e.Rows), Files = entries };
@@ -77,11 +78,13 @@ public sealed class ColorLayerSeedService
             data.Styles.Count, data.Spans.Count, data.BulkTags.Count);
         progress?.Report($"Wrote {data.Layers.Count} colour layers to seed/{SeedLayout.ColorLayersFolder}");
 
-        return new SeedStepReport { Kind = ColorLayerSeed.Kind, Action = "export", SeedVersion = manifest.ColorLayers.SeedVersion }
+        var report = new SeedStepReport { Kind = ColorLayerSeed.Kind, Action = "export", SeedVersion = manifest.ColorLayers.SeedVersion }
             .WithCount(ColorLayerSeed.LayersCount, data.Layers.Count)
             .WithCount(ColorLayerSeed.StylesCount, data.Styles.Count)
             .WithCount(ColorLayerSeed.SpansCount, data.Spans.Count)
             .WithCount(ColorLayerSeed.BulkTagsCount, data.BulkTags.Count);
+
+        return data.Groups.Count > 0 ? report.WithCount(ColorLayerSeed.GroupsCount, data.Groups.Count) : report;
     }
 
     private async Task<SeedFileEntry> WriteAsync(SeedLayout layout, string relativePath, int rows, (byte[] Bytes, string Sha256) file, CancellationToken token)
@@ -114,7 +117,11 @@ public sealed class ColorLayerSeedService
             bytes.Add(await File.ReadAllBytesAsync(layout.Resolve(file), token));
         }
 
-        return ColorLayerSeedFiles.Parse(bytes[0], bytes[1], bytes[2], bytes[3]);
+        // seeds written before the word groups have no file of them
+        var groups = layout.Resolve(SeedLayout.ColorGroupsPath);
+
+        return ColorLayerSeedFiles.Parse(bytes[0], bytes[1], bytes[2], bytes[3],
+            _fileService.FileExists(groups) ? await File.ReadAllBytesAsync(groups, token) : null);
     }
 
     /// <summary>Imports the files; <paramref name="dryRun"/> runs the same import and rolls it back, so the report shows what would change.</summary>

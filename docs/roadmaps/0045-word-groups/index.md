@@ -11,4 +11,6 @@ Folder roadmap: open only the file you need.
 
 ## Status (2026-12-30)
 
-0045.1 to 0045.3 implemented (0.30.0 to 0.30.2, migration 0091). The rest is open. Until 0045.5 the seed export leaves out groups, so a layer with a rule that names only a group does not export correctly.
+0045.1, 0045.2, 0045.3 and 0045.5 implemented (0.30.0 to 0.30.3, migration 0091). Open: 0045.4 and 0045.6.
+
+Deviations kept: one file `color-layers/groups.csv` instead of two; all groups are exported, used or not. A group changed here keeps its values on a later import (the change sets `CreatorUserId`); the import deletes no group.

@@ -63,7 +63,7 @@ Take either side, then run the check. The file hashes decide which side was righ
 
 ## Colour layers (`colorLayers`)
 
-`assets/seed/color-layers/` (CC0) holds the colour layers a maintainer picked for the seed (roadmap 0044.11). The repository ships the four files with their header only. No user, no time, no reason of hiding; `rows` is the sum of the files.
+`assets/seed/color-layers/` (CC0) holds the colour layers a maintainer picked for the seed (roadmap 0044.11). The repository ships the five files with their header only; `groups.csv` holds all word groups (roadmap 0045.5) and may be missing in seeds written before them. No user, no time, no reason of hiding; `rows` is the sum of the files.
 
 | File | Columns | Order |
 |---|---|---|

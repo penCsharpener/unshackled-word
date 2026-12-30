@@ -20,6 +20,7 @@ public static class ColorLayerSeed
     public const string StylesCount = "styles";
     public const string SpansCount = "spans";
     public const string BulkTagsCount = "bulkTags";
+    public const string GroupsCount = "groups";
 
     public const string Inserted = "inserted";
     public const string Updated = "updated";
@@ -115,6 +116,10 @@ public static class ColorLayerSeed
                                              , COALESCE((SELECT string_agg(k."StrongsKey", ' ' ORDER BY k."StrongsKey" COLLATE "C")
                                                          FROM "unshackled-word"."ColorBulkTagKeys" k
                                                          WHERE k."BulkTagId" = b."Id" AND k."Excluded"), '') "ExcludedKeys"
+                                             , COALESCE((SELECT string_agg(wg."SeedKey"::text, ' ' ORDER BY wg."SeedKey"::text COLLATE "C")
+                                                         FROM "unshackled-word"."ColorBulkTagGroups" bg
+                                                             JOIN "unshackled-word"."ColorWordGroups" wg ON wg."Id" = bg."GroupId"
+                                                         WHERE bg."BulkTagId" = b."Id"), '') "Groups"
                                              , COALESCE((SELECT string_agg(concat_ws('.', e."LxxRefId", e."Position", e."Occurrence", e."WordHash"), ' '
                                                                            ORDER BY e."LxxRefId", e."Position", e."Occurrence")
                                                          FROM "unshackled-word"."ColorBulkTagExceptions" e
@@ -124,7 +129,19 @@ public static class ColorLayerSeed
                                         ORDER BY st."Layer" COLLATE "C", b."SortOrder", b."Id"
                                         """;
 
-    /// <summary>The lines of the four files in their fixed order: the layers picked by a maintainer that are not hidden.</summary>
+    // every group: the library is kept by the maintainers, whether a picked layer uses a group or not
+    private const string GroupsSql = """
+                                     SELECT g."SeedKey"::text "SeedKey"
+                                          , g."Name"
+                                          , COALESCE(g."Description", '') "Description"
+                                          , COALESCE((SELECT string_agg(k."StrongsKey", ' ' ORDER BY k."StrongsKey" COLLATE "C")
+                                                      FROM "unshackled-word"."ColorWordGroupKeys" k
+                                                      WHERE k."GroupId" = g."Id"), '') "Keys"
+                                     FROM "unshackled-word"."ColorWordGroups" g
+                                     ORDER BY g."SeedKey"::text COLLATE "C"
+                                     """;
+
+    /// <summary>The lines of the files in their fixed order: the layers picked by a maintainer that are not hidden, and all word groups.</summary>
     public static async Task<ColorLayerSeedData> ReadAsync(IDbConnection connection, IDbTransaction? transaction, CancellationToken token = default) =>
         await ReadAsync(connection, transaction,
             (await connection.QueryAsync<int>(new CommandDefinition(PickedSql, null, transaction, cancellationToken: token))).ToArray(), token);
@@ -140,8 +157,14 @@ public static class ColorLayerSeed
             layer.Description = layer.Description.ReplaceLineEndings("\n");
         }
 
+        var groups = await Query<ColorGroupSeedLine>(GroupsSql);
+        foreach (var group in groups)
+        {
+            group.Description = group.Description.ReplaceLineEndings("\n");
+        }
+
         return new ColorLayerSeedData(layers, await Query<ColorStyleSeedLine>(StylesSql), await Query<ColorSpanSeedLine>(SpansSql),
-            await Query<ColorBulkTagSeedLine>(BulkTagsSql));
+            await Query<ColorBulkTagSeedLine>(BulkTagsSql)) { Groups = groups };
     }
 
     // ---- import ------------------------------------------------------------------------------------------------------------------
@@ -172,6 +195,9 @@ public static class ColorLayerSeed
         {
             return SeedStepReport.Skip(Kind, "import", SeedSkipReason.NoWords);
         }
+
+        // before the rules that name them
+        var groups = await ImportGroupsAsync(connection, transaction, data.Groups, token);
 
         var local = (await connection.QueryAsync<LocalLayer>(Command("""
             SELECT l."Id"
@@ -247,12 +273,103 @@ public static class ColorLayerSeed
             .WithCount(Unchanged, unchanged)
             .WithCount(Conflicts, conflicts.Count)
             .WithCount(Skipped, skipped.Count);
+        if (data.Groups.Count > 0)
+        {
+            report.WithCount(GroupsCount, groups.Written);
+        }
+        if (groups.Conflicts.Count > 0)
+        {
+            report.AddList(ConflictList, groups.Conflicts, name => name);
+        }
         if (conflicts.Count > 0)
         {
             report.AddList(ConflictList, conflicts, l => l.Name);
         }
 
         return skipped.Count > 0 ? report.AddList(SkippedList, skipped, s => s) : report;
+    }
+
+    /// <summary>
+    /// Adds new groups and brings imported ones up to date. A group made or changed here (it has a creator) stays as it is;
+    /// none is deleted.
+    /// </summary>
+    private static async Task<(int Written, List<string> Conflicts)> ImportGroupsAsync(IDbConnection connection, IDbTransaction transaction,
+        IReadOnlyList<ColorGroupSeedLine> groups, CancellationToken token)
+    {
+        const string find = """
+                            SELECT g."Id"
+                                 , g."CreatorUserId"
+                                 , g."Name"
+                                 , COALESCE(g."Description", '') "Description"
+                                 , COALESCE((SELECT string_agg(k."StrongsKey", ' ' ORDER BY k."StrongsKey" COLLATE "C")
+                                             FROM "unshackled-word"."ColorWordGroupKeys" k
+                                             WHERE k."GroupId" = g."Id"), '') "Keys"
+                            FROM "unshackled-word"."ColorWordGroups" g
+                            WHERE 1=1
+                                AND g."SeedKey" = @SeedKey::uuid
+                            FOR UPDATE
+                            """;
+        const string insert = """
+                              INSERT INTO "unshackled-word"."ColorWordGroups" ("SeedKey", "Name", "Description")
+                              VALUES (@SeedKey::uuid, @Name, NULLIF(@Description, ''))
+                              RETURNING "Id"
+                              """;
+        const string update = """
+                              UPDATE "unshackled-word"."ColorWordGroups"
+                              SET "Name" = @Name
+                                , "Description" = NULLIF(@Description, '')
+                              WHERE 1=1
+                                  AND "Id" = @Id;
+
+                              DELETE FROM "unshackled-word"."ColorWordGroupKeys"
+                              WHERE 1=1
+                                  AND "GroupId" = @Id
+                              """;
+        const string insertKeys = """
+                                  INSERT INTO "unshackled-word"."ColorWordGroupKeys" ("GroupId", "StrongsKey")
+                                  SELECT @Id
+                                       , k
+                                  FROM unnest(@Keys) AS k
+                                  """;
+
+        CommandDefinition Command(string sql, object parameters) => new(sql, parameters, transaction, cancellationToken: token);
+
+        var written = 0;
+        var conflicts = new List<string>();
+        foreach (var line in groups)
+        {
+            var keys = ColorLayerSeedFiles.List(line.Keys).Order(StringComparer.Ordinal).ToArray();
+            var local = await connection.QuerySingleOrDefaultAsync<(int Id, int? CreatorUserId, string Name, string Description, string Keys)?>(
+                Command(find, new { line.SeedKey }));
+            var same = local is { } l && l.Name == line.Name && l.Description.ReplaceLineEndings("\n") == line.Description && l.Keys == string.Join(' ', keys);
+            if (same)
+            {
+                continue;
+            }
+
+            if (local is { CreatorUserId: not null })
+            {
+                conflicts.Add(line.Name);
+
+                continue;
+            }
+
+            int id;
+            if (local is { } existing)
+            {
+                id = existing.Id;
+                await connection.ExecuteAsync(Command(update, new { Id = id, line.Name, line.Description }));
+            }
+            else
+            {
+                id = await connection.QuerySingleAsync<int>(Command(insert, new { line.SeedKey, line.Name, line.Description }));
+            }
+
+            await connection.ExecuteAsync(Command(insertKeys, new { Id = id, Keys = keys }));
+            written++;
+        }
+
+        return (written, conflicts);
     }
 
     /// <summary>The data by layer, in the order of <c>layers.csv</c>.</summary>
@@ -329,6 +446,7 @@ public static class ColorLayerSeed
             {
                 Layer = r.Line.Layer, Style = r.Line.Style, Classes = Sorted(r.Line.Classes), Keys = Sorted(r.Line.Keys),
                 ExcludedKeys = Sorted(r.Line.ExcludedKeys), Exceptions = Words(r.Exceptions, "bulk-tags.csv", r.Line.Layer),
+                Groups = Sorted(r.Line.Groups),
             }).ToList());
     }
 
@@ -429,6 +547,14 @@ public static class ColorLayerSeed
             keys.AddRange(ColorLayerSeedFiles.List(line.Keys).Select(k => (id, k, false)));
             keys.AddRange(ColorLayerSeedFiles.List(line.ExcludedKeys).Select(k => (id, k, true)));
             exceptions.AddRange(ColorLayerSeedFiles.ParseWords(line.Exceptions)!.Select(w => (id, w)));
+            await connection.ExecuteAsync(Command("""
+                INSERT INTO "unshackled-word"."ColorBulkTagGroups" ("BulkTagId", "GroupId")
+                SELECT @Id
+                     , g."Id"
+                FROM "unshackled-word"."ColorWordGroups" g
+                WHERE 1=1
+                    AND g."SeedKey"::text = ANY(@Keys)
+                """, new { Id = id, Keys = ColorLayerSeedFiles.List(line.Groups) }));
         }
 
         await InsertWordsAsync(spanWords, words);

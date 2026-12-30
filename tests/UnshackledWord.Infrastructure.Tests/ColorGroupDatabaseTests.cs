@@ -4,6 +4,7 @@ using Npgsql;
 using Shouldly;
 using UnshackledWord.Application.Features.ColorLayers;
 using UnshackledWord.Infrastructure.ColorLayers;
+using UnshackledWord.Infrastructure.Seed.ColorLayers;
 using Xunit;
 
 namespace UnshackledWord.Infrastructure.Tests;
@@ -40,7 +41,7 @@ public sealed class ColorGroupDatabaseTests
     {
         var id = await ColorGroupRepository.CreateAsync(c, t, userId, "Flüche", null, ["H0779", "H7045"], Token);
 
-        var status = await ColorGroupRepository.UpdateAsync(c, t, id, "Sünden", "Text", ["G0266"], Token);
+        var status = await ColorGroupRepository.UpdateAsync(c, t, userId, id, "Sünden", "Text", ["G0266"], Token);
 
         status.ShouldBe(ColorWriteStatus.Ok);
         var group = (await ColorGroupRepository.GetAsync(c, t, id, Token)).ShouldNotBeNull();
@@ -55,7 +56,7 @@ public sealed class ColorGroupDatabaseTests
     public Task A_missing_group_is_not_found() => WithTransactionAsync(async (c, t, _) =>
     {
         (await ColorGroupRepository.GetAsync(c, t, -1, Token)).ShouldBeNull();
-        (await ColorGroupRepository.UpdateAsync(c, t, -1, "x", null, [], Token)).ShouldBe(ColorWriteStatus.NotFound);
+        (await ColorGroupRepository.UpdateAsync(c, t, 1, -1, "x", null, [], Token)).ShouldBe(ColorWriteStatus.NotFound);
         (await ColorGroupRepository.DeleteAsync(c, t, -1, Token)).ShouldBe(ColorWriteStatus.NotFound);
     });
 
@@ -91,5 +92,26 @@ public sealed class ColorGroupDatabaseTests
 
         await c.ExecuteAsync("""DELETE FROM "unshackled-word"."ColorBulkTags" WHERE "Id" = @RuleId""", new { RuleId = ruleId }, t);
         (await ColorGroupRepository.DeleteAsync(c, t, id, Token)).ShouldBe(ColorWriteStatus.Ok);
+    });
+
+    [Fact]
+    public Task An_import_adds_groups_and_leaves_those_changed_here() => WithTransactionAsync(async (c, t, userId) =>
+    {
+        var key = Guid.NewGuid().ToString("D");
+        ColorLayerSeedData Files(string keys) =>
+            new([], [], [], []) { Groups = [new ColorGroupSeedLine { SeedKey = key, Name = "Saat-" + key[..8], Keys = keys }] };
+
+        (await ColorLayerSeed.ImportAsync(c, t, Files("H0779"), Token)).Counts[ColorLayerSeed.GroupsCount].ShouldBe(1);
+        (await ColorLayerSeed.ImportAsync(c, t, Files("H0779"), Token)).Counts[ColorLayerSeed.GroupsCount].ShouldBe(0);
+        (await ColorLayerSeed.ImportAsync(c, t, Files("H0779 H7045"), Token)).Counts[ColorLayerSeed.GroupsCount].ShouldBe(1);
+
+        var written = (await ColorLayerSeed.ReadAsync(c, t, Token)).Groups.Single(g => g.SeedKey == key);
+        written.Keys.ShouldBe("H0779 H7045");
+
+        var id = await c.QuerySingleAsync<int>("""SELECT "Id" FROM "unshackled-word"."ColorWordGroups" WHERE "SeedKey" = @key::uuid""", new { key }, t);
+        await ColorGroupRepository.UpdateAsync(c, t, userId, id, "Meine", null, ["G0266"], Token);
+
+        (await ColorLayerSeed.ImportAsync(c, t, Files("H0779"), Token)).Counts[ColorLayerSeed.GroupsCount].ShouldBe(0);
+        (await ColorGroupRepository.GetAsync(c, t, id, Token)).ShouldNotBeNull().Keys.ShouldBe(["G0266"]);
     });
 }

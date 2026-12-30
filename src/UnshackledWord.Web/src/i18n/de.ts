@@ -2746,6 +2746,7 @@ export const de = {
         styles: "Stile",
         spans: "Markierungen",
         bulkTags: "Regeln",
+        groups: "Wortgruppen",
       },
       lists: {
         conflicts: "Hier geändert und behalten",

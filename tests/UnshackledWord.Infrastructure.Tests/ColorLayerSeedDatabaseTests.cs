@@ -163,7 +163,7 @@ public class ColorLayerSeedDatabaseTests
 
             report.Counts.ShouldBe(new Dictionary<string, int> { ["layers"] = 1, ["styles"] = 2, ["spans"] = 2, ["bulkTags"] = 2 });
             var written = Directory.GetFiles(Path.Combine(directory, "color-layers"));
-            written.Select(Path.GetFileName).Order().ShouldBe(["bulk-tags.csv", "layers.csv", "spans.csv", "styles.csv"]);
+            written.Select(Path.GetFileName).Order().ShouldBe(["bulk-tags.csv", "groups.csv", "layers.csv", "spans.csv", "styles.csv"]);
             var text = string.Concat(written.Select(File.ReadAllText));
             foreach (var secret in new[] { context.UserName, "@", Reason, "Versteckt", "Privat", DateTime.UtcNow.Year + "-" })
             {
@@ -178,7 +178,7 @@ public class ColorLayerSeedDatabaseTests
             File.ReadAllLines(Path.Combine(directory, "color-layers", "spans.csv"))[1]
                 .ShouldBe($"{key},2,1,1,{Verse}.{h[0].Position}.0.{h[0].Hash} {Verse}.{h[1].Position}.0.{h[1].Hash},+{Verse}.{g[0].Position}.{g[0].Hash}");
             File.ReadAllLines(Path.Combine(directory, "color-layers", "bulk-tags.csv"))[1]
-                .ShouldBe($"{key},2,person place,H4397H,H4397G,{Verse}.{h[1].Position}.0.{h[1].Hash}");
+                .ShouldBe($"{key},2,person place,H4397H,H4397G,{Verse}.{h[1].Position}.0.{h[1].Hash},");
 
             (await service.ReadFilesAsync(layout, Token))!.Layers.Count.ShouldBe(1);
             File.Delete(Path.Combine(directory, "color-layers", "styles.csv"));

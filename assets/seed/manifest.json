@@ -1121,7 +1121,7 @@
     "anchorFiles": []
   },
   "colorLayers": {
-    "seedVersion": "cffb62b679f6d5cd27c8e82c49a2b115b8c50d6ceca0b6fd1d897f060b56b48f",
+    "seedVersion": "b8a24503c7838ae31fefe7403ca0b051c5bebf30fe0137f977540af1175030b5",
     "rows": 0,
     "files": [
       {
@@ -1142,7 +1142,12 @@
       {
         "path": "color-layers/bulk-tags.csv",
         "rows": 0,
-        "sha256": "3d1f9e8cfa3acc86a81e42d9c23e20af98f422c5a87d8e519d1eaeca0aee976c"
+        "sha256": "3680c58bd1dd4e090fc00e407993907a51edfdbb11b7580c6f94806dc2727ec7"
+      },
+      {
+        "path": "color-layers/groups.csv",
+        "rows": 0,
+        "sha256": "1fa421dd8d2b0d618955dfad55f66ccc4e26145fc1d327893dce79ee58a33946"
       }
     ],
     "anchorFiles": []

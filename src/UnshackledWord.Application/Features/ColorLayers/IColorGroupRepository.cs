@@ -13,7 +13,7 @@ public interface IColorGroupRepository
     /// <summary>The id of the new group.</summary>
     Task<int> CreateAsync(int userId, string name, string? description, IReadOnlyList<string> keys, CancellationToken token = default);
 
-    Task<ColorWriteStatus> UpdateAsync(int groupId, string name, string? description, IReadOnlyList<string> keys, CancellationToken token = default);
+    Task<ColorWriteStatus> UpdateAsync(int userId, int groupId, string name, string? description, IReadOnlyList<string> keys, CancellationToken token = default);
 
     /// <summary><see cref="ColorWriteStatus.InUse"/> while a rule names the group.</summary>
     Task<ColorWriteStatus> DeleteAsync(int groupId, CancellationToken token = default);

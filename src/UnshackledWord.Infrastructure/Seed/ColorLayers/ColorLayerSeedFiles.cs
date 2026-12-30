@@ -24,12 +24,15 @@ public sealed record ColorSeedGerman(bool Added, int HebRefId, int Position, str
     public override string ToString() => FormattableString.Invariant($"{(Added ? '+' : '-')}{HebRefId}.{Position}.{WordHash}");
 }
 
-/// <summary>The four files of the colour layers (roadmap 0044.11).</summary>
+/// <summary>The files of the colour layers (roadmap 0044.11) and of the word groups (0045.5).</summary>
 public sealed record ColorLayerSeedData(
     IReadOnlyList<ColorLayerSeedLine> Layers,
     IReadOnlyList<ColorStyleSeedLine> Styles,
     IReadOnlyList<ColorSpanSeedLine> Spans,
-    IReadOnlyList<ColorBulkTagSeedLine> BulkTags);
+    IReadOnlyList<ColorBulkTagSeedLine> BulkTags)
+{
+    public IReadOnlyList<ColorGroupSeedLine> Groups { get; init; } = [];
+}
 
 /// <summary>Format and checks of the files of the colour layers, pure.</summary>
 public static partial class ColorLayerSeedFiles
@@ -39,6 +42,7 @@ public static partial class ColorLayerSeedFiles
     private static readonly UpdateColorLayerRequestValidator LayerRules = new();
     private static readonly SaveColorStyleRequestValidator StyleRules = new();
     private static readonly ColorRuleTargetsValidator TargetRules = new();
+    private static readonly SaveColorGroupRequestValidator GroupRules = new();
 
     public static (byte[] Bytes, string Sha256) Serialize(IEnumerable<ColorLayerSeedLine> lines) => SeedCsv.Serialize<ColorLayerSeedLine, ColorLayerSeedLineMap>(lines);
 
@@ -49,13 +53,24 @@ public static partial class ColorLayerSeedFiles
     public static (byte[] Bytes, string Sha256) Serialize(IEnumerable<ColorBulkTagSeedLine> lines) =>
         SeedCsv.Serialize<ColorBulkTagSeedLine, ColorBulkTagSeedLineMap>(lines);
 
-    public static ColorLayerSeedData Parse(byte[] layers, byte[] styles, byte[] spans, byte[] bulkTags)
+    public static (byte[] Bytes, string Sha256) Serialize(IEnumerable<ColorGroupSeedLine> lines) =>
+        SeedCsv.Serialize<ColorGroupSeedLine, ColorGroupSeedLineMap>(lines);
+
+    public static ColorLayerSeedData Parse(byte[] layers, byte[] styles, byte[] spans, byte[] bulkTags, byte[]? groups = null)
     {
         var data = new ColorLayerSeedData(
             SeedCsv.Read<ColorLayerSeedLine, ColorLayerSeedLineMap>(layers),
             SeedCsv.Read<ColorStyleSeedLine, ColorStyleSeedLineMap>(styles),
             SeedCsv.Read<ColorSpanSeedLine, ColorSpanSeedLineMap>(spans),
-            SeedCsv.Read<ColorBulkTagSeedLine, ColorBulkTagSeedLineMap>(bulkTags));
+            SeedCsv.Read<ColorBulkTagSeedLine, ColorBulkTagSeedLineMap>(bulkTags))
+        {
+            Groups = groups is null ? [] : SeedCsv.Read<ColorGroupSeedLine, ColorGroupSeedLineMap>(groups),
+        };
+
+        foreach (var group in data.Groups)
+        {
+            group.Description = group.Description.ReplaceLineEndings("\n");
+        }
 
         foreach (var layer in data.Layers)
         {
@@ -189,13 +204,35 @@ public static partial class ColorLayerSeedFiles
             }
         }
 
+        var groups = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (line, number) in Numbered(data.Groups))
+        {
+            var keys = List(line.Keys);
+            Check("groups.csv", number, GroupRules, new SaveColorGroupRequest { Name = line.Name, Description = line.Description, Keys = [.. keys] });
+            if (!Guid.TryParseExact(line.SeedKey, "D", out var key) || key.ToString("D") != line.SeedKey || !groups.Add(line.SeedKey))
+            {
+                problems.Add($"groups.csv line {number}: the seed key is no lower-case UUID or occurs twice");
+            }
+
+            if (!Unique(keys) || keys.Any(k => ColorRuleMatcher.NormalizeKey(k) != k))
+            {
+                problems.Add($"groups.csv line {number}: invalid value");
+            }
+        }
+
         foreach (var (line, number) in Numbered(data.BulkTags))
         {
             var exceptions = ParseWords(line.Exceptions);
             var targets = new CreateColorBulkTagRequest
             {
                 WordClasses = [.. List(line.Classes)], Keys = [.. List(line.Keys)], ExcludedKeys = [.. List(line.ExcludedKeys)],
+                // only how many there are counts here
+                GroupIds = [.. List(line.Groups).Select((_, i) => i)],
             };
+            if (!Unique(List(line.Groups)) || !List(line.Groups).All(groups.Contains))
+            {
+                problems.Add($"bulk-tags.csv line {number}: unknown word group");
+            }
             Check("bulk-tags.csv", number, TargetRules, targets);
             if (!styles.Contains((line.Layer, line.Style)))
             {

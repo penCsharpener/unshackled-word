@@ -52,7 +52,7 @@ over a word class), in `ColorRuleMatcher` and in `ColorRuleSql`.
 
 ## Seed
 
-`color-layers/groups.csv` and `group-keys.csv`; rules name their groups by seed key. Import order: groups before rules.
+`color-layers/groups.csv`; rules name their groups by seed key. Import order: groups before rules.
 
 ## Screens
 

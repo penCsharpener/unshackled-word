@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FastEndpoints;
 using UnshackledWord.Application.Features.ColorLayers;
 using UnshackledWord.Application.Features.Auth;
@@ -28,7 +29,8 @@ public sealed class Endpoint : Endpoint<UpdateColorGroupRequest, ColorGroupRespo
 
     public override async Task HandleAsync(UpdateColorGroupRequest req, CancellationToken ct)
     {
-        if (await _service.UpdateAsync(req, ct) == ColorWriteStatus.NotFound)
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (await _service.UpdateAsync(userId, req, ct) == ColorWriteStatus.NotFound)
         {
             await Send.NotFoundAsync(ct);
 

@@ -39,12 +39,12 @@ public sealed class ColorGroupRepository : IColorGroupRepository
         return id;
     }
 
-    public async Task<ColorWriteStatus> UpdateAsync(int groupId, string name, string? description, IReadOnlyList<string> keys,
+    public async Task<ColorWriteStatus> UpdateAsync(int userId, int groupId, string name, string? description, IReadOnlyList<string> keys,
         CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
         using var transaction = connection.BeginTransaction();
-        var status = await UpdateAsync(connection, transaction, groupId, name, description, keys, token);
+        var status = await UpdateAsync(connection, transaction, userId, groupId, name, description, keys, token);
         transaction.Commit();
 
         return status;
@@ -114,13 +114,15 @@ public sealed class ColorGroupRepository : IColorGroupRepository
         return id;
     }
 
-    public static async Task<ColorWriteStatus> UpdateAsync(IDbConnection c, IDbTransaction t, int groupId, string name, string? description,
+    public static async Task<ColorWriteStatus> UpdateAsync(IDbConnection c, IDbTransaction t, int userId, int groupId, string name, string? description,
         IReadOnlyList<string> keys, CancellationToken token = default)
     {
         const string update = """
                               UPDATE "unshackled-word"."ColorWordGroups"
                               SET "Name" = @Name
                                 , "Description" = @Description
+                                -- a change here keeps a later seed import from overwriting it
+                                , "CreatorUserId" = COALESCE("CreatorUserId", @UserId)
                               WHERE 1=1
                                   AND "Id" = @GroupId
                               """;
@@ -131,7 +133,7 @@ public sealed class ColorGroupRepository : IColorGroupRepository
                                   """;
 
         // the update locks the group row, so two writes cannot mix their keys
-        var rows = await c.ExecuteAsync(new CommandDefinition(update, new { GroupId = groupId, Name = name, Description = description }, t,
+        var rows = await c.ExecuteAsync(new CommandDefinition(update, new { GroupId = groupId, Name = name, Description = description, UserId = userId }, t,
             cancellationToken: token));
         if (rows == 0)
         {

@@ -20,8 +20,8 @@ public sealed class ColorGroupService
     public Task<int> CreateAsync(int userId, SaveColorGroupRequest request, CancellationToken token = default) =>
         _repository.CreateAsync(userId, request.Name.Trim(), TrimToNull(request.Description), Normalize(request.Keys), token);
 
-    public Task<ColorWriteStatus> UpdateAsync(UpdateColorGroupRequest request, CancellationToken token = default) =>
-        _repository.UpdateAsync(request.Id, request.Name.Trim(), TrimToNull(request.Description), Normalize(request.Keys), token);
+    public Task<ColorWriteStatus> UpdateAsync(int userId, UpdateColorGroupRequest request, CancellationToken token = default) =>
+        _repository.UpdateAsync(userId, request.Id, request.Name.Trim(), TrimToNull(request.Description), Normalize(request.Keys), token);
 
     public Task<ColorWriteStatus> DeleteAsync(int groupId, CancellationToken token = default) => _repository.DeleteAsync(groupId, token);
 

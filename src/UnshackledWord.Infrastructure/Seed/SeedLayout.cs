@@ -72,6 +72,7 @@ public sealed class SeedLayout
 
     /// <summary>Colour layers picked by a maintainer (roadmap 0044.11, CC0), below the seed root; keyed by <c>SeedKey</c>, no user and no time. No layer is shipped.</summary>
     public const string ColorLayersFolder = "color-layers";
+    public const string ColorGroupsPath = ColorLayersFolder + "/groups.csv";
     public const string ColorLayersPath = ColorLayersFolder + "/layers.csv";
     public const string ColorStylesPath = ColorLayersFolder + "/styles.csv";
     public const string ColorSpansPath = ColorLayersFolder + "/spans.csv";
