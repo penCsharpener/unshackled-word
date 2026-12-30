@@ -5,6 +5,7 @@ public static class ColorGroupLimits
     public const int Name = 60;
     public const int Description = 500;
     public const int Keys = 1000;
+    public const int PerBulkTag = 20;
 }
 
 public class SaveColorGroupRequest

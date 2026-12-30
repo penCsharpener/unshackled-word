@@ -63,6 +63,27 @@ public sealed class ColorBulkTagRepository : IColorBulkTagRepository
     public async Task<IReadOnlyList<ColorGermanTextRow>> GetMorphologyAsync(int fromHebRefId, int toHebRefId, CancellationToken token = default) =>
         await QueryAsync<ColorGermanTextRow>(ColorRuleSql.Morphology, new { From = fromHebRefId, To = toHebRefId }, token);
 
+    public async Task<IReadOnlyDictionary<int, List<string>>> GetGroupKeysAsync(IReadOnlyCollection<int> groupIds, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT g."Id" AS "GroupId"
+                                , k."StrongsKey"
+                           FROM "unshackled-word"."ColorWordGroups" g
+                               LEFT JOIN "unshackled-word"."ColorWordGroupKeys" k ON k."GroupId" = g."Id"
+                           WHERE 1=1
+                               AND g."Id" = ANY(@GroupIds)
+                           """;
+
+        if (groupIds.Count == 0)
+        {
+            return new Dictionary<int, List<string>>();
+        }
+
+        var rows = await QueryAsync<(int GroupId, string? StrongsKey)>(sql, new { GroupIds = groupIds.ToArray() }, token);
+
+        return rows.GroupBy(r => r.GroupId).ToDictionary(g => g.Key, g => g.Select(r => r.StrongsKey).OfType<string>().ToList());
+    }
+
     public static async Task<IReadOnlyList<ColorBulkTagRecord>> ListAsync(IDbConnection c, IDbTransaction? t, int layerId, CancellationToken token)
     {
         const string sql = """
@@ -92,18 +113,31 @@ public sealed class ColorBulkTagRepository : IColorBulkTagRepository
                            FROM "unshackled-word"."ColorBulkTagExceptions" e
                                JOIN "unshackled-word"."ColorBulkTags" b ON b."Id" = e."BulkTagId"
                            WHERE 1=1
+                               AND b."LayerId" = @LayerId;
+
+                           SELECT g."BulkTagId"
+                                , g."GroupId"
+                                , k."StrongsKey"
+                           FROM "unshackled-word"."ColorBulkTagGroups" g
+                               JOIN "unshackled-word"."ColorBulkTags" b ON b."Id" = g."BulkTagId"
+                               LEFT JOIN "unshackled-word"."ColorWordGroupKeys" k ON k."GroupId" = g."GroupId"
+                           WHERE 1=1
                                AND b."LayerId" = @LayerId
+                           ORDER BY g."GroupId", k."StrongsKey"
                            """;
 
         await using var results = await c.QueryMultipleAsync(new CommandDefinition(sql, new { LayerId = layerId }, t, cancellationToken: token));
         var tags = (await results.ReadAsync<ColorBulkTagRecord>()).AsList();
         var keys = (await results.ReadAsync<(int BulkTagId, string StrongsKey, bool Excluded)>()).ToLookup(k => k.BulkTagId);
         var exceptions = (await results.ReadAsync<ColorExceptionRow>()).ToLookup(e => e.BulkTagId);
+        var groups = (await results.ReadAsync<(int BulkTagId, int GroupId, string? StrongsKey)>()).ToLookup(g => g.BulkTagId);
         foreach (var tag in tags)
         {
             tag.Keys = keys[tag.Id].Where(k => !k.Excluded).Select(k => k.StrongsKey).ToList();
             tag.ExcludedKeys = keys[tag.Id].Where(k => k.Excluded).Select(k => k.StrongsKey).ToList();
             tag.Exceptions = exceptions[tag.Id].ToList();
+            tag.GroupIds = groups[tag.Id].Select(g => g.GroupId).Distinct().ToList();
+            tag.GroupKeys = groups[tag.Id].Select(g => g.StrongsKey).OfType<string>().Distinct().ToList();
         }
 
         return tags;
@@ -149,6 +183,7 @@ public sealed class ColorBulkTagRepository : IColorBulkTagRepository
         var tagId = await c.QuerySingleAsync<int>(new CommandDefinition(insert,
             new { LayerId = layerId, tag.StyleId, WordClasses = tag.WordClasses.ToArray(), tag.SortOrder }, t, cancellationToken: token));
         await InsertKeysAsync(c, t, tagId, tag, token);
+        await InsertGroupsAsync(c, t, tagId, tag.GroupIds, token);
         await InsertExceptionsAsync(c, t, tagId, exceptions, token);
         await ColorLayerRepository.TouchLayerAsync(c, t, layerId, token);
 
@@ -170,7 +205,11 @@ public sealed class ColorBulkTagRepository : IColorBulkTagRepository
         const string clear = """
                              DELETE FROM "unshackled-word"."ColorBulkTagKeys" k
                              WHERE 1=1
-                                 AND k."BulkTagId" = @TagId
+                                 AND k."BulkTagId" = @TagId;
+
+                             DELETE FROM "unshackled-word"."ColorBulkTagGroups" g
+                             WHERE 1=1
+                                 AND g."BulkTagId" = @TagId
                              """;
 
         if (await ColorLayerRepository.LockForWriteAsync(c, t, userId, layerId, token) is { } refused)
@@ -188,6 +227,7 @@ public sealed class ColorBulkTagRepository : IColorBulkTagRepository
 
         await c.ExecuteAsync(new CommandDefinition(clear, new { TagId = tagId }, t, cancellationToken: token));
         await InsertKeysAsync(c, t, tagId, tag, token);
+        await InsertGroupsAsync(c, t, tagId, tag.GroupIds, token);
         await ColorLayerRepository.TouchLayerAsync(c, t, layerId, token);
 
         return ColorWriteResult.Ok(tagId);
@@ -263,6 +303,18 @@ public sealed class ColorBulkTagRepository : IColorBulkTagRepository
         await ColorLayerRepository.TouchLayerAsync(c, t, layerId, token);
 
         return ColorWriteResult.Ok(tagId);
+    }
+
+    private static Task InsertGroupsAsync(IDbConnection c, IDbTransaction t, int tagId, IReadOnlyList<int> groupIds, CancellationToken token)
+    {
+        const string sql = """
+                           INSERT INTO "unshackled-word"."ColorBulkTagGroups" ("BulkTagId", "GroupId")
+                           SELECT @TagId
+                                , g
+                           FROM unnest(@GroupIds) AS g
+                           """;
+
+        return c.ExecuteAsync(new CommandDefinition(sql, new { TagId = tagId, GroupIds = groupIds.ToArray() }, t, cancellationToken: token));
     }
 
     private static Task InsertKeysAsync(IDbConnection c, IDbTransaction t, int tagId, ColorBulkTagValues tag, CancellationToken token)

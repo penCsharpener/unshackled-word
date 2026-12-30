@@ -12,10 +12,12 @@ public sealed class ColorRuleTargetsValidator : AbstractValidator<ColorRuleTarge
             .WithMessage("'{PropertyValue}' is not a word class (" + string.Join(", ", ColorWordClasses.All) + ").");
         RuleForEach(x => x.Keys).Must(k => ColorRuleMatcher.NormalizeKey(k) is not null).WithMessage(NoKey);
         RuleForEach(x => x.ExcludedKeys).Must(k => ColorRuleMatcher.NormalizeKey(k) is not null).WithMessage(NoKey);
-        RuleFor(x => x).Must(x => x.Keys.Count > 0 || x.WordClasses.Count > 0).WithName("targets")
-            .WithMessage("A rule needs a Strong's number or a word class.");
+        RuleFor(x => x).Must(x => x.Keys.Count > 0 || x.WordClasses.Count > 0 || x.GroupIds.Count > 0).WithName("targets")
+            .WithMessage("A rule needs a Strong's number, a word group or a word class.");
         RuleFor(x => x).Must(x => x.Keys.Count + x.ExcludedKeys.Count <= ColorLayerLimits.KeysPerBulkTag).WithName("keys")
             .WithMessage($"At most {ColorLayerLimits.KeysPerBulkTag} Strong's numbers per rule.");
+        RuleFor(x => x.GroupIds.Count).LessThanOrEqualTo(ColorGroupLimits.PerBulkTag).WithName("groupIds")
+            .WithMessage($"At most {ColorGroupLimits.PerBulkTag} word groups per rule.");
     }
 
     private const string NoKey = "'{PropertyValue}' is not a Strong's number.";

@@ -1,12 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { colorLayerApi, colorLayerKeys } from "@/lib/colorLayers/api";
 import { toggleKeys } from "@/lib/colorLayers/chapterKeys";
 import { colorErrorMessage } from "@/lib/colorLayers/errors";
+import { useColorGroups } from "@/lib/colorLayers/groups";
 import { keepColorLayer } from "@/lib/colorLayers/queries";
 import {
   COLOR_WORD_CLASSES,
@@ -84,6 +86,7 @@ export function ColorRuleForm({
     wordClasses: rule?.wordClasses ?? [],
     keys: rule?.keys ?? [...initialKeys],
     excludedKeys: rule?.excludedKeys ?? [],
+    groupIds: rule?.groupIds ?? [],
   }));
   const [styleId, setStyleId] = useState<number | undefined>(rule?.styleId);
   const [newStyle, setNewStyle] = useState(false);
@@ -97,7 +100,8 @@ export function ColorRuleForm({
 
   const style = layer.styles.find((other) => other.id === styleId);
   const marks: ColorMarks = style ?? NO_STYLE;
-  const hasTargets = targets.wordClasses.length > 0 || targets.keys.length > 0;
+  const hasTargets =
+    targets.wordClasses.length > 0 || targets.keys.length > 0 || targets.groupIds.length > 0;
 
   // a new rule sends its exceptions; a saved one has them on the server
   const ruleId = rule?.id;
@@ -119,7 +123,8 @@ export function ColorRuleForm({
     [targets, ruleId, layer.id, exceptions, book, onlyExceptions, page],
   );
   const settled = useDebouncedValue(request, PREVIEW_DEBOUNCE_MS);
-  const settledTargets = settled.wordClasses.length > 0 || settled.keys.length > 0;
+  const settledTargets =
+    settled.wordClasses.length > 0 || settled.keys.length > 0 || settled.groupIds.length > 0;
   const preview = useQuery({
     queryKey: colorLayerKeys.preview(userId, settled),
     queryFn: ({ signal }) => colorLayerApi.previewRule(settled, signal),
@@ -246,6 +251,12 @@ export function ColorRuleForm({
             </Switch>
           ))}
         </div>
+        <GroupChoice
+          chosen={targets.groupIds}
+          onChange={(update) =>
+            change((current) => ({ ...current, groupIds: update(current.groupIds) }))
+          }
+        />
       </fieldset>
       <StrongsKeyChips
         label={t("colorLayers.rule.except")}
@@ -354,6 +365,59 @@ export function ColorRuleForm({
 
 const toggled = (classes: ColorWordClass[], wordClass: ColorWordClass, on: boolean) =>
   on ? [...classes, wordClass] : classes.filter((other) => other !== wordClass);
+
+/** The word groups of the rule, and the choice that adds one; nothing while there is no group. */
+function GroupChoice({
+  chosen,
+  onChange,
+}: {
+  chosen: readonly number[];
+  onChange: (update: (ids: number[]) => number[]) => void;
+}) {
+  const { t } = useTranslation();
+  const groups = useColorGroups().data;
+  if (!groups?.length) return null;
+  const open = groups.filter((group) => !chosen.includes(group.id));
+  return (
+    <div className="flex flex-col gap-2">
+      {open.length > 0 && (
+        <Select
+          label={t("colorLayers.rule.group")}
+          value=""
+          options={[
+            { value: "", label: t("colorLayers.rule.addGroup"), disabled: true },
+            ...open.map((group) => ({ value: String(group.id), label: group.name })),
+          ]}
+          onChange={(value) => onChange((ids) => [...ids, Number(value)])}
+        />
+      )}
+      {chosen.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label={t("colorLayers.rule.group")}>
+          {groups
+            .filter((group) => chosen.includes(group.id))
+            .map((group) => (
+              <li
+                key={group.id}
+                className="flex items-center gap-1 rounded-md border border-border bg-bg py-0.5 pr-1 pl-2 text-sm"
+              >
+                <Link to={`/color-groups/${group.id}`} className="text-accent hover:underline">
+                  {group.name}
+                </Link>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t("colorLayers.rule.removeGroup", { name: group.name })}
+                  onClick={() => onChange((ids) => ids.filter((id) => id !== group.id))}
+                >
+                  <span aria-hidden="true">✕</span>
+                </Button>
+              </li>
+            ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 /** Source and German words per testament and per Strong's number, and the notice about a testament without a hit. */
 const HitCounts = memo(function HitCounts({ data }: { data: ColorRulePreview }) {

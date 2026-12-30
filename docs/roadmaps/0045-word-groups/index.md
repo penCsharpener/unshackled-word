@@ -11,4 +11,4 @@ Folder roadmap: open only the file you need.
 
 ## Status (2026-12-30)
 
-0045.1 and 0045.2 implemented (0.30.0, 0.30.1, migration 0091). The rest is open.
+0045.1 to 0045.3 implemented (0.30.0 to 0.30.2, migration 0091). The rest is open. Until 0045.5 the seed export leaves out groups, so a layer with a rule that names only a group does not export correctly.

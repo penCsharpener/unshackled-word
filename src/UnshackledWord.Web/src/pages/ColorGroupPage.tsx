@@ -12,6 +12,7 @@ import { useToast } from "@/components/Toast";
 import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { hasWriteRole } from "@/lib/auth/roles";
+import { colorLayerKeys } from "@/lib/colorLayers/api";
 import { toggleKeys } from "@/lib/colorLayers/chapterKeys";
 import {
   type ColorGroup,
@@ -76,6 +77,8 @@ function GroupForm({ group }: { group?: ColorGroup }) {
     onSuccess: (saved) => {
       client.setQueryData(colorGroupKeys.detail(saved.id), saved);
       void client.invalidateQueries({ queryKey: colorGroupKeys.list });
+      // rules that use the group now colour other words
+      void client.invalidateQueries({ queryKey: colorLayerKeys.all });
       toast.show(t("colorGroups.saved", { name: saved.name }));
       if (!group) navigate(`/color-groups/${saved.id}`, { replace: true });
     },

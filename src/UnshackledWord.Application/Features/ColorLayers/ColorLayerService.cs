@@ -65,6 +65,7 @@ public sealed class ColorLayerService
             WordClasses = tag.WordClasses.ToList(),
             Keys = tag.Keys,
             ExcludedKeys = tag.ExcludedKeys,
+            GroupIds = tag.GroupIds,
             HitCount = counts[tag.Id],
             ExceptionCount = tag.Exceptions.Count,
         }).ToList();

@@ -81,6 +81,11 @@ public sealed class ColorGroupDatabaseTests
             INSERT INTO "unshackled-word"."ColorBulkTagGroups" ("BulkTagId", "GroupId")
             VALUES (@RuleId, @GroupId)
             """, new { RuleId = ruleId, GroupId = id }, t);
+        var layerId = await c.QuerySingleAsync<int>("""SELECT "LayerId" FROM "unshackled-word"."ColorBulkTags" WHERE "Id" = @RuleId""",
+            new { RuleId = ruleId }, t);
+        var rule = (await ColorBulkTagRepository.ListAsync(c, t, layerId, Token)).Single();
+        rule.GroupIds.ShouldBe([id]);
+        rule.Definition.Keys.ShouldBe(["G0026"]);
 
         (await ColorGroupRepository.DeleteAsync(c, t, id, Token)).ShouldBe(ColorWriteStatus.InUse);
 

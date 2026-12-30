@@ -11,7 +11,12 @@ public sealed class ColorBulkTagRecord
     public List<string> ExcludedKeys { get; set; } = [];
     public List<ColorExceptionRow> Exceptions { get; set; } = [];
 
-    public ColorRuleDefinition Definition => new(Keys, ExcludedKeys, WordClasses);
+    public List<int> GroupIds { get; set; } = [];
+
+    /// <summary>The numbers of the groups, as they are now.</summary>
+    public List<string> GroupKeys { get; set; } = [];
+
+    public ColorRuleDefinition Definition => new(Keys.Union(GroupKeys).ToList(), ExcludedKeys, WordClasses);
 }
 
 /// <summary>An occurrence a rule leaves out; not applied when the hash no longer matches.</summary>
@@ -26,7 +31,7 @@ public sealed class ColorExceptionRow
 
 /// <summary>What a write of a rule sets; <see cref="SortOrder"/> null = at the end (new) or unchanged.</summary>
 public sealed record ColorBulkTagValues(int StyleId, int? SortOrder, IReadOnlyList<string> WordClasses, IReadOnlyList<string> Keys,
-    IReadOnlyList<string> ExcludedKeys);
+    IReadOnlyList<string> ExcludedKeys, IReadOnlyList<int> GroupIds);
 
 /// <summary>A STEP word with what a rule needs. <see cref="Strongs"/> is the unparsed column, see <see cref="ColorRuleMatcher.Roots"/>.</summary>
 public sealed class ColorSourceWordRow
@@ -71,6 +76,9 @@ public sealed class ColorGermanTextRow
 /// <summary>Rules (bulk tags) of the colour layers and the words they are resolved on (roadmap 0044.8).</summary>
 public interface IColorBulkTagRepository
 {
+    /// <summary>The numbers of each of these groups that exists.</summary>
+    Task<IReadOnlyDictionary<int, List<string>>> GetGroupKeysAsync(IReadOnlyCollection<int> groupIds, CancellationToken token = default);
+
     /// <summary>The rules of a layer by <c>SortOrder</c>.</summary>
     Task<IReadOnlyList<ColorBulkTagRecord>> ListAsync(int layerId, CancellationToken token = default);
 

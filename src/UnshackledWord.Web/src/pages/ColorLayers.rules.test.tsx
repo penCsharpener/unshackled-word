@@ -30,6 +30,7 @@ const rule: ColorRule = {
   wordClasses: ["place"],
   keys: [],
   excludedKeys: [],
+  groupIds: [],
   hitCount: 3,
   exceptionCount: 0,
 };
@@ -153,6 +154,7 @@ describe("colour layers: rules", () => {
         wordClasses: ["place"],
         keys: [],
         excludedKeys: [],
+        groupIds: [],
         styleId: 1,
         exceptions: [{ lxxRefId: 2, position: 1, occurrence: 0 }],
       });

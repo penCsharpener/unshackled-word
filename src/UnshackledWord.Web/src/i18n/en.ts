@@ -6195,6 +6195,9 @@ export const en: Translation = {
         ordinal: "Ordinal numbers",
       },
       except: "Except",
+      group: "Word group",
+      addGroup: "Add a word group …",
+      removeGroup: "Remove word group {{name}}",
       removeKey: "Remove {{key}}",
       chapter: {
         open: "Choose words from a chapter",

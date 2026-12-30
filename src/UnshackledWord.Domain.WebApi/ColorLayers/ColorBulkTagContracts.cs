@@ -38,6 +38,9 @@ public sealed class ColorBulkTagDto
     /// <summary>Strong's keys the rule never hits, also within a word class.</summary>
     public List<string> ExcludedKeys { get; set; } = [];
 
+    /// <summary>Word groups the rule names.</summary>
+    public List<int> GroupIds { get; set; } = [];
+
     /// <summary>Source words of the whole Bible the rule hits, without the exceptions.</summary>
     public int HitCount { get; set; }
 
@@ -50,6 +53,9 @@ public abstract class ColorRuleTargets
     public List<string> WordClasses { get; set; } = [];
     public List<string> Keys { get; set; } = [];
     public List<string> ExcludedKeys { get; set; } = [];
+
+    /// <summary>Word groups (roadmap 0045) whose numbers count as keys of the rule.</summary>
+    public List<int> GroupIds { get; set; } = [];
 }
 
 public abstract class SaveColorBulkTagRequest : ColorRuleTargets

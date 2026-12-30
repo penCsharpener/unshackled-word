@@ -25,6 +25,7 @@ const requestOf = (rule: ColorRule): SaveColorRuleRequest => ({
   wordClasses: rule.wordClasses,
   keys: rule.keys,
   excludedKeys: rule.excludedKeys,
+  groupIds: rule.groupIds,
 });
 
 /** All occurrences a rule leaves out, page by page: deleting removes them, "undo" brings them back. */
@@ -36,6 +37,7 @@ async function exceptionsOf(layerId: number, rule: ColorRule): Promise<ColorOccu
       wordClasses: rule.wordClasses,
       keys: rule.keys,
       excludedKeys: rule.excludedKeys,
+      groupIds: rule.groupIds,
       layerId,
       bulkTagId: rule.id,
       onlyExceptions: true,

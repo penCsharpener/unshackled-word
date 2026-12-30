@@ -10,6 +10,7 @@ public sealed record ColorBulkTagResult(ColorWriteResult Write, string? Error = 
 public sealed class ColorBulkTagService
 {
     public const string UnknownOccurrence = "An exception names no word of the original text.";
+    public const string UnknownGroup = "No such word group.";
     public const int PageSize = 20;
 
     private readonly IColorLayerRepository _layers;
@@ -23,6 +24,11 @@ public sealed class ColorBulkTagService
 
     public async Task<ColorBulkTagResult> CreateAsync(int userId, CreateColorBulkTagRequest request, CancellationToken token = default)
     {
+        if (!await GroupsExistAsync(request, token))
+        {
+            return new ColorBulkTagResult(new ColorWriteResult(ColorWriteStatus.Ok), UnknownGroup);
+        }
+
         if (await ExceptionRowsAsync(request.Exceptions, token) is not { } exceptions)
         {
             return new ColorBulkTagResult(new ColorWriteResult(ColorWriteStatus.Ok), UnknownOccurrence);
@@ -31,8 +37,15 @@ public sealed class ColorBulkTagService
         return new ColorBulkTagResult(await _rules.CreateAsync(userId, request.Id, ToValues(request), exceptions, token));
     }
 
-    public async Task<ColorBulkTagResult> UpdateAsync(int userId, UpdateColorBulkTagRequest request, CancellationToken token = default) =>
-        new(await _rules.UpdateAsync(userId, request.Id, request.TagId, ToValues(request), token));
+    public async Task<ColorBulkTagResult> UpdateAsync(int userId, UpdateColorBulkTagRequest request, CancellationToken token = default)
+    {
+        if (!await GroupsExistAsync(request, token))
+        {
+            return new ColorBulkTagResult(new ColorWriteResult(ColorWriteStatus.Ok), UnknownGroup);
+        }
+
+        return new ColorBulkTagResult(await _rules.UpdateAsync(userId, request.Id, request.TagId, ToValues(request), token));
+    }
 
     public Task<ColorWriteResult> DeleteAsync(int userId, DeleteColorBulkTagRequest request, CancellationToken token = default) =>
         _rules.DeleteAsync(userId, request.Id, request.TagId, token);
@@ -55,7 +68,10 @@ public sealed class ColorBulkTagService
     public async Task<ColorBulkTagPreviewResponse?> PreviewAsync(ColorLayerViewer viewer, PreviewColorBulkTagRequest request,
         CancellationToken token = default)
     {
-        var rule = new ColorRuleDefinition(Normalize(request.Keys), Normalize(request.ExcludedKeys), request.WordClasses);
+        // a group that is gone since the draft was opened counts nothing; saving refuses it
+        var groups = await _rules.GetGroupKeysAsync(request.GroupIds, token);
+        var rule = new ColorRuleDefinition(Normalize(request.Keys).Union(groups.Values.SelectMany(k => k)).ToList(),
+            Normalize(request.ExcludedKeys), request.WordClasses);
         var exceptions = await ExceptionRowsAsync(request.Exceptions, token) ?? [];
         if (request.BulkTagId is { } tagId)
         {
@@ -164,8 +180,12 @@ public sealed class ColorBulkTagService
         return result;
     }
 
+    private async Task<bool> GroupsExistAsync(ColorRuleTargets request, CancellationToken token) =>
+        (await _rules.GetGroupKeysAsync(request.GroupIds, token)).Count == request.GroupIds.Distinct().Count();
+
     private static ColorBulkTagValues ToValues(SaveColorBulkTagRequest request) =>
-        new(request.StyleId, request.SortOrder, request.WordClasses.Distinct().ToList(), Normalize(request.Keys), Normalize(request.ExcludedKeys));
+        new(request.StyleId, request.SortOrder, request.WordClasses.Distinct().ToList(), Normalize(request.Keys), Normalize(request.ExcludedKeys),
+            request.GroupIds.Distinct().ToList());
 
     private static List<string> Normalize(IEnumerable<string> keys) =>
         keys.Select(ColorRuleMatcher.NormalizeKey).OfType<string>().Distinct().ToList();

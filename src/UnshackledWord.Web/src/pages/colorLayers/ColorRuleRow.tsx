@@ -3,6 +3,7 @@ import { Fragment, memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { ColorStyleSample } from "@/components/ColorStyleSample";
+import { useColorGroups } from "@/lib/colorLayers/groups";
 import { strongsQuery } from "@/lib/colorLayers/queries";
 import type { ColorRule, ColorStyle } from "@/lib/colorLayers/types";
 
@@ -37,14 +38,19 @@ export const ColorRuleRow = memo(function ColorRuleRow({
   // the number stands in until the lemma is there, and for good if the lexicon has none
   const lemmas = new Map(keys.map((key, index) => [key, entries[index]?.data?.lemma || key]));
   const classes = rule.wordClasses.map((wordClass) => t(`colorLayers.rule.classes.${wordClass}`));
-  const name = [...classes, ...rule.keys.map((key) => lemmas.get(key))].join(", ");
+  const allGroups = useColorGroups().data;
+  const groups = rule.groupIds.flatMap(
+    (groupId) => allGroups?.find((group) => group.id === groupId)?.name ?? [],
+  );
+  const labels = [...classes, ...groups];
+  const name = [...labels, ...rule.keys.map((key) => lemmas.get(key))].join(", ");
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface p-4">
       {style && <ColorStyleSample marks={style} />}
       <div className="min-w-0 flex-1 basis-40">
         <h3 className="break-words font-medium">
-          {classes.join(", ")}
-          {classes.length > 0 && rule.keys.length > 0 && ", "}
+          {labels.join(", ")}
+          {labels.length > 0 && rule.keys.length > 0 && ", "}
           <Lemmas keys={rule.keys} lemmas={lemmas} />
         </h3>
         {rule.excludedKeys.length > 0 && (

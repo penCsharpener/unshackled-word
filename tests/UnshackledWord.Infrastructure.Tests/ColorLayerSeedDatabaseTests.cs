@@ -59,9 +59,9 @@ public class ColorLayerSeedDatabaseTests
             var second = await NewStyle(layer, "Engel", 5);
             await NewSpan(layer, second, [0, 1], [new ColorSpanGermanRow { HebRefId = Verse, PositionInVerse = German[0].Position, Added = true, WordHash = German[0].Hash }]);
             await NewSpan(layer, first, [2], [new ColorSpanGermanRow { HebRefId = Verse, PositionInVerse = German[1].Position, Added = false, WordHash = German[1].Hash }]);
-            await ColorBulkTagRepository.CreateAsync(Connection, Transaction, UserId, layer, new ColorBulkTagValues(second, 7, ["place", "person"], ["H4397H"], ["H4397G"]),
+            await ColorBulkTagRepository.CreateAsync(Connection, Transaction, UserId, layer, new ColorBulkTagValues(second, 7, ["place", "person"], ["H4397H"], ["H4397G"], []),
                 [new ColorExceptionRow { LxxRefId = Verse, Position = Hebrew[1].Position, WordHash = Hebrew[1].Hash }], Token);
-            await ColorBulkTagRepository.CreateAsync(Connection, Transaction, UserId, layer, new ColorBulkTagValues(first, 7, [], ["H0430"], []), [], Token);
+            await ColorBulkTagRepository.CreateAsync(Connection, Transaction, UserId, layer, new ColorBulkTagValues(first, 7, [], ["H0430"], [], []), [], Token);
             (await ColorLayerRepository.SetInSeedAsync(Connection, Transaction, layer, true, Token)).Status.ShouldBe(ColorWriteStatus.Ok);
 
             return layer;

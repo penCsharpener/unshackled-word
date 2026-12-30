@@ -63,6 +63,8 @@ export interface ColorRuleTargets {
   wordClasses: ColorWordClass[];
   keys: string[];
   excludedKeys: string[];
+  /** Word groups whose numbers count as keys of the rule (roadmap 0045). */
+  groupIds: number[];
 }
 
 /** One rule (bulk tag) of a layer. */

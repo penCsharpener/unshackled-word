@@ -6273,6 +6273,9 @@ export const de = {
         ordinal: "Ordnungszahlen",
       },
       except: "Außer",
+      group: "Wortgruppe",
+      addGroup: "Wortgruppe hinzufügen …",
+      removeGroup: "Wortgruppe {{name}} entfernen",
       removeKey: "{{key}} entfernen",
       chapter: {
         open: "Wörter aus einem Kapitel wählen",
