@@ -29,6 +29,8 @@ export interface BookChapterPickerProps {
   currentChapter?: number;
   /** link target of a chapter; defaults to the reader (`chapterPath`) */
   chapterHref?: (ref: ChapterRef) => string;
+  /** the chapters are buttons that call this instead of links, for a choice inside a form (`placement="page"` only) */
+  onChoose?: (ref: ChapterRef) => void;
   /** `popover` (default): trigger with a popover; `inline`: the content alone, always shown (book overview) */
   mode?: "popover" | "inline";
   /** `header`: rendered into the middle of the header with the arrows to the neighbouring chapters (from 64rem) */
@@ -62,6 +64,7 @@ function BookChapterPickerBase({
   currentBookId,
   currentChapter,
   chapterHref = chapterPath,
+  onChoose,
   mode = "popover",
   placement = "page",
 }: BookChapterPickerProps) {
@@ -97,6 +100,7 @@ function BookChapterPickerBase({
         currentBookId={currentBookId}
         currentChapter={currentChapter}
         chapterHref={chapterHref}
+        onChoose={onChoose}
         language={language}
       />
     );
@@ -165,6 +169,7 @@ function BookChapterPickerBase({
           currentBookId={currentBookId}
           currentChapter={currentChapter}
           chapterHref={chapterHref}
+          onChoose={onChoose}
           language={language}
           onClose={close}
         />
@@ -181,6 +186,7 @@ interface PickerContentProps {
   currentBookId?: number;
   currentChapter?: number;
   chapterHref: (ref: ChapterRef) => string;
+  onChoose?: (ref: ChapterRef) => void;
   language: string;
   /** shown as a popover: Esc, close button and keyboard capture; `onClose(true)` returns the focus to the trigger */
   popover?: boolean;
@@ -192,6 +198,7 @@ function PickerContent({
   currentBookId,
   currentChapter,
   chapterHref,
+  onChoose,
   language,
   popover = false,
   onClose,
@@ -342,21 +349,40 @@ function PickerContent({
           {chosen &&
             Array.from({ length: count }, (_, index) => index + 1).map((chapter) => {
               const isCurrent = chosen.id === currentBookId && chapter === currentChapter;
-              return (
+              const shared = {
+                "data-slot": `c:${chapter}`,
+                tabIndex: chapter === chapterStop ? 0 : -1,
+                "aria-label": t("bible.picker.chapterLink", {
+                  book: bookName(chosen, language),
+                  chapter,
+                }),
+              };
+              const look = `h-10 items-center justify-center rounded-md text-sm hover:bg-accent hover:text-accent-fg lg:h-8 ${
+                isCurrent ? "bg-accent text-accent-fg" : "text-fg"
+              }`;
+              const ref = { bookId: chosen.id, chapter };
+              return onChoose ? (
+                <Button
+                  key={chapter}
+                  variant="inline"
+                  {...shared}
+                  aria-current={isCurrent ? "true" : undefined}
+                  className={`inline-flex ${look}`}
+                  onClick={() => {
+                    onChoose(ref);
+                    onClose?.(true);
+                  }}
+                >
+                  {chapter}
+                </Button>
+              ) : (
                 <Link
                   key={chapter}
-                  to={chapterHref({ bookId: chosen.id, chapter })}
-                  data-slot={`c:${chapter}`}
-                  tabIndex={chapter === chapterStop ? 0 : -1}
-                  aria-label={t("bible.picker.chapterLink", {
-                    book: bookName(chosen, language),
-                    chapter,
-                  })}
+                  to={chapterHref(ref)}
+                  {...shared}
                   aria-current={isCurrent ? "page" : undefined}
                   onClick={() => onClose?.(true)}
-                  className={`flex h-10 items-center justify-center rounded-md text-sm hover:bg-accent hover:text-accent-fg lg:h-8 ${
-                    isCurrent ? "bg-accent text-accent-fg" : "text-fg"
-                  }`}
+                  className={`flex ${look}`}
                 >
                   {chapter}
                 </Link>

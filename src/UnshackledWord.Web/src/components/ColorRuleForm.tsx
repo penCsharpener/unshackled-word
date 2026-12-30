@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
 import { colorLayerApi, colorLayerKeys } from "@/lib/colorLayers/api";
+import { toggleKeys } from "@/lib/colorLayers/chapterKeys";
 import { colorErrorMessage } from "@/lib/colorLayers/errors";
 import { keepColorLayer, strongsQuery } from "@/lib/colorLayers/queries";
 import {
@@ -24,6 +25,7 @@ import type { StrongsKeyValue } from "@/lib/composition/review";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { useStableCallbacks } from "@/lib/useStableCallbacks";
 import { Button } from "./Button";
+import { ColorRuleChapterBox } from "./ColorRuleChapterBox";
 import { ColorRuleHitList, hitKey } from "./ColorRuleHitList";
 import { type ColorStyleDraft, ColorStyleForm } from "./ColorStyleForm";
 import { ColorStyleSample } from "./ColorStyleSample";
@@ -136,6 +138,11 @@ export function ColorRuleForm({
     setTargets(next);
     setPage(1);
   }, []);
+  const toggleWord = useCallback(
+    (keys: readonly string[]) =>
+      change((current) => ({ ...current, keys: toggleKeys(current.keys, keys) })),
+    [change],
+  );
 
   const save = useMutation({
     mutationFn: (chosen: number) => {
@@ -224,6 +231,7 @@ export function ColorRuleForm({
           keys={targets.keys}
           onChange={(update) => change((current) => ({ ...current, keys: update(current.keys) }))}
         />
+        <ColorRuleChapterBox keys={targets.keys} onToggle={toggleWord} />
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {COLOR_WORD_CLASSES.map((wordClass) => (
             <Switch
