@@ -177,6 +177,7 @@ describe("ChapterPage in the book view", () => {
     await page();
     const before = pageName();
     await user.click(screen.getByRole("button", { name: "Ansicht" }));
+    await user.click(screen.getByRole("button", { name: "Weitere Einstellungen …" }));
     await user.selectOptions(screen.getByLabelText("Spalten je Seite:"), "1");
     const lines = screen.getByLabelText("Zeilen je Spalte (30–70)");
     await user.clear(lines);

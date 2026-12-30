@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 import { pageSize } from "@/lib/bible/bookLayout";
 import {
   BOOK_LIMITS,
@@ -19,16 +20,21 @@ import {
 } from "@/lib/bible/bookSettings";
 import { chaptersOf, withChapter } from "@/lib/bible/chapterRanges";
 import { setReaderView, useReaderView } from "@/lib/bible/readerView";
-import { SPEAKER_SETTINGS, setSpeakerSetting, useSpeakerSetting } from "@/lib/bible/speakerSetting";
+import {
+  SPEAKER_SETTINGS,
+  type SpeakerSetting,
+  setSpeakerSetting,
+  useSpeakerSetting,
+} from "@/lib/bible/speakerSetting";
 import { setActiveColorLayer, useActiveColorLayer } from "@/lib/colorLayers/choice";
 import { useColorLayers } from "@/lib/colorLayers/queries";
-import type { ColorLayer } from "@/lib/colorLayers/types";
 import { geometryOf } from "@/lib/printLayouts/editionPages";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { Button } from "./Button";
+import { Dialog } from "./Dialog";
 import { HeaderMenu } from "./HeaderMenu";
-import { Select } from "./Select";
+import { Select, type SelectOption } from "./Select";
 import { Switch } from "./Switch";
 import { TextField } from "./TextField";
 
@@ -134,34 +140,20 @@ interface OpenChapter {
   name: string;
 }
 
-/** Page and window of the book view (roadmap 0040). */
-function BookSettings({ chapter }: { chapter?: OpenChapter }) {
-  const { t, i18n } = useTranslation();
-  const own = useBookGeometry();
+/** The printed editions on offer and the chosen one. */
+function useEditions() {
   const chosen = useBookEdition();
   const list = usePrintLayouts();
   const editions = list.data?.filter((l) => l.state !== "rejected") ?? [];
-  /** A printed edition brings its own page: the reader's page settings do not apply. */
-  const edition = editions.find((l) => l.id === chosen);
-  const geometry = edition ? geometryOf(edition) : own;
-  const fixed = edition !== undefined;
-  const stage = useBookStageSettings();
-  /** A reset also throws away what stands in the fields. */
-  const [resets, setResets] = useState(0);
-  const size = pageSize(geometry);
-  const ratio = (size.width / size.height).toLocaleString(i18n.language, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const { linesPerColumn, columnWidth, minFont } = BOOK_LIMITS;
+  return { editions, edition: editions.find((l) => l.id === chosen), failed: list.isError };
+}
+
+/** "Seitenaufteilung": the free page or a printed edition. */
+function EditionChoice() {
+  const { t } = useTranslation();
+  const { editions, edition, failed } = useEditions();
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a popover, not a form fieldset
-    <div
-      key={resets}
-      role="group"
-      aria-label={t("bible.view.settings")}
-      className="mt-1 flex flex-col gap-3 border-t border-border px-2 pt-3 pb-1"
-    >
+    <div className="flex flex-col gap-2 px-2 pb-1">
       <Select
         className="justify-between"
         label={t("bible.view.edition")}
@@ -176,10 +168,55 @@ function BookSettings({ chapter }: { chapter?: OpenChapter }) {
         ]}
         onChange={(value) => setBookEdition(value ? Number(value) : undefined)}
       />
-      {list.isError && (
+      {failed && (
         <p role="alert" className="text-accent">
           {t("bible.view.editionsFailed")}
         </p>
+      )}
+    </div>
+  );
+}
+
+/** Page and window of the book view (roadmap 0040). */
+function BookSettings({ chapter }: { chapter?: OpenChapter }) {
+  const texts = chapter ? bookTextsOf(Math.floor(chapter.id / 1000)) : BOOK_TEXTS;
+  const text = shownBookText(useBookTextChoice(), texts);
+  /** The page bar has no room for the choice there. */
+  const phone = useMediaQuery("(width < 48rem)");
+  const { t, i18n } = useTranslation();
+  const own = useBookGeometry();
+  /** A printed edition brings its own page: the reader's page settings do not apply. */
+  const { edition } = useEditions();
+  const geometry = edition ? geometryOf(edition) : own;
+  const fixed = edition !== undefined;
+  const stage = useBookStageSettings();
+  /** A reset also throws away what stands in the fields. */
+  const [resets, setResets] = useState(0);
+  const size = pageSize(geometry);
+  const ratio = (size.width / size.height).toLocaleString(i18n.language, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const { linesPerColumn, columnWidth, minFont } = BOOK_LIMITS;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a dialog, not a form fieldset
+    <div
+      key={resets}
+      role="group"
+      aria-label={t("bible.view.settings")}
+      className="flex flex-col gap-3"
+    >
+      {phone && (
+        <Select
+          className="justify-between"
+          label={t("bible.book.text.label")}
+          value={text}
+          options={texts.map((key) => ({ value: key, label: t(`bible.book.text.${key}`) }))}
+          onChange={(value) => {
+            const key = texts.find((k) => k === value);
+            if (key && key !== text) setBookText(key);
+          }}
+        />
       )}
       <Select
         className="justify-between"
@@ -266,110 +303,95 @@ function BookSettings({ chapter }: { chapter?: OpenChapter }) {
   );
 }
 
-/** Which layer (roadmap 0044); the layer pages are in the main menu. */
-function ColorLayerChoice({ layers, active }: { layers: readonly ColorLayer[]; active: number }) {
+/** One choice for the colours: off, speakers or a colour layer (roadmap 0044), never both. */
+function ColorChoice() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const speakers = useSpeakerSetting();
+  const active = useActiveColorLayer();
+  const query = useColorLayers();
+  /** The caller's own first. */
+  const layers = [...(query.data ?? [])].sort((a, b) => Number(b.mine) - Number(a.mine));
+  const value = active === undefined ? speakers : `layer:${active}`;
+  const group = t("bible.colorTags.option");
+  const options: SelectOption[] = [
+    ...SPEAKER_SETTINGS.map((key) => ({ value: key, label: t(`bible.speakers.${key}`) })),
+    ...layers.map((l) => ({ value: `layer:${l.id}`, label: l.name, group })),
+  ];
+  // the chosen layer is not loaded (yet): the field must not claim another choice
+  if (!options.some((o) => o.value === value)) options.push({ value, label: "…", group });
+  if (query.isSuccess && layers.length === 0)
+    options.push({ value: "new", label: t("bible.colorTags.create"), group });
   return (
-    <div className="flex flex-col gap-2 px-2 pb-1">
+    <div className="mt-1 flex flex-col border-t border-border px-2 pt-3 pb-1">
       <Select
-        label={t("bible.colorTags.layer")}
-        value={String(active)}
-        options={layers.map((l) => ({ value: String(l.id), label: l.name }))}
-        onChange={(value) => setActiveColorLayer(Number(value))}
+        className="justify-between"
+        label={t("bible.colorTags.section")}
+        value={value}
+        options={options}
+        onChange={(next) => {
+          if (next === "new") navigate("/color-layers");
+          else if (next.startsWith("layer:")) setActiveColorLayer(Number(next.slice(6)));
+          else {
+            setActiveColorLayer(undefined);
+            setSpeakerSetting(next as SpeakerSetting);
+          }
+        }}
       />
     </div>
   );
 }
 
 /**
- * Header menu "Aa" of the reader: running text or book, the colours (speakers or a colour layer, never both), and in the book view its page settings and,
- * on a phone, the text of the pages. Reads and stores `uw.reader.view`, `uw.reader.speakers`, `uw.reader.colorLayer`, `uw.book.text`, `uw.book.geometry` and `uw.book.stage` itself.
+ * Header menu "Aa" of the reader: running text or book (with its page division) and the colours. Everything else of
+ * the book view is in a centred dialog. Reads and stores `uw.reader.view`, `uw.reader.speakers`,
+ * `uw.reader.colorLayer`, `uw.book.text`, `uw.book.geometry` and `uw.book.stage` itself.
  */
 export function ReaderViewMenu({ chapter }: { chapter?: OpenChapter }) {
   const { t } = useTranslation();
   const view = useReaderView();
-  const speakers = useSpeakerSetting();
-  const active = useActiveColorLayer();
-  const query = useColorLayers();
-  /** The caller's own first. */
-  const layers = [...(query.data ?? [])].sort((a, b) => Number(b.mine) - Number(a.mine));
-  const first = layers[0];
-  const texts = chapter ? bookTextsOf(Math.floor(chapter.id / 1000)) : BOOK_TEXTS;
-  const text = shownBookText(useBookTextChoice(), texts);
-  /** The page bar has no room for the choice there. */
-  const phone = useMediaQuery("(width < 48rem)");
+  const [settings, setSettings] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
   return (
-    <HeaderMenu
-      label={t("bible.view.menu")}
-      triggerClassName="shrink-0 whitespace-nowrap font-semibold max-md:px-1!"
-      trigger="Aa"
-      items={[
-        ...VIEWS.map((key) => ({
+    <div ref={root} className="shrink-0">
+      <HeaderMenu
+        label={t("bible.view.menu")}
+        triggerClassName="shrink-0 whitespace-nowrap font-semibold max-md:px-1!"
+        trigger="Aa"
+        items={VIEWS.map((key) => ({
           key,
           label: t(`bible.view.${key}`),
           role: "menuitemradio" as const,
           checked: view === key,
           onSelect: () => setReaderView(key),
-        })),
-        ...(view === "book" && phone ? texts : []).map((key) => ({
-          key: `text-${key}`,
-          section: t("bible.book.text.label"),
-          label: t(`bible.book.text.${key}`),
-          role: "menuitemradio" as const,
-          checked: text === key,
-          onSelect: () => {
-            if (key !== text) setBookText(key);
-          },
-        })),
-        ...SPEAKER_SETTINGS.map((key) => ({
-          key: `speakers-${key}`,
-          section: t("bible.colorTags.section"),
-          label: t(`bible.speakers.${key}`),
-          role: "menuitemradio" as const,
-          checked: active === undefined && speakers === key,
-          onSelect: () => {
-            setActiveColorLayer(undefined);
-            setSpeakerSetting(key);
-          },
-        })),
-        ...(active !== undefined || first
-          ? [
-              {
-                key: "layer",
-                section: t("bible.colorTags.section"),
-                label: t("bible.colorTags.option"),
-                role: "menuitemradio" as const,
-                checked: active !== undefined,
-                onSelect: () => {
-                  if (active === undefined && first) setActiveColorLayer(first.id);
-                },
-              },
-            ]
-          : query.isSuccess
-            ? [
-                {
-                  key: "layer-new",
-                  section: t("bible.colorTags.section"),
-                  label: t("bible.colorTags.create"),
-                  to: "/color-layers",
-                },
-              ]
-            : []),
-      ]}
-      footer={
-        view === "book" || active !== undefined
-          ? () => (
-              <>
-                {active !== undefined && layers.length > 0 && (
-                  <ColorLayerChoice layers={layers} active={active} />
-                )}
-                {view === "book" && <BookSettings chapter={chapter} />}
-              </>
-            )
-          : undefined
-      }
-      dialog={view === "book" || active !== undefined}
-      panelClassName={view === "book" ? "book-settings" : undefined}
-    />
+        }))}
+        footer={(close) => (
+          <>
+            {view === "book" && <EditionChoice />}
+            <ColorChoice />
+            {view === "book" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="justify-start!"
+                onClick={() => {
+                  // the dialog gives the focus back to what had it: the trigger, not this vanishing entry
+                  root.current?.querySelector<HTMLElement>("[aria-haspopup]")?.focus();
+                  close();
+                  setSettings(true);
+                }}
+              >
+                {t("bible.view.moreSettings")}
+              </Button>
+            )}
+          </>
+        )}
+        dialog
+        panelClassName="reader-view-menu"
+      />
+      <Dialog open={settings} onClose={() => setSettings(false)} title={t("bible.view.settings")}>
+        <BookSettings chapter={chapter} />
+      </Dialog>
+    </div>
   );
 }

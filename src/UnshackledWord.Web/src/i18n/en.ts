@@ -1030,6 +1030,7 @@ export const en: Translation = {
       flow: "Running text",
       book: "Book",
       settings: "Set up the book page",
+      moreSettings: "More settings …",
       maxPages: "Pages at most",
       columns: "Columns per page",
       lines: "Lines per column ({{min}}–{{max}})",

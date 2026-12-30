@@ -2793,14 +2793,14 @@ main:has(> .book-layout) {
   }
 }
 /*
- * The settings of the book view (`ReaderViewMenu`): unlayered, so that on a phone they beat the menu's utilities and lie
+ * The "Aa" menu of the reader (`ReaderViewMenu`): unlayered, so that on a phone they beat the menu's utilities and lie
  * across the screen wherever the trigger stands.
  */
-.book-settings {
+.reader-view-menu {
   width: calc(var(--spacing) * 72);
 }
 @media (width < 48rem) {
-  .book-settings {
+  .reader-view-menu {
     position: fixed;
     top: var(--app-header-h);
     right: calc(var(--spacing) * 2);

@@ -157,11 +157,9 @@ describe("ChapterPage colour layer", () => {
     setActiveColorLayer(1);
     await openChapter();
     await userEvent.click(screen.getByRole("button", { name: "Ansicht" }));
-    expect(screen.getByRole("menuitemradio", { name: "Farbebene" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Alle Sprecher" }));
+    const colors = screen.getByLabelText("Farben:");
+    expect(colors).toHaveValue("layer:1");
+    await userEvent.selectOptions(colors, "all");
     expect(localStorage.getItem("uw.reader.colorLayer")).toBeNull();
     expect(screen.queryByRole("region", { name: "Legende" })).not.toBeInTheDocument();
   });

@@ -76,6 +76,9 @@ const stage = () => JSON.parse(localStorage.getItem(BOOK_STAGE_KEY) ?? "null");
 const open = () => fireEvent.click(screen.getByRole("button", { name: "Ansicht" }), { detail: 1 });
 const lines = () => screen.getByLabelText("Zeilen je Spalte (30–70)");
 const width = () => screen.getByLabelText("Spaltenbreite in em (16–44)");
+const openSettings = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Weitere Einstellungen …" }));
+const colors = () => screen.getByLabelText("Farben:");
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 const settle = () => act(() => vi.advanceTimersByTime(SETTLE_MS));
 
@@ -83,6 +86,7 @@ function openBook() {
   setReaderView("book");
   menu();
   open();
+  openSettings();
 }
 
 describe("ReaderViewMenu", () => {
@@ -92,26 +96,27 @@ describe("ReaderViewMenu", () => {
       setReaderView(view);
       menu();
       open();
-      const entry = (name: string) => screen.getByRole("menuitemradio", { name });
-      expect(screen.getByText("Farben")).toBeInTheDocument();
-      expect(entry("Aus")).toHaveAttribute("aria-checked", "true");
-      fireEvent.click(entry("Alle Sprecher"));
+      expect(colors()).toHaveValue("off");
+      fireEvent.change(colors(), { target: { value: "all" } });
       expect(localStorage.getItem("uw.reader.speakers")).toBe("all");
-      open();
-      expect(entry("Alle Sprecher")).toHaveAttribute("aria-checked", "true");
-      fireEvent.click(entry("Nur Jesus"));
+      expect(colors()).toHaveValue("all");
+      fireEvent.change(colors(), { target: { value: "jesus" } });
       expect(localStorage.getItem("uw.reader.speakers")).toBe("jesus");
     },
   );
 
-  it("offers page settings only in the book view", () => {
+  it("keeps the page settings out of the menu and offers them only in the book view", () => {
     menu();
     open();
-    expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Zeilen je Spalte (30–70)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Seitenaufteilung:")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Weitere Einstellungen …" })).toBeNull();
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Buch" }));
     open();
-    expect(screen.getByRole("dialog", { name: "Ansicht" })).toContainElement(lines());
+    expect(screen.getByLabelText("Seitenaufteilung:")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Zeilen je Spalte (30–70)")).not.toBeInTheDocument();
+    openSettings();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Buchseite einrichten" })).toContainElement(lines());
     expect(screen.getByText("Seitenverhältnis 0,70 (Breite zu Höhe)")).toBeInTheDocument();
   });
 
@@ -147,7 +152,7 @@ describe("ReaderViewMenu", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Nur 30 bis 70");
   });
 
-  it("applies what was typed when the menu closes before the pause is over", () => {
+  it("applies what was typed when the settings close before the pause is over", () => {
     openBook();
     type(lines(), "45");
     fireEvent.keyDown(document, { key: "Escape" });
@@ -180,6 +185,7 @@ describe("ReaderViewMenu", () => {
     setReaderView("book");
     menu({ id: 19023, name: "Psalmen 23" });
     open();
+    openSettings();
     await user.click(screen.getByRole("switch", { name: "Kapitelzahlen am Rand" }));
     const name = "In Psalmen 23 jeder Vers auf neuer Zeile";
     await user.click(screen.getByRole("switch", { name }));
@@ -192,30 +198,24 @@ describe("ReaderViewMenu", () => {
     expect(screen.queryByRole("switch", { name })).not.toBeInTheDocument();
   });
 
-  it("is used by keyboard: fields keep their keys, the entries move by arrows", async () => {
+  it("is used by keyboard: the entries move by arrows, the settings give the focus back", async () => {
     const user = userEvent.setup();
     setReaderView("book");
     menu();
-    screen.getByRole("button", { name: "Ansicht" }).focus();
+    const trigger = screen.getByRole("button", { name: "Ansicht" });
+    trigger.focus();
     await user.keyboard("{Enter}");
     expect(screen.getByRole("menuitemradio", { name: "Buch" })).toHaveFocus();
     await user.keyboard("{ArrowUp}");
     expect(screen.getByRole("menuitemradio", { name: "Fließtext" })).toHaveFocus();
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    // the three speaker entries
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    expect(lines()).toHaveFocus();
-    // Home belongs to the field, not to the menu entries
+    screen.getByRole("button", { name: "Weitere Einstellungen …" }).focus();
+    await user.keyboard("{Enter}");
+    // Home belongs to the field
+    lines().focus();
     expect(fireEvent.keyDown(lines(), { key: "Home" })).toBe(true);
-    expect(lines()).toHaveFocus();
     await user.keyboard("{Escape}");
-    expect(screen.getByRole("button", { name: "Ansicht" })).toHaveFocus();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it("offers the printed editions, whose page replaces the reader's own settings", async () => {
@@ -227,7 +227,9 @@ describe("ReaderViewMenu", () => {
     localStorage.setItem(BOOK_GEOMETRY_KEY, JSON.stringify({ columns: 2, linesPerColumn: 61 }));
     localStorage.setItem(BOOK_STAGE_KEY, JSON.stringify({ maxPages: 1, minFont: 14 }));
     const user = userEvent.setup();
-    openBook();
+    setReaderView("book");
+    menu();
+    open();
     const choice = screen.getByLabelText("Seitenaufteilung:");
     await screen.findByRole("option", { name: "Taschenausgabe" });
     expect([...(choice as HTMLSelectElement).options].map((o) => o.text)).toEqual([
@@ -235,9 +237,9 @@ describe("ReaderViewMenu", () => {
       "Taschenausgabe",
       "Vorschlag (vorgeschlagen)",
     ]);
-    expect(lines()).toHaveValue(61);
     await user.selectOptions(choice, "7");
     expect(localStorage.getItem(BOOK_EDITION_KEY)).toBe("7");
+    openSettings();
     expect(screen.getByText(/Die Druckausgabe gibt Spalten/)).toBeInTheDocument();
     expect(lines()).toHaveValue(42);
     expect(width()).toHaveValue(26.5);
@@ -253,15 +255,18 @@ describe("ReaderViewMenu", () => {
     expect(stage()).toBeNull();
     expect(geometry().linesPerColumn).toBe(61);
     expect(localStorage.getItem(BOOK_EDITION_KEY)).toBe("7");
+    await user.keyboard("{Escape}");
+    open();
     await user.selectOptions(screen.getByLabelText("Seitenaufteilung:"), "");
     expect(localStorage.getItem(BOOK_EDITION_KEY)).toBeNull();
+    openSettings();
     expect(lines()).toHaveValue(61);
     expect(lines()).toBeEnabled();
   });
 
   it("offers the text of the pages on a phone, where the page bar has no room", () => {
     openBook();
-    expect(screen.queryByRole("menuitemradio", { name: "Grundtext" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Text:")).not.toBeInTheDocument();
     cleanup();
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(width < 48rem)",
@@ -269,12 +274,9 @@ describe("ReaderViewMenu", () => {
       removeEventListener: () => undefined,
     }));
     openBook();
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Grundtext" }));
+    const label = `${i18n.t("bible.book.text.label")}:`;
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "original" } });
     expect(localStorage.getItem("uw.book.text")).toBe('"original"');
-    open();
-    expect(screen.getByRole("menuitemradio", { name: "Grundtext" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(screen.getByLabelText(label)).toHaveValue("original");
   });
 });

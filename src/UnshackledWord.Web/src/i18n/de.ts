@@ -1032,6 +1032,7 @@ export const de = {
       flow: "Fließtext",
       book: "Buch",
       settings: "Buchseite einrichten",
+      moreSettings: "Weitere Einstellungen …",
       maxPages: "Seiten höchstens",
       columns: "Spalten je Seite",
       lines: "Zeilen je Spalte ({{min}}–{{max}})",
