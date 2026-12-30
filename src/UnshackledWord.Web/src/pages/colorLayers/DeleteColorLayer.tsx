@@ -8,6 +8,7 @@ import { FormError } from "@/components/FormError";
 import { useToast } from "@/components/Toast";
 import { describeApiError } from "@/lib/api";
 import { colorLayerApi, colorLayerKeys } from "@/lib/colorLayers/api";
+import { colorGroupKeys } from "@/lib/colorLayers/groups";
 import type { ColorLayer } from "@/lib/colorLayers/types";
 
 /** The delete button of a layer; its confirmation names what is lost with it. */
@@ -24,6 +25,8 @@ export function DeleteColorLayer({ layer }: { layer: ColorLayer }) {
       navigate("/color-layers", { replace: true });
       // not the open layer: asking for it again would only answer 404
       client.removeQueries({ queryKey: colorLayerKeys.all });
+      // its rules no longer use any word group
+      void client.invalidateQueries({ queryKey: colorGroupKeys.all, refetchType: "none" });
     },
   });
   const close = () => {

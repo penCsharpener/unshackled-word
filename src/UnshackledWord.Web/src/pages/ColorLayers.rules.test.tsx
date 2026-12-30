@@ -23,6 +23,20 @@ vi.mock("@/components/ColorStyleSample", async () => {
   };
 });
 
+// renders per button name: the chips hold one each
+const buttons = vi.hoisted(() => new Map<string, number>());
+vi.mock("@/components/Button", async (original) => {
+  const real = await original<typeof import("@/components/Button")>();
+  return {
+    ...real,
+    Button: (props: import("@/components/Button").ButtonProps) => {
+      const name = props["aria-label"] ?? "";
+      buttons.set(name, (buttons.get(name) ?? 0) + 1);
+      return <real.Button {...props} />;
+    },
+  };
+});
+
 const rule: ColorRule = {
   id: 7,
   styleId: 1,
@@ -188,6 +202,34 @@ describe("colour layers: rules", () => {
       name: "Flüche",
       keys: ["H1"],
     });
+  });
+
+  it("adds a word group to a rule and renders only the new chip (render count)", async () => {
+    const user = userEvent.setup();
+    const groups = [
+      { id: 7, name: "Flüche", keyCount: 1, ruleCount: 1 },
+      { id: 8, name: "Tugenden", keyCount: 1, ruleCount: 0 },
+    ];
+    const old = { ...rule, wordClasses: [], keys: ["H1"], groupIds: [7] };
+    const sent = show([old], {
+      "GET /colorGroups": () => json({ groups }),
+      "GET /bible/strongs/H1": () => json({ strongs: "H1", lemma: "אָב" }),
+      "PUT /colorLayers/3/bulkTags/7": () => json(layer([{ ...old, groupIds: [7, 8] }])),
+    });
+    await openTab(user);
+    await user.click(await screen.findByRole("button", { name: /^Regel Flüche.* bearbeiten$/ }));
+    await screen.findByRole("switch", { name: /wort1 färben/ });
+    buttons.clear();
+    await user.selectOptions(screen.getByRole("combobox", { name: /^Wortgruppe/ }), "8");
+    expect(button("Wortgruppe Tugenden entfernen")).toBeVisible();
+    expect(buttons.get("Wortgruppe Flüche entfernen")).toBeUndefined();
+    expect(buttons.get("H1 entfernen")).toBeUndefined();
+
+    await waitFor(() =>
+      expect(sent("POST").some((call) => call.body.groupIds?.length === 2)).toBe(true),
+    );
+    await user.click(screen.getAllByRole("button", { name: "Speichern" })[0] as HTMLElement);
+    await waitFor(() => expect(sent("PUT")[0]?.body.groupIds).toEqual([7, 8]));
   });
 
   it("stores an exception of a saved rule at once and renders only its row (render count)", async () => {

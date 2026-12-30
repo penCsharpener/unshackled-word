@@ -33,6 +33,7 @@ public static class ColorLayerSeed
     public const string Skipped = "skipped";
 
     public const string ConflictList = "conflictLayers";
+    public const string GroupConflictList = "conflictGroups";
     public const string SkippedList = "skippedRows";
 
     // ---- export ------------------------------------------------------------------------------------------------------------------
@@ -279,7 +280,7 @@ public static class ColorLayerSeed
         }
         if (groups.Conflicts.Count > 0)
         {
-            report.AddList(ConflictList, groups.Conflicts, name => name);
+            report.AddList(GroupConflictList, groups.Conflicts, name => name);
         }
         if (conflicts.Count > 0)
         {

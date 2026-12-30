@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { bibleApi } from "@/lib/bible/api";
 import { retryUnlessRateLimited } from "@/lib/queryClient";
 import { colorLayerApi, colorLayerKeys } from "./api";
+import { colorGroupKeys } from "./groups";
 import type { ColorLayer } from "./types";
 
 /** The layers the caller may see; waits for the session, so the answer says which are theirs. */
@@ -63,12 +64,14 @@ export function keepColorLayer(client: QueryClient, layer: ColorLayer, userId: n
   void client.invalidateQueries({ queryKey: colorLayerKeys.list(userId) });
   void client.invalidateQueries({ queryKey: colorLayerKeys.chapters });
   void client.invalidateQueries({ queryKey: colorLayerKeys.spans });
+  // only the number of rules that use a group can have changed: asked again when a page shows it next
+  void client.invalidateQueries({ queryKey: colorGroupKeys.all, refetchType: "none" });
 }
 
-/** The lexicon entry of a rule's Strong's number; an entry never changes while the app runs. */
+/** The lexicon entry of a rule's Strong's number; an entry never changes while the app runs. Not below `colorLayerKeys.all`: a write must not ask for every lemma again. */
 export const strongsQuery = (strongs: string) =>
   queryOptions({
-    queryKey: ["colorLayers", "strongs", strongs],
+    queryKey: ["colorStrongs", strongs],
     queryFn: ({ signal }) => bibleApi.strongsSummary(strongs, signal),
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,

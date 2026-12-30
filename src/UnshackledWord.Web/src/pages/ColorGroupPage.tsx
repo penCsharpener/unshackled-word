@@ -88,7 +88,8 @@ function GroupForm({ group }: { group?: ColorGroup }) {
     onSuccess: () => {
       toast.show(t("colorGroups.deleted", { name: group?.name }));
       navigate("/color-groups", { replace: true });
-      client.removeQueries({ queryKey: colorGroupKeys.all });
+      if (group) client.removeQueries({ queryKey: colorGroupKeys.detail(group.id) });
+      void client.invalidateQueries({ queryKey: colorGroupKeys.list });
     },
   });
 
@@ -150,6 +151,7 @@ function GroupForm({ group }: { group?: ColorGroup }) {
           </p>
         )}
       </div>
+      {group && <UsedBy group={group} />}
       {group && (
         <Dialog
           open={confirming}
@@ -208,6 +210,32 @@ function GroupView({ group }: { group: ColorGroup }) {
           ))}
         </ul>
       )}
+      <UsedBy group={group} />
     </div>
+  );
+}
+
+/** The layers whose rules use the group: a change of it colours them anew. */
+function UsedBy({ group }: { group: ColorGroup }) {
+  const { t } = useTranslation();
+  if (!group.layers?.length) return null;
+  return (
+    <section aria-labelledby="color-group-used-by" className="flex flex-col gap-1 text-sm">
+      <h2 id="color-group-used-by" className="font-medium">
+        {t("colorGroups.usedByTitle")}
+      </h2>
+      <ul className="flex flex-col gap-1">
+        {group.layers.map((layer) => (
+          <li key={layer.id} className="break-words">
+            <Link to={`/color-layers/${layer.id}`} className="text-accent hover:underline">
+              {layer.name}
+            </Link>{" "}
+            <span className="text-fg-muted">
+              ({t("colorGroups.usedBy", { count: layer.ruleCount })})
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

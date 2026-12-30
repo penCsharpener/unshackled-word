@@ -70,11 +70,13 @@ Take either side, then run the check. The file hashes decide which side was righ
 | `layers.csv` | `SeedKey,Name,Description` | seed key |
 | `styles.csv` | `Layer,Style,Name,Background,Brackets,Quotes,QuotesDouble,Underline,DottedUnderline,Box,Circle,MarginLine,Bold,Italic` (`Style` = place in the legend, from 1 without gaps; colours are names) | layer, style |
 | `spans.csv` | `Layer,Style,Book,Chapter,Words,German` (words `LxxRefId.Position.Occurrence.WordHash`, corrections `+` or `-` and `HebRefId.Position.WordHash`, separated by spaces) | layer, book, chapter, creation |
-| `bulk-tags.csv` | `Layer,Style,Classes,Keys,ExcludedKeys,Exceptions` (lists separated by spaces) | layer, order of the rules |
+| `bulk-tags.csv` | `Layer,Style,Classes,Keys,ExcludedKeys,Exceptions,Groups` (lists separated by spaces; `Groups` = seed keys of word groups, the column may be missing) | layer, order of the rules |
+| `groups.csv` | `SeedKey,Name,Description,Keys` (numbers separated by spaces) | seed key |
 
 Export: `POST api/maintainer/colorLayers/seed/export` or `color-layers-seed export`; not part of the "Alles" export, because names and descriptions are free text that somebody should read first. Hidden layers are left out. Import: `POST …/seed/import`, preview `GET …/seed/import/preview`, the setup step `color-layers-seed` or the verb.
 
 - A layer with a local creator is never touched (`conflicts`). A layer without creator is replaced as a whole, but keeps its id, whether it is hidden and whether it is picked. Layers the files lack stay. A new layer comes in picked, so the next export keeps it.
+- Word groups are imported before the layers. A group with a local creator, or changed here, is never touched (list `conflictGroups`); no group is deleted. A rule that names a group missing in `groups.csv` is an error.
 - Everything is checked before the first write. None of the files: no seed; only some of them: an error.
 - Words, corrections and exceptions whose hash does not match are skipped and listed, and so is a reader tag without any word left. Without STEP words or the Elberfelder text the import is skipped as a whole (`no-words`).
 

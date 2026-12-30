@@ -463,6 +463,9 @@ function GroupChoice({
 }) {
   const { t } = useTranslation();
   const groups = useColorGroups().data;
+  const { remove } = useStableCallbacks({
+    remove: (group: number) => onChange((ids) => ids.filter((id) => id !== group)),
+  });
   if (!groups?.length) return null;
   const open = groups.filter((group) => !chosen.includes(group.id));
   return (
@@ -483,28 +486,40 @@ function GroupChoice({
           {groups
             .filter((group) => chosen.includes(group.id))
             .map((group) => (
-              <li
-                key={group.id}
-                className="flex items-center gap-1 rounded-md border border-border bg-bg py-0.5 pr-1 pl-2 text-sm"
-              >
-                <Link to={`/color-groups/${group.id}`} className="text-accent hover:underline">
-                  {group.name}
-                </Link>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t("colorLayers.rule.removeGroup", { name: group.name })}
-                  onClick={() => onChange((ids) => ids.filter((id) => id !== group.id))}
-                >
-                  <span aria-hidden="true">✕</span>
-                </Button>
-              </li>
+              <GroupChip key={group.id} id={group.id} name={group.name} onRemove={remove} />
             ))}
         </ul>
       )}
     </div>
   );
 }
+
+const GroupChip = memo(function GroupChip({
+  id,
+  name,
+  onRemove,
+}: {
+  id: number;
+  name: string;
+  onRemove: (id: number) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <li className="flex items-center gap-1 rounded-md border border-border bg-bg py-0.5 pr-1 pl-2 text-sm">
+      <Link to={`/color-groups/${id}`} className="text-accent hover:underline">
+        {name}
+      </Link>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={t("colorLayers.rule.removeGroup", { name })}
+        onClick={() => onRemove(id)}
+      >
+        <span aria-hidden="true">✕</span>
+      </Button>
+    </li>
+  );
+});
 
 /** Source and German words per testament and per Strong's number, and the notice about a testament without a hit. */
 const HitCounts = memo(function HitCounts({ data }: { data: ColorRulePreview }) {

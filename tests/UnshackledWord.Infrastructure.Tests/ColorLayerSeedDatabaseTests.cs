@@ -75,7 +75,10 @@ public class ColorLayerSeedDatabaseTests
                 words.Select(i => new ColorSpanWordRow { LxxRefId = Verse, Position = Hebrew[i].Position, WordHash = Hebrew[i].Hash }).ToList(), german), Token))
             .Status.ShouldBe(ColorWriteStatus.Ok);
 
-        public Task Empty() => Execute("""DELETE FROM "unshackled-word"."ColorLayers" """);
+        public Task Empty() => Execute("""
+            DELETE FROM "unshackled-word"."ColorLayers";
+            DELETE FROM "unshackled-word"."ColorWordGroups";
+            """);
 
         public Task<ColorWriteResult> Hide(int layer, bool hidden, string? reason) => ColorLayerRepository.SetHiddenAsync(Connection, Transaction,
             new AdminLogRepository(Substitute.For<IDbConnectionFactory>()), UserId, layer, hidden, reason, Token);
@@ -140,6 +143,29 @@ public class ColorLayerSeedDatabaseTests
         layers.ShouldAllBe(l => l.CreatorUserId == null && l.InSeed && l.HiddenAt == null && l.SpanCount == 2 && l.BulkTagCount == 2);
         (await context.Layers()).Select(l => (l.Id, l.UpdatedAt)).ShouldBe(layers.Select(l => (l.Id, l.UpdatedAt)));
         Text(await context.Export()).ShouldBe(Text(exported));
+    });
+
+    [Fact]
+    public async Task A_rule_with_a_word_group_comes_back_in_an_empty_installation() => await WithDataAsync(async context =>
+    {
+        var layer = await context.NewLayer();
+        var group = await ColorGroupRepository.CreateAsync(context.Connection, context.Transaction, context.UserId, "Flüche", "Text", ["H0779", "H7045"], Token);
+        var style = (await context.Connection.QueryAsync<int>("""SELECT "Id" FROM "unshackled-word"."ColorStyles" WHERE "LayerId" = @layer ORDER BY "Id" """,
+            new { layer }, context.Transaction)).First();
+        await ColorBulkTagRepository.CreateAsync(context.Connection, context.Transaction, context.UserId, layer,
+            new ColorBulkTagValues(style, 9, [], [], ["H7045"], [group]), [], Token);
+        var exported = await context.Export();
+
+        await context.Empty();
+        (await context.Import(exported)).Counts["groups"].ShouldBe(1);
+
+        var rule = (await ColorBulkTagRepository.ListAsync(context.Connection, context.Transaction, (await context.Layers()).Single().Id, Token)).Last();
+        rule.Definition.Keys.ShouldBe(["H0779", "H7045"], ignoreOrder: true);
+        rule.ExcludedKeys.ShouldBe(["H7045"]);
+        var again = await context.Export();
+        Text(again).ShouldBe(Text(exported));
+        ColorLayerSeedFiles.Serialize(again.Groups).Sha256.ShouldBe(ColorLayerSeedFiles.Serialize(exported.Groups).Sha256);
+        (await context.Import(exported)).Counts["unchanged"].ShouldBe(1);
     });
 
     [Fact]

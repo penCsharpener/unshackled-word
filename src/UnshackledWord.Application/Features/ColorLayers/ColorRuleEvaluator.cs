@@ -39,7 +39,28 @@ public static class ColorRuleEvaluator
 
         return listed.Count == 0 && grammar.Count == 0
             ? null
-            : new ColorSourceFilter(listed.Count == 0 ? null : string.Join('|', listed), grammar.Count == 0 ? null : string.Join('|', grammar));
+            : new ColorSourceFilter(listed.Count == 0 ? null : AnyOf(listed), grammar.Count == 0 ? null : string.Join('|', grammar));
+    }
+
+    /// <summary>
+    /// A regular expression that finds the same as <c>a|b|c</c>, with the common beginnings written once: word groups bring up to a thousand keys, and
+    /// Postgres needs about seven times as long for the plain list.
+    /// </summary>
+    public static string AnyOf(IReadOnlyCollection<string> keys)
+    {
+        // a key that ends here is found whatever follows
+        if (keys.Contains(string.Empty))
+        {
+            return string.Empty;
+        }
+
+        var branches = keys.GroupBy(k => k[0]).OrderBy(g => g.Key).Select(g => g.Key + AnyOf(g.Select(k => k[1..]).ToList())).ToList();
+        if (branches.Count == 1)
+        {
+            return branches[0];
+        }
+
+        return branches.All(b => b.Length == 1) ? $"[{string.Concat(branches)}]" : $"(?:{string.Join('|', branches)})";
     }
 
     public static IEnumerable<ColorRuleOccurrence> Occurrences(bool hebrew, ColorRuleDefinition rule, IReadOnlyCollection<ColorExceptionRow> exceptions,

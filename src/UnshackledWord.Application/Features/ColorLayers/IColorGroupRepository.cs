@@ -4,10 +4,10 @@ namespace UnshackledWord.Application.Features.ColorLayers;
 
 public interface IColorGroupRepository
 {
-    /// <summary>All groups by name, without their keys.</summary>
+    /// <summary>All groups by name, without their keys and layers.</summary>
     Task<IReadOnlyList<ColorGroupResponse>> ListAsync(CancellationToken token = default);
 
-    /// <summary>One group with its keys; null when there is none.</summary>
+    /// <summary>One group with its keys and the layers that use it; null when there is none.</summary>
     Task<ColorGroupResponse?> GetAsync(int groupId, CancellationToken token = default);
 
     /// <summary>The id of the new group.</summary>

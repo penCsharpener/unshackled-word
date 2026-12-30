@@ -87,6 +87,21 @@ public sealed class ColorGroupRepository : IColorGroupRepository
                                AND k."GroupId" = @GroupId
                            ORDER BY k."StrongsKey"
                            """;
+        // the answer is public, so it names no hidden layer; "RuleCount" of the group counts their rules too
+        const string layers = """
+                              SELECT l."Id"
+                                   , l."Name"
+                                   , count(*)::int4 AS "RuleCount"
+                              FROM "unshackled-word"."ColorBulkTagGroups" g
+                                  JOIN "unshackled-word"."ColorBulkTags" b ON b."Id" = g."BulkTagId"
+                                  JOIN "unshackled-word"."ColorLayers" l ON l."Id" = b."LayerId"
+                              WHERE 1=1
+                                  AND g."GroupId" = @GroupId
+                                  AND l."HiddenAt" IS NULL
+                              GROUP BY l."Id"
+                                     , l."Name"
+                              ORDER BY lower(l."Name"), l."Id"
+                              """;
 
         if ((await ListAsync(c, t, groupId, token)).SingleOrDefault() is not { } group)
         {
@@ -94,6 +109,7 @@ public sealed class ColorGroupRepository : IColorGroupRepository
         }
 
         group.Keys = (await c.QueryAsync<string>(new CommandDefinition(sql, new { GroupId = groupId }, t, cancellationToken: token))).AsList();
+        group.Layers = (await c.QueryAsync<ColorGroupLayerResponse>(new CommandDefinition(layers, new { GroupId = groupId }, t, cancellationToken: token))).AsList();
 
         return group;
     }

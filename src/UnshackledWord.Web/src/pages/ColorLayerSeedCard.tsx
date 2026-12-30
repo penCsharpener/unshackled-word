@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import { ApiError, describeApiError } from "@/lib/api";
 import { colorLayerKeys } from "@/lib/colorLayers/api";
+import { colorGroupKeys } from "@/lib/colorLayers/groups";
 import { useColorLayers } from "@/lib/colorLayers/queries";
 import {
   fetchColorLayerSeedImportPreview,
@@ -34,9 +35,12 @@ export function ColorLayerSeedCard() {
     queryFn: ({ signal }) => fetchColorLayerSeedImportPreview(signal),
     retry: false,
   });
-  // an import changes the layers everybody sees
+  // an import changes the layers and word groups everybody sees
   useEffect(() => {
-    if (finished !== null) void client.invalidateQueries({ queryKey: colorLayerKeys.all });
+    if (finished === null) return;
+    void client.invalidateQueries({ queryKey: colorLayerKeys.all });
+    // removed, not marked: the form of a group must not start from the old words
+    client.removeQueries({ queryKey: colorGroupKeys.all });
   }, [finished, client]);
 
   const layers = useColorLayers();
@@ -45,7 +49,9 @@ export function ColorLayerSeedCard() {
   const counts = Object.fromEntries(
     PREVIEW_COUNTS.map((name) => [name, report?.counts[name] ?? 0]),
   ) as Record<(typeof PREVIEW_COUNTS)[number], number>;
-  const empty = Object.values(counts).every((value) => value === 0);
+  // only there when the files hold word groups
+  const groups = report?.counts.groups;
+  const empty = groups === undefined && Object.values(counts).every((value) => value === 0);
   const error = start.error;
   const message = !error
     ? ""
@@ -95,6 +101,7 @@ export function ColorLayerSeedCard() {
       ) : report ? (
         <p role="status" className="text-sm font-medium">
           {t("imports.colorLayers.preview", counts)}
+          {groups !== undefined && ` ${t("imports.colorLayers.previewGroups", { count: groups })}`}
         </p>
       ) : null}
       <FormError message={message} />

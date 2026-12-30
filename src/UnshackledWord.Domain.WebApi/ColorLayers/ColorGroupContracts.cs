@@ -39,6 +39,16 @@ public sealed class ColorGroupResponse
 
     /// <summary>Only in the answer about one group.</summary>
     public List<string>? Keys { get; set; }
+
+    /// <summary>The colour layers whose rules use the group, without hidden ones. Only in the answer about one group.</summary>
+    public List<ColorGroupLayerResponse>? Layers { get; set; }
+}
+
+public sealed class ColorGroupLayerResponse
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int RuleCount { get; set; }
 }
 
 public sealed class ColorGroupsResponse

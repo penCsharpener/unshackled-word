@@ -88,6 +88,13 @@ public sealed class ColorGroupDatabaseTests
         rule.GroupIds.ShouldBe([id]);
         rule.Definition.Keys.ShouldBe(["G0026"]);
 
+        var used = (await ColorGroupRepository.GetAsync(c, t, id, Token)).ShouldNotBeNull();
+        used.Layers.ShouldNotBeNull().Select(l => (l.Id, l.Name, l.RuleCount)).ShouldBe([(layerId, "Ebene", 1)]);
+        await c.ExecuteAsync("""UPDATE "unshackled-word"."ColorLayers" SET "HiddenAt" = now(), "HiddenReason" = 'Grund' WHERE "Id" = @LayerId""",
+            new { LayerId = layerId }, t);
+        used = (await ColorGroupRepository.GetAsync(c, t, id, Token)).ShouldNotBeNull();
+        (used.Layers.ShouldNotBeNull().Count, used.RuleCount).ShouldBe((0, 1));
+
         (await ColorGroupRepository.DeleteAsync(c, t, id, Token)).ShouldBe(ColorWriteStatus.InUse);
 
         await c.ExecuteAsync("""DELETE FROM "unshackled-word"."ColorBulkTags" WHERE "Id" = @RuleId""", new { RuleId = ruleId }, t);
@@ -111,7 +118,9 @@ public sealed class ColorGroupDatabaseTests
         var id = await c.QuerySingleAsync<int>("""SELECT "Id" FROM "unshackled-word"."ColorWordGroups" WHERE "SeedKey" = @key::uuid""", new { key }, t);
         await ColorGroupRepository.UpdateAsync(c, t, userId, id, "Meine", null, ["G0266"], Token);
 
-        (await ColorLayerSeed.ImportAsync(c, t, Files("H0779"), Token)).Counts[ColorLayerSeed.GroupsCount].ShouldBe(0);
+        var report = await ColorLayerSeed.ImportAsync(c, t, Files("H0779"), Token);
+        report.Counts[ColorLayerSeed.GroupsCount].ShouldBe(0);
+        report.Lists[ColorLayerSeed.GroupConflictList].Items.ShouldBe(["Saat-" + key[..8]]);
         (await ColorGroupRepository.GetAsync(c, t, id, Token)).ShouldNotBeNull().Keys.ShouldBe(["G0266"]);
     });
 }

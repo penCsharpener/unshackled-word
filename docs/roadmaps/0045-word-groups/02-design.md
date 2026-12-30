@@ -44,7 +44,7 @@ over a word class), in `ColorRuleMatcher` and in `ColorRuleSql`.
 
 ## API
 
-- `GET api/colorGroups` and `GET api/colorGroups/{id}` (public; list with number of keys and of rules).
+- `GET api/colorGroups` and `GET api/colorGroups/{id}` (public; list with number of keys and of rules; one group also with its keys and the layers that use it, without hidden ones).
 - `POST`, `PUT {id}`, `DELETE {id}` (`Admin`/`Maintainer`; 409 while a rule uses the group).
 - Rule create, update and preview take `groupIds`; rule answers return them.
 - Changes of a group drop the cached chapter answers and previews of every layer that uses it.
@@ -56,7 +56,7 @@ over a word class), in `ColorRuleMatcher` and in `ColorRuleSql`.
 
 ## Screens
 
-- Main menu "Wortgruppen", page `/color-groups` (list) and `/color-groups/:id` (name, description, keys, rules that use it).
+- Main menu "Wortgruppen", page `/color-groups` (list) and `/color-groups/:id` (name, description, keys, layers whose rules use it).
 - Keys are filled with the existing Strong's search and `ColorRuleChapterBox`; lemmas shown, number as hover tip.
 - Rule editor: a choice "Wortgruppe hinzufügen" below the word classes, chosen groups as removable chips.
 - One new shared component: `StrongsKeyChips` (search plus chips; `StrongsKeyList` was taken), moved out of `ColorRuleForm`. Page parts are page-local.

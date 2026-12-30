@@ -11,6 +11,8 @@ export interface ColorGroup {
   ruleCount: number;
   /** Only in the answer about one group. */
   keys?: string[];
+  /** The layers whose rules use it, without hidden ones. Only in the answer about one group. */
+  layers?: { id: number; name: string; ruleCount: number }[];
 }
 
 export interface SaveColorGroupRequest {
