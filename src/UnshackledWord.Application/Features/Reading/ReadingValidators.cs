@@ -41,6 +41,17 @@ public sealed class MarkChapterReadingRequestValidator : AbstractValidator<MarkC
     }
 }
 
+public sealed class MarkBookReadingRequestValidator : AbstractValidator<MarkBookReadingRequest>
+{
+    public MarkBookReadingRequestValidator()
+    {
+        RuleFor(x => x.BookId).InclusiveBetween(1, ReadingLimits.MaxBookId);
+        RuleFor(x => x.Chapter).InclusiveBetween(1, ReadingLimits.MaxChapter);
+        RuleFor(x => x.Read).NotNull();
+        RuleFor(x => x.Language).Must(l => l is null or "de" or "en").WithMessage("'Language' must be \"de\" or \"en\".");
+    }
+}
+
 public sealed class CreateReadingPassRequestValidator : AbstractValidator<CreateReadingPassRequest>
 {
     public CreateReadingPassRequestValidator()

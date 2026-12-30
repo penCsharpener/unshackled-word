@@ -25,6 +25,21 @@ public class ReadingServiceTests
         response.Changed.ShouldBe([2, 176]);
     }
 
+    [Theory]
+    [InlineData(null, 19000000, 19999999)]
+    [InlineData(119, 19119000, 19119999)]
+    public async Task MarkBook_ShouldAskForTheWholeBookOrOneChapter(int? chapter, int from, int to)
+    {
+        _repository.MarkRangeAsync(7, 3, from, to, false, "Durchgang", Arg.Any<CancellationToken>())
+            .Returns(new ReadingMarkResult(ReadingStatus.Ok, 3, [19119001, 19119002]));
+
+        var (status, response) = await new ReadingService(_repository).MarkBookAsync(7,
+            new MarkBookReadingRequest { BookId = 19, Chapter = chapter, PassId = 3, Read = false }, TestContext.Current.CancellationToken);
+
+        status.ShouldBe(ReadingStatus.Ok);
+        response.Changed.ShouldBe(2);
+    }
+
     [Fact]
     public async Task GetChapter_ShouldAskForExactlyOneChapter()
     {

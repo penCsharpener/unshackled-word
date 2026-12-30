@@ -74,6 +74,19 @@ public class ReadingDatabaseTests
     });
 
     [Fact]
+    public async Task MarkRange_ShouldMarkEveryExistingVerseOfTheRange_AndRefuseAnEmptyOne() => await WithTransactionAsync(async (c, t) =>
+    {
+        var user = await NewUserAsync(c, t);
+        var verses = Verses(1, 5);
+
+        var marked = await ReadingRepository.MarkRangeAsync(c, t, user, null, verses[0], verses[^1], true, Prefix);
+        var empty = await ReadingRepository.MarkRangeAsync(c, t, user, null, 99000000, 99999999, true, Prefix);
+
+        marked.ChangedHebRefIds.Order().ShouldBe(verses);
+        empty.Status.ShouldBe(ReadingStatus.UnknownVerse);
+    });
+
+    [Fact]
     public async Task Unmark_ShouldReturnOnlyVersesThatWereRead_AndNeverCreateAReadThrough() => await WithTransactionAsync(async (c, t) =>
     {
         var user = await NewUserAsync(c, t);

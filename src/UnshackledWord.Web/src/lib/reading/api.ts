@@ -34,6 +34,14 @@ export interface ReadingPass {
   totalVerses: number;
 }
 
+export interface MarkBookRequest {
+  /** only this chapter; missing = the whole book */
+  chapter?: number;
+  passId: number;
+  read: boolean;
+  language: "de" | "en";
+}
+
 export interface ChapterOverview {
   chapter: number;
   /** first verse number, sent only when it is not 1 (Psalm 143 is numbered 2 to 13) */
@@ -76,6 +84,8 @@ export const readingApi = {
       signal,
     ),
   mark: (ref: ChapterRef, body: MarkRequest) => api.put<MarkResponse>(path(ref), body),
+  markBook: (bookId: number, body: MarkBookRequest) =>
+    api.put<{ passId?: number; changed: number }>(`/reading/book/${bookId}`, body),
   passes: (signal?: AbortSignal) => api.get<{ passes: ReadingPass[] }>("/reading/passes", signal),
   overview: (id: number, signal?: AbortSignal) =>
     api.get<PassOverview>(`/reading/passes/${id}/overview`, signal),

@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { type PassPatch, readingApi } from "./api";
+import { type MarkBookRequest, type PassPatch, readingApi } from "./api";
 
 /** Every key of data carries the user id: after a change of account the next user must not see the cache of the last one. */
 export const readingKeys = {
@@ -50,6 +50,19 @@ export function usePassOverview(passId: number | undefined) {
     queryFn: ({ signal }) => readingApi.overview(passId as number, signal),
     enabled: passId !== undefined,
     staleTime: 0,
+  });
+}
+
+/** Ticks a whole book or chapter; open verse grids are thrown away so that they load the new state. */
+export function useMarkBook() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ bookId, ...body }: MarkBookRequest & { bookId: number }) =>
+      readingApi.markBook(bookId, body),
+    onSettled: () => {
+      client.removeQueries({ queryKey: readingKeys.chapters });
+      return invalidateReadingTotals(client);
+    },
   });
 }
 

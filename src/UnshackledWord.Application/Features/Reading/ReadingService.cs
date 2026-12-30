@@ -27,10 +27,20 @@ public sealed class ReadingService
     public async Task<(ReadingStatus Status, MarkChapterReadingResponse Response)> MarkAsync(int userId, MarkChapterReadingRequest request, CancellationToken token = default)
     {
         var chapterBase = ChapterBase(request.BookId, request.Chapter);
-        var prefix = request.Language == "en" ? "Read-through" : "Durchgang";
+        var prefix = Prefix(request.Language);
         var result = await _repository.MarkAsync(userId, request.PassId, [.. request.Verses.Select(v => chapterBase + v)], request.Read == true, prefix, token);
 
         return (result.Status, new MarkChapterReadingResponse { PassId = result.PassId, Changed = ToVerses(result.ChangedHebRefIds) });
+    }
+
+    public async Task<(ReadingStatus Status, MarkBookReadingResponse Response)> MarkBookAsync(int userId, MarkBookReadingRequest request, CancellationToken token = default)
+    {
+        var from = ChapterBase(request.BookId, request.Chapter ?? 0);
+        var to = request.Chapter is null ? ChapterBase(request.BookId + 1, 0) - 1 : from + LastVerseSlot;
+        var prefix = Prefix(request.Language);
+        var result = await _repository.MarkRangeAsync(userId, request.PassId, from, to, request.Read == true, prefix, token);
+
+        return (result.Status, new MarkBookReadingResponse { PassId = result.PassId, Changed = result.ChangedHebRefIds.Count() });
     }
 
     public async Task<ListReadingPassesResponse> ListPassesAsync(int userId, CancellationToken token = default) =>
@@ -86,6 +96,8 @@ public sealed class ReadingService
         ReadVerses = p.ReadVerses,
         TotalVerses = p.TotalVerses,
     };
+
+    private static string Prefix(string? language) => language == "en" ? "Read-through" : "Durchgang";
 
     private static int ChapterBase(int bookId, int chapter) => bookId * 1_000_000 + chapter * 1_000;
 

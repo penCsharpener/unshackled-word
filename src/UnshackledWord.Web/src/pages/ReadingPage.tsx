@@ -1,22 +1,21 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button, buttonClasses } from "@/components/Button";
+import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { FormError } from "@/components/FormError";
 import { ReadingPassSwitcher } from "@/components/ReadingPassSwitcher";
 import { ReadingProgressBar } from "@/components/ReadingProgressBar";
+import { Switch } from "@/components/Switch";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName, chapterPath } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
-import type { ChapterRef } from "@/lib/bible/types";
-import { scrollToId } from "@/lib/quality/scroll";
 import { readingApi } from "@/lib/reading/api";
-import { usePasses, usePassOverview } from "@/lib/reading/queries";
+import { useMarkBook, usePasses, usePassOverview } from "@/lib/reading/queries";
 import { chapterVerses, firstUnreadVerse, resumeChapter } from "@/lib/reading/resume";
 import { BookList } from "./reading/BookList";
 import { ChapterPanel } from "./reading/ChapterPanel";
-import { ChapterTiles } from "./reading/ChapterTiles";
 
 const positive = (value: string | null) => {
   const number = Number(value);
@@ -24,9 +23,9 @@ const positive = (value: string | null) => {
 };
 
 /**
- * Reading progress (`/reading`, roadmap 0038.3f and 0038.4f): read-through switcher, total, "Weiterlesen", books with a
- * bar each, the chapters of the chosen book and the verse grid of the chosen chapter. Book and chapter live in the URL, so
- * the browser back button returns to the previous choice. Login only.
+ * Reading progress (`/reading`, roadmap 0038.3f and 0038.4f): read-through switcher, total, "Weiterlesen" and the books,
+ * each with a tick box and its chapters to tick; the verses of a chapter open in a dialog. `?book=` opens that book.
+ * Login only.
  */
 export function ReadingPage() {
   const { t, i18n } = useTranslation();
@@ -37,6 +36,10 @@ export function ReadingPage() {
   const structure = useBibleStructure();
   const [problem, setProblem] = useState("");
   const [opening, setOpening] = useState(false);
+  const [verseMode, setVerseMode] = useState(false);
+  /** unticking deletes progress, so it is asked first */
+  const [asked, setAsked] = useState<{ bookId: number; chapter?: number }>();
+  const { mutate: markBook, isError: markFailed } = useMarkBook();
 
   const list = passes.data;
   const pinned = positive(params.get("pass"));
@@ -44,62 +47,65 @@ export function ReadingPage() {
     list?.find((pass) => pass.id === pinned) ?? list?.find((pass) => pass.isActive) ?? list?.at(-1);
   const overviewQuery = usePassOverview(viewed?.id);
   const overview = overviewQuery.data;
-  // the chapter marked last when the page opened; if it followed every tick, taking one back could switch the chapter
-  const landing = useRef<{ passId: number; chapter?: ChapterRef }>(undefined);
-  if (overview && landing.current?.passId !== overview.passId && overviewQuery.isFetchedAfterMount)
-    landing.current = { passId: overview.passId, chapter: overview.lastChapter };
-  const last =
-    overview && landing.current?.passId === overview.passId
-      ? landing.current.chapter
-      : overview?.lastChapter;
-
   const names = useMemo(
     () => new Map((structure.data ?? []).map((book) => [book.id, bookName(book, i18n.language)])),
     [structure.data, i18n.language],
   );
 
-  // chosen book and chapter: URL first, then the chapter marked last, then the first chapter
   const books = overview?.books ?? [];
-  const wanted = { book: positive(params.get("book")), chapter: positive(params.get("chapter")) };
-  const book =
-    books.find((b) => b.bookId === wanted.book) ??
-    books.find((b) => b.bookId === last?.bookId) ??
-    books[0];
-  const sameBook = book?.bookId === wanted.book;
-  const chapter =
-    book?.chapters.find(
-      (c) => c.chapter === (sameBook ? wanted.chapter : (last?.chapter ?? wanted.chapter)),
-    ) ?? book?.chapters[0];
-  const total = chapter?.total ?? 0;
-  const firstVerse = chapter?.firstVerse;
+  // the chapter whose verses are open lives in the URL: back closes the dialog, links can open it
+  const wantedBook = positive(params.get("book"));
+  const wantedChapter = positive(params.get("chapter"));
+  const shown =
+    wantedBook && wantedChapter ? { bookId: wantedBook, chapter: wantedChapter } : undefined;
+  const shownChapter = books
+    .find((b) => b.bookId === shown?.bookId)
+    ?.chapters.find((c) => c.chapter === shown?.chapter);
+  const total = shownChapter?.total ?? 0;
+  const firstVerse = shownChapter?.firstVerse;
   const verses = useMemo(() => chapterVerses({ total, firstVerse }), [total, firstVerse]);
 
-  if (status === "loading") return null;
-  if (status === "anonymous") return <Navigate to="/login" replace />;
-
-  const choose = (bookId: number, chapterNumber: number) =>
-    setParams(
+  const passId = viewed?.id;
+  const language = i18n.language.startsWith("en") ? "en" : "de";
+  const send = useCallback(
+    (bookId: number, chapter: number | undefined, read: boolean) => {
+      if (passId !== undefined) markBook({ bookId, chapter, read, passId, language });
+    },
+    [markBook, passId, language],
+  );
+  const onMark = useCallback(
+    (bookId: number, chapter: number | undefined, read: boolean) => {
+      if (read) send(bookId, chapter, true);
+      else setAsked({ bookId, chapter });
+    },
+    [send],
+  );
+  const setParamsRef = useRef(setParams);
+  setParamsRef.current = setParams;
+  const onVerses = useCallback((bookId: number, chapter: number) => {
+    setParamsRef.current(
       (previous) => {
         const next = new URLSearchParams(previous);
         next.set("book", String(bookId));
-        next.set("chapter", String(chapterNumber));
+        next.set("chapter", String(chapter));
         return next;
       },
       { preventScrollReset: true },
     );
-  // the chapters sit below all books: go there, for the keyboard too
-  const chooseBook = (bookId: number) => {
-    choose(bookId, 1);
-    scrollToId("reading-chapters");
-    document.getElementById("reading-chapters")?.focus({ preventScroll: true });
-  };
-  // in a long book (Psalms on a phone) the verses are out of sight below the tiles
-  const chooseChapter = (bookId: number, chapterNumber: number) => {
-    choose(bookId, chapterNumber);
-    const panel = document.getElementById("reading-panel");
-    if (panel && panel.getBoundingClientRect().top > window.innerHeight * 0.8)
-      scrollToId("reading-panel");
-  };
+  }, []);
+  const closeVerses = () =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("chapter");
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+
+  if (status === "loading") return null;
+  if (status === "anonymous") return <Navigate to="/login" replace />;
+
   const pin = (id: number | undefined) =>
     setParams(
       (previous) => {
@@ -136,7 +142,8 @@ export function ReadingPage() {
   };
 
   const percent = overview && overview.total > 0 ? (overview.read / overview.total) * 100 : 0;
-  const reference = book && chapter ? `${names.get(book.bookId) ?? ""} ${chapter.chapter}` : "";
+  const nameOf = (ref: { bookId: number; chapter?: number }) =>
+    `${names.get(ref.bookId) ?? ""} ${ref.chapter ?? ""}`.trim();
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
@@ -202,42 +209,70 @@ export function ReadingPage() {
           <FormError message={problem} />
 
           <section aria-labelledby="reading-books" className="flex flex-col gap-2">
-            <h2 id="reading-books" className="font-semibold">
-              {t("reading.overview.books")}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="reading-books" className="font-semibold">
+                {t("reading.overview.books")}
+              </h2>
+              <Switch checked={verseMode} onCheckedChange={setVerseMode}>
+                {t("reading.overview.verseMode")}
+              </Switch>
+            </div>
+            <p className="text-sm text-fg-muted">
+              {t(verseMode ? "reading.overview.hintVerses" : "reading.overview.hintTick")}
+            </p>
+            {markFailed && <FormError message={t("reading.overview.markFailed")} />}
             <BookList
+              key={overview.passId}
               books={books}
               names={names}
-              selected={book?.bookId ?? 0}
-              onSelect={chooseBook}
+              initialOpen={wantedBook ?? overview.lastChapter?.bookId ?? books[0]?.bookId}
+              verseMode={verseMode}
+              disabled={viewed.finishedAt !== undefined}
+              onMark={onMark}
+              onVerses={onVerses}
             />
           </section>
 
-          {book && chapter && (
-            <>
-              <section aria-labelledby="reading-chapters" className="flex flex-col gap-2">
-                <h2
-                  id="reading-chapters"
-                  tabIndex={-1}
-                  className="scroll-mt-20 font-semibold outline-none"
-                >
-                  {t("reading.overview.chapters", { book: names.get(book.bookId) ?? "" })}
-                </h2>
-                <ChapterTiles
-                  chapters={book.chapters}
-                  selected={chapter.chapter}
-                  onSelect={(number) => chooseChapter(book.bookId, number)}
-                />
-              </section>
+          <Dialog
+            open={shownChapter !== undefined}
+            onClose={closeVerses}
+            title={shown ? nameOf(shown) : ""}
+          >
+            {shown && shownChapter && (
               <ChapterPanel
                 passId={viewed.id}
-                chapter={{ bookId: book.bookId, chapter: chapter.chapter }}
+                chapter={shown}
                 verses={verses}
-                reference={reference}
+                reference={nameOf(shown)}
                 disabled={viewed.finishedAt !== undefined}
               />
-            </>
-          )}
+            )}
+          </Dialog>
+
+          <Dialog
+            open={asked !== undefined}
+            onClose={() => setAsked(undefined)}
+            title={t("reading.overview.untickTitle")}
+            footer={
+              <>
+                <Button size="sm" onClick={() => setAsked(undefined)}>
+                  {t("reading.overview.cancel")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    if (asked) send(asked.bookId, asked.chapter, false);
+                    setAsked(undefined);
+                  }}
+                >
+                  {t("reading.overview.untick")}
+                </Button>
+              </>
+            }
+          >
+            <p>{asked && t("reading.overview.untickText", { reference: nameOf(asked) })}</p>
+          </Dialog>
         </>
       )}
     </section>

@@ -5,14 +5,17 @@ import type { ChapterOverview } from "@/lib/reading/api";
 
 export interface ChapterTilesProps {
   chapters: readonly ChapterOverview[];
-  selected: number;
+  /** a tile ticks its chapter: it is a toggle button, pressed when the chapter is read */
+  toggles: boolean;
+  disabled: boolean;
   onSelect: (chapter: number) => void;
 }
 
 /** One tile per chapter, filled from the bottom by its read share; a full chapter also shows a check. */
 export const ChapterTiles = memo(function ChapterTiles({
   chapters,
-  selected,
+  toggles,
+  disabled,
   onSelect,
 }: ChapterTilesProps) {
   const { t } = useTranslation();
@@ -25,10 +28,11 @@ export const ChapterTiles = memo(function ChapterTiles({
           <li key={chapter}>
             <Button
               variant="inline"
-              aria-pressed={chapter === selected}
+              aria-pressed={toggles ? full : undefined}
+              disabled={disabled}
               aria-label={t("reading.overview.chapterLabel", { chapter, read, total })}
               onClick={() => onSelect(chapter)}
-              className={`relative flex h-11 w-full items-center justify-center gap-0.5 overflow-hidden rounded-sm border font-sans text-sm tabular-nums aria-pressed:outline-2 aria-pressed:outline-offset-1 aria-pressed:outline-accent ${
+              className={`relative flex h-11 w-full items-center justify-center gap-0.5 overflow-hidden rounded-sm border font-sans text-sm tabular-nums ${
                 full ? "border-read font-semibold text-read" : "border-border text-fg"
               }`}
             >

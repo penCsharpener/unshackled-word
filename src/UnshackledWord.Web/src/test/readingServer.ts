@@ -139,6 +139,26 @@ export function stubReadingServer(server: FakeReadingServer, signedIn = true) {
           return json(summary(pass));
         }
       }
+      const bookMatch = /\/reading\/book\/(\d+)$/.exec(url);
+      if (bookMatch) {
+        const book = Number(bookMatch[1]);
+        const pass = server.passes.find((p) => p.id === body.passId);
+        if (!pass) return new Response("", { status: 404 });
+        if (pass.finishedAt) return new Response("", { status: 409 });
+        server.puts.push({ url, body });
+        let changed = 0;
+        (FAKE_CHAPTERS[book] as number[]).forEach((total, i) => {
+          if (body.chapter !== undefined && body.chapter !== i + 1) return;
+          for (let v = 1; v <= total; v++) {
+            const key = tickKey(book, i + 1, v);
+            if (pass.ticks.has(key) === body.read) continue;
+            if (body.read) pass.ticks.add(key);
+            else pass.ticks.delete(key);
+            changed++;
+          }
+        });
+        return json({ passId: pass.id, changed });
+      }
       const chapterMatch = /\/reading\/chapter\/(\d+)\/(\d+)(?:\?passId=(\d+))?$/.exec(url);
       if (chapterMatch) {
         const [, book, chapter, passId] = chapterMatch.map(Number);

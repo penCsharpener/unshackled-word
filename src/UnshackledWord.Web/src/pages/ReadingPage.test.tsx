@@ -87,17 +87,54 @@ describe("ReadingPage", () => {
     stubReadingServer(server);
     renderPage();
     expect(await screen.findByText("Gesamt: 2 von 21 Versen gelesen (9 %)")).toBeInTheDocument();
+    // the book marked last is open, no verses are shown
     expect(
       screen.getByRole("button", { name: "Johannes, 2 von 15 Versen gelesen" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("checkbox", { name: "Johannes ganz gelesen" })).toHaveAttribute(
+      "aria-checked",
+      "mixed",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("switch", { name: "Verse einzeln" }));
+    await userEvent.click(
       screen.getByRole("button", { name: "Kapitel 3, 2 von 6 Versen gelesen" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    );
     expect(
       await screen.findByRole("heading", { name: "Johannes 3: 2 von 6 Versen" }),
     ).toBeInTheDocument();
-    await screen.findByRole("group", { name: "Verse von Johannes 3" });
     expect(await screen.findAllByRole("button", { name: /^Vers \d gelesen$/ })).toHaveLength(6);
+  });
+
+  it("ticks a chapter and a whole book, and asks before it unticks", async () => {
+    const server = newServer();
+    fakePass(server, "Durchgang 1", { active: true });
+    stubReadingServer(server);
+    renderPage("/reading?book=43");
+    const chapter = (n: number, read: number, total: number) =>
+      screen.getByRole("button", { name: `Kapitel ${n}, ${read} von ${total} Versen gelesen` });
+    await screen.findByText("Gesamt: 0 von 21 Versen gelesen (0 %)");
+    await userEvent.click(chapter(1, 0, 4));
+    await screen.findByText("Gesamt: 4 von 21 Versen gelesen (19 %)");
+    expect(chapter(1, 4, 4)).toHaveAttribute("aria-pressed", "true");
+    const book = () => screen.getByRole("checkbox", { name: "Johannes ganz gelesen" });
+    renders.labels.length = 0;
+    await userEvent.click(book());
+    await screen.findByText("Gesamt: 15 von 21 Versen gelesen (71 %)");
+    expect(book()).toHaveAttribute("aria-checked", "true");
+    // the other book's row does not render
+    expect(renders.labels.filter((label) => label.startsWith("1. Mose"))).toEqual([]);
+    await userEvent.click(book());
+    const ask = screen.getByRole("dialog", { name: "Häkchen entfernen?" });
+    expect(server.puts).toHaveLength(2);
+    await userEvent.click(within(ask).getByRole("button", { name: "Abbrechen" }));
+    expect(server.puts).toHaveLength(2);
+    await userEvent.click(chapter(2, 5, 5));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Entfernen" }),
+    );
+    await screen.findByText("Gesamt: 10 von 21 Versen gelesen (47 %)");
+    expect(server.puts.at(-1)?.body).toMatchObject({ chapter: 2, read: false, passId: 7 });
   });
 
   it("marks verses in the shown read-through and refreshes the totals", async () => {
@@ -116,9 +153,6 @@ describe("ReadingPage", () => {
     expect(server.puts).toHaveLength(1);
     expect(server.puts[0]?.body).toMatchObject({ passId: 7, verses: [2], read: true });
     expect(
-      screen.getByRole("button", { name: "Kapitel 1, 1 von 4 Versen gelesen" }),
-    ).toBeInTheDocument();
-    expect(
       await screen.findByText("Vers 2 gelesen", { selector: "[role=status] *, [role=status]" }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Kapitel gelesen" }));
@@ -129,23 +163,20 @@ describe("ReadingPage", () => {
     expect(screen.getByRole("button", { name: "Kapitel ungelesen" })).toBeInTheDocument();
   });
 
-  it("keeps book and chapter in the URL so back returns to the previous choice", async () => {
+  it("keeps the opened chapter in the URL; closing the verses keeps the book", async () => {
     const server = newServer();
     fakePass(server, "Durchgang 1", { active: true });
     stubReadingServer(server);
-    const { router } = renderPage("/reading?book=43&chapter=1");
-    await screen.findByRole("heading", { name: "Johannes 1: 0 von 4 Versen" });
+    const { router } = renderPage("/reading?book=43");
+    await userEvent.click(await screen.findByRole("switch", { name: "Verse einzeln" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Kapitel 3, 0 von 6 Versen gelesen" }),
     );
     await screen.findByRole("heading", { name: "Johannes 3: 0 von 6 Versen" });
     expect(router.state.location.search).toBe("?book=43&chapter=3");
-    await userEvent.click(screen.getByRole("button", { name: "1. Mose, 0 von 6 Versen gelesen" }));
-    await screen.findByRole("heading", { name: "1. Mose 1: 0 von 3 Versen" });
-    await router.navigate(-1);
-    await screen.findByRole("heading", { name: "Johannes 3: 0 von 6 Versen" });
-    await router.navigate(-1);
-    await screen.findByRole("heading", { name: "Johannes 1: 0 von 4 Versen" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(router.state.location.search).toBe("?book=43"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("continues at the first unread verse of the chapter marked last", async () => {
@@ -212,7 +243,7 @@ describe("ReadingPage", () => {
     const server = newServer();
     fakePass(server, "Durchgang 1", { active: true, ticks: [[43, 3, 1]] });
     stubReadingServer(server);
-    renderPage("/reading?book=43&chapter=3");
+    const { router } = renderPage("/reading?book=43");
     await screen.findByText("Gesamt: 1 von 21 Versen gelesen (4 %)");
     await userEvent.click(screen.getByRole("button", { name: "Neu" }));
     const dialog = screen.getByRole("dialog");
@@ -223,6 +254,8 @@ describe("ReadingPage", () => {
     await waitFor(() => expect(screen.getByLabelText("Lesedurchgang:")).toHaveValue("8"));
     await userEvent.selectOptions(screen.getByLabelText("Lesedurchgang:"), "7");
     await screen.findByText("Gesamt: 1 von 21 Versen gelesen (4 %)");
+    await act(() => router.navigate("/reading?book=43&chapter=3"));
+    await screen.findByRole("group", { name: "Verse von Johannes 3" });
     await waitFor(() => expect(verse(1)).toHaveAttribute("aria-pressed", "true"));
   });
 
@@ -309,24 +342,6 @@ describe("ReadingPage", () => {
     expect(verse(2)).toHaveAttribute("aria-pressed", "false");
     expect(verse(2)).toBeDisabled();
     expect(document.querySelectorAll(".toast")).toHaveLength(1);
-  });
-
-  it("stays at the chapter it opened with when ticks are taken back", async () => {
-    const server = newServer();
-    fakePass(server, "Durchgang 1", {
-      active: true,
-      ticks: [
-        [1, 2, 1],
-        [43, 2, 1],
-      ],
-    });
-    server.last.set(7, "43:2");
-    stubReadingServer(server);
-    renderPage();
-    await screen.findByRole("heading", { name: "Johannes 2: 1 von 5 Versen" });
-    await userEvent.click(verse(1));
-    await screen.findByText("Gesamt: 1 von 21 Versen gelesen (4 %)");
-    expect(screen.getByRole("heading", { name: "Johannes 2: 0 von 5 Versen" })).toBeInTheDocument();
   });
 
   it("offers no Weiterlesen for a read-through that is not active, because the reader would mark in another one", async () => {

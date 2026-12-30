@@ -43,6 +43,31 @@ public sealed class MarkChapterReadingResponse
     public int[] Changed { get; set; } = [];
 }
 
+public sealed class MarkBookReadingRequest
+{
+    public int BookId { get; set; }
+
+    /// <summary>Only this chapter; null = the whole book.</summary>
+    public int? Chapter { get; set; }
+
+    /// <summary>The read-through the client shows; null = the active one, created on the first tick.</summary>
+    public int? PassId { get; set; }
+
+    /// <summary>true marks, false unmarks. Required, so a forgotten field never deletes progress.</summary>
+    public bool? Read { get; set; }
+
+    /// <summary>Language of the name of a newly created read-through: "de" (default) or "en".</summary>
+    public string? Language { get; set; }
+}
+
+public sealed class MarkBookReadingResponse
+{
+    public int? PassId { get; set; }
+
+    /// <summary>Number of verses that really changed.</summary>
+    public int Changed { get; set; }
+}
+
 /// <summary>One read-through with its progress (roadmap 0038.3).</summary>
 public sealed class ReadingPassResponse
 {

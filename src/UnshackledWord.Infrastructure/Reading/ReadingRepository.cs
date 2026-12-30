@@ -39,6 +39,17 @@ public sealed class ReadingRepository : IReadingRepository
         return result;
     }
 
+    public async Task<ReadingMarkResult> MarkRangeAsync(int userId, int? passId, int fromHebRefId, int toHebRefId, bool read, string newPassPrefix, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+
+        var result = await MarkRangeAsync(connection, transaction, userId, passId, fromHebRefId, toHebRefId, read, newPassPrefix, token);
+        transaction.Commit();
+
+        return result;
+    }
+
     public async Task<IReadOnlyList<ReadingPass>> ListPassesAsync(int userId, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
@@ -233,6 +244,21 @@ public sealed class ReadingRepository : IReadingRepository
             """, new { PassId = pass.Id, From = fromHebRefId, To = toHebRefId }, t, cancellationToken: token));
 
         return new ReadingChapter(pass.Id, pass.Name, verses.AsList());
+    }
+
+    public static async Task<ReadingMarkResult> MarkRangeAsync(IDbConnection c, IDbTransaction t, int userId, int? passId, int fromHebRefId, int toHebRefId, bool read,
+        string newPassPrefix, CancellationToken token = default)
+    {
+        var ids = (await c.QueryAsync<int>(new CommandDefinition(
+            """
+            SELECT "HebRefId"
+            FROM "unshackled-word"."Elb1871Verses"
+            WHERE "HebRefId" BETWEEN @From AND @To
+            """, new { From = fromHebRefId, To = toHebRefId }, t, cancellationToken: token))).AsList();
+
+        return ids.Count == 0
+            ? ReadingMarkResult.Refused(ReadingStatus.UnknownVerse)
+            : await MarkAsync(c, t, userId, passId, ids, read, newPassPrefix, token);
     }
 
     public static async Task<ReadingMarkResult> MarkAsync(IDbConnection c, IDbTransaction t, int userId, int? passId, IReadOnlyCollection<int> hebRefIds, bool read,

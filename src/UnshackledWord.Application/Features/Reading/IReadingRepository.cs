@@ -9,6 +9,9 @@ public interface IReadingRepository
     /// <summary>Marks or unmarks verses in one transaction. Without <paramref name="passId"/> marking creates a read-through named "prefix N" if none is active.</summary>
     Task<ReadingMarkResult> MarkAsync(int userId, int? passId, IReadOnlyCollection<int> hebRefIds, bool read, string newPassPrefix, CancellationToken token = default);
 
+    /// <summary>Like <c>MarkAsync</c> for every verse between the two ids; a range without verses is <c>UnknownVerse</c>.</summary>
+    Task<ReadingMarkResult> MarkRangeAsync(int userId, int? passId, int fromHebRefId, int toHebRefId, bool read, string newPassPrefix, CancellationToken token = default);
+
     /// <summary>The user's read-throughs, oldest first.</summary>
     Task<IReadOnlyList<ReadingPass>> ListPassesAsync(int userId, CancellationToken token = default);
 
