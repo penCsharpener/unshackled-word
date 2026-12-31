@@ -252,6 +252,8 @@ public sealed class VocabCompositionSync
     private static async Task WriteAsync(IDbConnection connection, IDbTransaction transaction, VocabCompositionPlan plan, VocabCompositionAction action, CancellationToken token)
     {
         var key = new { Key = plan.Key };
+        // a certain plan that disagrees with a confirmed set is still only a proposal: the plan's own status would collide with that set
+        var status = action == VocabCompositionAction.WriteProposed ? StrongsComposition.Proposed : plan.Status;
 
         if (action == VocabCompositionAction.ReplaceConfirmed)
         {
@@ -263,13 +265,13 @@ public sealed class VocabCompositionSync
         await connection.ExecuteAsync(new CommandDefinition(DeleteProposedLinks, key, transaction, cancellationToken: token));
         await connection.ExecuteAsync(new CommandDefinition(DeleteProposedCheck, key, transaction, cancellationToken: token));
 
-        await connection.ExecuteAsync(new CommandDefinition(InsertCheck, new { plan.Key, plan.Status, plan.Outcome }, transaction, cancellationToken: token));
+        await connection.ExecuteAsync(new CommandDefinition(InsertCheck, new { plan.Key, Status = status, plan.Outcome }, transaction, cancellationToken: token));
 
         foreach (var part in plan.Parts)
         {
             await connection.ExecuteAsync(new CommandDefinition(
                 InsertLink,
-                new { plan.Key, plan.Status, Position = (short)part.Position, part.ComponentKey, part.ComponentForm, part.Kind, part.Hedged },
+                new { plan.Key, Status = status, Position = (short)part.Position, part.ComponentKey, part.ComponentForm, part.Kind, part.Hedged },
                 transaction,
                 cancellationToken: token));
         }
