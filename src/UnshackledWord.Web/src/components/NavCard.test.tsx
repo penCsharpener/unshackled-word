@@ -22,14 +22,19 @@ describe("NavCard", () => {
     expect(link).not.toHaveTextContent("offen");
   });
 
-  it.each([267, 0])("names the count %i", async (count) => {
+  it.each([
+    [23475, "23.475"],
+    [267, "267"],
+    [0, "0"],
+  ])("names the count %i", (count, text) => {
     renderCard(count);
-    expect(screen.getByRole("link", { name: `LXX prüfen ${count} offen` })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: `LXX prüfen ${text} offen` })).toBeInTheDocument();
+    expect(screen.getByTitle(`${text} offen`)).toHaveClass(count ? "bg-accent" : "text-fg-muted");
   });
 
   it("names the count in English", async () => {
     await i18n.changeLanguage("en");
-    renderCard(3);
-    expect(screen.getByRole("link", { name: "LXX prüfen 3 open" })).toBeInTheDocument();
+    renderCard(23475);
+    expect(screen.getByRole("link", { name: "LXX prüfen 23,475 open" })).toBeInTheDocument();
   });
 });

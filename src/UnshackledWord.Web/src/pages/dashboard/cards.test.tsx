@@ -3,8 +3,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DashboardCardProps } from "@/components/DashboardCard";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
+import type { Activity } from "@/lib/dashboard/activity";
 import type { Note } from "@/lib/notes/api";
 import type { PassOverview, ReadingPass } from "@/lib/reading/api";
 import type { VocabCourse } from "@/lib/vocab/api";
@@ -105,6 +107,29 @@ const note = (id: string, verse: number, bodyLinked: string) =>
     createdAt: "2026-12-22T10:00:00Z",
   }) as Note;
 
+/** 28 days up to 10 March 2026 with the given numbers `[verses, reviews]` on the last ones. */
+function activity(
+  last: [number, number][],
+  streaks: [current: number, longest: number],
+  pace?: Activity["pace"],
+): Activity {
+  const days = Array.from({ length: 28 }, (_, i) => {
+    const [verses, reviews] = last[i - 28 + last.length] ?? [0, 0];
+    // 11 February is the first of the 28 days
+    const [month, day] = i < 18 ? ["02", i + 11] : ["03", i - 17];
+    return { date: `2026-${month}-${String(day).padStart(2, "0")}`, verses, reviews };
+  });
+  return {
+    today: "2026-03-10",
+    days,
+    currentStreak: streaks[0],
+    longestStreak: streaks[1],
+    ...(pace && { pace }),
+  };
+}
+const NO_ACTIVITY = activity([], [0, 0]);
+const PACE = { versesPerDay: 44, finishMonth: "2028-02" };
+
 type Answer = unknown | "error" | "pending";
 interface Server {
   signedIn: boolean;
@@ -114,6 +139,9 @@ interface Server {
   chapter: Answer;
   courses: Answer;
   notes: Answer;
+  activity: Answer;
+  /** Time zones the server does not know. */
+  unknownZones: string[];
   structure: Answer;
   requests: string[];
 }
@@ -126,6 +154,8 @@ const newServer = (overrides: Partial<Server> = {}): Server => ({
   chapter: { passId: 7, verses: [] },
   courses: { courses: [greek, hebrew] },
   notes: { total: 0, notes: [] },
+  activity: NO_ACTIVITY,
+  unknownZones: [],
   structure: { books: [...fixtureBooks, john] },
   requests: [],
   ...overrides,
@@ -155,6 +185,12 @@ function renderPage(server: Server) {
       if (url.startsWith("/reading/chapter/")) return answer(server.chapter);
       if (url === "/vocab/courses") return answer(server.courses);
       if (url.startsWith("/notes/mine")) return answer(server.notes);
+      if (url.startsWith("/dashboard/activity")) {
+        const zone = new URL(url, "http://localhost").searchParams.get("timeZone") ?? "";
+        return server.unknownZones.includes(zone)
+          ? Promise.resolve(new Response("", { status: 400 }))
+          : answer(server.activity);
+      }
       if (url.includes("/meta-bible/structure")) return answer(server.structure);
       return Promise.resolve(new Response("", { status: 404 }));
     }),
@@ -189,6 +225,18 @@ async function loaded(name: string | RegExp) {
 const text = (element: HTMLElement) => (element.textContent ?? "").replace(/\s/g, " ");
 const pickerLink = () => screen.findByRole("link", { name: "1. Mose 1" });
 
+/** Headings of the card frames in the order of their renders. */
+const rendered = vi.hoisted(() => ({ cards: [] as string[] }));
+vi.mock("@/components/DashboardCard", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/DashboardCard")>();
+  return {
+    DashboardCard: (props: DashboardCardProps) => {
+      rendered.cards.push(props.heading);
+      return <actual.DashboardCard {...props} />;
+    },
+  };
+});
+
 beforeEach(() => i18n.changeLanguage("de").then(() => undefined));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -201,7 +249,7 @@ describe("dashboard cards", () => {
     expect(
       screen.queryByRole("region", { name: /Vokabeln|Lesefortschritt|Weiterlesen/ }),
     ).toBeNull();
-    expect(server.requests.filter((url) => /reading|vocab|notes/.test(url))).toEqual([]);
+    expect(server.requests.filter((url) => /reading|vocab|notes|activity/.test(url))).toEqual([]);
   });
 
   it("explain the first step to a new account, without zeros and without a notes card", async () => {
@@ -457,8 +505,201 @@ describe("return to the dashboard", () => {
       .getQueryCache()
       .getAll()
       .map((query) => query.queryKey)
-      .filter(([area]) => ["reading", "vocab", "notes"].includes(String(area)));
-    expect(new Set(keys.map(([area]) => area))).toEqual(new Set(["reading", "vocab", "notes"]));
+      .filter(([area]) => ["reading", "vocab", "notes", "dashboard"].includes(String(area)));
+    expect(new Set(keys.map(([area]) => area))).toEqual(
+      new Set(["reading", "vocab", "notes", "dashboard"]),
+    );
     for (const key of keys) expect(key).toContain(5);
+  });
+});
+
+describe("activity", () => {
+  const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const activityRequests = (server: Server) =>
+    server.requests.filter((url) => url.startsWith("/dashboard/activity"));
+  const ACTIVE = activity(
+    [
+      [1024, 0],
+      [0, 0],
+      [36, 1],
+    ],
+    [1, 19],
+    PACE,
+  );
+  const reader = (overrides: Partial<Server> = {}) =>
+    newServer({
+      passes: { passes: [pass()] },
+      overview: JOHN_4_DONE,
+      activity: ACTIVE,
+      ...overrides,
+    });
+
+  it("is asked for once, in the time zone of the browser, for all three places", async () => {
+    const server = reader();
+    renderPage(server);
+    expect(text(await loaded("Serie"))).toContain("1 Tag in Folge");
+    expect(text(await loaded("Serie"))).toContain("Längste Serie: 19 Tage");
+    expect(text(await loaded("Serie"))).toContain("Heute: 36 Verse gelesen, 1 Karte wiederholt");
+    expect(text(await loaded("Letzte 4 Wochen"))).toContain("An 2 von 28 Tagen aktiv");
+    expect(text(await loaded(/^Weiterlesen/))).toContain("Bei diesem Tempo fertig im Februar 2028");
+    expect(activityRequests(server)).toEqual([
+      `/dashboard/activity?timeZone=${encodeURIComponent(ZONE)}`,
+    ]);
+  });
+
+  it("shows totals, bars that can be read by keyboard, and the same days as a table", async () => {
+    renderPage(reader());
+    const weeks = await loaded("Letzte 4 Wochen");
+    expect(text(weeks)).toContain("1.060 Verse gelesen");
+    expect(text(weeks)).toContain("1 Karte wiederholt");
+
+    const verses = within(weeks).getByRole("slider", { name: "Verse je Tag" });
+    const cards = within(weeks).getByRole("slider", { name: "Karten je Tag" });
+    expect(verses).toHaveAttribute("aria-valuetext", "10. März: 36 Verse");
+    expect(cards).toHaveAttribute("aria-valuetext", "10. März: 1 Karte");
+    // each row has its own scale
+    expect(cards.querySelector("rect")).toHaveAttribute("height", "100%");
+    act(() => verses.focus());
+    await userEvent.keyboard("{Home}");
+    expect(verses).toHaveAttribute("aria-valuetext", "11. Feb.: 0 Verse");
+
+    const rows = within(weeks).getAllByRole("row", { hidden: true });
+    expect(rows).toHaveLength(29);
+    expect(rows[1]).toHaveTextContent("11. Feb.00");
+    expect(rows[26]).toHaveTextContent("8. März1.0240");
+    expect(rows[28]).toHaveTextContent("10. März361");
+  });
+
+  it("speaks English", async () => {
+    await i18n.changeLanguage("en");
+    renderPage(reader());
+    expect(text(await loaded("Streak"))).toContain("Today: 36 verses read, 1 card reviewed");
+    expect(text(await loaded("Last 4 weeks"))).toContain("Active on 2 of 28 days");
+    expect(text(await loaded(/^Continue reading/))).toContain(
+      "At this pace you finish in February 2028",
+    );
+  });
+
+  it("keeps a running streak on a day without activity yet", async () => {
+    renderPage(
+      reader({
+        activity: activity(
+          [
+            [5, 0],
+            [0, 0],
+          ],
+          [9, 9],
+        ),
+      }),
+    );
+    const streak = text(await loaded("Serie"));
+    expect(streak).toContain("9 Tage in Folge");
+    expect(streak).toContain("Heute: noch nichts");
+    expect(text(await loaded(/^Weiterlesen/))).not.toContain("Tempo");
+  });
+
+  it("reads neutrally after a streak has ended", async () => {
+    renderPage(
+      reader({
+        activity: activity(
+          [
+            [5, 0],
+            [0, 0],
+            [0, 0],
+          ],
+          [0, 4],
+        ),
+      }),
+    );
+    const streak = text(await loaded("Serie"));
+    expect(streak).toContain("Heute noch nichts");
+    expect(streak).toContain("Längste Serie: 4 Tage");
+    expect(streak).not.toContain("0");
+    expect(await card("Letzte 4 Wochen")).toBeInTheDocument();
+  });
+
+  it("hides four empty weeks of someone who was active before them", async () => {
+    renderPage(reader({ activity: activity([], [0, 4]) }));
+    await loaded("Serie");
+    expect(screen.queryByRole("region", { name: "Letzte 4 Wochen" })).toBeNull();
+  });
+
+  it("shows neither card to someone who was never active; the notes stand alone", async () => {
+    renderPage(newServer({ notes: { total: 1, notes: [note("a", 24, "Geist")] } }));
+    const notes = await loaded("Meine Notizen");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Serie" })).toBeNull());
+    expect(screen.queryByRole("region", { name: "Letzte 4 Wochen" })).toBeNull();
+    expect(notes.parentElement?.children).toHaveLength(1);
+  });
+
+  it("asks once more in UTC when the server does not know the time zone", async () => {
+    const zone = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+      .mockReturnValue({ timeZone: "Mars/Base" } as Intl.ResolvedDateTimeFormatOptions);
+    try {
+      const server = reader({ unknownZones: ["Mars/Base"] });
+      renderPage(server);
+      expect(text(await loaded("Serie"))).toContain("1 Tag in Folge");
+      expect(activityRequests(server)).toEqual([
+        "/dashboard/activity?timeZone=Mars%2FBase",
+        "/dashboard/activity?timeZone=UTC",
+      ]);
+    } finally {
+      zone.mockRestore();
+    }
+  });
+
+  it("does not ask in UTC after another error, leaves Weiterlesen alone and loads again on request", async () => {
+    const server = reader({ activity: "error" });
+    renderPage(server);
+    const streak = await card("Serie");
+    await within(streak).findByRole("alert");
+    expect(activityRequests(server)).toHaveLength(1);
+    const reading = await loaded(/^Weiterlesen/);
+    expect(within(reading).getByText("Johannes 5")).toBeInTheDocument();
+    expect(within(reading).queryByRole("alert")).toBeNull();
+
+    server.activity = ACTIVE;
+    await userEvent.click(within(streak).getByRole("button", { name: "Erneut versuchen" }));
+    expect(text(await loaded("Serie"))).toContain("1 Tag in Folge");
+    expect(text(await loaded("Letzte 4 Wochen"))).toContain("An 2 von 28 Tagen");
+  });
+
+  it("does not hold back Weiterlesen while loading", async () => {
+    renderPage(reader({ activity: "pending" }));
+    expect(text(await loaded(/^Weiterlesen/))).toContain("Johannes 5");
+    expect(await card("Serie")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("is fresh on return and renders only the cards whose slice changed", async () => {
+    const server = reader();
+    const { router, client } = renderPage(server);
+    await loaded("Serie");
+    await loaded(/^Weiterlesen/);
+    await loaded("Letzte 4 Wochen");
+    await act(() => router.navigate("/reading"));
+    server.activity = { ...ACTIVE, currentStreak: 2 };
+    await act(() => router.navigate("/bible"));
+    expect(await screen.findByText("2 Tage in Folge")).toBeInTheDocument();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+
+    // the query tells its cards one tick after the answer
+    const refresh = () =>
+      act(async () => {
+        await client.refetchQueries({ queryKey: ["dashboard", "activity"] });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    rendered.cards = [];
+    await refresh();
+    expect(rendered.cards).toEqual([]);
+
+    server.activity = { ...ACTIVE, currentStreak: 3 };
+    await refresh();
+    expect(new Set(rendered.cards)).toEqual(new Set(["Serie"]));
+
+    rendered.cards = [];
+    server.activity = { ...ACTIVE, currentStreak: 3, pace: { ...PACE, finishMonth: "2028-01" } };
+    await refresh();
+    expect(new Set(rendered.cards)).toEqual(new Set(["Weiterlesen · Durchgang 1"]));
   });
 });

@@ -6,11 +6,14 @@ import { FormError } from "@/components/FormError";
 import { ReadingProgressBar } from "@/components/ReadingProgressBar";
 import { bookName, chapterPath } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
+import { type Activity, calendarDate, useActivity } from "@/lib/dashboard/activity";
 import { formatPercent } from "@/lib/format";
 import { usePasses, usePassOverview } from "@/lib/reading/queries";
 import { useContinueReading } from "@/lib/reading/useContinueReading";
 
 const JOHN_1 = { bookId: 43, chapter: 1 };
+
+const finishMonthOf = (activity: Activity) => activity.pace?.finishMonth;
 
 /** Card "Weiterlesen" (roadmap 0046.4f): next chapter and progress of the active read-through, or how to start one. */
 export function ContinueReadingCard() {
@@ -19,6 +22,8 @@ export function ContinueReadingCard() {
   const active = passes.data?.find((pass) => pass.isActive);
   const overviewQuery = usePassOverview(active?.id);
   const structure = useBibleStructure();
+  // extra: the card does not wait for it and does not care when it fails
+  const { data: finishMonth } = useActivity(finishMonthOf);
   const { target, opening, failed, continueReading } = useContinueReading(
     active?.id,
     overviewQuery,
@@ -141,6 +146,16 @@ export function ContinueReadingCard() {
           {t("dashboard.cards.reading.finishedBooks", {
             count: finishedBooks,
             formatted: number(finishedBooks),
+          })}
+        </p>
+      )}
+      {target && finishMonth && (
+        <p>
+          {t("dashboard.cards.reading.finishMonth", {
+            month: new Intl.DateTimeFormat(i18n.language, {
+              month: "long",
+              year: "numeric",
+            }).format(calendarDate(finishMonth)),
           })}
         </p>
       )}

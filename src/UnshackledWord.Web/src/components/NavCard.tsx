@@ -13,9 +13,10 @@ export interface NavCardProps {
 
 /** Link card of the dashboard. The accessible name is the label plus "N offen" when there is a count. */
 export const NavCard = memo(function NavCard({ to, label, description, count }: NavCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = useId();
-  const open = count === undefined ? undefined : t("dashboard.open", { count });
+  const formatted = count?.toLocaleString(i18n.language);
+  const open = formatted && t("dashboard.open", { formatted });
 
   return (
     <Link
@@ -37,7 +38,7 @@ export const NavCard = memo(function NavCard({ to, label, description, count }: 
           title={open}
           className={`shrink-0 rounded-full px-2 tabular-nums ${count ? "bg-accent font-semibold text-accent-fg" : "text-fg-muted"}`}
         >
-          <span aria-hidden="true">{count}</span>
+          <span aria-hidden="true">{formatted}</span>
           <span id={`${id}-count`} className="sr-only">
             {open}
           </span>
