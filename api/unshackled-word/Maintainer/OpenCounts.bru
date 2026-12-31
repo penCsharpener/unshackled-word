@@ -1,0 +1,19 @@
+meta {
+  name: OpenCounts
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{url}}maintainer/open-counts
+  body: none
+  auth: inherit
+}
+
+docs {
+  Open items per review queue for the maintainer tab of the dashboard (roadmap 0046.3): agent, lxx, notes, speakers, tsk, printLayouts. Each number equals what the linked page lists. 401 anonymous; 403 other roles.
+}
+
+settings {
+  encodeUrl: true
+}

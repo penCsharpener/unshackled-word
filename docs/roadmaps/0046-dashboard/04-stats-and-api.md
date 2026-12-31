@@ -19,7 +19,7 @@ Local day: the browser sends its IANA time zone; SQL groups by `("ReadAt" AT TIM
 
 ## `GET api/dashboard/activity?timeZone=Europe/Berlin`
 
-Signed-in users, own data only. An unknown time zone answers 400.
+Signed-in users, own data only. An unknown time zone answers 400. Chrome still reports some zones by outdated names (`Asia/Calcutta`, `Europe/Kiev`) that the Postgres image does not know; `PostgresTimeZone` maps them to the current ones.
 
 ```json
 {

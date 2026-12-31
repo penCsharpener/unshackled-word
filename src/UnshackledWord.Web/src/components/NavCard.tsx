@@ -23,9 +23,10 @@ export const NavCard = memo(function NavCard({ to, label, description, count }: 
       to={to}
       aria-labelledby={open ? `${id}-label ${id}-count` : `${id}-label`}
       aria-describedby={`${id}-description`}
-      className="flex h-full min-w-0 items-start justify-between gap-3 rounded-lg border border-border bg-surface p-3 hover:bg-surface-muted sm:px-4"
+      // on a phone the count stands below the label: beside it a long word like "Druckvorschläge" would be cut in two
+      className="flex h-full min-w-0 flex-col items-start gap-1 rounded-lg border border-border bg-surface p-3 hover:bg-surface-muted sm:flex-row sm:justify-between sm:gap-3 sm:px-4"
     >
-      <span className="min-w-0">
+      <span className="max-w-full min-w-0">
         <span id={`${id}-label`} className="block font-semibold wrap-break-word hyphens-auto">
           {label}
         </span>
@@ -36,7 +37,7 @@ export const NavCard = memo(function NavCard({ to, label, description, count }: 
       {open && (
         <span
           title={open}
-          className={`shrink-0 rounded-full px-2 tabular-nums ${count ? "bg-accent font-semibold text-accent-fg" : "text-fg-muted"}`}
+          className={`shrink-0 rounded-full px-2 tabular-nums ${count ? "bg-accent font-semibold text-accent-fg" : "text-fg-muted max-sm:px-0"}`}
         >
           <span aria-hidden="true">{formatted}</span>
           <span id={`${id}-count`} className="sr-only">

@@ -124,6 +124,17 @@ public class DashboardDatabaseTests
     });
 
     [Fact]
+    public async Task Activity_ShouldUseTheLocalDayOfAnOutdatedZoneName() => await WithTransactionAsync(async (c, t) =>
+    {
+        var user = await NewUserAsync(c, t);
+        await TickAsync(c, t, user, 43003000, 43003999, new DateTimeOffset(2026, 3, 1, 19, 0, 0, TimeSpan.Zero));
+
+        var india = await ActivityAsync(c, t, user, Now, "Asia/Calcutta");
+
+        india.Days.Single(d => d.Verses > 0).Date.ShouldBe(new DateOnly(2026, 3, 2));
+    });
+
+    [Fact]
     public async Task Activity_ShouldCountOwnReviewsAndGivePaceAndStreak() => await WithTransactionAsync(async (c, t) =>
     {
         var user = await NewUserAsync(c, t);
@@ -156,6 +167,26 @@ public class DashboardDatabaseTests
     [InlineData("UTC", true)]
     [InlineData("Europe/Nowhere", false)]
     [InlineData("europe/berlin", false)]
+    [InlineData("Asia/Kolkata", true)]
+    // the old names Chrome reports, unknown to the tz database of the Postgres image
+    [InlineData("Africa/Asmera", true)]
+    [InlineData("America/Buenos_Aires", true)]
+    [InlineData("America/Catamarca", true)]
+    [InlineData("America/Cordoba", true)]
+    [InlineData("America/Godthab", true)]
+    [InlineData("America/Indianapolis", true)]
+    [InlineData("America/Jujuy", true)]
+    [InlineData("America/Louisville", true)]
+    [InlineData("America/Mendoza", true)]
+    [InlineData("Asia/Calcutta", true)]
+    [InlineData("Asia/Katmandu", true)]
+    [InlineData("Asia/Rangoon", true)]
+    [InlineData("Asia/Saigon", true)]
+    [InlineData("Atlantic/Faeroe", true)]
+    [InlineData("Europe/Kiev", true)]
+    [InlineData("Pacific/Enderbury", true)]
+    [InlineData("Pacific/Ponape", true)]
+    [InlineData("Pacific/Truk", true)]
     public async Task TimeZoneExists_ShouldAskPostgres(string name, bool expected) => await WithTransactionAsync(async (c, t) =>
         (await ActivityRepository.TimeZoneExistsAsync(c, t, name)).ShouldBe(expected));
 

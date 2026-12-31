@@ -1,0 +1,23 @@
+meta {
+  name: GetActivity
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}dashboard/activity?timeZone=Europe/Berlin
+  body: none
+  auth: inherit
+}
+
+params:query {
+  timeZone: Europe/Berlin
+}
+
+docs {
+  Own verses and card reviews of the last 28 local days, current and longest streak, and pace of the active read-through (roadmap 0046.5). A tick over more than one chapter in one step is left out. `pace` is omitted when it cannot be said. Login required; 400 for a time zone that is not a known IANA name.
+}
+
+settings {
+  encodeUrl: true
+}

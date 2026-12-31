@@ -3,7 +3,9 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { BookChapterPickerProps } from "@/components/BookChapterPicker";
 import type { DashboardCardProps } from "@/components/DashboardCard";
+import type { NavCardProps } from "@/components/NavCard";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import type { Activity } from "@/lib/dashboard/activity";
@@ -225,8 +227,27 @@ async function loaded(name: string | RegExp) {
 const text = (element: HTMLElement) => (element.textContent ?? "").replace(/\s/g, " ");
 const pickerLink = () => screen.findByRole("link", { name: "1. Mose 1" });
 
-/** Headings of the card frames in the order of their renders. */
+/** What rendered, in order: the heading of a card frame, "picker", or "link" for a link card. */
 const rendered = vi.hoisted(() => ({ cards: [] as string[] }));
+vi.mock("@/components/BookChapterPicker", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/BookChapterPicker")>();
+  return {
+    ...actual,
+    BookChapterPicker: (props: BookChapterPickerProps) => {
+      rendered.cards.push("picker");
+      return <actual.BookChapterPicker {...props} />;
+    },
+  };
+});
+vi.mock("@/components/NavCard", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/NavCard")>();
+  return {
+    NavCard: (props: NavCardProps) => {
+      rendered.cards.push("link");
+      return <actual.NavCard {...props} />;
+    },
+  };
+});
 vi.mock("@/components/DashboardCard", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/DashboardCard")>();
   return {
@@ -238,6 +259,9 @@ vi.mock("@/components/DashboardCard", async (importOriginal) => {
 });
 
 beforeEach(() => i18n.changeLanguage("de").then(() => undefined));
+beforeEach(() => {
+  rendered.cards = [];
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("dashboard cards", () => {
@@ -511,6 +535,61 @@ describe("return to the dashboard", () => {
     );
     for (const key of keys) expect(key).toContain(5);
   });
+});
+
+describe("renders of the page", () => {
+  it.each<[string, string[], Partial<Server>, string]>([
+    [
+      "Weiterlesen",
+      ["reading"],
+      { overview: overview([[43, [[3, 51]]]], [43, 1]) },
+      "Weiterlesen · Durchgang 1",
+    ],
+    ["Vokabeln", ["vocab"], { courses: { courses: [{ ...greek, due: 2 }] } }, "Vokabeln"],
+    [
+      "Meine Notizen",
+      ["notes"],
+      { notes: { total: 2, notes: [note("b", 25, "Neu")] } },
+      "Meine Notizen",
+    ],
+    ["Serie", ["dashboard"], { activity: activity([[5, 0]], [2, 2]) }, "Serie"],
+  ])(
+    "the answer of %s renders neither another card nor the picker nor the links",
+    async (_, queryKey, answer, heading) => {
+      const server = newServer({
+        passes: { passes: [pass()] },
+        overview: JOHN_4_DONE,
+        courses: { courses: [{ ...greek, due: 3 }] },
+        notes: { total: 1, notes: [note("a", 24, "Geist")] },
+        activity: activity([[5, 0]], [1, 2]),
+      });
+      const { client } = renderPage(server);
+      await pickerLink();
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      await loaded("Letzte 4 Wochen");
+      expect(new Set(rendered.cards)).toEqual(
+        new Set([
+          "picker",
+          "link",
+          "Weiterlesen",
+          "Weiterlesen · Durchgang 1",
+          "Vokabeln",
+          "Serie",
+          "Letzte 4 Wochen",
+          "Meine Notizen",
+        ]),
+      );
+
+      Object.assign(server, answer);
+      rendered.cards = [];
+      await act(async () => {
+        await client.refetchQueries({ queryKey });
+        // the query tells its card one tick after the answer
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      expect(new Set(rendered.cards)).toEqual(new Set([heading]));
+    },
+  );
 });
 
 describe("activity", () => {

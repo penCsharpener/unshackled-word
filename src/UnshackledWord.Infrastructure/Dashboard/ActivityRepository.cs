@@ -38,7 +38,7 @@ public sealed class ActivityRepository : IActivityRepository
             SELECT EXISTS (SELECT 1
                            FROM pg_timezone_names
                            WHERE name = @TimeZone)
-            """, new { TimeZone = timeZone }, transaction, cancellationToken: token));
+            """, new { TimeZone = PostgresTimeZone.CurrentName(timeZone) }, transaction, cancellationToken: token));
 
     public static async Task<(DateOnly Today, IReadOnlyList<ActivityDayRecord> Days)> GetDaysAsync(IDbConnection connection, IDbTransaction? transaction,
         int userId, string timeZone, DateTimeOffset now, CancellationToken token = default)
@@ -93,7 +93,7 @@ public sealed class ActivityRepository : IActivityRepository
                            """;
 
         using var multi = await connection.QueryMultipleAsync(new CommandDefinition(sql,
-            new { UserId = userId, TimeZone = timeZone, Now = now.ToUniversalTime() }, transaction, cancellationToken: token));
+            new { UserId = userId, TimeZone = PostgresTimeZone.CurrentName(timeZone), Now = now.ToUniversalTime() }, transaction, cancellationToken: token));
         var today = DateOnly.FromDayNumber(await multi.ReadSingleAsync<int>());
         var days = (await multi.ReadAsync<(int DayNumber, int Verses, int ActiveVerses, int Reviews)>())
             .Select(d => new ActivityDayRecord(DateOnly.FromDayNumber(d.DayNumber), d.Verses, d.ActiveVerses, d.Reviews))
