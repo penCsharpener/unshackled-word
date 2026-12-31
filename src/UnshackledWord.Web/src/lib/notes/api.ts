@@ -154,6 +154,15 @@ export function noteExcerpt(markdown: string, max = 140): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
+/** The first line of a note that has text, as plain text; empty for a note of marks only (a rule, an empty list item). */
+export function noteFirstLine(markdown: string): string {
+  for (const line of markdown.split("\n")) {
+    const text = noteExcerpt(line);
+    if (/[\p{L}\p{N}]/u.test(text)) return text;
+  }
+  return "";
+}
+
 /** Reader link of a note: the passage with its verses marked, the note opened in the notes overlay and the first verse in view. */
 export function noteHref(note: Note): string {
   const { bookId, chapter, kind } = note.anchor;

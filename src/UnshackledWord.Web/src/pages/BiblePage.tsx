@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { Fragment, memo, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { BookChapterPicker } from "@/components/BookChapterPicker";
@@ -15,6 +15,12 @@ import {
   type NavGroupKey,
   OVERVIEW_GROUPS,
 } from "@/lib/nav/navItems";
+import { ContinueReadingCard } from "./dashboard/ContinueReadingCard";
+import { NotesCard } from "./dashboard/NotesCard";
+import { VocabCard } from "./dashboard/VocabCard";
+
+/** A row of cards of equal width, however many there are; stacked below 64rem. It takes no space while all are absent. */
+const CARD_ROW = "grid gap-4 empty:hidden lg:auto-cols-fr lg:grid-flow-col";
 
 /** The dashboard: holds only the tab, every block below loads and re-renders on its own. */
 export function BiblePage() {
@@ -70,11 +76,28 @@ export function BiblePage() {
 const Overview = memo(function Overview() {
   return (
     <>
+      <SignedIn>
+        <div className={CARD_ROW}>
+          <ContinueReadingCard />
+          <VocabCard />
+        </div>
+      </SignedIn>
       <Picker />
+      <SignedIn>
+        <div className={CARD_ROW}>
+          <NotesCard />
+        </div>
+      </SignedIn>
       <LinkGroups groups={OVERVIEW_GROUPS} />
     </>
   );
 });
+
+/** Personal cards: without a session they are not mounted, so they ask for nothing; another account starts afresh. */
+function SignedIn({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth();
+  return status === "authenticated" ? <Fragment key={user?.userId}>{children}</Fragment> : null;
+}
 
 function NoTextNotice() {
   const { t } = useTranslation();

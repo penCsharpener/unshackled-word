@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { Button, buttonClasses } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -11,9 +11,9 @@ import { Switch } from "@/components/Switch";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { bookName, chapterPath } from "@/lib/bible/books";
 import { useBibleStructure } from "@/lib/bible/queries";
-import { readingApi } from "@/lib/reading/api";
 import { useMarkBook, usePasses, usePassOverview } from "@/lib/reading/queries";
-import { chapterVerses, firstUnreadVerse, resumeChapter } from "@/lib/reading/resume";
+import { chapterVerses } from "@/lib/reading/resume";
+import { useContinueReading } from "@/lib/reading/useContinueReading";
 import { BookList } from "./reading/BookList";
 import { ChapterPanel } from "./reading/ChapterPanel";
 
@@ -30,12 +30,9 @@ const positive = (value: string | null) => {
 export function ReadingPage() {
   const { t, i18n } = useTranslation();
   const { status } = useAuth();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const passes = usePasses();
   const structure = useBibleStructure();
-  const [problem, setProblem] = useState("");
-  const [opening, setOpening] = useState(false);
   const [verseMode, setVerseMode] = useState(false);
   /** unticking deletes progress, so it is asked first */
   const [asked, setAsked] = useState<{ bookId: number; chapter?: number }>();
@@ -47,6 +44,11 @@ export function ReadingPage() {
     list?.find((pass) => pass.id === pinned) ?? list?.find((pass) => pass.isActive) ?? list?.at(-1);
   const overviewQuery = usePassOverview(viewed?.id);
   const overview = overviewQuery.data;
+  // only from the active read-through: the reader would show and mark that one, not the viewed one
+  const { target, opening, failed, continueReading } = useContinueReading(
+    viewed?.isActive ? viewed.id : undefined,
+    overviewQuery,
+  );
   const names = useMemo(
     () => new Map((structure.data ?? []).map((book) => [book.id, bookName(book, i18n.language)])),
     [structure.data, i18n.language],
@@ -117,29 +119,7 @@ export function ReadingPage() {
       { replace: true, preventScrollReset: true },
     );
 
-  // only from the active read-through: the reader would show and mark that one, not the viewed one
-  const target = overview && viewed?.isActive ? resumeChapter(overview) : undefined;
   const targetName = target ? `${names.get(target.bookId) ?? ""} ${target.chapter}`.trim() : "";
-  const continueReading = async () => {
-    if (!target || !viewed) return;
-    setProblem("");
-    setOpening(true);
-    try {
-      // right after a tick, or with a cached overview, the shown target is old
-      const latest = overviewQuery.isFetching
-        ? (await overviewQuery.refetch({ cancelRefetch: false, throwOnError: true })).data
-        : overview;
-      const next = latest && resumeChapter(latest);
-      if (!next) return;
-      const data = next.partial ? await readingApi.chapter(next, undefined, viewed.id) : undefined;
-      const verse = data ? firstUnreadVerse(next.verses, data.verses) : undefined;
-      navigate(`${chapterPath(next)}${verse && verse !== next.verses[0] ? `#v${verse}` : ""}`);
-    } catch {
-      setProblem(t("reading.overview.resumeFailed"));
-    } finally {
-      setOpening(false);
-    }
-  };
 
   const percent = overview && overview.total > 0 ? (overview.read / overview.total) * 100 : 0;
   const nameOf = (ref: { bookId: number; chapter?: number }) =>
@@ -206,7 +186,7 @@ export function ReadingPage() {
               {t("reading.overview.resumeHint", { reference: targetName })}
             </p>
           )}
-          <FormError message={problem} />
+          <FormError message={failed ? t("reading.overview.resumeFailed") : ""} />
 
           <section aria-labelledby="reading-books" className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">

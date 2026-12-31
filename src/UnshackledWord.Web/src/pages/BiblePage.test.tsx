@@ -14,7 +14,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 type Session = string[] | "anonymous" | "loading";
 
-/** Every other request answers with the structure, or fails when `structure` is false. */
+/** The personal cards get empty answers (their tests: `dashboard/cards.test.tsx`); every other request answers with the structure, or fails when `structure` is false. */
 function renderPage(session: Session, { route = "/bible", structure = true } = {}) {
   vi.stubGlobal(
     "fetch",
@@ -27,6 +27,10 @@ function renderPage(session: Session, { route = "/bible", structure = true } = {
             : json({ ...me, roles: session }),
         );
       }
+      // an account without any data
+      if (url.includes("/reading/passes")) return Promise.resolve(json({ passes: [] }));
+      if (url.includes("/vocab/courses")) return Promise.resolve(json({ courses: [] }));
+      if (url.includes("/notes/mine")) return Promise.resolve(json({ total: 0, notes: [] }));
       return Promise.resolve(
         structure ? json(fixtureStructure) : new Response("", { status: 500 }),
       );

@@ -17,3 +17,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 Draft approved by the maintainer (2026-12-31), including the three new components. Implementation in progress.
 
 - 0046.1f and 0046.2f done (0.31.0, one commit because they share files).
+- 0046.4f done (0.31.1). Deviation: `vocab/courses` does not tell whether a user has cards at all, so a new user reads "Keine Karten fällig" with the first step instead of "Noch keine Karten". Cards stack below 64rem (existing breakpoint) instead of 60rem.

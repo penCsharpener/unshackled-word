@@ -64,13 +64,14 @@ export const chapterNotesQuery = (
   select: notesOf,
 });
 
-/** One page of the signed-in user's own notes. */
-export function useMyNotes(query: MyNotesQuery) {
+/** One page of the signed-in user's own notes; `staleTime` 0 asks anew on every visit. */
+export function useMyNotes(query: MyNotesQuery, { staleTime }: { staleTime?: number } = {}) {
   const { status, user } = useAuth();
   return useQuery({
     queryKey: notesKeys.myPage(user?.userId, query),
     queryFn: ({ signal }) => notesApi.mine(query, signal),
     enabled: status === "authenticated",
+    ...(staleTime !== undefined && { staleTime }),
     placeholderData: keepPreviousData,
   });
 }
