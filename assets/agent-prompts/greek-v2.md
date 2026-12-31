@@ -131,7 +131,7 @@ When the server sends back rejected verses ("The server rejected the following .
 
 The examples below were built from the real package format and the current data (after the 0018 role backfill). **[UNCONFIRMED] They are proposals: the maintainer has not confirmed these mappings, roles and lemmas yet.** Package ids and local ids are those of a one-verse package.
 
-## Example: Mk 1:1
+## Example 1: Mk 1:1
 
 Package:
 
@@ -147,7 +147,7 @@ Answer:
 
 What to notice: Every hint is right, lemmas and tags too: silence keeps them (empty arrays). Both articles render a Greek article: `head` links, not added words.
 
-## Example: Mk 1:6
+## Example 2: Mk 1:6
 
 Package:
 
@@ -179,7 +179,7 @@ Answer:
 
 What to notice: `habe ... getauft` and `wird ... taufen` each render one Greek verb: the auxiliary is a `unit` link, the main verb the `head` (the hints already say so, silence keeps them). Each word keeps its own lemma: `haben`, not `anhaben`. `euch` is `ihr`.
 
-## Example: Mk 1:29
+## Example 4: Mk 1:29
 
 Package:
 
@@ -195,9 +195,7 @@ Answer:
 
 What to notice: The tag `PTKVZ` on g5 is wrong: `aus der Synagoge` is the preposition `ἐκ` (s3), so `gingen` is plain `gehen`. `sie` is supplied by the verb ending: an added word of `gingen`.
 
-Markdown
-
-## Example: Mk 1:35
+## Example 5: Mk 1:35
 
 Package:
 
@@ -208,7 +206,7 @@ Package:
 Answer:
 
 ```json
-{"packageId":"p_example","verses":[{"v":"v1","links":[["g1","s1","head","G2532"],["g2","s2","head","G4404"],["g3","s3","unit","G1773"],["g4","s3","unit","G1773"],["g5","s3","unit","G1773"],["g6","s4","head","G3029"],["g7","s3","head","G1773"],["g8","s3","unit","G1773"],["g9","s5","head","G0450"],["g11","s5","unit","G0450"],["g13","s6","head","G1831"],["g14","s6","unit","G1831"],["g15","s7","head","G2532"],["g16","s8","head","G0565"],["g17","s8","unit","G0565"],["g18","s9","head","G1519"],["g20","s10","head","G2048"],["g21","s11","head","G5117"],["g22","s12","head","G2532"],["g23","s13","head","G4336"],["g24","s12","head","G2532"]],"added":[["g10","g9"],["g12","g13"],["g19","g21"]],"lemmas":[],"parts":[],"unmapped":[]}]}
+{"packageId":"p_example","verses":[{"v":"v1","links":[["g1","s1","head","G2532"],["g2","s2","head","G4404"],["g3","s3","unit","G1773"],["g4","s3","unit","G1773"],["g5","s3","unit","G1773"],["g6","s4","head","G3029"],["g7","s3","head","G1773"],["g8","s3","unit","G1773"],["g9","s5","head","G0450"],["g11","s5","unit","G0450"],["g13","s6","head","G1831"],["g14","s6","unit","G1831"],["g15","s7","head","G2532"],["g16","s8","head","G0565"],["g17","s8","unit","G0565"],["g18","s9","head","G1519"],["g20","s10","head","G2048"],["g21","s11","head","G5117"],["g22","s12","unit","G2532"],["g23","s13","head","G4336"],["g24","s12","head","G2532"]],"added":[["g10","g9"],["g12","g13"],["g19","g21"]],"lemmas":[],"parts":[],"unmapped":[]}]}
 ```
 
 What to notice: 

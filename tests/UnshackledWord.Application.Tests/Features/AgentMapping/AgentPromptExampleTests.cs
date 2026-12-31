@@ -17,6 +17,8 @@ namespace UnshackledWord.Application.Tests.Features.AgentMapping;
 /// example verse (source text, lemma and gloss aside, they are not in the fixture), and every example answer must pass the validator of its mode.
 /// Fixture <c>Fixtures/lemma-prompt-examples.json</c>: the 10 example verses of 0016 exported from uw_0018_test after the 0018.4 role backfill,
 /// with the lexicon rows of their forms and the STTS table.
+/// Fixture <c>Fixtures/greek-v2-prompt-examples.json</c>: the same Greek verses for <c>greek-v2</c>, whose examples were exported from confirmed verses
+/// (2026-12-08). It is the first fixture plus the lemma and tag decisions of those examples; confirmed links are left out, as the exporter does.
 /// </summary>
 public class AgentPromptExampleTests
 {
@@ -33,6 +35,7 @@ public class AgentPromptExampleTests
         public List<ExampleVerse> Verses { get; set; } = [];
         public List<AgentFormLemmaRow> Lexicon { get; set; } = [];
         public List<SttsTag> Stts { get; set; } = [];
+        public List<AgentConfirmedPairRow> Pairs { get; set; } = [];
     }
 
     internal sealed record PromptExample(string Ref, string Package, string Answer);
@@ -45,7 +48,7 @@ public class AgentPromptExampleTests
     {
         { "lemma-greek-v1", AgentModes.Lemma, "Mk 1:1: ; Mk 1:6: lemma-unknown; Mk 1:8: ; Mk 1:29: lemma-unknown; Mk 1:35: homograph,lemma-unknown" },
         { "lemma-hebrew-v1", AgentModes.Lemma, "1Mo 1:1: ; 1Mo 1:3: ; Rt 1:4: lemma-unknown; Rt 1:5: homograph,lemma-unknown; Rt 1:22: lemma-unknown" },
-        { "greek-v2", AgentModes.Redo, "Mk 1:1: ; Mk 1:6: lemma-unknown; Mk 1:8: ; Mk 1:29: lemma-unknown; Mk 1:35: lemma-unknown" },
+        { "greek-v2", AgentModes.Redo, "Mk 1:1: ; Mk 1:6: ; Mk 1:8: ; Mk 1:29: ; Mk 1:35: many-to-one" },
         { "hebrew-v2", AgentModes.Redo, "1Mo 1:1: ; 1Mo 1:3: ; Rt 1:4: lemma-unknown; Rt 1:5: lemma-unknown,many-to-one; Rt 1:22: lemma-unknown" },
     };
 
@@ -53,12 +56,12 @@ public class AgentPromptExampleTests
     [MemberData(nameof(PromptFiles))]
     public async Task EveryExample_IsTheBuiltPackage_AndItsAnswerPassesTheValidator(string file, string mode, string expectedFlags)
     {
-        var fixture = LoadFixture();
+        var fixture = LoadFixture(file);
         var examples = Examples(file);
         examples.Count.ShouldBe(5, $"{file}: five worked examples");
         AgentModes.TryParse(mode, out var agentMode).ShouldBeTrue();
 
-        var context = Context();
+        var context = Context(file);
 
         var flags = new List<string>();
         var details = new List<string>();
@@ -169,9 +172,9 @@ public class AgentPromptExampleTests
         plain.Proposal!.Links.ShouldAllBe(l => l.Role == null);
     }
 
-    private static AgentValidationContext Context()
+    private static AgentValidationContext Context(string file = "")
     {
-        var fixture = LoadFixture();
+        var fixture = LoadFixture(file);
         return new AgentValidationContext
         {
             Stts = new SttsCatalog(fixture.Stts),
@@ -242,7 +245,7 @@ public class AgentPromptExampleTests
             Mappings = example.Mappings,
         });
         data.GetFormLemmasAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(fixture.Lexicon);
-        data.GetConfirmedPairsAsync(Arg.Any<bool>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns([]);
+        data.GetConfirmedPairsAsync(Arg.Any<bool>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(fixture.Pairs);
 
         var store = Substitute.For<IAgentStoreRepository>();
         store.CreateRunAsync(Arg.Any<AgentRunInsert>(), Arg.Any<CancellationToken>()).Returns(77);
@@ -262,9 +265,9 @@ public class AgentPromptExampleTests
         return (built.Packages[0], AgentPackageMap.FromJson(maps.Single().LocalIdMapJson));
     }
 
-    private static PromptFixture LoadFixture([CallerFilePath] string here = "")
+    private static PromptFixture LoadFixture(string file = "", [CallerFilePath] string here = "")
     {
-        var path = Path.Combine(Path.GetDirectoryName(here)!, "Fixtures", "lemma-prompt-examples.json");
+        var path = Path.Combine(Path.GetDirectoryName(here)!, "Fixtures", file == "greek-v2" ? "greek-v2-prompt-examples.json" : "lemma-prompt-examples.json");
         return JsonSerializer.Deserialize<PromptFixture>(File.ReadAllText(path), Web) ?? new PromptFixture();
     }
 }
