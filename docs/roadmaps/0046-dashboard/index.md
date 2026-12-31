@@ -1,0 +1,17 @@
+# Roadmap 0046: Dashboard on /bible
+
+Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
+
+| File | Content |
+|---|---|
+| [01-goal.md](01-goal.md) | What is missing, end state, out of scope |
+| [02-decisions.md](02-decisions.md) | Decisions, plan assumptions, findings in the code |
+| [03-layout.md](03-layout.md) | Page structure per role, cards, link groups, components |
+| [04-stats-and-api.md](04-stats-and-api.md) | How each number is counted, the two new endpoints |
+| [05-tasks.md](05-tasks.md) | Task table |
+| [06-risks.md](06-risks.md) | Risks |
+| [click-dummy.html](click-dummy.html) | Draft of the page with a switch for the five views (sample data) |
+
+## Status (2026-12-31)
+
+Draft approved by the maintainer (2026-12-31), including the three new components. Implementation in progress.

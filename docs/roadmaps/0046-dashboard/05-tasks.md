@@ -1,0 +1,14 @@
+# 0046 · Tasks
+
+`f` marks the frontend row of a backend row. Rows without a backend part carry the `f` alone. Every row is committed with a version bump, starting at 0.31.0, and the web container is rebuilt.
+
+| # | Task | Depends on | Done when |
+|---|---|---|---|
+| 0046.1f | `lib/nav/navItems.ts` as in [03-layout.md](03-layout.md); `AppShell`, `UserMenu` and `AdminMenu` build from it. `NavCard`; link groups below the picker on `BiblePage` for all roles; German and English descriptions | — | An anonymous visitor opens Grammatik from a card on `/bible` and sees no page that needs a login except "Anmelden". Both header menus show the same entries in the same order as before for anonymous, user, maintainer and admin |
+| 0046.2f | Tabs "Übersicht" and "Pflege" (`?tab=maintainer`), groups Prüfen, Bearbeiten, Daten, Administration, still without counts | 0046.1f | A maintainer reloads `/bible?tab=maintainer` and stays on the tab, without the group Administration; an admin sees it; a plain user with that address sees the overview |
+| 0046.3 | `GET api/maintainer/open-counts` ([04-stats-and-api.md](04-stats-and-api.md)), with database tests that seed one open and one closed item per queue | — | Against the dev database the endpoint returns the number of open LXX proposals that the page "LXX prüfen" lists; a plain user gets 403 |
+| 0046.3f | Counts on the six review cards; links stay usable while loading and after an error | 0046.2f, 0046.3 | A maintainer approves a pending note, returns to the tab, and "Notizen prüfen" shows one less |
+| 0046.4f | `DashboardCard`; cards Weiterlesen (without finish date), Vokabeln and Meine Notizen from existing endpoints; views for users without data | 0046.1f | A user who ticked John 4 completely clicks "Weiterlesen" and lands in John 5. A new account sees two cards with a first step and no zeros |
+| 0046.5 | Domain functions for streak, pace and finish date; `GET api/dashboard/activity` with time zone and the bulk-tick rule | — | A user who ticks all of Genesis at once and reads John 3 today gets 36 verses for today, not 1,569; a tick at 23:30 UTC on 1 March counts for 2 March in Berlin |
+| 0046.5f | Card Serie, card "Letzte 4 Wochen" with `DayBars` and table, finish date on the card Weiterlesen | 0046.4f, 0046.5 | After ticking one chapter and reviewing one card, today's bars and the streak are up to date on return to `/bible`; the bars can be read by keyboard and in the table |
+| 0046.6 | Review: render-count test (one card's answer does not re-render the others), 390 px to 4k, light and dark, both languages; `Components.md`, `docs/claude/architecture.md`, `docs/claude/decisions-features.md` | 0046.3f, 0046.5f | `rg -n 'to: "/' src/UnshackledWord.Web/src/components/{AppShell,UserMenu,AdminMenu}.tsx` returns nothing, and findings are fixed or noted in the index |

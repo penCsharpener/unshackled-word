@@ -1,0 +1,9 @@
+# 0046 · Risks worth naming before starting
+
+- **A wrong count is worse than none.** If a card says 12 and the page lists 9, maintainers stop trusting it. The filters live in six repositories and can drift apart; the tests of 0046.3 compare each count with the list of its page.
+- **The bulk-tick rule is a guess about intent.** Someone who reads three chapters on paper and ticks them one after another is counted; someone who ticks the whole book Jude (one chapter) after the fact is counted too. If users complain about missing days, the honest fix is a choice while ticking ("heute gelesen" or "früher gelesen"), which needs a column.
+- **History can shrink.** Unticking a verse or deleting a read-through deletes its rows, and with them past activity and possibly the streak. This follows from roadmap 0038 and is accepted here; a separate activity log would be the remedy.
+- **A streak can push people to tick instead of read.** This is Bible reading, not a game. Hence no badges, reminders or warnings about losing the streak. If it still feels wrong in use, the card can be dropped without touching anything else.
+- **Moving the menus into one list touches every page's navigation.** A wrong role check would hide a page or show a link that ends in "no access". The server still enforces the rights, so nothing leaks; the four role tests of 0046.1f come before the change, against today's menus.
+- **The start page gets heavier.** A signed-in user triggers about five requests instead of one. The picker must not wait for them, and `passes/{id}/overview` returns all 1,189 chapters. If it is slow with several read-throughs, add a small summary to `api/dashboard`, not a cache.
+- **The time zone comes from the browser.** A traveller's days shift, and a streak can gain or lose a day. Storing a zone per user would solve it and is not worth a setting now.
