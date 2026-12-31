@@ -29,15 +29,23 @@ public class DqCompositionChecksDatabaseTests
             VALUES (@key, @status, @outcome, 'human')
             """, new { key, status, outcome }, t);
 
-    private static Task LinkAsync(IDbConnection c, IDbTransaction t, string parent, string component, string kind = "stem", string status = "confirmed") =>
+    private static Task LinkAsync(IDbConnection c, IDbTransaction t, string parent, string component, string kind = "stem", string status = "confirmed", int position = 1) =>
         c.ExecuteAsync("""
             INSERT INTO "unshackled-word"."StrongsCompositionLinks" ("ParentKey", "Status", "Position", "ComponentKey", "Kind", "Source")
-            VALUES (@parent, @status, 1, @component, @kind, 'human')
-            """, new { parent, status, component, kind }, t);
+            VALUES (@parent, @status, @position, @component, @kind, 'human')
+            """, new { parent, status, component, kind, position = (short)position }, t);
 
-    private static async Task<Dictionary<string, int>> CountsAsync(IDbConnection c, IDbTransaction t) =>
-        (await Task.WhenAll(DqCompositionChecks.Codes.Select(async code => (code, (await DqCompositionChecks.CountAsync(c, t, code, All, TestContext.Current.CancellationToken)).Count))))
-        .ToDictionary(x => x.code, x => x.Item2);
+    // one after the other: all checks share the connection of the transaction
+    private static async Task<Dictionary<string, int>> CountsAsync(IDbConnection c, IDbTransaction t)
+    {
+        var counts = new Dictionary<string, int>();
+        foreach (var code in DqCompositionChecks.Codes)
+        {
+            counts[code] = (await DqCompositionChecks.CountAsync(c, t, code, All, TestContext.Current.CancellationToken)).Count;
+        }
+
+        return counts;
+    }
 
     [Fact]
     public Task Drift_wrong_language_cycle_and_missing_keys_are_listed() => WithTransactionAsync(async (c, t) =>
@@ -86,7 +94,7 @@ public class DqCompositionChecksDatabaseTests
         await LinkAsync(c, t, "G99111", "G99112", "stem", "proposed");     // matches: no W1
         await CheckAsync(c, t, "G99111", "links");                         // confirmed check without confirmed links: W1
         await CheckAsync(c, t, "G99113", "primitive");                     // primitive without links: clean
-        await LinkAsync(c, t, "G99111", "H99114", "borrowedFrom", "proposed"); // borrowedFrom may cross the language: no W2
+        await LinkAsync(c, t, "G99111", "H99114", "borrowedFrom", "proposed", 2); // borrowedFrom may cross the language: no W2
 
         var after = await CountsAsync(c, t);
         after["W1"].ShouldBe(before["W1"] + 1);

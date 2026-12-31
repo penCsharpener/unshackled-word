@@ -124,9 +124,10 @@ public class CompositionRunDatabaseTests
 
                 answers.Add((index++, retry) switch
                 {
+                    // the retry holds only the rejected entry, so its index is 0
+                    (_, true) => new { key, outcome = "unknown", confidence = "high", note = "nothing known" },
                     (0, _) => new { key, outcome = "primitive", confidence = "high", note = "no derivation" },
                     (1, false) => new { key, outcome = "links", confidence = "high", note = "invented" },
-                    (1, true) => new { key, outcome = "unknown", confidence = "high", note = "nothing known" },
                     _ => (object)new { key, outcome = "primitive", confidence = "low", note = "unsure" },
                 });
 

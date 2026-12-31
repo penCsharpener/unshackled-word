@@ -55,6 +55,12 @@ public class LxxAgentDatabaseTests
     public async Task Migration0052_RunsTwice_AndAllowsTheModeAndFiveDigitStrongs() => await WithTransactionAsync(async (c, t) =>
     {
         var script = await File.ReadAllTextAsync(Path.Combine(SolutionRoot(), "src", "UnshackledWord.Tooling.Postgres.Migration", "scripts", "0052_LxxAgentMode.sql"), TestContext.Current.CancellationToken);
+        // runs of modes that later migrations added would break the older check; the transaction is rolled back
+        await c.ExecuteAsync("""
+            UPDATE "unshackled-word"."AgentRuns"
+            SET "Mode" = 'redo'
+            WHERE "Mode" NOT IN ('fill-open', 'redo', 'lemma', 'vocab-form', 'lxx-tag')
+            """, transaction: t);
         await c.ExecuteAsync(script, transaction: t);
         await c.ExecuteAsync(script, transaction: t);
 
@@ -151,7 +157,7 @@ public class LxxAgentDatabaseTests
         await c.ExecuteAsync("""UPDATE "unshackled-word"."AgentVerseProposals" SET "Status" = 'discarded' WHERE "BibleBookId" = 1 AND "Chapter" = 1 AND "Verse" = 1 AND "Status" = 'open'""", transaction: t);
         var runId = await c.ExecuteScalarAsync<int>(AgentStoreSql.InsertRun, new
         {
-            CreatedByUserId = userId, AiUserId = userId, Profile = "test", Model = "test", PromptVersion = "0", BibleBookId = 1, FromHebRefId = 1_001_001, ToHebRefId = 1_001_001,
+            CreatedByUserId = userId, AiUserId = userId, KeyUserId = (int?)null, KeySource = (string?)null, Profile = "test", Model = "test", PromptVersion = "0", BibleBookId = 1, FromHebRefId = 1_001_001, ToHebRefId = 1_001_001,
             Mode = "redo", Status = "completed", StatusNote = (string?)null, EstimatedTokens = (long?)null, EstimatedCostUsd = (decimal?)null, MaxTokens = (long?)null, MaxCostUsd = (decimal?)null, ApiTokenId = (int?)null, IncludeConfirmed = false, TextForm = (string?)null, BatchSize = (int?)null,
         }, t);
         var packageId = Guid.NewGuid();

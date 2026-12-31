@@ -108,6 +108,8 @@ public class AiKeyStorageTests
         await using var connection = new NpgsqlConnection(ConnectionString);
         var userId = await connection.QueryFirstAsync<int>("""SELECT "Id" FROM "unshackled-word"."Users" ORDER BY "Id" LIMIT 1""");
         const string profile = "uwtest-upsert";
+        // the log is append-only, so earlier runs of this test left rows
+        var lastLog = await connection.ExecuteScalarAsync<long>("""SELECT COALESCE(max("Id"), 0) FROM "unshackled-word"."AdminLog" """);
         var cipher = new AiKeyCipher(AiKeyOptions.FromKeys("k1", new Dictionary<string, byte[]> { ["k1"] = RandomNumberGenerator.GetBytes(32) }));
         var context = new AiKeyContext(userId, profile, "ollama", "ollama.com");
         var plain = "uwtest-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
@@ -126,7 +128,7 @@ public class AiKeyStorageTests
             (await repository.DeleteAsync(userId, profile, token)).ShouldBeTrue();
             (await repository.DeleteAsync(userId, profile, token)).ShouldBeFalse();
 
-            var details = (await connection.QueryAsync<string>("""SELECT "Details"::text FROM "unshackled-word"."AdminLog" WHERE "TargetUserId" = @userId AND "Action" LIKE 'ai_key_%' AND "Details"->>'profile' = @profile""", new { userId, profile })).ToList();
+            var details = (await connection.QueryAsync<string>("""SELECT "Details"::text FROM "unshackled-word"."AdminLog" WHERE "TargetUserId" = @userId AND "Action" LIKE 'ai_key_%' AND "Details"->>'profile' = @profile AND "Id" > @lastLog""", new { userId, profile, lastLog })).ToList();
             details.Count.ShouldBe(3);
             details.ShouldAllBe(d => !d.Contains(plain));
         }

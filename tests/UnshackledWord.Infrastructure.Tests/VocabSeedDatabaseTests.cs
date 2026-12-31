@@ -145,6 +145,7 @@ public class VocabSeedDatabaseTests
             Origin = "manual"
         });
 
+        var lastChange = await c.ExecuteScalarAsync<long>("""SELECT COALESCE(max("Id"), 0) FROM "unshackled-word"."VocabEntryChanges" """, transaction: t);
         var versionsBefore = await VersionsAsync(c, t);
         var report = await VocabSeedImporter.ImportAsync(c, t, data);
 
@@ -159,8 +160,8 @@ public class VocabSeedDatabaseTests
         changed.ShouldContain(await EntryIdAsync(c, t, meaningChanged));
 
         var kinds = (await c.QueryAsync<string>("""
-            SELECT "Kind" FROM "unshackled-word"."VocabEntryChanges" WHERE "VocabEntryId" = ANY(@Ids) ORDER BY "Kind"
-            """, new { Ids = changed.ToArray() }, t)).ToList();
+            SELECT "Kind" FROM "unshackled-word"."VocabEntryChanges" WHERE "VocabEntryId" = ANY(@Ids) AND "Id" > @LastChange ORDER BY "Kind"
+            """, new { Ids = changed.ToArray(), LastChange = lastChange }, t)).ToList();
         kinds.ShouldBe(["form", "meanings"]);
 
         (await c.QuerySingleAsync<int>("""SELECT count(*)::int FROM "unshackled-word"."VocabCards" WHERE "UserId" = @UserId AND "State" = 'review' AND "Reps" = 3""", new { UserId = userId }, t)).ShouldBe(3);

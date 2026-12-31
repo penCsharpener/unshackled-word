@@ -152,8 +152,8 @@ public class VocabSessionDatabaseTests
         card.Root.Prefixes.ShouldBe("σύν + ἐπί");
 
         // the same word as a simple word: no root object
-        await VocabRootRepository.UpsertWordRootAsync(c, t, new VocabWordRootUpsert { Lang = "G", StrongsKey = key, VocabRootId = rootId, Origin = "manual" });
-        await c.ExecuteAsync("""UPDATE "unshackled-word"."VocabRoots" SET "StrongsKey" = @Key WHERE "Id" = @Id""", new { Key = key, Id = rootId }, t);
+        var ownRootId = await VocabRootRepository.UpsertRootAsync(c, t, new VocabRootUpsert { Track = "G", Root = card.Entry.Lemma, StrongsKey = key });
+        await VocabRootRepository.UpsertWordRootAsync(c, t, new VocabWordRootUpsert { Lang = "G", StrongsKey = key, VocabRootId = ownRootId, Origin = "manual" });
 
         Ok(await service.NextAsync(c, t, userId, start.SessionId)).Card!.Root.ShouldBeNull();
     });
@@ -596,7 +596,7 @@ public class VocabSessionDatabaseTests
 
                 var entry = await c.QuerySingleAsync<(string Lemma, string? Form)>("""SELECT "Lemma", "DictionaryForm" FROM "unshackled-word"."VocabEntries" WHERE "Id" = @Id""", new { Id = card.Entry.Id }, t);
                 var form = entry.Form ?? entry.Lemma;
-                var topMeaning = await c.QuerySingleAsync<string>("""SELECT "German" FROM "unshackled-word"."VocabMeanings" WHERE "VocabEntryId" = @Id AND "IsAccepted" ORDER BY "Rank" LIMIT 1""", new { Id = card.Entry.Id }, t);
+                var topMeaning = await c.QuerySingleAsync<string>("""SELECT COALESCE("GermanOverride", "German") FROM "unshackled-word"."VocabMeanings" WHERE "VocabEntryId" = @Id AND "IsAccepted" ORDER BY "Rank" LIMIT 1""", new { Id = card.Entry.Id }, t);
                 card.Prompt.ShouldBe(topMeaning);
 
                 var answer = Ok(await service.AnswerAsync(c, t, userId, start.SessionId, card.Seq, 0, 800));

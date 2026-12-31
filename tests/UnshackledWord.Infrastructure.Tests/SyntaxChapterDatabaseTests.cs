@@ -42,7 +42,7 @@ public class SyntaxChapterDatabaseTests
         var response = await service.GetChapterAsync(43, 1, TestContext.Current.CancellationToken);
 
         response!.Verses.Single(v => v.Verse == 3).Words
-            .ShouldContain(w => w.Referents != null && w.Referents.Any(r => r.Chapter == 1 && r.Verse == 1 && r.Form.ToLowerInvariant().Contains("λόγος")));
+            .ShouldContain(w => w.Referents != null && w.Referents.Any(r => r.Chapter == 1 && r.Verse == 1 && r.Form.Normalize().ToLowerInvariant().Contains("λόγος")));
     }
 
     [Fact]

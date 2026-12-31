@@ -56,8 +56,9 @@ public class CompositionVocabWriteBackDatabaseTests
             Assert.SkipWhen(key is null, "The vocab list has no entry without a root.");
 
             await connection.ExecuteAsync("""
-                DELETE FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = @Key;
-                DELETE FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = @Key;
+                -- all sets, not only those of the test: the write-back walks every set and its report lists are capped
+                DELETE FROM "unshackled-word"."StrongsCompositionLinks";
+                DELETE FROM "unshackled-word"."StrongsCompositionChecks";
                 INSERT INTO "unshackled-word"."StrongsCompositionChecks" ("Key", "Status", "Outcome", "Source") VALUES (@Key, 'confirmed', 'primitive', 'human');
                 """, new { Key = key }, transaction);
 
@@ -104,8 +105,9 @@ public class CompositionVocabWriteBackDatabaseTests
             // 0 manual root + human set, 1 prefill root + human set, 2 prefill root + ai set, 3 prefill root + vocab set; every set says "primitive", the roots have prefixes
             await connection.ExecuteAsync("""
                 UPDATE "unshackled-word"."VocabStrongsRoots" SET "Origin" = 'manual' WHERE "StrongsKey" = @Manual;
-                DELETE FROM "unshackled-word"."StrongsCompositionLinks" WHERE "ParentKey" = ANY(@Keys);
-                DELETE FROM "unshackled-word"."StrongsCompositionChecks" WHERE "Key" = ANY(@Keys);
+                -- all sets, not only those of the test: the write-back walks every set and its report lists are capped
+                DELETE FROM "unshackled-word"."StrongsCompositionLinks";
+                DELETE FROM "unshackled-word"."StrongsCompositionChecks";
                 INSERT INTO "unshackled-word"."StrongsCompositionChecks" ("Key", "Status", "Outcome", "Source") VALUES
                     (@Manual, 'confirmed', 'primitive', 'human'), (@Human, 'confirmed', 'primitive', 'human'), (@Ai, 'confirmed', 'primitive', 'ai'), (@Vocab, 'confirmed', 'primitive', 'vocab');
                 """, new { Keys = keys.ToArray(), Manual = keys[0], Human = keys[1], Ai = keys[2], Vocab = keys[3] }, transaction);

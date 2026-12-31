@@ -458,7 +458,7 @@ public class UserAdminDatabaseTests
         outcome.Detail!.AiKeyProfiles.ShouldBeEmpty();
         (await AiKeyCountAsync(factory, target)).ShouldBe(0);
         var log = (await new AdminLogRepository(factory).QueryAsync(new AdminLogQuery(TargetUserId: target))).Single(l => l.Action == AdminLogActions.UserDeactivated);
-        log.DetailsJson.ShouldContain("\"aiKeysDeleted\":1");
+        JsonValue(log.DetailsJson, "aiKeysDeleted").ShouldBe("1");
 
         await repository.ReactivateAsync(actor, target);
         (await AiKeyCountAsync(factory, target)).ShouldBe(0);
@@ -496,7 +496,15 @@ public class UserAdminDatabaseTests
 
         var removed = (await new AdminLogRepository(factory).QueryAsync(new AdminLogQuery(TargetUserId: target))).Single(l => l.Action == AdminLogActions.AiKeyRemoved);
         removed.ActorUserId.ShouldBe(actor);
-        removed.DetailsJson.ShouldContain("\"profile\":\"ollama\"");
-        removed.DetailsJson.ShouldContain("\"reason\":\"role_revoked\"");
+        JsonValue(removed.DetailsJson, "profile").ShouldBe("ollama");
+        JsonValue(removed.DetailsJson, "reason").ShouldBe("role_revoked");
+    }
+
+    /// <summary>One value of the details as text; jsonb changes the spacing, so the raw text is no safe comparison.</summary>
+    private static string JsonValue(string? json, string name)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(json!);
+
+        return document.RootElement.GetProperty(name).ToString();
     }
 }

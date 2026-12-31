@@ -65,7 +65,7 @@ public class LxxReviewDatabaseTests
 
         var runId = await c.ExecuteScalarAsync<int>(AgentStoreSql.InsertRun, new
         {
-            CreatedByUserId = userId, AiUserId = userId, Profile = "test", Model = "test", PromptVersion = "0", BibleBookId = 8, FromHebRefId = RuthOneOne, ToHebRefId = RuthOneOne,
+            CreatedByUserId = userId, AiUserId = userId, KeyUserId = (int?)null, KeySource = (string?)null, Profile = "test", Model = "test", PromptVersion = "0", BibleBookId = 8, FromHebRefId = RuthOneOne, ToHebRefId = RuthOneOne,
             Mode = "redo", Status = "completed", StatusNote = (string?)null, EstimatedTokens = (long?)null, EstimatedCostUsd = (decimal?)null, MaxTokens = (long?)null, MaxCostUsd = (decimal?)null, ApiTokenId = (int?)null, IncludeConfirmed = false, TextForm = (string?)null, BatchSize = (int?)null,
         }, t);
         var packageId = Guid.NewGuid();
