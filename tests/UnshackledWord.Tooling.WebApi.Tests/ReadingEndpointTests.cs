@@ -14,7 +14,7 @@ public class ReadingEndpointTests
             .Where(t => !t.IsAbstract && typeof(BaseEndpoint).IsAssignableFrom(t) && t.Namespace!.StartsWith(typeof(RouteGroupConfig).Namespace!, StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Length.ShouldBe(7);
+        endpoints.Length.ShouldBe(8);
         foreach (var endpoint in endpoints)
         {
             endpoint.GetCustomAttributes(typeof(RequiresLoginAttribute), true).ShouldNotBeEmpty(endpoint.FullName);
