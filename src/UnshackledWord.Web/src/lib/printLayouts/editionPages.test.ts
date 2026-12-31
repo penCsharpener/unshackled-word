@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookWord } from "@/lib/bible/bookLayout";
-import { editionWindow, placeColumns, startOfPage, wordFinder } from "./editionPages";
+import { editionWindow, pagesByBook, placeColumns, startOfPage, wordFinder } from "./editionPages";
 import type { PrintColumns } from "./types";
 
 const ref = (book: number, verse: number) => book * 1_000_000 + 1000 + verse;
@@ -177,5 +177,53 @@ describe("startOfPage", () => {
   it("names book and chapter where a page begins", () => {
     expect(startOfPage(data, 3)).toEqual({ bookId: 2, chapter: 1 });
     expect(startOfPage(data, 9)).toBeUndefined();
+  });
+});
+
+describe("pagesByBook", () => {
+  const numbersOf = (d: PrintColumns) =>
+    pagesByBook(d, 4).map(({ bookId, pages }) => [bookId, pages.map((p) => p.number)]);
+
+  it("lists a shared page under every book on it, and a book starting on a page only there", () => {
+    expect(numbersOf(data)).toEqual([
+      [1, [1, 2]],
+      [2, [2, 3, 4]],
+      [3, [5, 6, 7]],
+      [4, [7, 8]],
+    ]);
+  });
+
+  it("finds books that begin and end within one page", () => {
+    const short = columns([
+      [1, 1, 1, 1, 1],
+      [1, 2, 1, 2, 1],
+      [2, 1, 4, 2, 1],
+    ]);
+    expect(numbersOf(short)).toEqual([
+      [1, [1]],
+      [2, [1]],
+      [3, [1]],
+      [4, [1, 2]],
+    ]);
+  });
+
+  it("counts recorded columns, and does not let a contradicting start move the books", () => {
+    const mixed = columns([
+      [1, 1, 1, 1, 1],
+      [1, 2, 1, 3, 1],
+      [2, 1, 4, 1, 2],
+      [2, 2, 2, 2, 1],
+      [3, 1, 3, 1, 1],
+    ]);
+    Object.assign(mixed.columns[0] as object, { estimated: false });
+    Object.assign(mixed.columns[2] as object, { estimated: false, check: true });
+    const books = pagesByBook(mixed, 4);
+    expect(books[0]?.pages[0]).toMatchObject({ number: 1, columns: 2, recorded: 1, check: 0 });
+    expect(books[1]?.pages.map((p) => [p.number, p.recorded, p.check])).toEqual([
+      [1, 1, 0],
+      [2, 1, 1],
+    ]);
+    expect(books.map((b) => b.bookId)).toEqual([1, 2, 3, 4]);
+    expect(books[3]?.pages.map((p) => p.number)).toEqual([3]);
   });
 });

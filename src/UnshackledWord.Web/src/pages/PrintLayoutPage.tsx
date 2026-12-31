@@ -10,6 +10,7 @@ import { usePrintLayout } from "@/lib/printLayouts/queries";
 import { LayoutDetails } from "./printLayouts/LayoutDetails";
 import { LayoutStateBadge } from "./printLayouts/LayoutStateBadge";
 import { RecordedProgress, StateNote } from "./printLayouts/LayoutStatus";
+import { PageMap } from "./printLayouts/PageMap";
 import { PrintLayoutForm } from "./printLayouts/PrintLayoutForm";
 import { printPagePath } from "./printLayouts/PrintPageEditor";
 
@@ -83,6 +84,11 @@ export function PrintLayoutPage() {
               {t("printPage.title")}
             </Link>
           )}
+          <PageMap
+            key={layout.id}
+            layout={layout}
+            canOpen={!!user && layout.state !== "rejected"}
+          />
           {canChange ? (
             <PrintLayoutForm key={layout.id} layout={layout} />
           ) : (

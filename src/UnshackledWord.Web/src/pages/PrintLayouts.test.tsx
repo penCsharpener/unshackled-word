@@ -131,6 +131,7 @@ function show(route: string) {
               <Route path="/print-layouts" element={<PrintLayoutsPage />} />
               <Route path="/print-layouts/new" element={<NewPrintLayoutPage />} />
               <Route path="/print-layouts/:id" element={<PrintLayoutPage />} />
+              <Route path="/edit/print-layouts/:id/:page" element={<p>page editor</p>} />
               <Route path="/login" element={<p>login page</p>} />
             </Routes>
           </AuthProvider>
@@ -154,6 +155,65 @@ beforeEach(async () => {
   badge.renders = 0;
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe("print editions: page map", () => {
+  const start = (page: number, column: number, hebRefId: number, estimated: boolean) => ({
+    page,
+    column,
+    hebRefId,
+    position: 1,
+    estimated,
+  });
+  const handlers = {
+    "GET /printLayouts/3/columns": () =>
+      json({
+        printLayoutId: 3,
+        columns: [
+          start(1, 1, 19001001, false),
+          start(1, 2, 19010001, false),
+          start(2, 1, 19100001, false),
+          start(2, 2, 19120001, true),
+          start(3, 1, 20001001, true),
+          start(3, 2, 20020001, true),
+        ],
+      }),
+  };
+
+  it("shows per book which pages are recorded and opens a page", async () => {
+    stub("user", handlers);
+    show("/print-layouts/3");
+    const map = await screen.findByRole("region", { name: "Seiten je Buch" });
+    expect(within(map).getByRole("heading", { level: 3 })).toHaveTextContent(
+      "2 von 3 Seiten erfasst",
+    );
+    expect(
+      within(map).getByRole("rowheader", { name: "Psalmen: 2 von 2 Seiten erfasst" }),
+    ).toBeInTheDocument();
+    expect(
+      within(map).getByRole("rowheader", { name: "Sprüche: 0 von 1 Seiten erfasst" }),
+    ).toBeInTheDocument();
+    expect(
+      within(map).getByRole("button", { name: "Seite 1, ab Psalmen 1,1: erfasst" }),
+    ).toBeInTheDocument();
+    expect(
+      within(map).getByRole("button", { name: "Seite 3, etwa ab Sprüche 1,1: nicht erfasst" }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(map).getByRole("button", {
+        name: "Seite 2, ab Psalmen 100,1: 1 von 2 Spalten erfasst",
+      }),
+    );
+    expect(await screen.findByText("page editor")).toBeInTheDocument();
+  });
+
+  it("opens nothing for an anonymous visitor", async () => {
+    stub("anonymous", handlers);
+    show("/print-layouts/3");
+    await userEvent.click(await screen.findByRole("button", { name: /^Seite 1,/ }));
+    expect(screen.getByRole("region", { name: "Seiten je Buch" })).toBeInTheDocument();
+    expect(screen.queryByText(/Ein Klick öffnet/)).not.toBeInTheDocument();
+  });
+});
 
 describe("print editions: list", () => {
   it("lists the editions with ISBN, pages, progress and state", async () => {

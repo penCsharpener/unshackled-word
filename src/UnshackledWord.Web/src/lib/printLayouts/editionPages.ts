@@ -132,6 +132,56 @@ export function editionWindow(
   };
 }
 
+export interface PageStatus {
+  number: number;
+  /** Columns of the page, and how many of them are recorded or recorded but to be checked. */
+  columns: number;
+  recorded: number;
+  check: number;
+  /** Elb1871 verse the page begins with; computed if `estimated`. */
+  hebRefId: number;
+  estimated: boolean;
+}
+
+/** Every Bible book with the pages that hold words of it; a page shared by several books is listed under each. */
+export function pagesByBook(
+  data: PrintColumns,
+  lastBookId: number,
+): { bookId: number; pages: PageStatus[] }[] {
+  const starts = ordered(data.columns);
+  // where the text of each column ends: the next start nobody doubts
+  const ends: (number | undefined)[] = new Array(starts.length);
+  let following: number | undefined;
+  for (let i = starts.length - 1; i >= 0; i--) {
+    ends[i] = following;
+    following = starts[i]?.key ?? following;
+  }
+  const books = new Map<number, PageStatus[]>();
+  let page: PageStatus | undefined;
+  let start = bookKey(1);
+  data.columns.forEach((column, i) => {
+    if (page?.number !== column.page) {
+      const { hebRefId, estimated } = column;
+      page = { number: column.page, columns: 0, recorded: 0, check: 0, hebRefId, estimated };
+    }
+    page.columns++;
+    if (!column.estimated) page.recorded++;
+    if (column.check) page.check++;
+    start = starts[i]?.key ?? start;
+    const end = ends[i];
+    let last = end === undefined ? lastBookId : bookOfKey(end);
+    if (end === bookKey(last)) last--;
+    for (let bookId = bookOfKey(start); bookId <= last; bookId++) {
+      const pages = books.get(bookId);
+      if (!pages) books.set(bookId, [page]);
+      else if (pages[pages.length - 1] !== page) pages.push(page);
+    }
+  });
+  return [...books]
+    .map(([bookId, pages]) => ({ bookId, pages }))
+    .sort((a, b) => a.bookId - b.bookId);
+}
+
 /** Where a printed page begins: the Bible book and chapter to open for it. `last`: its last column. */
 export function startOfPage(data: PrintColumns, page: number, last = false) {
   const columns = data.columns.filter((c) => c.page === page);
