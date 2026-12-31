@@ -468,14 +468,19 @@ internal static class NoteSql
         RETURNING "UserId"
         """;
 
+    /// <summary>What "Notizen prüfen" lists as waiting (alias <c>n</c>); also counted for the dashboard (roadmap 0046.3).</summary>
+    internal const string ReviewPendingWhere = """
+        n."Visibility" = 'public'
+          AND n."PublicState" = 'pending'
+          AND n."HiddenAt" IS NULL
+        """;
+
     /// <summary>Two result sets: pending public notes that are not hidden, then every hidden note; oldest change first.</summary>
     internal const string ListReview = $"""
         SELECT {Columns}
         FROM "unshackled-word"."Notes" n
         JOIN "unshackled-word"."Users" u ON u."Id" = n."UserId"
-        WHERE n."Visibility" = 'public'
-          AND n."PublicState" = 'pending'
-          AND n."HiddenAt" IS NULL
+        WHERE {ReviewPendingWhere}
         ORDER BY COALESCE(n."UpdatedAt", n."CreatedAt"), n."Id";
 
         SELECT {Columns}

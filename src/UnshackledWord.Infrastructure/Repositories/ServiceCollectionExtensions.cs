@@ -181,6 +181,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Notes.NoteService>();
         services.AddScoped<UnshackledWord.Application.Features.Notes.NoteReviewService>();
         services.AddScoped<UnshackledWord.Application.Features.Notes.NoteExportService>();
+        services.AddScoped<UnshackledWord.Application.Features.Dashboard.IOpenCountsRepository, UnshackledWord.Infrastructure.Dashboard.OpenCountsRepository>();
         services.AddScoped<UnshackledWord.Infrastructure.Notes.NoteFileService>();
 
         // Printed editions (roadmap 0040)
@@ -194,6 +195,8 @@ public static class ServiceCollectionExtensions
         // Reading progress (roadmap 0038)
         services.AddScoped<UnshackledWord.Application.Features.Reading.IReadingRepository, UnshackledWord.Infrastructure.Reading.ReadingRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Reading.ReadingService>();
+        services.AddScoped<UnshackledWord.Application.Features.Dashboard.IActivityRepository, UnshackledWord.Infrastructure.Dashboard.ActivityRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Dashboard.ActivityService>();
         services.AddScoped<IAgentRunRepository, AgentRunRepository>();
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentScoreRepository, AgentScoreRepository>();
         services.AddScoped<UnshackledWord.Application.Features.AgentMapping.Scoring.IAgentScoreService, UnshackledWord.Application.Features.AgentMapping.Scoring.AgentScoreService>();

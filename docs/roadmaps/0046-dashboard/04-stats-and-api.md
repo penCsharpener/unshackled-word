@@ -35,12 +35,12 @@ Signed-in users, own data only. An unknown time zone answers 400.
 
 ## `GET api/maintainer/open-counts`
 
-Admin and Maintainer. One query with one subselect per queue.
+Admin and Maintainer. One query with one subselect per queue (`speakers` adds two; `lxx` wraps the page query).
 
 | Field | Counts |
 |---|---|
-| `agent` | `AgentVerseProposals`, `"Status" = 'open'`, `"Language" <> 'lxx'` |
-| `lxx` | the same with `"Language" = 'lxx'` |
+| `agent` | `AgentVerseProposals`, `"Status" = 'open'`, every language: all that "KI-Vorschläge" lists over its runs, `lxx-tag` included |
+| `lxx` | Sum of `openUnits` of "LXX prüfen" (units with a proposed tag or an open AI proposal), from the page's own query |
 | `notes` | `Notes`, `"PublicState" = 'pending'` |
 | `speakers` | `SpeakerTagProposals` pending, plus the open AI suggestions the first tab of "Sprecher prüfen" lists |
 | `tsk`, `printLayouts` | `TskCurationProposals`, `PrintLayoutProposals`, `"State" = 'pending'` |

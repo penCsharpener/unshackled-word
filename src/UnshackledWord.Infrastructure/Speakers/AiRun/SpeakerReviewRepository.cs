@@ -39,6 +39,9 @@ public sealed class SpeakerReviewRepository : ISpeakerReviewRepository
                                       LEFT JOIN "unshackled-word"."Users" d ON d."Id" = i."DecidedByUserId"
                                   """;
 
+    /// <summary>Open AI suggestions (alias <c>i</c>), as listed on "Sprecher prüfen" and counted on the dashboard (roadmap 0046.3).</summary>
+    internal const string PendingWhere = """i."State" = 'pending'""";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly IDbConnectionFactory _factory;
@@ -68,7 +71,7 @@ public sealed class SpeakerReviewRepository : ISpeakerReviewRepository
                                                       ON t."LxxRefId" = w."lxxRefId" AND t."Position" = w."position" AND t."Occurrence" = w."occurrence"
                                               WHERE t."Status" = 'confirmed')
                           """, """i."BibleBookId", i."Chapter", i."FirstVerse", i."Id" """),
-            _ => ("""i."State" = 'pending'""", """i."BibleBookId", i."Chapter", i."FirstVerse", i."Id" """),
+            _ => (PendingWhere, """i."BibleBookId", i."Chapter", i."FirstVerse", i."Id" """),
         };
         var where = $"""
                      WHERE {state}
@@ -97,10 +100,10 @@ public sealed class SpeakerReviewRepository : ISpeakerReviewRepository
     public async Task<int> CountPendingAsync(CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
-        return await connection.ExecuteScalarAsync<int>(new CommandDefinition("""
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition($"""
             SELECT count(*)::int4
-            FROM "unshackled-word"."SpeakerRunItems"
-            WHERE "State" = 'pending'
+            FROM "unshackled-word"."SpeakerRunItems" i
+            WHERE {PendingWhere}
             """, cancellationToken: token));
     }
 

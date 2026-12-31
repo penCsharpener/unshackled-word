@@ -233,12 +233,15 @@ public sealed class SpeakerProposalRepository : ISpeakerProposalRepository
         return rows.Select(r => r.ToRecord()).ToList();
     }
 
+    /// <summary>Open suggestions (alias <c>p</c>), as counted on "Sprecher prüfen" and on the dashboard (roadmap 0046.3).</summary>
+    internal const string PendingWhere = """p."State" = 'pending'""";
+
     public static async Task<(IReadOnlyList<SpeakerProposalRecord> Items, int Total, int Pending)> ListAsync(IDbConnection connection, IDbTransaction? transaction,
         int offset, int limit, CancellationToken token = default)
     {
-        const string counts = """
+        const string counts = $"""
                               SELECT count(*)::int4 "Total"
-                                   , (count(*) FILTER (WHERE p."State" = 'pending'))::int4 "Pending"
+                                   , (count(*) FILTER (WHERE {PendingWhere}))::int4 "Pending"
                               FROM "unshackled-word"."SpeakerTagProposals" p
                               WHERE p."State" <> 'superseded'
                               """;

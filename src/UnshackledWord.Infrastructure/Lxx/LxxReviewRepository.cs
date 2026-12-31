@@ -330,8 +330,11 @@ public static class LxxReviewSql
                                             AND ssl."Number" = ANY(@Numbers)
                                         """;
 
+    /// <summary>An open LXX proposal that "LXX prüfen" shows (alias <c>p</c>); also counted for the dashboard (roadmap 0046.3).</summary>
+    public const string OpenProposalWhere = """p."Language" = 'lxx' AND p."Status" = 'open' AND jsonb_typeof(p."Flags") = 'object'""";
+
     /// <summary>Per book and Rahlfs chapter: units with a proposed tag or an open AI proposal, units with an AI proposal, low-confidence AI words.</summary>
-    public const string ChapterCounts = """
+    public const string ChapterCounts = $"""
                                         WITH proposed AS (
                                             SELECT DISTINCT w."LxxVerseId"
                                             FROM "unshackled-word"."LxxWordTags" t
@@ -346,9 +349,7 @@ public static class LxxReviewSql
                                                         AND e ->> 'confidence' = 'low')::int4 AS "Low"
                                             FROM "unshackled-word"."AgentVerseProposals" p
                                             WHERE 1=1
-                                                AND p."Language" = 'lxx'
-                                                AND p."Status" = 'open'
-                                                AND jsonb_typeof(p."Flags") = 'object'
+                                                AND {OpenProposalWhere}
                                         )
                                         SELECT v."BibleBookId"
                                              , v."Chapter"
@@ -446,7 +447,7 @@ public static class LxxReviewSql
                                 """;
 
     /// <summary>Open LXX proposals of the units (<c>Flags.lxxVerseId</c>, written by the LXX submit path).</summary>
-    public const string OpenProposals = """
+    public const string OpenProposals = $"""
                                         SELECT p."Id"
                                              , p."RunId"
                                              , (p."Flags" ->> 'lxxVerseId')::int4 AS "LxxVerseId"
@@ -457,9 +458,7 @@ public static class LxxReviewSql
                                              , p."CreatedAt"
                                         FROM "unshackled-word"."AgentVerseProposals" p
                                         WHERE 1=1
-                                            AND p."Language" = 'lxx'
-                                            AND p."Status" = 'open'
-                                            AND jsonb_typeof(p."Flags") = 'object'
+                                            AND {OpenProposalWhere}
                                             AND (p."Flags" ->> 'lxxVerseId')::int4 = ANY(@Ids)
                                         ORDER BY p."Id"
                                         """;

@@ -189,20 +189,23 @@ public sealed partial class PrintLayoutRepository
         return rows.Select(r => r.ToProposal()).ToList();
     }
 
+    /// <summary>Open suggestions (alias <c>p</c>), as listed for review and counted for the dashboard (roadmap 0046.3).</summary>
+    internal const string PendingWhere = """p."State" = 'pending'""";
+
     public static async Task<(IReadOnlyList<PrintPageProposal> Items, int Total)> GetPendingProposalsAsync(IDbConnection connection,
         IDbTransaction? transaction, int page, int pageSize, CancellationToken token = default)
     {
-        const string count = """
+        const string count = $"""
                              SELECT count(*)::int4
                              FROM "unshackled-word"."PrintLayoutProposals" p
                              WHERE 1=1
-                                 AND p."State" = 'pending'
+                                 AND {PendingWhere}
                              """;
 
         const string sql = $"""
                             {SelectProposal}
                             WHERE 1=1
-                                AND p."State" = 'pending'
+                                AND {PendingWhere}
                             ORDER BY l."Name", p."PrintLayoutId", p."Page", p."CreatedAt", p."Id"
                             LIMIT @PageSize OFFSET @Offset
                             """;

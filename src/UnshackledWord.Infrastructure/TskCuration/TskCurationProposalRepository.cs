@@ -184,6 +184,9 @@ public sealed class TskCurationProposalRepository : ITskCurationProposalReposito
         return result;
     }
 
+    /// <summary>Open suggestions (alias <c>p</c>), as listed for review and counted for the dashboard (roadmap 0046.3).</summary>
+    internal const string PendingWhere = """p."State" = 'pending'""";
+
     public static async Task<IReadOnlyList<TskProposalReviewRecord>> GetPendingAsync(IDbConnection connection, IDbTransaction? transaction, int limit,
         CancellationToken token = default)
     {
@@ -213,7 +216,7 @@ public sealed class TskCurationProposalRepository : ITskCurationProposalReposito
                                 AND c."TargetStartHebRefId" = p."TargetStartHebRefId"
                                 AND COALESCE(c."TargetEndHebRefId", 0) = COALESCE(p."TargetEndHebRefId", 0)
                             WHERE 1=1
-                                AND p."State" = 'pending'
+                                AND {PendingWhere}
                             ORDER BY p."SourceHebRefId", p."TargetStartHebRefId", p."TargetEndHebRefId" NULLS FIRST, p."CreatedAt", p."Id"
                             LIMIT @Limit
                             """;
