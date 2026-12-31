@@ -1,34 +1,172 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { AuthProvider } from "@/lib/auth/AuthContext";
+import { json, me } from "@/test/authHelpers";
 import { fixtureStructure } from "@/test/fixtures/bibleStructure";
 import { BiblePage } from "./BiblePage";
 
-beforeEach(async () => {
+beforeEach(() => i18n.changeLanguage("de").then(() => undefined));
+afterEach(() => vi.unstubAllGlobals());
+
+type Session = string[] | "anonymous" | "loading";
+
+/** Every other request answers with the structure, or fails when `structure` is false. */
+function renderPage(session: Session, { route = "/bible", structure = true } = {}) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => new Response(JSON.stringify(fixtureStructure))),
+    vi.fn((url: string) => {
+      if (url.endsWith("/auth/me")) {
+        if (session === "loading") return new Promise(() => {});
+        return Promise.resolve(
+          session === "anonymous"
+            ? new Response("", { status: 401 })
+            : json({ ...me, roles: session }),
+        );
+      }
+      return Promise.resolve(
+        structure ? json(fixtureStructure) : new Response("", { status: 500 }),
+      );
+    }),
   );
-  await i18n.changeLanguage("de");
-});
-afterEach(() => vi.unstubAllGlobals());
+  const router = createMemoryRouter([{ path: "/bible", element: <BiblePage /> }], {
+    initialEntries: ["/about", route],
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+/** Heading of each link group with the labels of its cards. */
+const groups = () =>
+  Object.fromEntries(
+    screen.getAllByRole("heading", { level: 2 }).flatMap((heading) => {
+      const section = heading.closest("section[aria-labelledby^=dashboard-group]");
+      return section
+        ? [
+            [
+              heading.textContent,
+              within(section as HTMLElement)
+                .getAllByRole("link")
+                .map((link) => link.querySelector("[id$=-label]")?.textContent),
+            ],
+          ]
+        : [];
+    }),
+  );
+
+const STUDY = {
+  Studieren: [
+    "Vokabeln",
+    "Lernen",
+    "Grammatik",
+    "Druckausgaben",
+    "Farbebenen",
+    "Wortgruppen",
+    "Über",
+  ],
+};
+const MINE = { "Meine Inhalte": ["Lesefortschritt", "Meine Notizen", "Lemmata bearbeiten"] };
+const MAINTAINER = {
+  Prüfen: [
+    "KI-Vorschläge",
+    "LXX prüfen",
+    "Notizen prüfen",
+    "Sprecher prüfen",
+    "TSK-Vorschläge",
+    "Druckvorschläge",
+  ],
+  Bearbeiten: ["Vokabeln bearbeiten", "Stapel-Ersetzung"],
+  Daten: ["Datenqualität", "Wartung", "Import/Export Daten"],
+};
 
 describe("BiblePage", () => {
   it("renders the title and the picker with the chapters of the first book", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <AuthProvider>
-          <MemoryRouter>
-            <BiblePage />
-          </MemoryRouter>
-        </AuthProvider>
-      </QueryClientProvider>,
-    );
+    renderPage("anonymous");
     expect(screen.getByRole("heading", { level: 1, name: "Bibel" })).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "1. Mose 1" })).toBeInTheDocument();
+  });
+
+  it("shows an anonymous visitor the public pages and the sign-in card only", async () => {
+    renderPage("anonymous");
+    expect(await screen.findByRole("link", { name: "Anmelden" })).toHaveAttribute("href", "/login");
+    expect(groups()).toEqual({ ...STUDY, "Mit Konto": ["Anmelden"] });
+    expect(screen.getByRole("link", { name: "Grammatik" })).toHaveAttribute("href", "/grammar");
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+
+  it("shows a plain user the own pages and no tabs, even with the address of the maintainer tab", async () => {
+    renderPage(["user"], { route: "/bible?tab=maintainer" });
+    await screen.findByRole("heading", { name: "Meine Inhalte" });
+    expect(groups()).toEqual({ ...MINE, ...STUDY, Konto: ["Passkeys", "Passwort ändern"] });
+    expect(Object.keys(groups())).toEqual(["Meine Inhalte", "Studieren", "Konto"]);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(await screen.findByRole("link", { name: "1. Mose 1" })).toBeInTheDocument();
+  });
+
+  it("shows no link group and no tab while the session is loading", async () => {
+    renderPage("loading");
+    expect(await screen.findByRole("link", { name: "1. Mose 1" })).toBeInTheDocument();
+    expect(groups()).toEqual({});
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+
+  it("does not flash the overview on the maintainer tab while the session is loading", () => {
+    renderPage("loading", { route: "/bible?tab=maintainer" });
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+  });
+
+  it("keeps the links when the list of books fails", async () => {
+    renderPage("anonymous", { structure: false });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Die Bücherliste");
+    expect(await screen.findByRole("link", { name: "Grammatik" })).toBeInTheDocument();
+  });
+
+  it("opens the maintainer tab from the address, without Administration for a maintainer", async () => {
+    renderPage(["user", "maintainer"], { route: "/bible?tab=maintainer" });
+    expect(await screen.findByRole("tab", { name: "Pflege", selected: true })).toBeInTheDocument();
+    expect(groups()).toEqual(MAINTAINER);
+    expect(screen.queryByRole("link", { name: "1. Mose 1" })).toBeNull();
+  });
+
+  it("shows an admin the group Administration", async () => {
+    renderPage(["user", "admin"], { route: "/bible?tab=maintainer" });
+    await screen.findByRole("tab", { name: "Pflege" });
+    expect(groups()).toEqual({
+      ...MAINTAINER,
+      Administration: [
+        "Benutzer",
+        "Benutzer anlegen",
+        "Einladungen",
+        "Admin-Protokoll",
+        "Einstellungen",
+        "Ersteinrichtung",
+      ],
+    });
+  });
+
+  it("keeps the tab in the address, next to other parameters and without a history entry", async () => {
+    const router = renderPage(["user", "maintainer"], { route: "/bible?x=1" });
+    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
+    expect(router.state.location.search).toBe("?x=1&tab=maintainer");
+    expect(router.state.historyAction).toBe("REPLACE");
+    await userEvent.click(screen.getByRole("tab", { name: "Übersicht" }));
+    expect(router.state.location.search).toBe("?x=1");
+    expect(groups()).toEqual({
+      ...MINE,
+      ...STUDY,
+      Konto: ["Passkeys", "Passwort ändern", "KI-Schlüssel"],
+    });
   });
 });

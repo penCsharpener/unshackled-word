@@ -1,6 +1,6 @@
 {
   "name": "unshackled-word-web",
-  "version": "0.30.9",
+  "version": "0.31.0",
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,43 +1,137 @@
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { BookChapterPicker } from "@/components/BookChapterPicker";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { NavCard } from "@/components/NavCard";
+import { Tabs } from "@/components/Tabs";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { isAdmin } from "@/lib/auth/roles";
+import { hasWriteRole, isAdmin } from "@/lib/auth/roles";
 import { useBibleStructure, useNoBibleText } from "@/lib/bible/queries";
+import {
+  cardGroups,
+  MAINTAINER_GROUPS,
+  type NavGroupKey,
+  OVERVIEW_GROUPS,
+} from "@/lib/nav/navItems";
 
+/** The dashboard: holds only the tab, every block below loads and re-renders on its own. */
 export function BiblePage() {
   const { t } = useTranslation();
-  const structure = useBibleStructure();
-  const noText = useNoBibleText();
-  const { user } = useAuth();
+  const { status, user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const maintainerAsked = searchParams.get("tab") === "maintainer";
+
+  function selectTab(key: string) {
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params);
+        if (key === "maintainer") next.set("tab", key);
+        else next.delete("tab");
+        return next;
+      },
+      { replace: true },
+    );
+  }
 
   return (
     <>
       <title>{t("bible.title")}</title>
       <h1 className="font-scripture text-4xl font-semibold">{t("bible.title")}</h1>
       <p className="mt-2 mb-6 text-fg-muted">{t("bible.lead")}</p>
-      {noText && (
-        <EmptyState className="mb-6">
-          <p role="status">{t("bible.noText.message")}</p>
-          {isAdmin(user) && (
-            <Link to="/edit/setup" className="text-accent underline">
-              {t("bible.noText.setupLink")}
-            </Link>
-          )}
-        </EmptyState>
-      )}
-      {structure.isError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-4">
-          <p>{t("bible.structureError")}</p>
-          <Button variant="secondary" onClick={() => structure.refetch()}>
-            {t("bible.retry")}
-          </Button>
-        </div>
+      <NoTextNotice />
+      {hasWriteRole(user) ? (
+        <Tabs
+          label={t("dashboard.tabs.label")}
+          idPrefix="dashboard"
+          tabs={[
+            { key: "overview", label: t("dashboard.tabs.overview") },
+            { key: "maintainer", label: t("dashboard.tabs.maintainer") },
+          ]}
+          active={maintainerAsked ? "maintainer" : "overview"}
+          onChange={selectTab}
+        >
+          {maintainerAsked ? <LinkGroups groups={MAINTAINER_GROUPS} /> : <Overview />}
+        </Tabs>
       ) : (
-        <BookChapterPicker books={structure.data} mode="inline" />
+        // Until the session is known, the address of the maintainer tab does not flash the overview.
+        !(maintainerAsked && status === "loading") && (
+          <div className="flex min-w-0 flex-col gap-6">
+            <Overview />
+          </div>
+        )
       )}
     </>
   );
 }
+
+/** Blocks of the overview, stacked by the parent; the page's blocks are siblings here. */
+const Overview = memo(function Overview() {
+  return (
+    <>
+      <Picker />
+      <LinkGroups groups={OVERVIEW_GROUPS} />
+    </>
+  );
+});
+
+function NoTextNotice() {
+  const { t } = useTranslation();
+  const noText = useNoBibleText();
+  const { user } = useAuth();
+  if (!noText) return null;
+  return (
+    <EmptyState className="mb-6">
+      <p role="status">{t("bible.noText.message")}</p>
+      {isAdmin(user) && (
+        <Link to="/edit/setup" className="text-accent underline">
+          {t("bible.noText.setupLink")}
+        </Link>
+      )}
+    </EmptyState>
+  );
+}
+
+function Picker() {
+  const { t } = useTranslation();
+  const structure = useBibleStructure();
+  return structure.isError ? (
+    <div role="alert" className="flex flex-wrap items-center gap-4">
+      <p>{t("bible.structureError")}</p>
+      <Button variant="secondary" onClick={() => structure.refetch()}>
+        {t("bible.retry")}
+      </Button>
+    </div>
+  ) : (
+    <BookChapterPicker books={structure.data} mode="inline" />
+  );
+}
+
+/** Headed groups of link cards the user may open; nothing until the session is known, so no group appears and vanishes. */
+const LinkGroups = memo(function LinkGroups({ groups }: { groups: readonly NavGroupKey[] }) {
+  const { t } = useTranslation();
+  const { status, user } = useAuth();
+  const visible = useMemo(
+    () => (status === "loading" ? [] : cardGroups(groups, user)),
+    [groups, status, user],
+  );
+  return visible.map((group) => (
+    <section key={group.key} aria-labelledby={`dashboard-group-${group.key}`}>
+      <h2 id={`dashboard-group-${group.key}`} className="text-lg font-semibold">
+        {t(`dashboard.groups.${group.key}`)}
+      </h2>
+      <ul className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4 fhd:grid-cols-6">
+        {group.items.map((item) => (
+          <li key={item.key} className="min-w-0">
+            <NavCard
+              to={item.to}
+              label={t(item.label)}
+              description={t(`dashboard.items.${item.key}`)}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  ));
+});

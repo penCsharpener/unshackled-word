@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
+import { headerItems } from "@/lib/nav/navItems";
 import {
   PickerSlotProvider,
   useSetPickerSlot,
@@ -77,16 +78,11 @@ function AppShellContent() {
                 <ChevronIcon className="max-md:hidden" />
               </>
             }
-            items={[
-              { key: "bible", to: "/bible", label: t("nav.bible") },
-              { key: "about", to: "/about", label: t("nav.about") },
-              { key: "vocab", to: "/vocab", label: t("nav.vocab") },
-              { key: "learn", to: "/learn", label: t("nav.learn") },
-              { key: "grammar", to: "/grammar", label: t("nav.grammar") },
-              { key: "printLayouts", to: "/print-layouts", label: t("nav.printLayouts") },
-              { key: "colorLayers", to: "/color-layers", label: t("nav.colorLayers") },
-              { key: "colorGroups", to: "/color-groups", label: t("nav.colorGroups") },
-            ]}
+            items={headerItems("logo", null).map(({ key, to, label }) => ({
+              key,
+              to,
+              label: t(label),
+            }))}
           />
           {/* The book picker (BookChapterPicker) renders here: in the middle, empty on pages without one. */}
           <div

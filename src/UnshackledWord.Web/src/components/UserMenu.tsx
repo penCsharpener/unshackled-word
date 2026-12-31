@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { hasWriteRole } from "@/lib/auth/roles";
+import { headerItems } from "@/lib/nav/navItems";
 import { useAdminMenuItems } from "./AdminMenu";
 import { Button, buttonClasses } from "./Button";
 import { HeaderMenu, type HeaderMenuItem } from "./HeaderMenu";
@@ -22,35 +22,12 @@ export function UserMenu() {
   const adminItems = useAdminMenuItems();
   const account = status !== "loading" && status !== "anonymous" ? user : null;
 
-  const items: HeaderMenuItem[] = [];
-  if (account) {
-    items.push(
-      { key: "reading", to: "/reading", label: t("reading.overview.nav") },
-      { key: "notes", to: "/notes", label: t("notes.mine.nav") },
-      { key: "passkeys", to: "/account/passkeys", label: t("auth.passkeys.title") },
-      { key: "password", to: "/account/password", label: t("auth.changePassword.title") },
-    );
-    if (hasWriteRole(account)) {
-      items.push({ key: "aiKeys", to: "/account/ai-keys", label: t("account.aiKeys.title") });
-    }
-    items.push({ key: "lemmas", to: "/edit/lemmas", label: t("lemmas.menu") });
-    if (hasWriteRole(account)) {
-      items.push(
-        { key: "vocab", to: "/edit/vocab", label: t("vocab.editor.nav") },
-        { key: "quality", to: "/edit/quality", label: t("quality.nav") },
-        { key: "maintainer", to: "/edit/maintainer", label: t("maintainer.nav") },
-        { key: "proposals", to: "/edit/proposals", label: t("agent.proposals.nav") },
-        { key: "replace", to: "/edit/revision/replace", label: t("bulkReplace.nav") },
-        { key: "noteReview", to: "/edit/notes", label: t("notes.review.nav") },
-        { key: "tskReview", to: "/edit/tsk", label: t("tskReview.nav") },
-        { key: "speakerReview", to: "/edit/speakers", label: t("speakerReview.nav") },
-        { key: "printReview", to: "/edit/print-layouts", label: t("printReview.nav") },
-        { key: "lxxReview", to: "/edit/lxx", label: t("lxxReview.nav") },
-        { key: "imports", to: "/edit/imports", label: t("imports.nav") },
-      );
-    }
-    items.push(...adminItems);
-  }
+  const items: HeaderMenuItem[] = account
+    ? [
+        ...headerItems("user", account).map(({ key, to, label }) => ({ key, to, label: t(label) })),
+        ...adminItems,
+      ]
+    : [];
 
   return (
     <HeaderMenu

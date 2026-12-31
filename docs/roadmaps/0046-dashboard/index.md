@@ -15,3 +15,5 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 ## Status (2026-12-31)
 
 Draft approved by the maintainer (2026-12-31), including the three new components. Implementation in progress.
+
+- 0046.1f and 0046.2f done (0.31.0, one commit because they share files).
