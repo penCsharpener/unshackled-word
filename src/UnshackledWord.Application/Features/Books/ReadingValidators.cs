@@ -1,0 +1,51 @@
+using FluentValidation;
+using UnshackledWord.Application.Features.Dashboard;
+using UnshackledWord.Domain.WebApi.Books;
+
+namespace UnshackledWord.Application.Features.Books;
+
+/// <summary>A new reading. Whether the pages lie in the book is checked with the book (<see cref="ReadingRules"/>).</summary>
+public sealed class CreateReadingRequestValidator : AbstractValidator<CreateReadingRequest>
+{
+    public CreateReadingRequestValidator(Func<string, CancellationToken, Task<bool>> databaseKnows)
+    {
+        RuleFor(x => x.State)
+            .Must(state => state is null or ReadingStates.Open or ReadingStates.Finished)
+            .WithErrorCode(LibraryErrorCodes.State);
+        RuleFor(x => x.FromPage)
+            .InclusiveBetween(1, LibraryRules.MaxPage)
+            .WithErrorCode(LibraryErrorCodes.Pages);
+        RuleFor(x => x.ToPage)
+            .InclusiveBetween(1, LibraryRules.MaxPage)
+            .WithErrorCode(LibraryErrorCodes.Pages);
+        RuleFor(x => x.TimeZone).KnownTimeZone(databaseKnows);
+    }
+}
+
+/// <summary>A change of a reading: range and state are required, the due date is not.</summary>
+public sealed class UpdateReadingRequestValidator : AbstractValidator<UpdateReadingRequest>
+{
+    public UpdateReadingRequestValidator(Func<string, CancellationToken, Task<bool>> databaseKnows)
+    {
+        RuleFor(x => x.State)
+            .Must(ReadingStates.IsKnown)
+            .WithErrorCode(LibraryErrorCodes.State);
+        RuleFor(x => x.FromPage)
+            .NotNull().WithErrorCode(LibraryErrorCodes.Pages)
+            .InclusiveBetween(1, LibraryRules.MaxPage).WithErrorCode(LibraryErrorCodes.Pages);
+        RuleFor(x => x.ToPage)
+            .NotNull().WithErrorCode(LibraryErrorCodes.Pages)
+            .InclusiveBetween(1, LibraryRules.MaxPage).WithErrorCode(LibraryErrorCodes.Pages);
+        RuleFor(x => x.TimeZone).KnownTimeZone(databaseKnows);
+    }
+}
+
+internal static class ReadingValidationRules
+{
+    /// <summary>The same rule as for the dashboard: an IANA name the database knows.</summary>
+    public static void KnownTimeZone<T>(this IRuleBuilderInitial<T, string?> rule, Func<string, CancellationToken, Task<bool>> databaseKnows) => rule
+        .Cascade(CascadeMode.Stop)
+        .NotEmpty().WithErrorCode(LibraryErrorCodes.TimeZone)
+        .Must(name => GetActivityRequestValidator.IsIana(name!)).WithErrorCode(LibraryErrorCodes.TimeZone)
+        .MustAsync((name, token) => databaseKnows(name!, token)).WithErrorCode(LibraryErrorCodes.TimeZone);
+}

@@ -191,6 +191,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Books.BookService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.AuthorService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.PublisherService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.IReadingRepository, UnshackledWord.Infrastructure.Books.ReadingRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.ReadingService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.IPrintBibleTextReader, UnshackledWord.Infrastructure.PrintLayouts.PrintBibleTextReader>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutColumnsService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintPageService>();

@@ -1,0 +1,19 @@
+meta {
+  name: ListReadings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}book-readings?state=open
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login (roadmap 0047). Only own readings; state is optional.
+}
+
+settings {
+  encodeUrl: true
+}

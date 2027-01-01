@@ -1,0 +1,29 @@
+meta {
+  name: UpdateReading
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{url}}book-readings/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromPage": 1,
+    "toPage": 310,
+    "dueDate": "2027-03-31",
+    "state": "finished",
+    "timeZone": "Europe/Berlin"
+  }
+}
+
+docs {
+  Needs a login. Replaces range, due date and state. 409 openReadingExists or readingClosed.
+}
+
+settings {
+  encodeUrl: true
+}

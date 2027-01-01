@@ -18,5 +18,5 @@ public sealed class GetActivityRequestValidator : AbstractValidator<GetActivityR
     }
 
     /// <summary>Windows names ("W. Europe Standard Time") and offsets ("+02:00") are refused.</summary>
-    private static bool IsIana(string name) => TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone) && zone.HasIanaId;
+    internal static bool IsIana(string name) => TimeZoneInfo.TryFindSystemTimeZoneById(name, out var zone) && zone.HasIanaId;
 }

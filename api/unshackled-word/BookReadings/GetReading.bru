@@ -1,0 +1,19 @@
+meta {
+  name: GetReading
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}book-readings/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login. 404 for an unknown or foreign reading.
+}
+
+settings {
+  encodeUrl: true
+}

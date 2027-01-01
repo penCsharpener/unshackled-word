@@ -8,11 +8,13 @@ namespace UnshackledWord.Application.Features.Books;
 public sealed class BookService
 {
     private readonly ILibraryRepository _repository;
+    private readonly IReadingRepository _readings;
     private readonly SaveBookRequestValidator _validator;
 
-    public BookService(ILibraryRepository repository, TimeProvider time)
+    public BookService(ILibraryRepository repository, IReadingRepository readings, TimeProvider time)
     {
         _repository = repository;
+        _readings = readings;
         _validator = new SaveBookRequestValidator(time);
     }
 
@@ -24,8 +26,16 @@ public sealed class BookService
         return new BookListResponse(found.Books.Select(b => ToResponse(b, caller)).ToList(), found.Total, number, LibraryRules.PageSize);
     }
 
-    public async Task<LibraryOutcome<BookResponse>> GetAsync(LibraryCaller caller, int id, CancellationToken token = default) =>
-        Found(caller, await _repository.GetBookAsync(id, token));
+    /// <summary>The book with <c>canEdit</c> and the caller's own reading of it.</summary>
+    public async Task<LibraryOutcome<BookResponse>> GetAsync(LibraryCaller caller, int id, CancellationToken token = default)
+    {
+        var outcome = Found(caller, await _repository.GetBookAsync(id, token));
+        if (outcome.Response is not { } book) return outcome;
+
+        var reading = await _readings.FindForBookAsync(caller.UserId, id, token);
+
+        return LibraryOutcome<BookResponse>.Ok(book with { Reading = reading });
+    }
 
     public async Task<LibraryOutcome<BookResponse>> GetByIsbnAsync(LibraryCaller caller, string isbn, CancellationToken token = default)
     {

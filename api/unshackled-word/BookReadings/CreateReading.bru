@@ -1,0 +1,30 @@
+meta {
+  name: CreateReading
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}book-readings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "bookId": 1,
+    "fromPage": null,
+    "toPage": 310,
+    "dueDate": null,
+    "state": "open",
+    "timeZone": "Europe/Berlin"
+  }
+}
+
+docs {
+  Needs a login. state finished marks a book as read. 409 openReadingExists names the open reading.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -31,6 +31,11 @@ public static class LibraryErrorCodes
     public const string InUse = "inUse";
     public const string NotFound = "notFound";
     public const string NotAllowed = "notAllowed";
+    public const string State = "state";
+    public const string TimeZone = "timeZone";
+    public const string UnknownBook = "unknownBook";
+    public const string OpenReadingExists = "openReadingExists";
+    public const string ReadingClosed = "readingClosed";
 }
 
 /// <summary>Trimming of the texts of a request; the validators measure what is stored.</summary>

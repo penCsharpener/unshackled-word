@@ -9,12 +9,13 @@ public class LibraryServiceTests
     private static readonly LibraryCaller Owner = new(7, false);
 
     private readonly ILibraryRepository _repository = Substitute.For<ILibraryRepository>();
+    private readonly IReadingRepository _readings = Substitute.For<IReadingRepository>();
     private readonly BookService _books;
     private BookData? _stored;
 
     public LibraryServiceTests()
     {
-        _books = new BookService(_repository, new Clock(new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero)));
+        _books = new BookService(_repository, _readings, new Clock(new DateTimeOffset(2027, 1, 1, 12, 0, 0, TimeSpan.Zero)));
         _repository.CreateBookAsync(default!, default!, default).ReturnsForAnyArgs(call =>
         {
             _stored = call.Arg<BookData>();

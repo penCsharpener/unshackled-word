@@ -61,7 +61,11 @@ public sealed record BookResponse(
     string? Edition,
     string? Description,
     IReadOnlyList<string> Isbns,
-    bool CanEdit);
+    bool CanEdit)
+{
+    /// <summary>The caller's own reading; only sent for a single book asked by its id.</summary>
+    public BookReadingReference? Reading { get; init; }
+}
 
 public sealed record BookListResponse(IReadOnlyList<BookResponse> Books, int Total, int Page, int PageSize);
 
@@ -122,6 +126,6 @@ public sealed class LibraryProblem
     /// <summary><c>isbnInUse</c>: the book that holds the ISBN.</summary>
     public LibraryBookReference? Book { get; init; }
 
-    /// <summary><c>authorExists</c>, <c>publisherExists</c>: the entry with this name.</summary>
+    /// <summary><c>authorExists</c>, <c>publisherExists</c>: the entry with this name. <c>openReadingExists</c>: the open reading.</summary>
     public int? ExistingId { get; init; }
 }

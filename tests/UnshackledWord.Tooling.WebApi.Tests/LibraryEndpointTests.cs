@@ -29,7 +29,7 @@ public class LibraryEndpointTests
         context.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test", ClaimTypes.Name, ClaimTypes.Role));
     };
 
-    private BookService Books() => new(_repository, TimeProvider.System);
+    private BookService Books() => new(_repository, Substitute.For<IReadingRepository>(), TimeProvider.System);
 
     private static UpdateBookRequest Request() => new() { Id = 1, Title = "Holiness", AuthorIds = [1], FirstPage = 1, LastPage = 10 };
 
@@ -41,7 +41,7 @@ public class LibraryEndpointTests
             .Where(type => type is { IsAbstract: false, Name: "Endpoint" } && type.Namespace!.StartsWith(typeof(RouteGroupConfig).Namespace! + ".", StringComparison.Ordinal))
             .ToList();
 
-        endpoints.Count.ShouldBe(14);
+        endpoints.Count.ShouldBe(19);
         endpoints.ShouldAllBe(e => e.IsDefined(typeof(RequiresLoginAttribute), false));
     }
 

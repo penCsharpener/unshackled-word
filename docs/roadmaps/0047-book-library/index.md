@@ -24,3 +24,4 @@ Approved by the maintainer (2027-01-01), including the component `CreatablePicke
 - 0047.2 done (0.32.1). Added limits: 20 authors and 10 ISBNs per book. The search also finds a partly typed ISBN (4 digits or more). Names that start with the typed text come first in the dropdowns. The own reading in `GET library/books/{id}` comes with 0047.4.
 - 0047.2f1 done (0.32.2). Deviations from the click dummy: a known ISBN shows under its own field, Tab leaves a dropdown without choosing, a toast and the book page replace the screen "Buch gespeichert". The tick for "Meine Bücher" comes with 0047.4f.
 - 0047.2f2 done (0.32.3). `/books` shows only the library until 0047.4f adds the tabs; the book page shows the book data without progress.
+- 0047.4 (backend) done (0.32.4). `PUT` replaces all fields; the page range can only change while the reading is open. Two simultaneous "mark as read" requests can store two finished readings; the page has to block the button while saving.

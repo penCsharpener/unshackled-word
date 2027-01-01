@@ -1,0 +1,19 @@
+meta {
+  name: DeleteReading
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{url}}book-readings/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login. Deletes the reading with its entries.
+}
+
+settings {
+  encodeUrl: true
+}
