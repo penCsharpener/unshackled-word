@@ -1,0 +1,24 @@
+meta {
+  name: ImportMyBooks
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{url}}my-books/import?preview=true&timeZone=Europe/Berlin
+  body: multipartForm
+  auth: inherit
+}
+
+params:query {
+  preview: true
+  timeZone: Europe/Berlin
+}
+
+body:multipart-form {
+  file: @file(my-books.json)
+}
+
+docs {
+  Login (roadmap 0047.18). At most 20 MB. `preview` is required: `true` writes nothing, `false` imports; without it 400 `preview`.
+}

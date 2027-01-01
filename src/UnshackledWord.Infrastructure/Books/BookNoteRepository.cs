@@ -75,6 +75,26 @@ public sealed class BookNoteRepository : IBookNoteRepository
         return rows.Select(r => r.ToNote()).ToList();
     }
 
+    /// <summary>All notes of the user, for the file of the own data.</summary>
+    public static async Task<IReadOnlyList<StoredBookNote>> ListAllAsync(IDbConnection connection, IDbTransaction transaction, int userId,
+        CancellationToken token = default)
+    {
+        const string sql = $"""
+                            SELECT {Columns}
+                            FROM "unshackled-word"."BookNotes" n
+                            WHERE 1=1
+                                AND n."UserId" = @UserId
+                            ORDER BY n."BookId"
+                                   , n."CreatedAt"
+                                   , n."Id"
+                            """;
+
+        var rows = await connection.QueryAsync<NoteRow>(
+            new CommandDefinition(sql, new { UserId = userId }, transaction, cancellationToken: token));
+
+        return rows.Select(r => r.ToNote()).ToList();
+    }
+
     public static async Task<IReadOnlyList<BookWithNotesResponse>> ListBooksAsync(IDbConnection connection, IDbTransaction? transaction, int userId,
         CancellationToken token = default)
     {

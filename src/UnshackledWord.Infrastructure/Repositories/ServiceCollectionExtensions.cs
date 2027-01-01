@@ -191,6 +191,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Books.BookService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.ILibraryTransferRepository, UnshackledWord.Infrastructure.Books.LibraryRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Books.LibraryTransferService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.IMyBooksRepository, UnshackledWord.Infrastructure.Books.MyBooksRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.MyBooksService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.AuthorService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.PublisherService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.IReadingRepository, UnshackledWord.Infrastructure.Books.ReadingRepository>();

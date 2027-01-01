@@ -110,7 +110,7 @@ public class LibraryTransferServiceTests
             new LibraryFileBook { Title = "Über", Authors = [new LibraryFileAuthor("L", null, null)], FirstPage = 1, LastPage = 2, Isbns = [] },
         ]);
 
-        var (content, fileName) = await Service().ExportAsync("1.2.3", Ct);
+        var (content, fileName) = (await Service().ExportAsync("1.2.3", Ct)).Response!;
 
         fileName.ShouldMatch(@"^library-\d{8}-\d{6}\.json$");
         var text = Encoding.UTF8.GetString(content);
@@ -125,6 +125,22 @@ public class LibraryTransferServiceTests
 
         // what is exported is read again
         (await ImportAsync(content)).Response!.AddedBooks.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_export_refuses_what_the_import_would_not_take()
+    {
+        var book = new LibraryFileBook { Title = "T", Authors = [], Isbns = [] };
+        _repository.ExportBooksAsync(default).ReturnsForAnyArgs(Enumerable.Repeat(book, LibraryTransferService.MaxBooks + 1).ToList());
+
+        var outcome = await Service().ExportAsync("1.2.3", Ct);
+
+        (outcome.Status, outcome.Problem!.Code).ShouldBe((LibraryStatus.Conflict, "tooManyBooks"));
+
+        var large = book with { Description = new string('x', LibraryTransferService.MaxFileBytes) };
+        _repository.ExportBooksAsync(default).ReturnsForAnyArgs([large]);
+
+        (await Service().ExportAsync("1.2.3", Ct)).Problem!.Code.ShouldBe("fileTooLarge");
     }
 
     private static IEnumerable<string> Names(JsonElement element) => element.ValueKind switch

@@ -4,13 +4,18 @@ using UnshackledWord.Domain.WebApi.Books;
 
 namespace UnshackledWord.Application.Features.Books;
 
+/// <summary>A file to download.</summary>
+public sealed record FileDownload(byte[] Content, string FileName);
+
 /// <summary>Moves the library between installations (roadmap 0047.15 and 0047.16). The endpoints allow admins only.</summary>
 public sealed class LibraryTransferService
 {
-    public const int MaxFileBytes = 10 * 1024 * 1024;
-    public const int MaxBooks = 5_000;
+    /// <summary>Below the request limit of the server (30,000,000 bytes). The export refuses what the import would not take.</summary>
+    public const int MaxFileBytes = 25 * 1024 * 1024;
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    public const int MaxBooks = 20_000;
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true,
         NewLine = "\n",
@@ -28,16 +33,21 @@ public sealed class LibraryTransferService
         _reader = new LibraryFileBookReader(time);
     }
 
-    /// <summary><c>library-YYYYMMDD-HHmmss.json</c>.</summary>
-    public async Task<(byte[] Content, string FileName)> ExportAsync(string appVersion, CancellationToken token = default)
+    /// <summary><c>library-YYYYMMDD-HHmmss.json</c>, or the code of the import limit the library is beyond.</summary>
+    public async Task<LibraryOutcome<FileDownload>> ExportAsync(string appVersion, CancellationToken token = default)
     {
+        var books = await _repository.ExportBooksAsync(token);
+        if (books.Count > MaxBooks) return LibraryOutcome<FileDownload>.Refused(LibraryStatus.Conflict, LibraryErrorCodes.TooManyBooks);
+
         var now = _time.GetUtcNow().UtcDateTime;
         var file = new LibraryFile(LibraryFile.FormatName, LibraryFile.CurrentVersion, now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond)),
-            appVersion, await _repository.ExportBooksAsync(token));
+            appVersion, books);
 
         var content = new UTF8Encoding(false).GetBytes(JsonSerializer.Serialize(file, Json) + "\n");
+        if (content.Length > MaxFileBytes) return LibraryOutcome<FileDownload>.Refused(LibraryStatus.Conflict, LibraryErrorCodes.FileTooLarge);
 
-        return (content, $"library-{now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.json");
+        return LibraryOutcome<FileDownload>.Ok(
+            new FileDownload(content, $"library-{now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.json"));
     }
 
     /// <summary>The file is untrusted. The caller checks <see cref="MaxFileBytes"/> before reading it into memory.</summary>
@@ -46,54 +56,25 @@ public sealed class LibraryTransferService
     {
         if (content.Length > MaxFileBytes) return Refused(LibraryErrorCodes.FileTooLarge);
 
-        // the byte order mark some editors add
-        if (content.Span.StartsWith("\uFEFF"u8)) content = content[3..];
+        using var document = LibraryFileHead.Open(content, LibraryFile.FormatName, LibraryFile.CurrentVersion, out var code);
+        if (document is null) return Refused(code);
 
-        JsonDocument document;
-        try
-        {
-            document = JsonDocument.Parse(content);
-        }
-        catch (JsonException)
-        {
-            return Refused(LibraryErrorCodes.FileFormat);
-        }
+        var root = document.RootElement;
+        if (!root.TryGetProperty("books", out var list) || list.ValueKind != JsonValueKind.Array) return Refused(LibraryErrorCodes.FileFormat);
+        if (list.GetArrayLength() > MaxBooks) return Refused(LibraryErrorCodes.TooManyBooks);
 
         List<FileBook> books = [];
         List<LibraryImportDropped> dropped = [];
-        using (document)
+        var position = 0;
+        foreach (var element in list.EnumerateArray())
         {
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("format", out var format)
-                || format.ValueKind != JsonValueKind.String
-                || !format.ValueEquals(LibraryFile.FormatName))
+            if (_reader.TryRead(element, ++position, out var book, out var title, out var field))
             {
-                return Refused(LibraryErrorCodes.FileFormat);
+                books.Add(book!);
             }
-
-            if (!root.TryGetProperty("formatVersion", out var version)
-                || version.ValueKind != JsonValueKind.Number
-                || !version.TryGetInt32(out var number)
-                || number != LibraryFile.CurrentVersion)
+            else
             {
-                return Refused(LibraryErrorCodes.FileVersion);
-            }
-
-            if (!root.TryGetProperty("books", out var list) || list.ValueKind != JsonValueKind.Array) return Refused(LibraryErrorCodes.FileFormat);
-            if (list.GetArrayLength() > MaxBooks) return Refused(LibraryErrorCodes.TooManyBooks);
-
-            var position = 0;
-            foreach (var element in list.EnumerateArray())
-            {
-                if (_reader.TryRead(element, ++position, out var book, out var title, out var field))
-                {
-                    books.Add(book!);
-                }
-                else
-                {
-                    dropped.Add(new LibraryImportDropped(position, title, "invalid", field));
-                }
+                dropped.Add(new LibraryImportDropped(position, title, "invalid", field));
             }
         }
 

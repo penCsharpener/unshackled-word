@@ -63,9 +63,22 @@ public class LibraryTransferEndpointTests
     {
         var endpoint = Factory.Create<ImportLibrary>(AsAdmin, Service());
 
-        await endpoint.HandleAsync(new ImportRequest { File = length is { } l ? FormFile(new byte[l]) : null }, Ct);
+        await endpoint.HandleAsync(new ImportRequest { Preview = true, File = length is { } l ? FormFile(new byte[l]) : null }, Ct);
 
         endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         Encoding.UTF8.GetString(((MemoryStream)endpoint.HttpContext.Response.Body).ToArray()).ShouldStartWith($"{{\"code\":\"{code}\"");
+    }
+
+    [Fact]
+    public async Task Without_preview_nothing_is_read_or_written()
+    {
+        var endpoint = Factory.Create<ImportLibrary>(AsAdmin, Service());
+        var file = "{\"format\":\"unshackled-word.library\",\"formatVersion\":1,\"books\":[]}"u8.ToArray();
+
+        await endpoint.HandleAsync(new ImportRequest { File = FormFile(file) }, Ct);
+
+        endpoint.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
+        Encoding.UTF8.GetString(((MemoryStream)endpoint.HttpContext.Response.Body).ToArray()).ShouldStartWith("{\"code\":\"preview\"");
+        _repository.ReceivedCalls().ShouldBeEmpty();
     }
 }

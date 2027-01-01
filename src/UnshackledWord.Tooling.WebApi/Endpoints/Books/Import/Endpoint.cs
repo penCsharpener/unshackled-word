@@ -10,9 +10,9 @@ public sealed class ImportLibraryRequest
 {
     public IFormFile? File { get; set; }
 
-    /// <summary>In the query string: true decides everything and writes nothing.</summary>
+    /// <summary>In the query string, required: true decides everything and writes nothing.</summary>
     [QueryParam]
-    public bool Preview { get; set; }
+    public bool? Preview { get; set; }
 }
 
 /// <summary>Adds the books of a library file that are not here yet (roadmap 0047.16), admins only.</summary>
@@ -35,8 +35,8 @@ public sealed class Endpoint : Endpoint<ImportLibraryRequest, object>
         Description(b => b.Produces<LibraryImportResponse>(200).Produces<LibraryProblem>(400));
         Summary(s =>
         {
-            s.Summary = "Imports a library file (multipart field `file`, at most 10 MB and 5,000 books); `preview=true` writes nothing. Admins only.";
-            s[400] = "The whole file is refused: `fileTooLarge`, `fileFormat`, `fileVersion` or `tooManyBooks`.";
+            s.Summary = "Imports a library file (multipart field `file`, at most 25 MB and 20,000 books); `preview=true` writes nothing, `preview=false` imports. Admins only.";
+            s[400] = "`preview` is missing (`preview`), or the whole file is refused: `fileTooLarge`, `fileFormat`, `fileVersion` or `tooManyBooks`.";
         });
     }
 
@@ -49,6 +49,8 @@ public sealed class Endpoint : Endpoint<ImportLibraryRequest, object>
 
     private async Task<LibraryOutcome<LibraryImportResponse>> ImportAsync(ImportLibraryRequest req, CancellationToken ct)
     {
+        // without it a forgotten parameter would write
+        if (req.Preview is not { } preview) return LibraryOutcome<LibraryImportResponse>.Refused(LibraryStatus.Invalid, LibraryErrorCodes.Preview);
         if (req.File is null) return LibraryOutcome<LibraryImportResponse>.Refused(LibraryStatus.Invalid, LibraryErrorCodes.FileFormat);
 
         // before the file is read into memory
@@ -63,6 +65,6 @@ public sealed class Endpoint : Endpoint<ImportLibraryRequest, object>
             await stream.CopyToAsync(buffer, ct);
         }
 
-        return await _service.ImportAsync(LibraryHttp.Caller(User).UserId, buffer.GetBuffer().AsMemory(0, (int)buffer.Length), req.Preview, ct);
+        return await _service.ImportAsync(LibraryHttp.Caller(User).UserId, buffer.GetBuffer().AsMemory(0, (int)buffer.Length), preview, ct);
     }
 }

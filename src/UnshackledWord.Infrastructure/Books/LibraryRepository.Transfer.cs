@@ -31,22 +31,40 @@ public sealed partial class LibraryRepository : ILibraryTransferRepository
                             """;
 
         var rows = (await connection.QueryAsync<BookRow>(new CommandDefinition(sql, transaction: transaction, cancellationToken: token))).AsList();
-        var books = await WithAuthorsAsync(connection, transaction, rows, token);
 
-        return books.Select(b => new LibraryFileBook
-        {
-            Title = b.Data.Title,
-            Subtitle = b.Data.Subtitle,
-            Authors = b.Authors.Select(a => new LibraryFileAuthor(a.LastName, a.FirstName, a.Note)).ToList(),
-            Publisher = b.Publisher is { } p ? new LibraryFilePublisher(p.Name, p.Place) : null,
-            FirstPage = b.Data.FirstPage,
-            LastPage = b.Data.LastPage,
-            Year = b.Data.Year,
-            Edition = b.Data.Edition,
-            Description = b.Data.Description,
-            Isbns = b.Data.Isbns,
-        }).ToList();
+        return (await WithAuthorsAsync(connection, transaction, rows, token)).Select(ToFileBook).ToList();
     }
+
+    /// <summary>The given books as a file holds them, with their id, by title and id.</summary>
+    public static async Task<IReadOnlyList<(int Id, LibraryFileBook Book)>> ExportBooksByIdAsync(IDbConnection connection,
+        IDbTransaction transaction, int[] ids, CancellationToken token = default)
+    {
+        const string sql = $"""
+                            {SelectBook}
+                            WHERE 1=1
+                                AND b."Id" = ANY(@Ids)
+                            ORDER BY lower(b."Title"), b."Id"
+                            """;
+
+        var rows = (await connection.QueryAsync<BookRow>(new CommandDefinition(sql, new { Ids = ids }, transaction, cancellationToken: token)))
+            .AsList();
+
+        return (await WithAuthorsAsync(connection, transaction, rows, token)).Select(b => (b.Id, ToFileBook(b))).ToList();
+    }
+
+    private static LibraryFileBook ToFileBook(LibraryBook b) => new()
+    {
+        Title = b.Data.Title,
+        Subtitle = b.Data.Subtitle,
+        Authors = b.Authors.Select(a => new LibraryFileAuthor(a.LastName, a.FirstName, a.Note)).ToList(),
+        Publisher = b.Publisher is { } p ? new LibraryFilePublisher(p.Name, p.Place) : null,
+        FirstPage = b.Data.FirstPage,
+        LastPage = b.Data.LastPage,
+        Year = b.Data.Year,
+        Edition = b.Data.Edition,
+        Description = b.Data.Description,
+        Isbns = b.Data.Isbns,
+    };
 
     public async Task<LibraryImportResult> ImportAsync(int adminUserId, IReadOnlyList<FileBook> books, int dropped, bool preview,
         CancellationToken token = default)

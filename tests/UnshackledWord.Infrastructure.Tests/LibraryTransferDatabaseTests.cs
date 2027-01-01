@@ -171,7 +171,7 @@ public class LibraryTransferDatabaseTests
     });
 
     [Fact]
-    public Task Five_thousand_books_take_less_than_thirty_seconds() => WithTransactionAsync(async (c, t, user) =>
+    public Task The_largest_library_file_takes_less_than_a_minute() => WithTransactionAsync(async (c, t, user) =>
     {
         var books = Enumerable.Range(1, LibraryTransferService.MaxBooks)
             .Select(i => Book(i, $"Band {i}", i % 2 == 0 ? [NewIsbn()] : null, $"Autor {i % 700}", $"Verlag {i % 50}"))
@@ -188,10 +188,10 @@ public class LibraryTransferDatabaseTests
         TestContext.Current.TestOutputHelper!.WriteLine($"preview {previewTime}, import {importTime}, second import {againTime}");
 
         // the ISBNs are random, so that one may repeat
-        preview.AddedBooks.ShouldBeGreaterThan(4990);
+        preview.AddedBooks.ShouldBeGreaterThan(LibraryTransferService.MaxBooks - 20);
         result.AddedBooks.ShouldBe(preview.AddedBooks);
         again.AddedBooks.ShouldBe(0);
-        importTime.ShouldBeLessThan(TimeSpan.FromSeconds(30));
+        importTime.ShouldBeLessThan(TimeSpan.FromSeconds(60));
     });
 
     [Fact]

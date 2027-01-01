@@ -56,6 +56,15 @@ public static class LibraryErrorCodes
     public const string FileVersion = "fileVersion";
     public const string TooManyBooks = "tooManyBooks";
 
+    /// <summary>An import was asked for without <c>preview=true</c> or <c>preview=false</c>.</summary>
+    public const string Preview = "preview";
+
+    // the other limits of the file of a user's own data; notes use TooManyNotes
+    public const string TooManyReadings = "tooManyReadings";
+    public const string TooManyEntries = "tooManyEntries";
+    public const string TooManyGoals = "tooManyGoals";
+    public const string TooManyNewBooks = "tooManyNewBooks";
+
     /// <summary>A book in a file that is not an object with fields of the right kind.</summary>
     public const string Format = "format";
 }

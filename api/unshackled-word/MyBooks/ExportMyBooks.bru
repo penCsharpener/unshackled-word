@@ -1,0 +1,15 @@
+meta {
+  name: ExportMyBooks
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}my-books/export
+  body: none
+  auth: inherit
+}
+
+docs {
+  Login (roadmap 0047.17). The own readings, goals and notes as `my-books-YYYYMMDD-HHmmss.json`. 409 with a code if an import would not take it.
+}
