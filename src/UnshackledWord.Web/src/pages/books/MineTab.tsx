@@ -8,6 +8,7 @@ import { FormError } from "@/components/FormError";
 import { ReadingProgressBar } from "@/components/ReadingProgressBar";
 import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { type BookWithNotes, bookNoteKeys, bookNotesApi } from "@/lib/bookNotes/api";
 import { authorName } from "@/lib/library/form";
 import { readingKeys, readingsApi } from "@/lib/readings/api";
 import { dueText, formatDay } from "@/lib/readings/format";
@@ -25,6 +26,11 @@ export function MineTab() {
   const list = useQuery({
     queryKey: readingKeys.list(user?.userId),
     queryFn: ({ signal }) => readingsApi.list(signal),
+    staleTime: 0,
+  });
+  const noted = useQuery({
+    queryKey: bookNoteKeys.books(user?.userId),
+    queryFn: ({ signal }) => bookNotesApi.books(signal),
     staleTime: 0,
   });
   const close = useCallback(() => setRemoving(null), []);
@@ -45,6 +51,9 @@ export function MineTab() {
     );
   }
   const readings = list.data;
+  const notes = new Map(noted.data?.map((book) => [book.id, book.notes]));
+  const kept = new Set(readings.map((reading) => reading.book.id));
+  const onlyNotes = noted.data?.filter((book) => !kept.has(book.id)) ?? [];
   return (
     <div ref={panel} tabIndex={-1} className="flex flex-col gap-6">
       {readings.length === 0 && (
@@ -70,13 +79,37 @@ export function MineTab() {
               <h2 className="text-lg font-semibold">{t(`bookReading.state.${state}`)}</h2>
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {group.map((reading) => (
-                  <MineItem key={reading.id} reading={reading} onRemove={setRemoving} />
+                  <MineItem
+                    key={reading.id}
+                    reading={reading}
+                    notes={notes.get(reading.book.id)}
+                    onRemove={setRemoving}
+                  />
                 ))}
               </ul>
             </section>
           )
         );
       })}
+      {onlyNotes.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">{t("bookNotes.only")}</h2>
+            <p className="text-sm text-fg-muted">{t("bookNotes.onlyHelp")}</p>
+          </div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {onlyNotes.map((book) => (
+              <NotedItem key={book.id} book={book} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {noted.isError && !noted.data && (
+        <div className="flex flex-col items-start gap-2">
+          <FormError message={describeApiError(noted.error, t("bookNotes.loadFailed"))} />
+          <Button onClick={() => void noted.refetch()}>{t("library.retry")}</Button>
+        </div>
+      )}
       <RemoveReading reading={removing} onClose={close} onRemoved={removed} />
     </div>
   );
@@ -84,9 +117,12 @@ export function MineTab() {
 
 const MineItem = memo(function MineItem({
   reading,
+  notes,
   onRemove,
 }: {
   reading: Reading;
+  /** Own notes on the book, if any. */
+  notes: number | undefined;
   onRemove: (reading: Reading) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -116,6 +152,9 @@ const MineItem = memo(function MineItem({
             {t(`bookReading.closedOn.${state}`, { date: formatDay(closedOn, i18n.language) })}
           </span>
         )}
+        {notes !== undefined && (
+          <span className="text-sm text-fg-muted">{t("bookNotes.count", { count: notes })}</span>
+        )}
       </Link>
       <div className="flex flex-wrap items-center gap-2">
         {state === "open" && numbers.pagesRemaining > 0 && (
@@ -139,6 +178,23 @@ const MineItem = memo(function MineItem({
           {t("bookReading.remove")}
         </Button>
       </div>
+    </li>
+  );
+});
+
+/** A book without a reading that has own notes: the only way back to them. */
+const NotedItem = memo(function NotedItem({ book }: { book: BookWithNotes }) {
+  const { t } = useTranslation();
+  return (
+    <li className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-3">
+      <Link
+        to={`/books/${book.id}`}
+        className="flex grow flex-col rounded-md break-words hover:bg-surface-muted"
+      >
+        <span className="font-semibold">{book.title}</span>
+        <span className="text-sm text-fg-muted">{book.authors.map(authorName).join("; ")}</span>
+        <span className="text-sm text-fg-muted">{t("bookNotes.count", { count: book.notes })}</span>
+      </Link>
     </li>
   );
 });

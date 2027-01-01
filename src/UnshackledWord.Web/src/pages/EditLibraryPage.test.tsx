@@ -284,13 +284,14 @@ describe("EditLibraryPage", () => {
   });
 
   it("names the readings and ISBNs that move with a book, and explains a late refusal", async () => {
-    api.mergePreview.mockResolvedValue({ readings: 1, isbns: 2 });
+    api.mergePreview.mockResolvedValue({ readings: 1, isbns: 2, notes: 2 });
     api.merge.mockRejectedValue(conflict("bothReading"));
     const { user } = show("/edit/library?tab=books");
     await user.click(await screen.findByRole("button", { name: "Zusammenführen: Dogmatik" }));
     await user.click(dialog().getByRole("textbox", { name: "Zusammenführen mit" }));
     await user.click(await screen.findByRole("option", { name: /Ethik/ }));
     expect(await dialog().findByText("1 Lektüre")).toBeVisible();
+    expect(dialog().getByText("2 Notizen")).toBeVisible();
     expect(dialog().getByText("2 ISBN")).toBeVisible();
     await user.click(dialog().getByRole("button", { name: "Bücher zusammenführen" }));
     expect(await dialog().findByRole("alert")).toHaveTextContent("liest gerade beide");

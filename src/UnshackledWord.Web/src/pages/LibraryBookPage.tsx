@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import { buttonClasses } from "@/components/Button";
+import { Button, buttonClasses } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import { StatusBadge } from "@/components/StatusBadge";
 import { describeApiError } from "@/lib/api";
@@ -11,6 +11,7 @@ import type { Book } from "@/lib/library/types";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { BookNotice } from "./books/BookNotice";
 import { DeleteBook } from "./books/DeleteBook";
+import { BookNotes, type BookNotesHandle } from "./books/notes/BookNotes";
 import { BookReading, ONE_COLUMN, useBookReading } from "./books/reading/BookReading";
 import type { FocusRequest } from "./books/reading/useReadingActions";
 import { bookId, useLibraryBook } from "./books/useLibraryBook";
@@ -52,6 +53,7 @@ function BookView({ book }: { book: Book }) {
   // "Seiten eintragen" on "Meine Bücher" goes straight to the form
   const focus: FocusRequest = useRef(useLocation().state?.record ? "to" : null);
   const oneColumn = useMediaQuery(ONE_COLUMN);
+  const notes = useRef<BookNotesHandle>(null);
   const state = reading.data?.state;
   const authors = book.authors.map(authorName).join("; ");
   const publisher = [book.publisher?.name, book.publisher?.place].filter(Boolean).join(", ");
@@ -98,6 +100,12 @@ function BookView({ book }: { book: Book }) {
             <StatusBadge tone={STATE_TONE[state]}>{t(`bookReading.state.${state}`)}</StatusBadge>
           )}
           {!oneColumn && edit}
+          {/* the card of the notes is far down in one column */}
+          {oneColumn && (
+            <Button className="pointer-coarse:min-h-11" onClick={() => notes.current?.write()}>
+              {t("bookNotes.write")}
+            </Button>
+          )}
         </div>
       </div>
       <BookReading
@@ -105,6 +113,7 @@ function BookView({ book }: { book: Book }) {
         reading={reading.data}
         error={reading.error}
         focus={focus}
+        notes={<BookNotes key={book.id} ref={notes} book={book} />}
         about={
           <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
             <h2 className="text-lg font-semibold">{t("library.about")}</h2>

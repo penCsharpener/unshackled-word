@@ -179,6 +179,7 @@ function Moves({ kind, preview }: { kind: EntryKind; preview: MergePreview }) {
       <p>{t("library.manage.moves")}</p>
       <ul className="list-disc ps-5">
         <li>{t("library.manage.readings", { count: preview.readings ?? 0 })}</li>
+        <li>{t("library.manage.notes", { count: preview.notes ?? 0 })}</li>
         <li>{t("library.manage.isbns", { count: preview.isbns ?? 0 })}</li>
       </ul>
     </div>

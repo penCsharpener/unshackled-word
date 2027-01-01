@@ -97,6 +97,8 @@ export interface MergePreview {
   /** Books. */
   readings?: number;
   isbns?: number;
+  /** Books: notes of all users. */
+  notes?: number;
   code?: string;
 }
 

@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { ToastProvider } from "@/components/Toast";
+import { type BookWithNotes, bookNotesApi } from "@/lib/bookNotes/api";
 import { libraryApi } from "@/lib/library/api";
 import { studyGoalsApi } from "@/lib/readings/goals";
 import type { StudyGoal } from "@/lib/readings/goalTypes";
@@ -14,10 +15,17 @@ import { LibraryPage } from "./LibraryPage";
 const auth = vi.hoisted(() => ({ status: "authenticated", user: { userId: 1 } }));
 vi.mock("@/lib/auth/AuthContext", () => ({ useAuth: () => auth }));
 
-afterEach(() => vi.restoreAllMocks());
+/** What the server knows about notes, read when a test renders. */
+let notes: () => Promise<BookWithNotes[]> = async () => [];
+
+afterEach(() => {
+  notes = async () => [];
+  vi.restoreAllMocks();
+});
 
 function show(url: string, ...readings: Start[]) {
   const server = fakeReadings({ ...BOOK, lastPage: 310 }, ...readings);
+  vi.mocked(bookNotesApi.books).mockImplementation(() => notes());
   vi.spyOn(libraryApi, "books").mockResolvedValue({ books: [], total: 0, page: 1, pageSize: 50 });
   const router = createMemoryRouter([{ path: "/books", element: <LibraryPage /> }], {
     initialEntries: [url],
@@ -117,6 +125,51 @@ describe("LibraryPage, my books", () => {
     vi.mocked(studyGoalsApi.list).mockImplementation(list);
     await user.click(await screen.findByRole("button", { name: /aus „Meine Bücher“ entfernen/ }));
     expect(await within(screen.getByRole("dialog")).findByText(line)).toBeInTheDocument();
+  });
+
+  it("finds a removed book with notes under Nur Notizen", async () => {
+    notes = async () => [
+      { id: BOOK.id, title: BOOK.title, authors: BOOK.authors, notes: 2 },
+      { id: 8, title: "Kleine Psalmenkunde", authors: [], notes: 1 },
+    ];
+    const { user } = show("/books", {});
+    // a book that is kept shows its number on its card, not in the group
+    expect(await screen.findByText("2 Notizen")).toBeInTheDocument();
+    const group = () =>
+      within(
+        screen.getByRole("heading", { name: "Nur Notizen" }).closest("section") as HTMLElement,
+      );
+    expect(group().queryByText(BOOK.title)).not.toBeInTheDocument();
+    expect(group().getByText("1 Notiz")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /entfernen/i }));
+    const question = screen.getByRole("dialog");
+    expect(within(question).getByText(/deine Notizen dazu bleiben erhalten/)).toBeInTheDocument();
+    await user.click(within(question).getByRole("button", { name: "Entfernen" }));
+    await waitFor(() => expect(group().getByText(BOOK.title)).toBeInTheDocument());
+    expect(group().getByText("2 Notizen")).toBeInTheDocument();
+    expect(group().getByRole("link", { name: new RegExp(BOOK.title) })).toHaveAttribute(
+      "href",
+      "/books/7",
+    );
+  });
+
+  it("shows no group without notes", async () => {
+    show("/books", {});
+    await screen.findByText("0 von 310 Seiten");
+    expect(screen.queryByRole("heading", { name: "Nur Notizen" })).not.toBeInTheDocument();
+  });
+
+  it("offers to load the notes again after a failure", async () => {
+    let calls = 0;
+    notes = async () => {
+      if (++calls === 1) throw new Error("offline");
+      return [];
+    };
+    const { user } = show("/books");
+    await user.click(await screen.findByRole("button", { name: "Erneut versuchen" }));
+    await waitFor(() => expect(calls).toBe(2));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("does not mention study goals for a book in none", async () => {

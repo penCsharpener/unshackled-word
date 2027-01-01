@@ -20,7 +20,7 @@ import {
   toolbarPlugin,
   UndoRedo,
 } from "@mdxeditor/editor";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NOTE_VISIBILITIES, type NoteVisibility } from "@/lib/notes/api";
 import { type NoteStatus, noteStatusBadges, noteStatusReason } from "@/lib/notes/display";
@@ -53,6 +53,18 @@ export interface NoteEditorProps {
   deleting?: boolean;
   /** element the editor's popups (link dialog, menus) render into; needed inside a modal `Dialog`, whose page behind is inert */
   overlayContainer?: HTMLElement | null;
+  /** false: no visibility select, for notes that only their author sees */
+  showVisibility?: boolean;
+  /** false leaves the focus where it is, e.g. in a field above the editor */
+  autoFocus?: boolean;
+  /** every change the user makes to the body */
+  onChange?: (markdown: string) => void;
+  /** below the error message, e.g. another way to save */
+  errorAction?: ReactNode;
+  /** opens Markdown the editor cannot read (a table, a picture) in the source view */
+  sourceFallback?: boolean;
+  /** On touch screens: targets of at least 44 px and text of 16 px. */
+  touch?: boolean;
 }
 
 function Toolbar() {
@@ -86,6 +98,12 @@ export function NoteEditor({
   onDelete,
   deleting = false,
   overlayContainer,
+  showVisibility = true,
+  autoFocus = true,
+  onChange,
+  errorAction,
+  sourceFallback = false,
+  touch = false,
 }: NoteEditorProps) {
   const { t } = useTranslation();
   const labelId = useId();
@@ -97,6 +115,10 @@ export function NoteEditor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const empty = markdown.trim().length === 0;
   const busy = saving || deleting;
+  /** set once the body cannot be read: the editor restarts in the source view with exactly this text */
+  const [unreadable, setUnreadable] = useState<string | null>(null);
+  const sourceOnly = unreadable !== null;
+  const target = touch ? "pointer-coarse:min-h-11" : "";
   const reason = status ? noteStatusReason(status) : undefined;
 
   const plugins = useMemo(
@@ -108,10 +130,10 @@ export function NoteEditor({
       linkDialogPlugin(),
       markdownShortcutPlugin(),
       maxLengthPlugin(NOTE_MAX_LENGTH),
-      diffSourcePlugin({ viewMode: "rich-text" }),
+      diffSourcePlugin({ viewMode: sourceOnly ? "source" : "rich-text" }),
       toolbarPlugin({ toolbarContents: () => <Toolbar /> }),
     ],
-    [],
+    [sourceOnly],
   );
 
   // Ctrl+S (Cmd+S) saves, also while the toolbar has focus; the browser's own "save page" stays quiet.
@@ -138,65 +160,82 @@ export function NoteEditor({
       </p>
       <MDXEditor
         ref={editorRef}
-        markdown={initialMarkdown}
-        onChange={setMarkdown}
+        // the view mode is only read on mount
+        key={sourceOnly ? "source" : "rich-text"}
+        markdown={unreadable ?? initialMarkdown}
+        onChange={(value, normalized) => {
+          setMarkdown(value);
+          if (!normalized) onChange?.(value);
+        }}
+        // the refused text may hold what was typed since the editor opened
+        onError={
+          sourceFallback ? ({ source }) => setUnreadable((current) => current ?? source) : undefined
+        }
         plugins={plugins}
         translation={mdxTranslation}
         suppressHtmlProcessing
-        autoFocus={{ defaultSelection: "rootEnd" }}
+        autoFocus={autoFocus ? { defaultSelection: "rootEnd" } : false}
         placeholder={t("notes.placeholder")}
-        className="note-md note-md-edit"
+        className={touch ? "note-md note-md-edit note-md-touch" : "note-md note-md-edit"}
         contentEditableClassName="note-md-content"
         overlayContainer={overlayContainer}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          label={t("notes.visibility.label")}
-          value={visibility}
-          onChange={(value) => {
-            const next = NOTE_VISIBILITIES.find((item) => item === value);
-            if (next) setVisibility(next);
-          }}
-          options={NOTE_VISIBILITIES.map((value) => ({
-            value,
-            label: t(`notes.visibility.${value}`),
-          }))}
-          disabled={busy}
-        />
-        {status &&
-          noteStatusBadges(status).map((badge) => (
-            <StatusBadge key={badge.key} tone={badge.tone}>
-              {t(badge.key)}
-            </StatusBadge>
-          ))}
-      </div>
-      {reason && <p className="text-xs text-fg-muted">{t(reason.key, { reason: reason.text })}</p>}
-      {visibility === "public" && status?.visibility !== "public" && (
-        <p className="text-xs text-fg-muted">{t("notes.visibility.publicHint")}</p>
+      {showVisibility && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              label={t("notes.visibility.label")}
+              value={visibility}
+              onChange={(value) => {
+                const next = NOTE_VISIBILITIES.find((item) => item === value);
+                if (next) setVisibility(next);
+              }}
+              options={NOTE_VISIBILITIES.map((value) => ({
+                value,
+                label: t(`notes.visibility.${value}`),
+              }))}
+              disabled={busy}
+            />
+            {status &&
+              noteStatusBadges(status).map((badge) => (
+                <StatusBadge key={badge.key} tone={badge.tone}>
+                  {t(badge.key)}
+                </StatusBadge>
+              ))}
+          </div>
+          {reason && (
+            <p className="text-xs text-fg-muted">{t(reason.key, { reason: reason.text })}</p>
+          )}
+          {visibility === "public" && status?.visibility !== "public" && (
+            <p className="text-xs text-fg-muted">{t("notes.visibility.publicHint")}</p>
+          )}
+        </>
       )}
       {error && (
         <p role="alert" className="text-sev-error">
           {error}
         </p>
       )}
+      {error && errorAction}
       <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-surface py-2">
         <Button
           variant="primary"
           size="sm"
+          className={target}
           disabled={empty || busy}
           onClick={() => saveRef.current()}
           title={t("notes.saveShortcut")}
         >
           {saving ? t("notes.saving") : t("notes.save")}
         </Button>
-        <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
+        <Button variant="ghost" size="sm" className={target} disabled={busy} onClick={onCancel}>
           {t("notes.cancel")}
         </Button>
         {onDelete && (
           <Button
             variant="ghost"
             size="sm"
-            className="ms-auto text-sev-error"
+            className={`ms-auto text-sev-error ${target}`}
             disabled={busy}
             onClick={() => setConfirmDelete(true)}
           >
@@ -206,16 +245,22 @@ export function NoteEditor({
       </div>
       {onDelete && (
         <Dialog
+          touch={touch}
           open={confirmDelete}
           onClose={() => setConfirmDelete(false)}
           title={t("notes.deleteTitle")}
           footer={
             <>
-              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              <Button
+                variant="secondary"
+                className={target}
+                onClick={() => setConfirmDelete(false)}
+              >
                 {t("notes.cancel")}
               </Button>
               <Button
                 variant="primary"
+                className={target}
                 onClick={() => {
                   setConfirmDelete(false);
                   onDelete();

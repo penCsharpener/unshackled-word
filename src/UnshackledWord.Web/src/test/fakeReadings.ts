@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { ApiError } from "@/lib/api";
+import { bookNotesApi } from "@/lib/bookNotes/api";
 import { libraryApi } from "@/lib/library/api";
 import type { Book } from "@/lib/library/types";
 import { readingsApi } from "@/lib/readings/api";
@@ -158,6 +159,9 @@ export function fakeReadings(book: Book = BOOK, ...start: Start[]) {
     }),
   };
   vi.spyOn(studyGoalsApi, "list").mockResolvedValue([]);
+  // no notes; `fakeBookNotes` replaces this
+  vi.spyOn(bookNotesApi, "list").mockResolvedValue([]);
+  vi.spyOn(bookNotesApi, "books").mockResolvedValue([]);
   vi.spyOn(libraryApi, "book").mockImplementation(async () => {
     const own = store.find((reading) => reading.state === "open") ?? store.at(-1);
     return { ...book, reading: own && { id: own.id, state: own.state } };

@@ -4895,6 +4895,12 @@ export const de = {
         "Angemeldete Nutzer können festhalten, welche Bücher der Bibliothek sie lesen. Gespeichert werden in der Datenbank des Betreibers die begonnenen, gelesenen und aufgegebenen Bücher, die eingetragenen Seiten mit Datum, Termine und die Studienziele mit Name, Termin und Büchern. Ohne eigene Einträge wird nichts davon gespeichert. Auch diese Angaben können etwas über den Glauben verraten.",
       note: "In der App sieht nur der Nutzer selbst, was er liest und welche Ziele er hat; es gibt keine Ansicht dafür für Maintainer oder Admins. Führt ein Maintainer doppelte Bücher zusammen, erfährt er höchstens, dass jemand beide liest, aber nicht, wer. Die Nutzungsstatistik erfasst wie bei jeder Seite die Adresse, auch die eines Buches, aber weder Seitenzahlen noch Termine. Einträge, gelesene Bücher und Studienziele lassen sich jederzeit löschen. Die Bibliothek selbst sehen alle angemeldeten Nutzer, ohne den Namen dessen, der ein Buch eingetragen hat.",
     },
+    bookNotes: {
+      title: "Notizen zu Büchern",
+      intro:
+        "Angemeldete Nutzer können Notizen zu Büchern der Bibliothek schreiben. Gespeichert werden in der Datenbank des Betreibers der Text, Seite und Zeile, das Buch und die Zeitpunkte der Anlage und der letzten Änderung. Ohne eigene Notizen wird nichts davon gespeichert. Auch Notizen können etwas über den Glauben verraten.",
+      note: "In der App sieht nur der Nutzer selbst seine Notizen; es gibt keine Ansicht dafür für Maintainer oder Admins. Ein Buch mit Notizen kann nicht gelöscht werden, die Meldung dazu nennt nicht, wem sie gehören. Beim Zusammenführen doppelter Bücher erfährt ein Maintainer höchstens, wie viele Notizen mitwandern. Notizen lassen sich jederzeit löschen. Die Nutzungsstatistik erfasst ihren Inhalt nicht.",
+    },
     logs: {
       title: "Server-Protokolle",
       intro:
@@ -6777,6 +6783,62 @@ export const de = {
       goalClosed: "Das Ziel ist inzwischen abgeschlossen oder aufgegeben.",
     },
   },
+  bookNotes: {
+    title: "Meine Notizen",
+    write: "Notiz schreiben",
+    edit: "Bearbeiten",
+    newTitle: "Neue Notiz",
+    editTitle: "Notiz bearbeiten",
+    loading: "Lädt …",
+    loadFailed: "Die Notizen konnten nicht geladen werden.",
+    empty:
+      "Halte fest, was dir beim Lesen wichtig ist, mit Seite und Zeile. Deine Notizen siehst nur du.",
+    saved: "Notiz gespeichert.",
+    deleted: "Notiz gelöscht.",
+    deleteText:
+      "Die Notiz „{{reference}}“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+    saveFailed: "Die Notiz konnte nicht gespeichert werden. Dein Text steht noch hier.",
+    saveAsNew: "Als neue Notiz speichern",
+    discardTitle: "Änderungen verwerfen?",
+    discardText: "Was du geschrieben hast, ist noch nicht gespeichert und geht verloren.",
+    discard: "Verwerfen",
+    keepWriting: "Weiterschreiben",
+    only: "Nur Notizen",
+    onlyHelp: "Bücher, die du gerade nicht führst, zu denen du aber Notizen hast.",
+    count_one: "{{count}} Notiz",
+    count_other: "{{count}} Notizen",
+    field: {
+      page: "Seite",
+      toPage: "Bis Seite",
+      line: "Zeile",
+      body: "Notiz",
+    },
+    reference: {
+      book: "Zum ganzen Buch",
+      page: "S. {{from}}",
+      line: "S. {{from}}, Z. {{line}}",
+      range: "S. {{from}}–{{to}}",
+      lineRange: "S. {{from}}, Z. {{line}} bis S. {{to}}",
+    },
+    hint: {
+      wholeBook: "Ohne Seite gilt die Notiz dem ganzen Buch.",
+      optional: "„Bis Seite“ und „Zeile“ können leer bleiben.",
+      outside:
+        "Das Buch hat in der Bibliothek die Seiten {{first}} bis {{last}}. Speichern kannst du trotzdem.",
+    },
+    error: {
+      page: "1 bis 10.000",
+      pageMissing: "Bitte eine Seite eingeben.",
+      toPage: "Muss nach der Seite liegen.",
+      line: "1 bis 200",
+      body: "Bitte etwas schreiben, höchstens 20.000 Zeichen.",
+      unknownBook: "Das Buch gibt es nicht mehr in der Bibliothek. Dein Text steht noch hier.",
+      tooManyNotes: "Zu diesem Buch hast du schon 500 Notizen. Mehr sind nicht möglich.",
+      noteChanged:
+        "Die Notiz wurde inzwischen an anderer Stelle geändert. Dein Text steht noch hier.",
+      notFound: "Die Notiz gibt es nicht mehr. Dein Text steht noch hier.",
+    },
+  },
   bookReading: {
     mine: "Meine Bücher",
     private: "Deinen Lesefortschritt siehst nur du.",
@@ -6806,7 +6868,8 @@ export const de = {
       abandoned: "der Stand „aufgegeben“ seit {{date}}",
       due: "dein Termin am {{date}}",
     },
-    removeKeeps: "Das Buch bleibt in der Bibliothek. Das lässt sich nicht rückgängig machen.",
+    removeKeeps:
+      "Das Buch bleibt in der Bibliothek, und deine Notizen dazu bleiben erhalten. Das Entfernen lässt sich nicht rückgängig machen.",
     removeFailed: "Das Buch konnte nicht entfernt werden.",
     removed: "„{{title}}“ wurde aus „Meine Bücher“ entfernt.",
     addToMine: "Auch zu „Meine Bücher“ hinzufügen",
@@ -6921,7 +6984,7 @@ export const de = {
     deleteTitle: "Buch löschen?",
     deleteQuestion: "„{{title}}“ wird aus der gemeinsamen Bibliothek gelöscht.",
     deleteInUse:
-      "„{{title}}“ wird gelesen oder gehört zu einem Studienziel und kann deshalb nicht gelöscht werden.",
+      "„{{title}}“ wird gelesen, gehört zu einem Studienziel oder hat Notizen und kann deshalb nicht gelöscht werden.",
     deleteFailed: "Das Buch konnte nicht gelöscht werden.",
     deleted: "„{{title}}“ gelöscht.",
     newTitle: "Buch hinzufügen",
@@ -7052,6 +7115,8 @@ export const de = {
       moves: "Zum bleibenden Buch wandern:",
       readings_one: "{{count}} Lektüre",
       readings_other: "{{count}} Lektüren",
+      notes_one: "{{count}} Notiz",
+      notes_other: "{{count}} Notizen",
       isbns_one: "{{count}} ISBN",
       isbns_other: "{{count}} ISBN",
       noUndo: "Das lässt sich nicht rückgängig machen.",

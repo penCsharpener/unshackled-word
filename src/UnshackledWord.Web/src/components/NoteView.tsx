@@ -17,12 +17,15 @@ import { StatusBadge } from "./StatusBadge";
 export interface NoteViewProps {
   /** the body with scripture references already turned into `/bible/…` links (`bodyLinked` of the API) */
   markdown: string;
-  authorDisplayName: string;
+  /** omitted for own notes: no author line */
+  authorDisplayName?: string;
   /** ISO timestamps */
-  createdAt: string;
+  createdAt?: string;
   updatedAt?: string;
   /** own notes: visibility badge (public with its review state), "ausgeblendet" and the maintainer's reason */
   status?: NoteStatus;
+  /** Markdown the editor cannot read (a table, a picture) shows as plain text instead of an empty body. */
+  plainFallback?: boolean;
 }
 
 interface Hover {
@@ -74,13 +77,19 @@ export function NoteView({
   createdAt,
   updatedAt,
   status,
+  plainFallback = false,
 }: NoteViewProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const coarse = useCoarsePointer();
   const plugins = useMemo(() => [headingsPlugin(), listsPlugin(), quotePlugin(), linkPlugin()], []);
   const safeMarkdown = useMemo(() => dropUnsafeLinks(markdown), [markdown]);
-  const stamp = formatStamp(updatedAt ?? createdAt, i18n.language);
+  // without an author there is no line with a date
+  const stamp =
+    authorDisplayName === undefined ? "" : formatStamp(updatedAt ?? createdAt ?? "", i18n.language);
+  // the body the editor refused
+  const [unreadable, setUnreadable] = useState<string | null>(null);
+  const plain = plainFallback && unreadable === safeMarkdown;
   const body = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const reason = status ? noteStatusReason(status) : undefined;
@@ -168,16 +177,21 @@ export function NoteView({
         onKeyDown={(event) => event.key === "Escape" && setHover(null)}
       >
         {/* the editor only reads `markdown` on mount, so a changed body remounts it */}
-        <MDXEditor
-          key={safeMarkdown}
-          markdown={safeMarkdown}
-          readOnly
-          plugins={plugins}
-          translation={mdxTranslation}
-          suppressHtmlProcessing
-          className="note-md"
-          contentEditableClassName="note-md-content"
-        />
+        {plain ? (
+          <p className="note-md-content break-words whitespace-pre-wrap">{safeMarkdown}</p>
+        ) : (
+          <MDXEditor
+            key={safeMarkdown}
+            markdown={safeMarkdown}
+            readOnly
+            plugins={plugins}
+            translation={mdxTranslation}
+            suppressHtmlProcessing
+            className="note-md"
+            contentEditableClassName="note-md-content"
+            onError={plainFallback ? () => setUnreadable(safeMarkdown) : undefined}
+          />
+        )}
       </div>
       {hover && <LinkPreview hover={hover} />}
       {status && (
@@ -190,12 +204,14 @@ export function NoteView({
         </div>
       )}
       {reason && <p className="text-xs text-fg-muted">{t(reason.key, { reason: reason.text })}</p>}
-      <p className="text-xs text-fg-muted">
-        {t(updatedAt ? "notes.authorEdited" : "notes.author", {
-          author: authorDisplayName,
-          date: stamp,
-        })}
-      </p>
+      {authorDisplayName !== undefined && (
+        <p className="text-xs text-fg-muted">
+          {t(updatedAt ? "notes.authorEdited" : "notes.author", {
+            author: authorDisplayName,
+            date: stamp,
+          })}
+        </p>
+      )}
     </div>
   );
 }

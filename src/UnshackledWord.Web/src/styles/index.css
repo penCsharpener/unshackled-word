@@ -2587,6 +2587,26 @@ body .mdxeditor.note-md-edit:focus-within {
   border-color: var(--uw-focus);
 }
 
+/* touch screens: every tool in reach without scrolling sideways; 16 px text, iOS zooms into smaller fields */
+@media (pointer: coarse) {
+  body .note-md-touch .mdxeditor-toolbar {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  body .note-md-touch .mdxeditor-toolbar :is(button, [role="combobox"], [role="radio"]) {
+    min-width: calc(var(--spacing) * 11);
+    min-height: calc(var(--spacing) * 11);
+    justify-content: center;
+  }
+
+  body .note-md.note-md-touch .note-md-content,
+  body .note-md-touch .cm-editor {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+}
+
 body .note-md .note-md-content {
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);

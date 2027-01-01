@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { bookNoteKeys } from "@/lib/bookNotes/api";
 import { libraryKeys } from "./api";
 
 /** What a picker offers names books, counts and the own progress: after a write none of it may come from the cache. */
@@ -13,4 +14,7 @@ export function refreshLibrary(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: libraryKeys.all, type: "inactive" });
   dropPicks(queryClient);
   void queryClient.invalidateQueries({ queryKey: libraryKeys.all });
+  // a merge moves the notes on a book
+  queryClient.removeQueries({ queryKey: bookNoteKeys.all, type: "inactive" });
+  void queryClient.invalidateQueries({ queryKey: bookNoteKeys.all });
 }

@@ -48,12 +48,15 @@ export function BookReading({
   error,
   focus,
   about,
+  notes,
 }: {
   book: Book;
   reading: Reading | null | undefined;
   error: unknown;
   focus: FocusRequest;
   about: ReactNode;
+  /** Below the entries; there in every state of the reading. */
+  notes: ReactNode;
 }) {
   const { t } = useTranslation();
   const actions = useReadingActions(book.id, focus);
@@ -96,6 +99,7 @@ export function BookReading({
         ) : (
           <Closed reading={reading} actions={actions} focus={focus} />
         )}
+        {notes}
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         {open && (
