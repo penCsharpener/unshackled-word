@@ -87,10 +87,10 @@ const GoalItem = memo(function GoalItem({ goal }: { goal: StudyGoal }) {
   const { numbers } = goal;
   const due = dueText(t, numbers);
   return (
-    <li className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-3">
+    <li className="flex min-w-0 flex-col">
       <Link
         to={`/books/goals/${goal.id}`}
-        className="flex grow flex-col gap-2 rounded-md hover:bg-surface-muted"
+        className="flex grow flex-col gap-2 rounded-lg border border-border bg-surface p-3 hover:bg-surface-muted"
       >
         <span className="flex min-w-0 flex-col">
           <span className="font-semibold break-words">{goal.name}</span>

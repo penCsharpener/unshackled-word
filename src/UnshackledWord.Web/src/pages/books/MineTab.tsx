@@ -146,10 +146,11 @@ const MineItem = memo(function MineItem({
   const { book, numbers, state, closedOn } = reading;
   const due = dueText(t, numbers);
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+    // the link covers the whole tile (`after`) and highlights it from behind (`before`); the actions lie above it
+    <li className="relative isolate flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3">
       <Link
         to={`/books/${book.id}`}
-        className="flex grow flex-col gap-2 rounded-md hover:bg-surface-muted"
+        className="flex grow flex-col gap-2 before:absolute before:inset-0 before:-z-10 before:rounded-md after:absolute after:inset-0 hover:before:bg-surface-muted"
       >
         <span className="flex min-w-0 flex-col">
           <span className="font-semibold break-words">{book.title}</span>
@@ -180,7 +181,7 @@ const MineItem = memo(function MineItem({
             to={`/books/${book.id}`}
             state={{ record: true }}
             aria-label={t("bookReading.recordNamed", { title: book.title })}
-            className={`lg:hidden pointer-coarse:min-h-11 ${buttonClasses({ size: "sm" })}`}
+            className={`relative lg:hidden pointer-coarse:min-h-11 ${buttonClasses({ size: "sm" })}`}
           >
             {t("bookReading.record")}
           </Link>
@@ -188,7 +189,7 @@ const MineItem = memo(function MineItem({
         <Button
           variant="ghost"
           size="sm"
-          className="ms-auto pointer-coarse:min-h-11"
+          className="relative ms-auto pointer-coarse:min-h-11"
           aria-label={t("bookReading.removeNamed", { title: book.title })}
           onClick={() => onRemove(reading)}
         >
@@ -203,10 +204,10 @@ const MineItem = memo(function MineItem({
 const NotedItem = memo(function NotedItem({ book }: { book: BookWithNotes }) {
   const { t } = useTranslation();
   return (
-    <li className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-3">
+    <li className="flex min-w-0 flex-col">
       <Link
         to={`/books/${book.id}`}
-        className="flex grow flex-col rounded-md break-words hover:bg-surface-muted"
+        className="flex grow flex-col rounded-lg border border-border bg-surface p-3 break-words hover:bg-surface-muted"
       >
         <span className="font-semibold">{book.title}</span>
         <span className="text-sm text-fg-muted">{book.authors.map(authorName).join("; ")}</span>
