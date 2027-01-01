@@ -3,7 +3,7 @@ import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Switch } from "@/components/Switch";
-import { daysBetween, formatDay } from "@/lib/readings/format";
+import { daysBetween, dueGapText, formatDay } from "@/lib/readings/format";
 import { localToday } from "@/lib/readings/rules";
 import { setCountSkippedDays, useCountSkippedDays } from "@/lib/readings/skippedDays";
 import type { ReadingNumbers, ReadingSpeed } from "@/lib/readings/types";
@@ -116,8 +116,6 @@ function Forecast({
   const today = localToday();
   const mine = skipped ? "goOn" : "everyDay";
   const theirs = skipped ? "everyDay" : "goOn";
-  const gap =
-    chosen?.finishOn && due && due.overdueDays === 0 ? daysBetween(chosen.finishOn, due.on) : null;
   return (
     <>
       {chosen?.finishOn ? (
@@ -127,11 +125,7 @@ function Forecast({
             {t("bookNumbers.finishedBy", {
               date: formatDay(chosen.finishOn, i18n.language),
             })}
-            {gap === null
-              ? ""
-              : gap === 0
-                ? `, ${t("bookNumbers.onDue")}`
-                : `, ${t(gap > 0 ? "bookNumbers.beforeDue" : "bookNumbers.afterDue", { count: Math.abs(gap) })}`}
+            {dueGapText(t, chosen.finishOn, due)}
           </span>
           <span className={MUTED}>{t(`bookNumbers.basis.${mine}`, { count: readingDays })}</span>
         </>

@@ -12,6 +12,8 @@ export const readingKeys = {
   all: ["readings"] as const,
   lists: ["readings", "list"] as const,
   list: (userId?: number) => ["readings", "list", userId] as const,
+  /** The open ones only, as the dashboard asks for them; below `lists`, so a write reloads it too. */
+  open: (userId?: number) => ["readings", "list", userId, "open"] as const,
   one: (id: number, userId?: number) => ["readings", "one", id, userId] as const,
 };
 
@@ -20,6 +22,7 @@ export const goalKeys = {
   all: ["readings", "goals"] as const,
   lists: ["readings", "goals", "list"] as const,
   list: (userId?: number) => ["readings", "goals", "list", userId] as const,
+  open: (userId?: number) => ["readings", "goals", "list", userId, "open"] as const,
   one: (id: number, userId?: number) => ["readings", "goals", "one", id, userId] as const,
 };
 
@@ -39,10 +42,16 @@ const zoned = <T>(call: (timeZone: string) => Promise<T>) =>
 const query = (timeZone: string) => `timeZone=${encodeURIComponent(timeZone)}`;
 
 export const readingsApi = {
-  /** Without entries. */
-  list: async (signal?: AbortSignal) =>
-    (await zoned((zone) => api.get<{ readings: Reading[] }>(`${BASE}?${query(zone)}`, signal)))
-      .readings,
+  /** Without entries; `open` are ordered by the latest activity. */
+  list: async (signal?: AbortSignal, state?: "open") =>
+    (
+      await zoned((zone) =>
+        api.get<{ readings: Reading[] }>(
+          `${BASE}?${state ? `state=${state}&` : ""}${query(zone)}`,
+          signal,
+        ),
+      )
+    ).readings,
   /** Null when there is none. */
   one: async (id: number, signal?: AbortSignal) => {
     try {

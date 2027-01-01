@@ -912,6 +912,13 @@ export const en: Translation = {
         reviewsColumn: "Cards",
       },
       notes: { heading: "My notes", all: "All notes" },
+      books: { all: "All books" },
+      studyGoal: {
+        heading: "Study goal",
+        headingDue: "Study goal due {{date}}",
+        atThisPace: "At this pace {{finished}}",
+        open: "Open study goal",
+      },
     },
     groups: {
       mine: "My content",
@@ -6695,6 +6702,9 @@ export const en: Translation = {
       "your reading progress with all entries ({{read, number}} of {{count, number}} page read)",
     lostPages_other:
       "your reading progress with all entries ({{read, number}} of {{count, number}} pages read)",
+    lostGoals_one: "the book’s place in {{count, number}} study goal",
+    lostGoals_other: "the book’s place in {{count, number}} study goals",
+    lostGoalsUnknown: "If the book is in a study goal, it is removed from there too.",
     lost: {
       finished: "the mark as read of {{date}}",
       abandoned: "the state “given up” since {{date}}",

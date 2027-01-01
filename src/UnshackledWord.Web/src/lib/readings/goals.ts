@@ -13,9 +13,15 @@ const query = (timeZone: string) => `timeZone=${encodeURIComponent(timeZone)}`;
 
 export const studyGoalsApi = {
   /** Open ones first, by due date. */
-  list: async (signal?: AbortSignal) =>
-    (await zoned((zone) => api.get<{ goals: StudyGoal[] }>(`${BASE}?${query(zone)}`, signal)))
-      .goals,
+  list: async (signal?: AbortSignal, state?: "open") =>
+    (
+      await zoned((zone) =>
+        api.get<{ goals: StudyGoal[] }>(
+          `${BASE}?${state ? `state=${state}&` : ""}${query(zone)}`,
+          signal,
+        ),
+      )
+    ).goals,
   /** Null when there is none. */
   one: async (id: number, signal?: AbortSignal) => {
     try {

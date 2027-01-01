@@ -9,8 +9,8 @@ export interface DashboardCardProps {
   /** Status of the card's own query: `pending` keeps the frame with a skeleton, `error` offers to try again. */
   status: "pending" | "error" | "success";
   onRetry: () => void;
-  /** The one thing to read first, e.g. "24 Karten fällig". */
-  main: ReactNode;
+  /** The one thing to read first, e.g. "24 Karten fällig"; left out by a card that is a list. */
+  main?: ReactNode;
   /** Details below the main line, in small muted text. */
   children?: ReactNode;
   /** Button or link at the bottom; it lines up with the neighbours in a row. */
@@ -59,7 +59,7 @@ export function DashboardCard({
       )}
       {status === "success" && (
         <>
-          <p className="text-2xl font-semibold wrap-break-word">{main}</p>
+          {main && <p className="text-2xl font-semibold wrap-break-word">{main}</p>}
           {children && (
             <div className="flex min-w-0 flex-col gap-1 text-sm text-fg-muted">{children}</div>
           )}

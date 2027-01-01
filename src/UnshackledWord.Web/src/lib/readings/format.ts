@@ -20,6 +20,14 @@ const dayNumber = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_0
 /** Days from `from` to `to`, both `yyyy-MM-dd`. */
 export const daysBetween = (from: string, to: string): number => dayNumber(to) - dayNumber(from);
 
+/** ", 3 Tage vor dem Termin" behind a forecast; "" without a due date or once it has passed. */
+export function dueGapText(t: TFunction, finishOn: string, due: ReadingNumbers["due"]): string {
+  if (!due || due.overdueDays > 0) return "";
+  const gap = daysBetween(finishOn, due.on);
+  if (gap === 0) return `, ${t("bookNumbers.onDue")}`;
+  return `, ${t(gap > 0 ? "bookNumbers.beforeDue" : "bookNumbers.afterDue", { count: Math.abs(gap) })}`;
+}
+
 export const rangeLabel = (t: TFunction, { fromPage, toPage }: ReadingEntry): string =>
   fromPage === toPage
     ? t("bookReading.onePage", { page: fromPage })

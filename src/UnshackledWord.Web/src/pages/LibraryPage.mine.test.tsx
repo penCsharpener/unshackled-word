@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { ToastProvider } from "@/components/Toast";
 import { libraryApi } from "@/lib/library/api";
+import { studyGoalsApi } from "@/lib/readings/goals";
+import type { StudyGoal } from "@/lib/readings/goalTypes";
 import { BOOK, fakeReadings, type Start } from "@/test/fakeReadings";
 import { LibraryPage } from "./LibraryPage";
 
@@ -31,6 +33,9 @@ function show(url: string, ...readings: Start[]) {
   );
   return { server, router, user: userEvent.setup() };
 }
+
+/** A goal that holds the reading with this id. */
+const goalWith = (readingId: number) => ({ readings: [{ readingId }] }) as StudyGoal;
 
 describe("LibraryPage, my books", () => {
   it("is the default tab and groups the readings by state", async () => {
@@ -97,5 +102,29 @@ describe("LibraryPage, my books", () => {
     expect(await screen.findByText("Noch keine Bücher")).toBeInTheDocument();
     expect(server.remove).toHaveBeenCalledWith(1);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it.each<[string, () => Promise<StudyGoal[]>, string]>([
+    ["one goal", async () => [goalWith(1)], "der Platz des Buchs in 1 Studienziel"],
+    ["two goals", async () => [goalWith(1), goalWith(1)], "der Platz des Buchs in 2 Studienzielen"],
+    [
+      "unknown goals",
+      () => Promise.reject(new Error("down")),
+      "Steht das Buch in einem Studienziel, wird es auch dort entfernt.",
+    ],
+  ])("says that the book leaves its study goals: %s", async (_, list, line) => {
+    const { user } = show("/books", {});
+    vi.mocked(studyGoalsApi.list).mockImplementation(list);
+    await user.click(await screen.findByRole("button", { name: /aus „Meine Bücher“ entfernen/ }));
+    expect(await within(screen.getByRole("dialog")).findByText(line)).toBeInTheDocument();
+  });
+
+  it("does not mention study goals for a book in none", async () => {
+    const { user } = show("/books", {});
+    vi.mocked(studyGoalsApi.list).mockResolvedValue([goalWith(99)]);
+    await user.click(await screen.findByRole("button", { name: /aus „Meine Bücher“ entfernen/ }));
+    await waitFor(() => expect(studyGoalsApi.list).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Studienziel");
   });
 });

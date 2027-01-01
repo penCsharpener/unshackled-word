@@ -915,6 +915,13 @@ export const de = {
         reviewsColumn: "Karten",
       },
       notes: { heading: "Meine Notizen", all: "Alle Notizen" },
+      books: { all: "Alle Bücher" },
+      studyGoal: {
+        heading: "Studienziel",
+        headingDue: "Studienziel bis {{date}}",
+        atThisPace: "Bei diesem Tempo {{finished}}",
+        open: "Zum Studienziel",
+      },
     },
     groups: {
       mine: "Meine Inhalte",
@@ -6777,6 +6784,9 @@ export const de = {
       "dein Lesefortschritt mit allen Einträgen ({{read, number}} von {{count, number}} Seite gelesen)",
     lostPages_other:
       "dein Lesefortschritt mit allen Einträgen ({{read, number}} von {{count, number}} Seiten gelesen)",
+    lostGoals_one: "der Platz des Buchs in {{count, number}} Studienziel",
+    lostGoals_other: "der Platz des Buchs in {{count, number}} Studienzielen",
+    lostGoalsUnknown: "Steht das Buch in einem Studienziel, wird es auch dort entfernt.",
     lost: {
       finished: "die Markierung als gelesen am {{date}}",
       abandoned: "der Stand „aufgegeben“ seit {{date}}",

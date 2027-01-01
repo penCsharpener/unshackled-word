@@ -8,6 +8,7 @@ import { ApiError, describeApiError } from "@/lib/api";
 import { readingsApi, refreshReadings } from "@/lib/readings/api";
 import { formatDay } from "@/lib/readings/format";
 import type { Reading } from "@/lib/readings/types";
+import { useStudyGoals } from "./goals/useStudyGoals";
 
 /** The question before a reading is removed; it names what is lost. */
 export function RemoveReading({
@@ -79,6 +80,7 @@ export function RemoveReading({
             {reading.dueDate && (
               <li>{t("bookReading.lost.due", { date: day(reading.dueDate) })}</li>
             )}
+            <LostGoals readingId={reading.id} />
           </ul>
           <p>{t("bookReading.removeKeeps")}</p>
           <FormError
@@ -90,4 +92,15 @@ export function RemoveReading({
       )}
     </Dialog>
   );
+}
+
+/** The study goals the book is taken out of too; asked for only while the question is open. */
+function LostGoals({ readingId }: { readingId: number }) {
+  const { t } = useTranslation();
+  const { data, isError } = useStudyGoals();
+  if (!data) return isError ? <li>{t("bookReading.lostGoalsUnknown")}</li> : null;
+  const count = data.filter((goal) =>
+    goal.readings.some((reading) => reading.readingId === readingId),
+  ).length;
+  return count > 0 ? <li>{t("bookReading.lostGoals", { count })}</li> : null;
 }

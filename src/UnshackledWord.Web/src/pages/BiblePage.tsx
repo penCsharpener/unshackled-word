@@ -18,8 +18,10 @@ import {
 } from "@/lib/nav/navItems";
 import { ActivityCard } from "./dashboard/ActivityCard";
 import { ContinueReadingCard } from "./dashboard/ContinueReadingCard";
+import { MyBooksCard } from "./dashboard/MyBooksCard";
 import { NotesCard } from "./dashboard/NotesCard";
 import { StreakCard } from "./dashboard/StreakCard";
+import { StudyGoalCard } from "./dashboard/StudyGoalCard";
 import { VocabCard } from "./dashboard/VocabCard";
 
 /** A row of cards of equal width, however many there are; stacked below 64rem. It takes no space while all are absent. */
@@ -27,6 +29,10 @@ const CARD_ROW = "grid gap-4 empty:hidden lg:auto-cols-fr lg:grid-flow-col";
 /** Two cards, the first one wider; one alone takes the whole row. */
 const WIDE_FIRST_ROW =
   "grid gap-4 empty:hidden lg:grid-cols-5 lg:*:col-span-2 lg:*:first:col-span-3 lg:*:only:col-span-full";
+
+/** The dummy's thirds (roadmap 0047.8f): the books take two, the goal one; either alone takes the row. */
+const BOOKS_ROW =
+  "grid gap-4 empty:hidden lg:grid-cols-3 lg:*:first:col-span-2 lg:*:only:col-span-full";
 
 /** The dashboard: holds only the tab, every block below loads and re-renders on its own. */
 export function BiblePage() {
@@ -87,6 +93,10 @@ const Overview = memo(function Overview() {
           <ContinueReadingCard />
           <VocabCard />
           <StreakCard />
+        </div>
+        <div className={BOOKS_ROW}>
+          <MyBooksCard />
+          <StudyGoalCard />
         </div>
       </SignedIn>
       <Picker />

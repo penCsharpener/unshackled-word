@@ -11,6 +11,8 @@ import { AuthProvider } from "@/lib/auth/AuthContext";
 import type { Activity } from "@/lib/dashboard/activity";
 import type { Note } from "@/lib/notes/api";
 import type { PassOverview, ReadingPass } from "@/lib/reading/api";
+import { setCountSkippedDays } from "@/lib/readings/skippedDays";
+import type { ReadingNumbers } from "@/lib/readings/types";
 import type { VocabCourse } from "@/lib/vocab/api";
 import { json, me } from "@/test/authHelpers";
 import { fixtureBooks } from "@/test/fixtures/bibleStructure";
@@ -142,6 +144,8 @@ interface Server {
   courses: Answer;
   notes: Answer;
   activity: Answer;
+  readings: Answer;
+  goals: Answer;
   /** Time zones the server does not know. */
   unknownZones: string[];
   structure: Answer;
@@ -157,6 +161,8 @@ const newServer = (overrides: Partial<Server> = {}): Server => ({
   courses: { courses: [greek, hebrew] },
   notes: { total: 0, notes: [] },
   activity: NO_ACTIVITY,
+  readings: { readings: [] },
+  goals: { goals: [] },
   unknownZones: [],
   structure: { books: [...fixtureBooks, john] },
   requests: [],
@@ -186,6 +192,8 @@ function renderPage(server: Server) {
       if (url === "/reading/passes/7/overview") return answer(server.overview);
       if (url.startsWith("/reading/chapter/")) return answer(server.chapter);
       if (url === "/vocab/courses") return answer(server.courses);
+      if (url.startsWith("/book-readings?state=open&")) return answer(server.readings);
+      if (url.startsWith("/study-goals?state=open&")) return answer(server.goals);
       if (url.startsWith("/notes/mine")) return answer(server.notes);
       if (url.startsWith("/dashboard/activity")) {
         const zone = new URL(url, "http://localhost").searchParams.get("timeZone") ?? "";
@@ -226,6 +234,34 @@ async function loaded(name: string | RegExp) {
 }
 const text = (element: HTMLElement) => (element.textContent ?? "").replace(/\s/g, " ");
 const pickerLink = () => screen.findByRole("link", { name: "1. Mose 1" });
+
+const numbers = (changes: Partial<ReadingNumbers> = {}): ReadingNumbers => ({
+  pagesTotal: 200,
+  pagesRead: 30,
+  pagesRemaining: 170,
+  readingDays: 4,
+  ...changes,
+});
+
+const openBook = (id: number, title: string, changes: Partial<ReadingNumbers> = {}) => ({
+  id,
+  state: "open",
+  fromPage: 1,
+  toPage: 200,
+  createdAt: "2026-12-01T10:00:00Z",
+  book: { id: id + 10, title, authors: [], firstPage: 1, lastPage: 200 },
+  numbers: numbers(changes),
+});
+
+const goal = (id: number, name: string, changes: Partial<ReadingNumbers> = {}) => ({
+  id,
+  name,
+  dueDate: "2027-03-01",
+  state: "open",
+  createdAt: "2026-12-01T10:00:00Z",
+  numbers: numbers(changes),
+  readings: [],
+});
 
 /** What rendered, in order: the heading of a card frame, "picker", or "link" for a link card. */
 const rendered = vi.hoisted(() => ({ cards: [] as string[] }));
@@ -273,7 +309,9 @@ describe("dashboard cards", () => {
     expect(
       screen.queryByRole("region", { name: /Vokabeln|Lesefortschritt|Weiterlesen/ }),
     ).toBeNull();
-    expect(server.requests.filter((url) => /reading|vocab|notes|activity/.test(url))).toEqual([]);
+    expect(
+      server.requests.filter((url) => /reading|vocab|notes|activity|study-goals/.test(url)),
+    ).toEqual([]);
   });
 
   it("explain the first step to a new account, without zeros and without a notes card", async () => {
@@ -521,7 +559,12 @@ describe("return to the dashboard", () => {
   });
 
   it("keeps the personal answers of two accounts apart", async () => {
-    const server = newServer({ userId: 5, passes: { passes: [pass()] }, overview: JOHN_4_DONE });
+    const server = newServer({
+      userId: 5,
+      passes: { passes: [pass()] },
+      overview: JOHN_4_DONE,
+      readings: { readings: [openBook(1, "Institutio")] },
+    });
     const { client } = renderPage(server);
     await screen.findByText("Johannes 5");
     await loaded("Vokabeln");
@@ -529,9 +572,11 @@ describe("return to the dashboard", () => {
       .getQueryCache()
       .getAll()
       .map((query) => query.queryKey)
-      .filter(([area]) => ["reading", "vocab", "notes", "dashboard"].includes(String(area)));
+      .filter(([area]) =>
+        ["reading", "readings", "vocab", "notes", "dashboard"].includes(String(area)),
+      );
     expect(new Set(keys.map(([area]) => area))).toEqual(
-      new Set(["reading", "vocab", "notes", "dashboard"]),
+      new Set(["reading", "readings", "vocab", "notes", "dashboard"]),
     );
     for (const key of keys) expect(key).toContain(5);
   });
@@ -553,6 +598,18 @@ describe("renders of the page", () => {
       "Meine Notizen",
     ],
     ["Serie", ["dashboard"], { activity: activity([[5, 0]], [2, 2]) }, "Serie"],
+    [
+      "Meine Bücher",
+      ["readings", "list"],
+      { readings: { readings: [openBook(1, "Institutio", { pagesRead: 40 })] } },
+      "Meine Bücher",
+    ],
+    [
+      "Studienziel",
+      ["readings", "goals"],
+      { goals: { goals: [goal(3, "Examen", { pagesRead: 60 })] } },
+      "Studienziel bis 1. März 2027",
+    ],
   ])(
     "the answer of %s renders neither another card nor the picker nor the links",
     async (_, queryKey, answer, heading) => {
@@ -562,6 +619,8 @@ describe("renders of the page", () => {
         courses: { courses: [{ ...greek, due: 3 }] },
         notes: { total: 1, notes: [note("a", 24, "Geist")] },
         activity: activity([[5, 0]], [1, 2]),
+        readings: { readings: [openBook(1, "Institutio")] },
+        goals: { goals: [goal(3, "Examen")] },
       });
       const { client } = renderPage(server);
       await pickerLink();
@@ -577,6 +636,8 @@ describe("renders of the page", () => {
           "Serie",
           "Letzte 4 Wochen",
           "Meine Notizen",
+          "Meine Bücher",
+          "Studienziel bis 1. März 2027",
         ]),
       );
 
@@ -780,5 +841,147 @@ describe("activity", () => {
     server.activity = { ...ACTIVE, currentStreak: 3, pace: { ...PACE, finishMonth: "2028-01" } };
     await refresh();
     expect(new Set(rendered.cards)).toEqual(new Set(["Weiterlesen · Durchgang 1"]));
+  });
+});
+
+describe("books and study goal", () => {
+  afterEach(() => setCountSkippedDays(true));
+
+  const due = { on: "2027-03-01", pagesPerDay: 25, today: 10, overdueDays: 0 };
+  const speeds = {
+    perCalendarDay: { pages: 5, finishOn: "2027-03-04" },
+    perReadingDay: { pages: 9, finishOn: "2027-02-27" },
+  };
+  const absent = async () => {
+    await loaded("Lesefortschritt");
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Meine Bücher" })).toBeNull();
+      expect(screen.queryByRole("region", { name: /Studienziel/ })).toBeNull();
+    });
+  };
+
+  it("are absent without an open book or goal, also while loading", async () => {
+    const server = newServer({ readings: "pending", goals: "pending" });
+    renderPage(server);
+    await absent();
+    expect(server.requests.filter((url) => /book-readings|study-goals/.test(url))).toHaveLength(2);
+  });
+
+  it("are absent for someone without books", async () => {
+    const { client } = renderPage(newServer());
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await absent();
+  });
+
+  it("show up to three books with bar, pages and today's share or the overdue date", async () => {
+    renderPage(
+      newServer({
+        readings: {
+          readings: [
+            openBook(1, "Institutio", { due }),
+            openBook(2, "Confessiones", { due: { on: "2026-12-01", today: 0, overdueDays: 3 } }),
+            openBook(3, "Nachfolge"),
+            openBook(4, "Viertes"),
+          ],
+        },
+      }),
+    );
+    const books = await loaded("Meine Bücher");
+    const first = within(books).getByRole("link", { name: /Institutio/ });
+    expect(first).toHaveAttribute("href", "/books/11");
+    expect(text(first)).toContain("30 von 200 Seiten");
+    expect(text(first)).toContain("heute 10 von 25 Seiten");
+    expect(text(within(books).getByRole("link", { name: /Confessiones/ }))).toContain(
+      "Seit 3 Tagen fällig",
+    );
+    expect(within(books).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(books).getByRole("link", { name: "Alle Bücher" })).toHaveAttribute(
+      "href",
+      "/books",
+    );
+    expect(screen.queryByRole("region", { name: /Studienziel/ })).toBeNull();
+  });
+
+  it("show the goal due next that has pages left, with the forecast of the switch", async () => {
+    renderPage(
+      newServer({
+        goals: {
+          goals: [
+            goal(1, "Fertig", { pagesRead: 200, pagesRemaining: 0 }),
+            goal(3, "Examen", { due, ...speeds }),
+          ],
+        },
+      }),
+    );
+    const region = await loaded("Studienziel bis 1. März 2027");
+    expect(text(region)).toContain("Examen");
+    expect(text(region)).toContain("30 von 200 Seiten (15 %)");
+    expect(text(region)).toContain("25 Seiten pro Tag, heute 10 von 25 Seiten");
+    expect(text(region)).toContain(
+      "Bei diesem Tempo fertig am 4. März 2027, 3 Tage nach dem Termin",
+    );
+    expect(within(region).getByRole("link", { name: "Zum Studienziel" })).toHaveAttribute(
+      "href",
+      "/books/goals/3",
+    );
+    expect(screen.queryByRole("region", { name: "Meine Bücher" })).toBeNull();
+
+    act(() => setCountSkippedDays(false));
+    expect(text(region)).toContain(
+      "Bei diesem Tempo fertig am 27. Februar 2027, 2 Tage vor dem Termin",
+    );
+  });
+
+  it("word an overdue goal neutrally, and say when there is no forecast", async () => {
+    renderPage(
+      newServer({
+        goals: {
+          goals: [
+            goal(3, "Examen", {
+              due: { on: "2027-03-01", today: 0, overdueDays: 2 },
+              noForecast: "tooFewReadingDays",
+            }),
+          ],
+        },
+      }),
+    );
+    const region = await loaded("Studienziel bis 1. März 2027");
+    expect(text(region)).toContain(
+      "Seit 2 Tagen fällig. Termin war der 1. März 2027, offen sind 170 Seiten.",
+    );
+    expect(text(region)).toContain("Noch keine Prognose");
+  });
+
+  it("keep the first goal when all pages of every one are read", async () => {
+    renderPage(
+      newServer({
+        goals: { goals: [goal(1, "Fertig", { pagesRead: 200, pagesRemaining: 0 })] },
+      }),
+    );
+    const region = await loaded("Studienziel bis 1. März 2027");
+    expect(text(region)).toContain("Alle Seiten sind gelesen.");
+  });
+
+  it("offer to load again after an error", async () => {
+    const server = newServer({ readings: "error", goals: "error" });
+    renderPage(server);
+    const books = await loaded("Meine Bücher");
+    const study = await loaded("Studienziel");
+    expect(within(study).getByRole("button", { name: "Erneut versuchen" })).toBeInTheDocument();
+    server.readings = { readings: [openBook(1, "Institutio")] };
+    await userEvent.click(within(books).getByRole("button", { name: "Erneut versuchen" }));
+    expect(await screen.findByRole("link", { name: /Institutio/ })).toBeInTheDocument();
+  });
+
+  it("show the new numbers after pages were recorded elsewhere", async () => {
+    const server = newServer({
+      readings: { readings: [openBook(1, "Institutio", { due: { ...due, today: 0 } })] },
+    });
+    const { router } = renderPage(server);
+    await screen.findByText("heute 0 von 25 Seiten");
+    await act(() => router.navigate("/books/11"));
+    server.readings = { readings: [openBook(1, "Institutio", { due, pagesRead: 40 })] };
+    await act(() => router.navigate("/bible"));
+    expect(await screen.findByText("heute 10 von 25 Seiten")).toBeInTheDocument();
   });
 });
