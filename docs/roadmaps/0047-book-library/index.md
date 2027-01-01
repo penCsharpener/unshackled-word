@@ -20,7 +20,7 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 Approved by the maintainer (2027-01-01), including the component `CreatablePicker`. The form is one page with the three sections ISBN, book, pages (variant A of the click dummy). Implementation started.
 
 - 0047.1 done (0.32.0). `Isbn` now lives in `Domain/Models/Publications`. `CreatedByUserId` is required in the library tables. Left to the services: year range, at least one author, entries inside the range of their reading.
-- 0047.3f drafted, waiting for the maintainer's approval. Open there: a book already read that is added to a goal, wording for reading a book again, finishing and deleting a goal.
+- 0047.3f approved (2027-01-01) with two changes, see [02-decisions.md](02-decisions.md).
 - 0047.2 done (0.32.1). Added limits: 20 authors and 10 ISBNs per book. The search also finds a partly typed ISBN (4 digits or more). Names that start with the typed text come first in the dropdowns. The own reading in `GET library/books/{id}` comes with 0047.4.
 - 0047.2f1 done (0.32.2). Deviations from the click dummy: a known ISBN shows under its own field, Tab leaves a dropdown without choosing, a toast and the book page replace the screen "Buch gespeichert". The tick for "Meine Bücher" comes with 0047.4f.
 - 0047.2f2 done (0.32.3). `/books` shows only the library until 0047.4f adds the tabs; the book page shows the book data without progress.
@@ -28,4 +28,3 @@ Approved by the maintainer (2027-01-01), including the component `CreatablePicke
 - 0047.5 and 0047.6 (backend) done (0.32.5, one commit because they share the class `BookProgress`). The numbers sit under `numbers`, with `readingDays` and `noForecast` in addition to [06-api.md](06-api.md); `GET` needs `timeZone`. With one or two reading days the speeds are shown without a date.
 - 0047.9 (backend) done (0.32.6). Own endpoints `library/{authors,publishers}/all` list everything in pages for maintainers, and `merge-preview` gives the numbers for the dialog (readings, not distinct readers). A merge may give a book more than 10 ISBNs; the next edit then has to remove some.
 - 0047.9f done (0.32.7). The two entries can be swapped in the merge dialog; the admin log shows changed fields of library entries as "old → new".
-- Waiting for approval of [click-dummy-reading.html](click-dummy-reading.html): 0047.4f, 0047.5f, 0047.6f, 0047.7, 0047.7f, 0047.8f, and the review 0047.10 after them.

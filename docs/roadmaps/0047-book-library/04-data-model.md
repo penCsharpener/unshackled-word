@@ -24,7 +24,7 @@ LibraryPublishers 1 ── n LibraryBooks n ── n LibraryAuthors   (LibraryBo
 
 - **Foreign keys without cascade** from `BookReadings` to `LibraryBooks`, and from books to authors and publishers: an entry in use cannot be deleted, not even by mistake.
 - **Calculated numbers are not stored.** They come from the entries each time; a user has at most a few hundred.
-- **A goal points to readings, not to books,** so a second reading of a book starts at zero in a new goal. Adding a book to a goal that has no open reading creates one.
+- **A goal points to readings, not to books,** so reading a book again does not change a goal that holds the earlier reading. Adding a book takes the user's open reading; without one the latest reading if it is finished (the book counts as read); otherwise a new reading is created.
 - **Entries may overlap.** What counts is decided in [05-progress-and-forecast.md](05-progress-and-forecast.md), not by a constraint.
 
 ## Merging

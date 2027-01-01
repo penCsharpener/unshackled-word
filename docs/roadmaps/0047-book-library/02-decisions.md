@@ -6,6 +6,9 @@
 - A library entry is changed by **its creator and by maintainers**; maintainers also merge duplicates. An entry in use cannot be deleted.
 - A study goal counts the **combined pages** of its books, in any order.
 - The library is for **signed-in users only**.
+- The draft [click-dummy-reading.html](click-dummy-reading.html) is approved with two changes:
+  - A book **already read counts as read** when it is added to a goal. "Nochmal lesen" on the book page starts a new reading at zero.
+  - A goal can be **finished, given up, reopened and deleted**; only deleting asks for confirmation. None of this changes the readings of its books.
 - The form shows **everything on one page**, in the three sections ISBN, book, pages.
 - The new component `CreatablePicker` is approved.
 - A book can be **marked as read**: it then stands at 100 % with all pages read, whatever was recorded.

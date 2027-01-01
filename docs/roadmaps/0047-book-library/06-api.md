@@ -14,7 +14,7 @@ Contracts in `Domain.WebApi/Books/`, services in `Application/Features/Books/`, 
 | `GET api/book-readings?state=&timeZone=` | Own readings with numbers |
 | `POST`, `PUT`, `DELETE api/book-readings[/{id}]` | Start, page range, due date, state; `POST` with `"state": "finished"` marks a book as read that was never started, `PUT` marks or reopens (409 if another reading of the book is open) |
 | `POST`, `PUT`, `DELETE api/book-readings/{id}/entries[/{entryId}]` | Page range with date; answers with the new numbers |
-| `GET`, `POST`, `PUT`, `DELETE api/study-goals[/{id}]` | Goals with numbers; `PUT` replaces the list of books |
+| `GET`, `POST`, `PUT`, `DELETE api/study-goals[/{id}]` | Goals with numbers (`timeZone` as for readings); `PUT` replaces name, due date, state and the list of books |
 
 Numbers, the same shape for a reading and a goal:
 

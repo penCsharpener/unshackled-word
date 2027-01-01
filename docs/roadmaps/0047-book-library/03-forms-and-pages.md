@@ -1,6 +1,6 @@
 # 0047 · Forms and pages
 
-Draft of the form: [click-dummy.html](click-dummy.html). The other pages get their own draft in row 0047.3f.
+Draft of the form: [click-dummy.html](click-dummy.html). Draft of the other pages: [click-dummy-reading.html](click-dummy-reading.html), approved with the two changes in [02-decisions.md](02-decisions.md), which the file itself does not show.
 
 ## Form "Buch hinzufügen"
 
@@ -27,7 +27,8 @@ Draft of the form: [click-dummy.html](click-dummy.html). The other pages get the
 | `/books` | Tabs "Meine Bücher", "Studienziele", "Bibliothek" (`?tab=`); the library has search over title, author, publisher and ISBN |
 | `/books/new`, `/books/:id/edit` | The form |
 | `/books/:id` | Book data, description, "Lesen beginnen" and "Als gelesen markieren"; for a started book the progress, numbers, form for a page range, list of entries |
-| `/books/goals/:id` | Goal with due date, its books and the numbers over all |
+| `/books/goals/new`, `/books/goals/:id/edit` | Name, due date, at least one book |
+| `/books/goals/:id` | Goal with due date, its books and the numbers over all; finish, give up, reopen, delete |
 | `/edit/library` | Maintainers: authors, publishers and books with number of uses, correct and merge |
 
 **Recording pages:** "Von" is filled with the first unread page after the last entry, so normally only "Bis" is typed. Date defaults to today and can lie in the past, not in the future. Entries can be changed and deleted.
