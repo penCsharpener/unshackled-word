@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesen und Studienziele: Klick-Dummy (Roadmap 0047)</title>
+<style>
+/* Tokens copied from the dummies of roadmaps 0046 and 0047 (src/UnshackledWord.Web/src/styles); only --error is an approximation. All entries are sample data. */
+:root { color-scheme: light;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --bg: oklch(0.99 0.004 85); --surface: oklch(1 0 0); --muted: oklch(0.96 0.006 85);
+  --fg: oklch(0.22 0.01 60); --fg-muted: oklch(0.48 0.01 60); --border: oklch(0.88 0.008 80);
+  --accent: oklch(0.42 0.1 30); --accent-fg: oklch(0.99 0.004 85); --focus: oklch(0.6 0.15 250);
+  --read: oklch(0.5 0.1 165); --empty: oklch(0.9 0.006 80); --error: oklch(0.5 0.18 25); }
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: oklch(0.18 0.008 60); --surface: oklch(0.22 0.01 60); --muted: oklch(0.27 0.012 60);
+  --fg: oklch(0.94 0.005 85); --fg-muted: oklch(0.7 0.01 70); --border: oklch(0.34 0.012 60);
+  --accent: oklch(0.78 0.1 50); --accent-fg: oklch(0.2 0.01 60); --focus: oklch(0.72 0.14 250);
+  --read: oklch(0.74 0.11 165); --empty: oklch(0.3 0.01 60); --error: oklch(0.74 0.14 25); }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 var(--font-sans); overflow-wrap: anywhere; }
+button, input, select { font: inherit; color: inherit; } button { cursor: pointer; } a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } h1:focus { outline: none; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; } ul, ol { padding: 0; list-style: none; }
+.demo { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem 1rem; background: var(--fg); color: var(--bg); font-size: .875rem; }
+.demo select, .demo button { background: transparent; border: 1px solid currentColor; border-radius: .25rem; padding: .125rem .5rem; max-width: 100%; }
+.demo option { color: #000; background: #fff; } .demo label { display: inline-flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+header.app { display: flex; justify-content: space-between; align-items: center; height: 3rem; padding: 0 1rem; background: var(--muted); font-family: var(--font-scripture); font-weight: 600; } header.app a { text-decoration: none; }
+main { max-width: 72rem; margin: 0 auto; padding: 2rem 1rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } main.narrow { max-width: 44rem; }
+h1 { font: 600 2.25rem/1.2 var(--font-scripture); } h2 { font-size: 1.125rem; font-weight: 600; } h3 { font-size: 1rem; font-weight: 600; }
+.lead, .hint { color: var(--fg-muted); } .lead { margin-top: .5rem; } .hint { font-size: .875rem; }
+.top { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; } .top > div:first-child { min-width: 0; flex: 1 1 18rem; }
+.back { font-size: .875rem; color: var(--fg-muted); display: inline-block; margin-bottom: .5rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: 1rem; display: grid; gap: 1rem; min-width: 0; align-content: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
+.cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+.tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .5rem 1rem; color: var(--fg-muted); white-space: nowrap; } .tabs :focus-visible { outline-offset: -2px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-color: var(--accent); font-weight: 600; }
+.big { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+.bar { width: 100%; height: .5rem; background: var(--empty); border-radius: .25rem; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--read); } .bar.tall { height: .75rem; border-radius: .375rem; }
+.facts { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); border-top: 1px solid var(--border); padding-top: 1rem; }
+.facts > div { display: grid; gap: .25rem; align-content: start; justify-items: start; min-width: 0; }
+.field { display: grid; gap: .25rem; min-width: 0; align-content: start; } .field > label { font-size: .875rem; font-weight: 600; }
+input:not([type=checkbox]) { width: 100%; min-width: 0; min-height: 2.5rem; padding: .375rem .75rem; background: var(--bg); border: 1px solid var(--border); border-radius: .375rem; } input:disabled { opacity: .5; }
+[aria-invalid="true"] { border-color: var(--error) !important; } .err { color: var(--error); font-size: .875rem; }
+form { display: grid; gap: 1rem; min-width: 0; } .row { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr 1.5fr; align-items: start; } .half { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; align-items: start; }
+.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border: 1px solid var(--border); border-radius: .375rem; padding: .375rem .75rem; background: var(--surface); min-height: 2.5rem; }
+.btn:hover { background: var(--muted); } .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); } .btn.ghost { border-color: transparent; background: none; } .btn.ghost:hover { background: var(--muted); } .btn.icon { min-width: 2.5rem; padding: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.notice { background: var(--muted); border-left: 3px solid var(--accent); border-radius: .25rem; padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.edit { border: 1px solid var(--accent); border-radius: .5rem; padding: 1rem; background: var(--bg); width: 100%; }
+.check { display: flex; gap: .5rem; align-items: flex-start; } .check input { flex: none; width: 1.25rem; height: 1.25rem; margin: .125rem 0 0; accent-color: var(--accent); }
+.switch { display: inline-flex; gap: .75rem; align-items: center; background: none; border: 0; padding: .5rem 0; text-align: left; justify-self: start; }
+.switch i { flex: none; width: 2.5rem; height: 1.5rem; border-radius: 1rem; background: var(--fg-muted); padding: .1875rem; } .switch i::before { content: ""; display: block; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--surface); transition: transform .15s; }
+.switch[aria-checked="true"] i { background: var(--accent); } .switch[aria-checked="true"] i::before { transform: translateX(1rem); }
+.badge { font-size: .75rem; border: 1px solid var(--border); border-radius: 1rem; padding: .125rem .625rem; color: var(--fg-muted); white-space: nowrap; }
+.days { display: grid; gap: 1rem; } .days h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; } .days h3 .hint { font-weight: 400; }
+.entry { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; border-top: 1px solid var(--border); margin-top: .25rem; padding-top: .25rem; min-height: 2.75rem; } .entry > span { flex: 1 1 9rem; }
+.items { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); }
+.item { display: grid; gap: .5rem; align-content: start; background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: .75rem 1rem; text-decoration: none; min-width: 0; } a.item:hover { background: var(--muted); }
+.item b, .mini b { font-weight: 600; } .split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.empty { justify-items: start; padding: 2rem 1rem; }
+dl.data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem; font-size: .875rem; } dt { color: var(--fg-muted); }
+.combo { position: relative; } .list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + .25rem); background: var(--surface); border: 1px solid var(--border); border-radius: .375rem; max-height: 18rem; overflow: auto; box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .15); }
+.list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .5rem .75rem; cursor: pointer; } .list li[aria-selected="true"], .list li:hover { background: var(--muted); } .list .none { color: var(--fg-muted); cursor: default; }
+.picked { display: grid; gap: .5rem; } .picked:empty { display: none; } .picked li { display: flex; align-items: center; gap: .25rem; border: 1px solid var(--border); border-radius: .375rem; padding-left: .75rem; background: var(--bg); } .picked span { flex: 1; min-width: 0; padding: .375rem 0; } .picked .hint { padding: 0; }
+.now { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); } .now .card { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; } .now .btn { margin-top: auto; } .now .wide { grid-column: span 2; } .now .full { grid-column: 1 / -1; } .ref { font-family: var(--font-scripture); }
+.mini { width: 100%; display: grid; gap: .75rem; } .mini a { display: grid; gap: .25rem; text-decoration: none; border-radius: .25rem; } .mini a:hover b { text-decoration: underline; }
+.rest { border: 1px dashed var(--border); border-radius: .5rem; padding: 1rem; color: var(--fg-muted); font-size: .875rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 60rem) { .cols, .now { grid-template-columns: minmax(0, 1fr); } .now .wide { grid-column: auto; } }
+@media (max-width: 40rem) { h1 { font-size: 1.75rem; } .row { grid-template-columns: 1fr 1fr; } .row > :nth-child(3) { grid-column: 1 / -1; } .tabs button { padding: .5rem .625rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="demo"><strong>Klick-Dummy</strong>
+  <label>Ansicht <select id="view"><option value="#/books">Meine Bücher</option><option value="#/books?tab=goals">Studienziele</option><option value="#/books?tab=library">Bibliothek</option><option value="#/books/1">Buchseite</option><option value="#/books/goals/1">Studienziel</option><option value="#/books/goals/new">Neues Studienziel</option><option value="#/bible">Dashboard</option></select></label>
+  <label>Zustand der Buchseite <select id="state"><option value="">–</option><option value="1">Begonnen (Rechenbeispiel)</option><option value="5">Nicht begonnen</option><option value="2">Zu wenige Tage für eine Prognose</option><option value="3">Termin überschritten</option><option value="4">Als gelesen markiert</option><option value="6">Aufgegeben</option></select></label>
+  <label><input type="checkbox" id="empty"> Ohne eigene Bücher</label>
+  <button type="button" id="reset">Zurücksetzen</button><button type="button" id="theme">Hell / Dunkel</button>
+  <span>Beispieldaten, erfundene Bücher, nichts wird gespeichert. „Heute“ ist Donnerstag, der 7. Januar 2027. Adresse: <code id="addr"></code></span></div>
+<header class="app"><a href="#/bible">Unshackled Word ▾</a><span aria-hidden="true">⌕ &nbsp; ☰</span></header>
+<main id="main"></main>
+<div class="sr" id="live" role="status"></div>
+<script>
+/* BookProgress: begin (rules of 05-progress-and-forecast.md, no DOM) */
+const dayNo = (iso) => Date.parse(`${iso}T00:00:00Z`) / 864e5, isoDay = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+// One reading: entries "vorher gelesen" (day null) come first, then by day; only pages nobody counted before are new.
+function progress(r) {
+  const seen = new Set(), byDay = new Map();
+  for (const e of [...r.entries].sort((a, b) => (a.day ?? "").localeCompare(b.day ?? ""))) {
+    let n = 0;
+    for (let p = Math.max(e.from, r.from); p <= Math.min(e.to, r.to); p++) if (!seen.has(p)) { seen.add(p); n++; }
+    if (e.day && n) byDay.set(e.day, (byDay.get(e.day) ?? 0) + n);
+  }
+  const total = r.to - r.from + 1;
+  return { total, recorded: seen.size, read: r.state === "finished" ? total : seen.size, byDay, seen };
+}
+// Numbers over one or several readings; a goal passes its readings without the given-up ones.
+function numbers(readings, due, today) {
+  const t = dayNo(today), sum = new Map(); let total = 0, read = 0;
+  for (const p of readings.map(progress)) { total += p.total; read += p.read; for (const [d, n] of p.byDay) sum.set(dayNo(d), (sum.get(dayNo(d)) ?? 0) + n); }
+  const left = total - read, newToday = sum.get(t) ?? 0;
+  const start = Math.max(t - 27, Math.min(...sum.keys())), end = newToday ? t : t - 1, inWindow = [...sum].filter(([d]) => d >= start && d <= end);
+  const pages = inWindow.reduce((a, [, n]) => a + n, 0), active = inWindow.length, span = active ? end - start + 1 : 0;
+  const limit = `${+today.slice(0, 4) + 10}${today.slice(4)}`;
+  const speed = (days) => {
+    if (!active) return { pages: 0, missing: true };
+    const out = { pages: pages / days }; if (!left) return out; if (active < 3) return { ...out, missing: true };
+    const n = Math.ceil((left * days) / pages), on = isoDay(t + n); return on > limit ? { ...out, far: true } : { ...out, days: n, on };
+  };
+  const until = due ? dayNo(due) - t : 0;
+  return { total, read, left, pct: total ? Math.floor((read / total) * 100) : 0, newToday, active, span, calendar: speed(span), reading: speed(active),
+    due: !due ? null : until < 0 ? { on: due, overdue: -until } : { on: due, until, perDay: Math.ceil((left + newToday) / (until + 1)), today: newToday } };
+}
+// First unread page after the last entry, else the first unread page at all, else null.
+function nextPage(r) {
+  const { seen } = progress(r), last = r.entries.reduce((a, e) => (!a || (e.day ?? "") >= (a.day ?? "") ? e : a), null);
+  for (const from of [last ? Math.max(last.to + 1, r.from) : r.from, r.from]) for (let p = from; p <= r.to; p++) if (!seen.has(p)) return p;
+  return null;
+}
+/* BookProgress: end */
+
+/* Sample data */
+const TODAY = "2027-01-07";
+const BOOKS = [
+  [1, "Grundriss der Glaubenslehre", "Ein Beispielbuch", "Muster, Johann", "Beispielverlag", 2019, "2.", 300, "9780000000002", "Ordnet die Hauptthemen der Dogmatik und führt zu jedem die wichtigsten Bibelstellen an."],
+  [2, "Musterbuch der Kirchengeschichte", "", "Beispiel, Anton", "Musterhaus", 2011, "", 240, "", "Kurzer Gang von den Aposteln bis ins 19. Jahrhundert."],
+  [3, "Einführung in die Auslegung", "", "Probe, Karl; Muster, Johann", "Verlag am Testplatz", 2004, "3.", 200, "", "Grundregeln der Auslegung mit Übungen."],
+  [4, "Kleine Psalmenkunde", "", "Vorlage, Ernst", "Beispielverlag", 1998, "", 180, "", "Aufbau und Gattungen der Psalmen."],
+  [5, "Handbuch der Bibelkunde", "Altes und Neues Testament", "Beispiel, Anton", "Musterhaus", 2021, "1.", 420, "", "Inhalt und Aufbau aller biblischen Bücher auf je wenigen Seiten."],
+  [6, "Briefe aus einem Landpfarrhaus", "", "Entwurf, Wilhelm", "", 1887, "", 260, "", ""],
+  [7, "Die Sprache der Propheten", "", "Probe, Karl", "Verlag am Testplatz", 2015, "", 150, "", "Bilder und Redeformen der Schriftpropheten."],
+].map(([id, title, subtitle, authors, publisher, year, edition, last, isbn, desc]) => ({ id, title, subtitle, authors, publisher, year, edition, first: 1, last, isbn, desc }));
+let db, ids, ui = {}, route = {}, draft = null, skipped = true;
+const entries = (s) => s.split(" ").filter(Boolean).map((x) => { const [day, from, to] = x.split("/"); return { id: ++ids, day: day === "-" ? null : day, from: +from, to: +to }; });
+function seed() {
+  ids = 100; const r = (id, book, to, due, state, closed, e) => ({ id, book, from: 1, to, due, state, closed, entries: entries(e) });
+  db = $("empty").checked ? { readings: [], goals: [] } : {
+    readings: [
+      r(1, 1, 300, "2027-01-16", "open", null, "2027-01-04/1/20 2027-01-06/21/50 2027-01-07/41/60"),
+      r(2, 2, 240, "2027-02-28", "open", null, "2027-01-05/1/15 2027-01-06/16/30"),
+      r(3, 3, 200, "2027-01-04", "open", null, "-/1/40 2026-12-20/41/80 2026-12-27/81/130 2027-01-02/131/170"),
+      r(4, 4, 180, null, "finished", "2027-01-02", "2026-12-14/1/40 2026-12-16/41/80 2026-12-19/81/120"),
+      r(6, 6, 260, null, "abandoned", "2026-11-20", "2026-11-10/1/30 2026-11-12/31/48"),
+      r(7, 7, 150, "2027-04-15", "open", null, ""),
+    ],
+    goals: [{ id: 1, name: "Prüfung Dogmatik", due: "2027-02-15", readings: [1, 2, 4] }, { id: 2, name: "Lesekreis im Frühjahr", due: "2027-03-31", readings: [7, 6] }],
+  };
+}
+
+/* Helpers */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (n) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+const count = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`, pagesOf = (n) => count(n, "Seite", "Seiten"), days = (n) => count(n, "Tag", "Tagen");
+const date = (iso, o = { day: "numeric", month: "long", year: "numeric" }) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("de-DE", { ...o, timeZone: "UTC" });
+const rel = (n) => (n === 0 ? "heute" : n === 1 ? "morgen" : `in ${days(n)}`);
+const book = (id) => BOOKS.find((b) => b.id === id), reading = (id) => db.readings.find((r) => r.id === id);
+const readingOf = (bookId) => { const all = db.readings.filter((r) => r.book === bookId); return all.find((r) => r.state === "open") ?? all.at(-1); };
+const goalNumbers = (g) => numbers(g.readings.map(reading).filter((r) => r.state !== "abandoned"), g.due, TODAY), own = (r) => numbers([r], r.due, TODAY);
+const lastDay = (r) => r.entries.reduce((a, e) => ((e.day ?? "") > a ? e.day : a), "");
+const bar = (pct, label, tall) => `<div class="bar ${tall ? "tall" : ""}" ${label ? `role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, pct)}" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><i style="width:${Math.min(100, pct)}%"></i></div>`;
+const field = (id, label, attrs, hint = "") => `<div class="field"><label for="${id}">${label}</label><input id="${id}" ${attrs} aria-describedby="${id}Err${hint ? ` ${id}Hint` : ""}"><span class="err" id="${id}Err" hidden></span>${hint ? `<span class="hint" id="${id}Hint">${hint}</span>` : ""}</div>`;
+function setErr(id, msg) { $(id).setAttribute("aria-invalid", !!msg); $(`${id}Err`).hidden = !msg; $(`${id}Err`).textContent = msg || ""; return !msg; }
+function firstErr(form) { form.querySelector('[aria-invalid="true"]')?.focus(); }
+const STATE = { open: "Angefangen", finished: "Gelesen", abandoned: "Aufgegeben" };
+const dueText = (n) => (!n.due || !n.left ? "" : n.due.overdue ? `Seit ${days(n.due.overdue)} fällig` : `heute ${fmt(n.due.today)} von ${pagesOf(n.due.perDay)}`);
+const main = () => (skipped ? "calendar" : "reading");
+
+/* Numbers of a book or a goal: bar, speed, forecast, due date */
+function forecast(n, withDue) {
+  const f = n[main()], other = n[skipped ? "reading" : "calendar"];
+  if (!n.left) return `<span>Alle Seiten sind gelesen.</span>`;
+  if (f.missing) return `<span>Noch keine Prognose</span><span class="hint">Dafür braucht es drei Lesetage in den letzten vier Wochen, bisher ${["gibt es keinen", "ist es einer", "sind es zwei"][n.active]}.</span>`;
+  if (f.far) return `<span>Kein Datum</span><span class="hint">Bei diesem Tempo liegt das Ende mehr als zehn Jahre entfernt.</span>`;
+  const gap = n.due && !n.due.overdue && withDue ? n.due.until - f.days : null;
+  return `<span class="big">${rel(f.days)}</span><span>fertig am ${date(f.on)}${gap === null ? "" : gap === 0 ? ", genau zum Termin" : `, ${count(Math.abs(gap), "Tag", "Tage")} ${gap > 0 ? "vor" : "nach"} dem Termin`}</span>
+    <span class="hint">${skipped ? "Bei diesem Tempo, wenn du weiterliest wie bisher" : "Bei diesem Tempo, wenn du ab jetzt jeden Tag liest"} (aus ${n.active} Lesetagen).</span>
+    ${other.on ? `<span class="hint">${skipped ? "Wenn du ab jetzt jeden Tag liest" : "Wenn du weiterliest wie bisher"}: ${rel(other.days)}, am ${date(other.on, { day: "numeric", month: "long" })}.</span>` : ""}`;
+}
+function numbersCard(n, extra = "", dueButton = "") {
+  const f = n[main()], other = n[skipped ? "reading" : "calendar"], unit = (cal) => (cal ? "pro Kalendertag" : "pro Lesetag"), d = n.due;
+  return `<section class="card" aria-labelledby="pH"><h2 id="pH">Fortschritt</h2>
+    <div class="stack" style="gap:.5rem"><div class="split"><span class="big">${fmt(n.read)} von ${pagesOf(n.total)} gelesen</span><span class="big">${n.pct} %</span></div>${bar(n.pct, "Gelesene Seiten", true)}<span class="hint">${n.left ? `Noch ${pagesOf(n.left)}` : "Keine Seite mehr offen"}</span></div>${extra}
+    <div class="facts">
+      <div><h3 class="hint">Tempo</h3>${n.active ? `<span class="big">${pagesOf(Math.round(f.pages * 10) / 10)}</span><span>${unit(skipped)}</span><span class="hint">${pagesOf(Math.round(other.pages * 10) / 10)} ${unit(!skipped)}</span>` : `<span>Noch kein Tempo</span><span class="hint">In den letzten vier Wochen sind keine neuen Seiten eingetragen.</span>`}</div>
+      <div><h3 class="hint">Prognose</h3>${forecast(n, true)}</div>
+      <div><h3 class="hint">Termin</h3>${!d ? `<span>Kein Termin</span><span class="hint">Mit einem Termin siehst du, wie viele Seiten pro Tag dafür nötig sind.</span>` : !n.left ? `<span>${date(d.on)}</span>` : d.overdue ? `<span class="big">Seit ${days(d.overdue)} fällig</span><span>Termin war der ${date(d.on)}, offen ${n.left === 1 ? "ist" : "sind"} ${pagesOf(n.left)}.</span>` : `<span class="big">${pagesOf(d.perDay)} pro Tag</span><span>bis ${date(d.on)}, ${rel(d.until)}</span><span>heute ${fmt(d.today)} von ${pagesOf(d.perDay)}</span>${bar((d.today / d.perDay) * 100)}`}${dueButton}</div>
+    </div>${ui.edit === "due" ? dueForm() : ""}
+    <button type="button" class="switch" role="switch" id="skipped" aria-checked="${skipped}" data-act="skipped"><i aria-hidden="true"></i><span>Ausgelassene Tage mitzählen</span></button></section>`;
+}
+const dueForm = () => { const r = readingOf(route.id); return `<form class="edit" data-form="due" novalidate>${field("due", "Termin", `type="date" min="${TODAY}" value="${r.due ?? ""}"`, "Bis zu diesem Tag möchtest du fertig sein.")}<div class="actions"><button class="btn primary">Termin speichern</button>${r.due ? `<button type="button" class="btn" data-act="dueOff">Termin entfernen</button>` : ""}<button type="button" class="btn ghost" data-act="cancel" data-back="dueBtn">Abbrechen</button></div></form>`; };
+
+/* Book page */
+function entryFields(p, e) {
+  return `<div class="row">${field(`${p}From`, "Von Seite", `inputmode="numeric" autocomplete="off" value="${e.from ?? ""}"`)}${field(`${p}To`, "Bis Seite", `inputmode="numeric" autocomplete="off" value="${e.to ?? ""}"`)}${field(`${p}Day`, "Datum", `type="date" max="${TODAY}" value="${e.day ?? TODAY}" ${e.day === null ? "disabled" : ""}`)}</div>
+    <label class="check"><input type="checkbox" id="${p}Before" data-before="${p}" ${e.day === null ? "checked" : ""}><span>Vorher gelesen<br><span class="hint">Die Seiten zählen als gelesen, aber nicht für das Tempo.</span></span></label>`;
+}
+function checkRange(p, lo, hi, what) {
+  const a = $(`${p}From`).value.trim(), b = $(`${p}To`).value.trim(), num = (x) => /^\d{1,5}$/.test(x), inside = (x) => +x >= lo && +x <= hi;
+  const msg = (x) => (!x ? "Bitte eine Seite eingeben." : !num(x) ? "Bitte nur Ziffern eingeben." : !inside(x) ? `${what} ${lo} bis ${hi}.` : "");
+  const ok1 = setErr(`${p}From`, msg(a)), ok2 = setErr(`${p}To`, msg(b) || (ok1 && +b < +a ? "Liegt vor der ersten Seite." : ""));
+  return ok1 && ok2 ? { from: +a, to: +b } : null;
+}
+function readEntry(p, r) {
+  const range = checkRange(p, r.from, r.to, "Deine Seiten gehen von"), before = $(`${p}Before`).checked, day = $(`${p}Day`).value;
+  const ok = setErr(`${p}Day`, before ? "" : !day ? "Bitte ein Datum eingeben." : day > TODAY ? "Das Datum liegt in der Zukunft." : "");
+  return range && ok ? { ...range, day: before ? null : day } : null;
+}
+function entryList(r) {
+  const p = progress(r), open = r.state === "open", groups = [...new Set(r.entries.map((e) => e.day))].sort((a, b) => (b ?? "").localeCompare(a ?? ""));
+  const line = (e) => { const name = `Seiten ${e.from} bis ${e.to}`, out = e.from < r.from || e.to > r.to;
+    return ui.edit === e.id ? `<li><form class="edit" data-form="entry" data-id="${e.id}" novalidate aria-label="Eintrag ändern">${entryFields("e", e)}<div class="actions"><button class="btn primary">Änderung speichern</button><button type="button" class="btn ghost" data-act="cancel" data-back="edit${e.id}">Abbrechen</button></div></form></li>`
+      : `<li class="entry"><span>${e.from === e.to ? `Seite ${e.from}` : name}${out ? ` <span class="hint">(zählt nur innerhalb deiner Seiten)</span>` : ""}</span>${open ? `<button type="button" class="btn ghost" id="edit${e.id}" data-act="edit" data-id="${e.id}" aria-label="${name} ändern">Ändern</button><button type="button" class="btn ghost" data-act="del" data-id="${e.id}" aria-label="${name} löschen">Löschen</button>` : ""}</li>`; };
+  return `<section class="card" aria-labelledby="eH"><h2 id="eH">Einträge</h2>${groups.length ? `<div class="days">${groups.map((d) => { const n = p.byDay.get(d) ?? 0;
+    return `<div><h3><span>${d ? `${date(d, { weekday: "long", day: "numeric", month: "long" })}${d === TODAY ? " (heute)" : ""}` : "Vorher gelesen"}</span><span class="hint">${d ? (n ? count(n, "neue Seite", "neue Seiten") : "keine neuen Seiten") : "ohne Datum"}</span></h3><ul>${r.entries.filter((e) => e.day === d).reverse().map(line).join("")}</ul></div>`; }).join("")}</div>` : `<p class="hint">Noch nichts eingetragen.</p>`}</section>`;
+}
+function viewBook(b) {
+  const r = readingOf(b.id), n = r && own(r), p = r && progress(r), open = r?.state === "open", full = open && !n.left, rows = [["Autoren", b.authors], ["Verlag", b.publisher], ["Jahr", b.year], ["Auflage", b.edition], ["Seiten", `${b.first} bis ${b.last}`], ["ISBN", b.isbn]].filter((x) => x[1]);
+  const mark = `<button type="button" class="btn ${full ? "primary" : ""}" data-act="finish">Als gelesen markieren</button>`, reopen = `<button type="button" class="btn" id="reopen" data-act="reopen">Wieder öffnen</button>`;
+  const msg = ui.msg ? `<div class="notice"><span>${esc(ui.msg)}</span>${ui.undo ? `<button type="button" class="btn" id="undo" data-act="undo">Rückgängig</button>` : ""}</div>` : "";
+  const next = open ? nextPage(r) : null;
+  const left = !r ? `<section class="card"><h2>Noch nicht begonnen</h2><p>Das Buch hat ${pagesOf(b.last - b.first + 1)}. Wenn du beginnst, trägst du ein, welche Seiten du gelesen hast, und siehst dein Tempo und eine Prognose.</p><div class="actions"><button type="button" class="btn primary" data-act="start">Lesen beginnen</button>${mark}</div><p class="hint">Hast du das Buch schon früher gelesen, markiere es einfach als gelesen.</p></section>`
+    : open ? `${numbersCard(n, full ? `<div class="notice"><span>Alle Seiten sind eingetragen. Möchtest du das Buch als gelesen markieren?</span>${mark}</div>` : "", ui.edit === "due" ? "" : `<button type="button" class="btn" id="dueBtn" data-act="edit" data-id="due">${r.due ? "Termin ändern" : "Termin setzen"}</button>`)}
+      <section class="card" aria-labelledby="nH"><h2 id="nH">Seiten eintragen</h2><form data-form="add" novalidate>${entryFields("n", { from: next, day: TODAY })}<div class="actions"><button class="btn primary">Eintragen</button></div></form></section>${entryList(r)}`
+    : `<section class="card" aria-labelledby="pH"><h2 id="pH">Fortschritt</h2><div class="split"><span class="big">${fmt(n.read)} von ${pagesOf(n.total)} gelesen</span><span class="big">${n.pct} %</span></div>${bar(n.pct, "Gelesene Seiten", true)}
+      <p>${r.state === "finished" ? `Als gelesen markiert am ${date(r.closed)}. ${p.recorded ? `Eingetragen ${p.recorded === 1 ? "ist" : "sind"} ${pagesOf(p.recorded)}, die Einträge bleiben erhalten.` : "Einzelne Seiten sind nicht eingetragen."}` : `Aufgegeben am ${date(r.closed)}. Die gelesenen Seiten bleiben erhalten, Prognose und Termin entfallen.`}</p>
+      <div class="actions">${reopen}${r.state === "abandoned" ? mark : ""}</div></section>${r.entries.length ? entryList(r) : ""}`;
+  const whole = r && r.from === b.first && r.to === b.last;
+  const range = !open ? "" : `<section class="card" aria-labelledby="rH"><h2 id="rH">Meine Seiten</h2>${ui.edit === "range" ? `<form data-form="range" novalidate><p class="hint">Zum Beispiel ohne Register oder nur ein Teil des Buches.</p><div class="half">${field("rFrom", "Von Seite", `inputmode="numeric" value="${r.from}"`)}${field("rTo", "Bis Seite", `inputmode="numeric" value="${r.to}"`)}</div><div class="actions"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="cancel" data-back="rangeBtn">Abbrechen</button></div></form>`
+    : `<p>Seite ${r.from} bis ${r.to}<br><span class="hint">${whole ? "Das ganze Buch" : `In der Bibliothek: Seite ${b.first} bis ${b.last}`}</span></p><div class="actions"><button type="button" class="btn" id="rangeBtn" data-act="edit" data-id="range">Seiten ändern</button></div>`}</section>
+    <section class="card" aria-labelledby="sH"><h2 id="sH">Lesen beenden</h2><p class="hint">Beides lässt sich rückgängig machen, deine Einträge bleiben erhalten.</p><div class="actions">${full ? "" : mark}<button type="button" class="btn ghost" data-act="giveUp">Aufgeben</button></div></section>`;
+  const goals = r ? db.goals.filter((g) => g.readings.includes(r.id)) : [];
+  return `<div class="top"><div><a class="back" href="#/books">← Meine Bücher</a><h1 tabindex="-1">${esc(b.title)}</h1><p class="lead">${esc([b.subtitle, b.authors].filter(Boolean).join(" · "))}</p></div>${r ? `<span class="badge">${STATE[r.state]}</span>` : ""}</div>${msg}
+    <div class="cols"><div class="stack">${left}</div><div class="stack">${range}${goals.length ? `<section class="card"><h2>Studienziele</h2><ul>${goals.map((g) => `<li><a href="#/books/goals/${g.id}">${esc(g.name)}</a> <span class="hint">bis ${date(g.due)}</span></li>`).join("")}</ul></section>` : ""}
+      <section class="card"><h2>Über das Buch</h2>${b.desc ? `<p>${esc(b.desc)}</p>` : ""}<dl class="data">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section></div></div>`;
+}
+
+/* Lists */
+function bookItem(r) {
+  const b = book(r.book), n = own(r), note = r.state === "open" ? dueText(n) : r.state === "finished" ? `gelesen am ${date(r.closed)}` : `aufgegeben am ${date(r.closed)}`;
+  return `<a class="item" href="#/books/${b.id}"><span><b>${esc(b.title)}</b><br><span class="hint">${esc(b.authors)}</span></span>${bar(n.pct)}<span class="hint split"><span>${fmt(n.read)} von ${pagesOf(n.total)}</span><span>${note}</span></span></a>`;
+}
+function goalItem(g) {
+  const n = goalNumbers(g);
+  return `<a class="item" href="#/books/goals/${g.id}"><span><b>${esc(g.name)}</b><br><span class="hint">${count(g.readings.length, "Buch", "Bücher")} · bis ${date(g.due)}</span></span>${bar(n.pct)}<span class="hint split"><span>${fmt(n.read)} von ${pagesOf(n.total)}</span><span>${dueText(n)}</span></span></a>`;
+}
+function libraryItems(q) {
+  const words = q.toLowerCase().replace(/(\d)-(?=\d)/g, "$1").split(/[\s,]+/), hits = BOOKS.filter((b) => words.every((w) => `${b.title} ${b.subtitle} ${b.authors} ${b.publisher} ${b.isbn}`.toLowerCase().includes(w)));
+  return hits.length ? `<div class="items">${hits.map((b) => { const r = readingOf(b.id); return `<a class="item" href="#/books/${b.id}"><span><b>${esc(b.title)}</b><br><span class="hint">${esc(b.authors)}</span></span><span class="hint split"><span>${[b.publisher, b.year, pagesOf(b.last - b.first + 1)].filter(Boolean).map(esc).join(" · ")}</span><span>${r ? STATE[r.state] : ""}</span></span></a>`; }).join("")}</div>` : `<div class="card empty"><p>Kein Buch gefunden. Fehlt es noch, kannst du es hinzufügen.</p><a class="btn" href="click-dummy.html">Buch hinzufügen</a></div>`;
+}
+const TABS = [["mine", "Meine Bücher"], ["goals", "Studienziele"], ["library", "Bibliothek"]];
+function viewBooks(tab) {
+  const group = (state, title) => { const list = db.readings.filter((r) => r.state === state).sort((a, b) => lastDay(b).localeCompare(lastDay(a))); return list.length ? `<section class="stack"><h2>${title}</h2><div class="items">${list.map(bookItem).join("")}</div></section>` : ""; };
+  const body = tab === "library" ? `<div class="field"><label for="search">Bibliothek durchsuchen</label><input id="search" type="search" placeholder="Titel, Autor, Verlag oder ISBN"></div><div id="hits">${libraryItems("")}</div>`
+    : tab === "goals" ? (db.goals.length ? `<div class="items">${[...db.goals].sort((a, b) => a.due.localeCompare(b.due)).map(goalItem).join("")}</div>` : `<div class="card empty"><h2>Noch kein Studienziel</h2><p>Ein Studienziel fasst mehrere Bücher mit einem gemeinsamen Termin zusammen, zum Beispiel für eine Prüfung oder einen Lesekreis.</p><a class="btn primary" href="#/books/goals/new">Neues Studienziel</a></div>`)
+    : group("open", "Angefangen") + group("finished", "Gelesen") + group("abandoned", "Aufgegeben") || `<div class="card empty"><h2>Noch keine Bücher</h2><p>Wähle ein Buch aus der Bibliothek oder füge eines hinzu. Danach kannst du eintragen, welche Seiten du gelesen hast.</p><div class="actions"><a class="btn primary" href="#/books?tab=library">Zur Bibliothek</a><a class="btn" href="click-dummy.html">Buch hinzufügen</a></div></div>`;
+  return `<div class="top"><div><h1 tabindex="-1">Bücher</h1><p class="lead">Deinen Lesefortschritt siehst nur du.</p></div>${tab === "goals" ? (db.goals.length ? `<a class="btn primary" href="#/books/goals/new">Neues Studienziel</a>` : "") : `<a class="btn" href="click-dummy.html">Buch hinzufügen</a>`}</div>
+    <div class="tabs" role="tablist" aria-label="Bücher">${TABS.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" data-act="tab" data-id="${id}" aria-controls="panel" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}">${label}</button>`).join("")}</div><div class="stack" style="gap:1.5rem" role="tabpanel" id="panel" aria-labelledby="tab-${tab}">${body}</div>`;
+}
+
+/* Study goal: page and form */
+function viewGoal(g) {
+  const row = (r) => { const b = book(r.book), n = own(r), late = r.state === "open" && r.due && r.due > g.due;
+    return `<a class="item" href="#/books/${b.id}"><span class="split"><b>${esc(b.title)}</b>${r.state === "open" ? "" : `<span class="badge">${STATE[r.state]}</span>`}</span>${bar(n.pct)}<span class="hint split"><span>${fmt(n.read)} von ${pagesOf(n.total)}</span><span>${r.state === "abandoned" ? "zählt nicht mit" : r.state === "open" && r.due ? `eigener Termin ${date(r.due, { day: "numeric", month: "long" })}` : ""}</span></span>${late ? `<span class="hint">Der eigene Termin liegt nach dem Termin des Ziels.</span>` : ""}</a>`; };
+  return `<div class="top"><div><a class="back" href="#/books?tab=goals">← Studienziele</a><h1 tabindex="-1">${esc(g.name)}</h1><p class="lead">Studienziel bis ${date(g.due)} · ${count(g.readings.length, "Buch", "Bücher")}</p></div><a class="btn" href="#/books/goals/${g.id}/edit">Ziel bearbeiten</a></div>
+    ${numbersCard(goalNumbers(g))}<section class="stack" aria-labelledby="bH"><div><h2 id="bH">Bücher</h2><p class="hint">Die Seiten aller Bücher zählen zusammen, die Reihenfolge ist frei. Eingetragen wird auf der Seite des Buches.</p></div><div class="items">${g.readings.map(reading).map(row).join("")}</div></section>`;
+}
+// The reading a goal would use: the one it already has, the open one, or a new one starting at zero.
+const goalReading = (id) => db.goals.find((g) => g.id === draft.id)?.readings.map(reading).find((r) => r.book === id) ?? db.readings.find((r) => r.book === id && r.state === "open") ?? { book: id, from: book(id).first, to: book(id).last, due: null, state: "open", closed: null, entries: [] };
+function viewGoalForm(g) {
+  draft = { id: g?.id, books: g ? g.readings.map((id) => reading(id).book) : [] };
+  return `<div><a class="back" href="${g ? `#/books/goals/${g.id}` : "#/books?tab=goals"}">← ${g ? esc(g.name) : "Studienziele"}</a><h1 tabindex="-1">${g ? "Studienziel bearbeiten" : "Neues Studienziel"}</h1><p class="lead">Mehrere Bücher, ein gemeinsamer Termin. Dein Ziel siehst nur du.</p></div>
+    <form class="card" data-form="goal" novalidate>${field("gName", "Name", `maxlength="120" autocomplete="off" value="${esc(g?.name ?? "")}"`, "Zum Beispiel „Prüfung Dogmatik“")}${field("gDue", "Termin", `type="date" min="${TODAY}" value="${g?.due ?? ""}"`)}
+      <div class="field"><label for="gBook">Bücher</label><ol class="picked" id="picked"></ol><div class="combo"><input id="gBook" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="gList" aria-describedby="gBookErr gBookHint" autocomplete="off" placeholder="Buch suchen"><ul class="list" id="gList" role="listbox" aria-label="Bücher" hidden></ul></div><span class="err" id="gBookErr" hidden></span><span class="hint" id="gBookHint">Bücher, die du noch nicht liest, kommen dabei zu „Meine Bücher“.</span></div>
+      <div class="notice" id="gSum" hidden></div><div class="actions"><button class="btn primary">${g ? "Änderungen speichern" : "Studienziel anlegen"}</button><a class="btn ghost" href="${g ? `#/books/goals/${g.id}` : "#/books?tab=goals"}">Abbrechen</a></div></form>`;
+}
+function goalSum() {
+  const list = draft.books.map(goalReading).filter((r) => r.state !== "abandoned"), due = $("gDue").value, n = numbers(list, due >= TODAY ? due : null, TODAY);
+  $("gSum").hidden = !list.length; $("gSum").innerHTML = `<span>${count(list.length, "Buch", "Bücher")} mit zusammen ${pagesOf(n.total)}, davon ${fmt(n.read)} gelesen.${n.due && n.left ? ` Bis ${date(due)} sind das <strong>${pagesOf(n.due.perDay)} pro Tag</strong>.` : ""}</span>`;
+}
+function mountPicker() {
+  const input = $("gBook"), list = $("gList"); let active = 0, items = [];
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+  const note = (b) => { const r = goalReading(b.id), old = readingOf(b.id); return r.entries.length ? `${fmt(own(r).read)} von ${pagesOf(own(r).total)}` : `${pagesOf(r.to - r.from + 1)}${old && old.state !== "open" && old !== r ? ", beginnt neu" : ""}`; };
+  function open() {
+    const words = input.value.trim().toLowerCase().split(/[\s,]+/); items = BOOKS.filter((b) => !draft.books.includes(b.id) && words.every((w) => `${b.title} ${b.authors}`.toLowerCase().includes(w))); active = Math.max(0, Math.min(active, items.length - 1));
+    list.innerHTML = items.map((b, i) => `<li role="option" id="g-${i}" data-i="${i}" aria-selected="${i === active}"><span>${esc(b.title)} <span class="hint">${esc(b.authors)}</span></span><span class="hint">${note(b)}</span></li>`).join("") || `<li class="none" role="presentation">Kein Treffer</li>`;
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); if (items.length) { input.setAttribute("aria-activedescendant", `g-${active}`); $(`g-${active}`).scrollIntoView({ block: "nearest" }); } else input.removeAttribute("aria-activedescendant");
+  }
+  function draw() { $("picked").innerHTML = draft.books.map(book).map((b) => `<li><span>${esc(b.title)} <span class="hint">${note(b)}</span></span><button type="button" class="btn ghost icon" data-del="${b.id}" aria-label="${esc(b.title)} entfernen">×</button></li>`).join(""); goalSum(); }
+  const accept = (i) => { if (!items[i]) return; draft.books.push(items[i].id); input.value = ""; setErr("gBook", ""); close(); draw(); input.focus(); };
+  input.oninput = () => { active = 0; open(); }; input.onclick = open; input.onblur = () => setTimeout(close, 150);
+  input.onkeydown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!list.hidden && items.length) active = (active + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; open(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (list.hidden) open(); else accept(active); } else if (e.key === "Escape") close();
+  };
+  list.onmousedown = (e) => { const li = e.target.closest("[data-i]"); e.preventDefault(); if (li) accept(+li.dataset.i); };
+  $("picked").onclick = (e) => { const b = e.target.closest("[data-del]"); if (b) { draft.books = draft.books.filter((x) => x !== +b.dataset.del); draw(); input.focus(); } };
+  $("gDue").oninput = goalSum; draw();
+}
+
+/* Dashboard: the three existing cards of roadmap 0046, then the new row */
+function viewDashboard() {
+  const open = db.readings.filter((r) => r.state === "open").sort((a, b) => lastDay(b).localeCompare(lastDay(a))).slice(0, 3), goal = [...db.goals].sort((a, b) => a.due.localeCompare(b.due)).find((g) => goalNumbers(g).left), n = goal && goalNumbers(goal), f = n?.[main()];
+  const outlook = () => { if (f.missing) return "Noch keine Prognose"; if (f.far) return "Kein Datum: das Ende liegt mehr als zehn Jahre entfernt"; const gap = dayNo(goal.due) - dayNo(f.on); return `Bei diesem Tempo fertig am ${date(f.on)}${gap === 0 ? ", genau zum Termin" : `, ${count(Math.abs(gap), "Tag", "Tage")} ${gap > 0 ? "vor" : "nach"} dem Termin`}`; };
+  const mini = (r) => { const b = book(r.book), x = own(r); return `<a href="#/books/${b.id}"><b>${esc(b.title)}</b>${bar(x.pct)}<span class="hint split"><span>${fmt(x.read)} von ${pagesOf(x.total)}</span><span>${dueText(x)}</span></span></a>`; };
+  return `<div><h1 tabindex="-1">Bibel</h1><p class="lead">Elberfelder Übersetzung 1871. Wähle ein Buch und ein Kapitel.</p></div>
+    <section class="now" aria-label="Heute"><div class="card"><span class="hint">Weiterlesen · Durchgang 1</span><span class="big ref">Johannes 5</span>${bar(24)}<span class="hint">7.480 von 31.169 Versen (24 %) · 11 Bücher fertig<br>Bei diesem Tempo fertig im Juli 2029</span><a class="btn primary" href="#/bible">Weiterlesen</a></div>
+      <div class="card"><span class="hint">Vokabeln</span><span class="big">24 Karten fällig</span><span class="hint">Griechisch: 18 fällig, 212 Wörter bekannt, 61 % des Textes<br>Hebräisch: 6 fällig, 48 Wörter bekannt, 29 % des Textes</span><a class="btn" href="#/bible">Lernen</a></div>
+      <div class="card"><span class="hint">Serie</span><span class="big">12 Tage in Folge</span><span class="hint">Längste Serie: 19 Tage<br>Heute: 17 Verse gelesen, 0 Karten wiederholt</span><a class="btn" href="#/bible">Lesefortschritt</a></div></section>
+    ${open.length || goal ? `<section class="now" aria-label="Bücher">${open.length ? `<div class="card ${goal ? "wide" : "full"}"><span class="hint">Meine Bücher</span><div class="mini">${open.map(mini).join("")}</div><a class="btn" href="#/books">Alle Bücher</a></div>` : ""}
+      ${goal ? `<div class="card ${open.length ? "" : "full"}"><span class="hint">Studienziel bis ${date(goal.due)}</span><span class="big">${esc(goal.name)}</span>${bar(n.pct)}<span class="hint">${fmt(n.read)} von ${pagesOf(n.total)} (${n.pct} %)</span><span>${n.due.overdue ? `${dueText(n)}, noch ${pagesOf(n.left)}` : `${pagesOf(n.due.perDay)} pro Tag, ${dueText(n)}`}</span><span class="hint">${outlook()}</span><a class="btn" href="#/books/goals/${goal.id}">Zum Studienziel</a></div>` : ""}</section>` : ""}
+    <div class="rest">Darunter bleibt das Dashboard, wie es ist: Buch und Kapitel wählen, letzte vier Wochen, Notizen, Bereiche.</div>`;
+}
+
+/* Routing and events */
+function parse() {
+  const [path, query = ""] = (location.hash.slice(1) || "/books").split("?"), p = path.split("/").slice(1);
+  if (p[0] === "bible") return { view: "dashboard" };
+  if (p[1] === "goals") return p[2] === "new" ? { view: "goalForm" } : { view: p[3] === "edit" ? "goalForm" : "goal", id: +p[2] };
+  return p[1] ? { view: "book", id: +p[1] } : { view: "books", tab: new URLSearchParams(query).get("tab") || "mine" };
+}
+// keep: same page, leave typed values alone (switch, opening a small form; "edit" drops those of another entry); focus: id of the element to focus afterwards
+function render(focus, keep) {
+  const m = $("main"), old = keep ? [...m.querySelectorAll("input[id]")].filter((x) => keep !== "edit" || !/^e[A-Z]/.test(x.id)).map((x) => [x.id, x.value, x.checked, x.disabled]) : [], goal = db.goals.find((g) => g.id === route.id), { view } = route;
+  m.className = view === "goalForm" ? "narrow" : "";
+  m.innerHTML = view === "dashboard" ? viewDashboard() : view === "books" ? viewBooks(route.tab) : view === "book" && book(route.id) ? viewBook(book(route.id)) : view === "goalForm" && (goal || !route.id) ? viewGoalForm(goal) : view === "goal" && goal ? viewGoal(goal)
+    : `<div class="card empty"><h1 tabindex="-1">Nicht vorhanden</h1><p>Mit der Einstellung „Ohne eigene Bücher“ gibt es diese Seite nicht.</p><a class="btn" href="#/books">Zu den Büchern</a></div>`;
+  for (const [id, value, checked, disabled] of old) if ($(id)) { $(id).value = value; $(id).checked = checked; $(id).disabled = disabled; }
+  if (view === "goalForm" && $("gBook")) mountPicker();
+  const hash = location.hash || "#/books"; $("addr").textContent = hash.slice(1); $("view").value = view === "book" ? "#/books/1" : view === "goal" ? "#/books/goals/1" : view === "goalForm" ? "#/books/goals/new" : hash; $("state").value = view === "book" && $("state").querySelector(`[value="${route.id}"]`) ? route.id : "";
+  if (focus) (focus === "h1" ? m.querySelector("h1") : $(focus))?.focus();
+}
+function navigate(focus) { const tab = route.view === "books"; route = parse(); ui = {}; render(tab && route.view === "books" ? `tab-${route.tab}` : focus); if (focus) scrollTo(0, 0); }
+const go = (hash) => { if (location.hash === hash) navigate("h1"); else location.hash = hash; };
+function say(msg, undo) { ui = { msg, undo }; $("live").textContent = msg; }
+const ACT = {
+  tab: (d) => go(d.id === "mine" ? "#/books" : `#/books?tab=${d.id}`),
+  skipped: () => { skipped = !skipped; render("skipped", true); },
+  edit: (d) => { const id = +d.id || d.id; ui = { edit: id }; render(id === "due" ? "due" : id === "range" ? "rFrom" : "eFrom", "edit"); },
+  cancel: (d) => { ui = {}; render(d.back, true); },
+  del: (d, r) => { const i = r.entries.findIndex((e) => e.id === +d.id), [e] = r.entries.splice(i, 1); say(`Eintrag gelöscht: Seiten ${e.from} bis ${e.to}.`, { i, e }); render("undo"); },
+  undo: (d, r) => { const { i, e } = ui.undo; r.entries.splice(i, 0, e); say("Eintrag wiederhergestellt."); render(`edit${e.id}`); },
+  dueOff: (d, r) => { r.due = null; say("Termin entfernt."); render("dueBtn", true); },
+  start: () => { const b = book(route.id); db.readings.push({ id: ++ids, book: b.id, from: b.first, to: b.last, due: null, state: "open", closed: null, entries: [] }); say("Das Buch steht jetzt unter „Meine Bücher“."); render("nTo"); },
+  finish: (d, r) => { if (!r) { ACT.start(); r = readingOf(route.id); } r.state = "finished"; r.closed = TODAY; say("Als gelesen markiert."); render("reopen"); },
+  giveUp: (d, r) => { r.state = "abandoned"; r.closed = TODAY; say("Das Buch ist als aufgegeben abgelegt."); render("reopen"); },
+  reopen: (d, r) => { r.state = "open"; r.closed = null; say("Das Buch ist wieder geöffnet."); render("nTo"); },
+};
+const FORM = {
+  add: (f, r) => { const e = readEntry("n", r); if (!e) return firstErr(f); r.entries.push({ id: ++ids, ...e }); say(`Eingetragen: Seiten ${e.from} bis ${e.to}.`); render("nTo"); },
+  entry: (f, r) => { const e = readEntry("e", r); if (!e) return firstErr(f); const id = +f.dataset.id; Object.assign(r.entries.find((x) => x.id === id), e); say("Eintrag geändert."); render(`edit${id}`); },
+  due: (f, r) => { const v = $("due").value; if (!setErr("due", !v ? "Bitte ein Datum eingeben." : v < TODAY ? "Der Termin liegt in der Vergangenheit." : "")) return firstErr(f); r.due = v; say("Termin gespeichert."); render("dueBtn", true); },
+  range: (f, r) => { const b = book(r.book), v = checkRange("r", b.first, b.last, "Das Buch hat die Seiten"); if (!v) return firstErr(f); Object.assign(r, v); say("Seiten geändert."); render("rangeBtn"); },
+  goal: (f) => {
+    const name = $("gName").value.trim(), due = $("gDue").value, kept = db.goals.find((g) => g.id === draft.id);
+    const ok = [setErr("gName", name ? "" : "Bitte einen Namen eingeben."), setErr("gDue", !due ? "Bitte einen Termin eingeben." : due < TODAY && due !== kept?.due ? "Der Termin liegt in der Vergangenheit." : ""), setErr("gBook", draft.books.length ? "" : "Bitte mindestens ein Buch auswählen.")].every(Boolean);
+    if (!ok) return firstErr(f);
+    const readings = draft.books.map((id) => { const r = goalReading(id); if (!r.id) { r.id = ++ids; db.readings.push(r); } return r.id; }), g = kept ?? { id: ++ids };
+    Object.assign(g, { name, due, readings }); if (!kept) db.goals.push(g); $("live").textContent = "Studienziel gespeichert."; go(`#/books/goals/${g.id}`);
+  },
+};
+$("main").onclick = (e) => { const b = e.target.closest("[data-act]"); if (b) ACT[b.dataset.act](b.dataset, route.view === "book" ? readingOf(route.id) : null); };
+$("main").onsubmit = (e) => { e.preventDefault(); FORM[e.target.dataset.form](e.target, route.view === "book" ? readingOf(route.id) : null); };
+$("main").onchange = (e) => { const p = e.target.dataset.before; if (p) { $(`${p}Day`).disabled = e.target.checked; setErr(`${p}Day`, ""); } };
+$("main").oninput = (e) => { if (e.target.id === "search") $("hits").innerHTML = libraryItems(e.target.value.trim()); };
+$("main").onkeydown = (e) => {
+  if (e.target.getAttribute("role") !== "tab") return; const i = TABS.findIndex(([id]) => `tab-${id}` === e.target.id), to = { ArrowRight: (i + 1) % 3, ArrowLeft: (i + 2) % 3, Home: 0, End: 2 }[e.key];
+  if (to !== undefined) { e.preventDefault(); ACT.tab({ id: TABS[to][0] }); }
+};
+$("view").onchange = () => go($("view").value);
+$("state").onchange = () => { if (!$("state").value) return; const id = $("state").value; $("empty").checked = false; seed(); go(`#/books/${id}`); };
+$("empty").onchange = $("reset").onclick = () => { seed(); skipped = true; navigate(); };
+$("theme").onclick = () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark"; };
+if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+addEventListener("hashchange", () => navigate("h1"));
+seed(); navigate();
+</script>
+</body>
+</html>

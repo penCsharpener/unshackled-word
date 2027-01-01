@@ -13,9 +13,11 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | [07-tasks.md](07-tasks.md) | Task table |
 | [08-risks.md](08-risks.md) | Risks |
 | [click-dummy.html](click-dummy.html) | Draft of the form "Buch hinzufügen" in two variants (sample data) |
+| [click-dummy-reading.html](click-dummy-reading.html) | Draft of "Meine Bücher", book page with progress, study goals and dashboard cards (sample data) |
 
 ## Status (2027-01-01)
 
 Approved by the maintainer (2027-01-01), including the component `CreatablePicker`. The form is one page with the three sections ISBN, book, pages (variant A of the click dummy). Implementation started.
 
 - 0047.1 done (0.32.0). `Isbn` now lives in `Domain/Models/Publications`. `CreatedByUserId` is required in the library tables. Left to the services: year range, at least one author, entries inside the range of their reading.
+- 0047.3f drafted, waiting for the maintainer's approval. Open there: a book already read that is added to a goal, wording for reading a book again, finishing and deleting a goal.
