@@ -7,6 +7,16 @@ public sealed class ListBookNotesRequest
     public int? BookId { get; set; }
 }
 
+/// <summary>Download of the own notes on one book as Markdown (roadmap 0047.14).</summary>
+public sealed class BookNotesMarkdownRequest
+{
+    /// <summary>In the query string, required.</summary>
+    public int? BookId { get; set; }
+
+    /// <summary>Language of the headings, <c>de</c> (default) or <c>en</c>.</summary>
+    public string? Language { get; set; }
+}
+
 public sealed class BookNoteIdRequest
 {
     public Guid Id { get; set; }

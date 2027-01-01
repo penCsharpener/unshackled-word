@@ -40,7 +40,7 @@ public sealed class BookService
     public async Task<LibraryOutcome<BookResponse>> GetByIsbnAsync(LibraryCaller caller, string isbn, CancellationToken token = default)
     {
         var error = Isbn.TryNormalize(isbn, out var isbn13);
-        if (error != IsbnError.None) return LibraryOutcome<BookResponse>.Refused(LibraryStatus.Invalid, IsbnCode(error));
+        if (error != IsbnError.None) return LibraryOutcome<BookResponse>.Refused(LibraryStatus.Invalid, LibraryIsbns.Code(error));
 
         return Found(caller, await _repository.GetBookByIsbnAsync(isbn13, token));
     }
@@ -99,29 +99,13 @@ public sealed class BookService
             return false;
         }
 
-        var isbns = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var input in request.Isbns ?? [])
-        {
-            if (string.IsNullOrWhiteSpace(input)) continue;
-
-            var error = Isbn.TryNormalize(input, out var isbn13);
-            if (error != IsbnError.None)
-            {
-                code = IsbnCode(error);
-                return false;
-            }
-
-            isbns.Add(isbn13);
-        }
+        if (!LibraryIsbns.TryRead(request.Isbns, out var isbns, out code)) return false;
 
         data = new BookData(LibraryText.Clean(request.Title)!, LibraryText.Clean(request.Subtitle), request.AuthorIds!.ToList(), request.PublisherId,
-            request.FirstPage, request.LastPage, request.Year, LibraryText.Clean(request.Edition), LibraryText.Clean(request.Description), isbns.ToList());
+            request.FirstPage, request.LastPage, request.Year, LibraryText.Clean(request.Edition), LibraryText.Clean(request.Description), isbns);
 
         return true;
     }
-
-    private static string IsbnCode(IsbnError error) =>
-        error == IsbnError.CheckDigit ? LibraryErrorCodes.IsbnCheckDigit : LibraryErrorCodes.IsbnFormat;
 
     private static BookResponse ToResponse(LibraryBook book, LibraryCaller caller) => new(
         book.Id,

@@ -1,0 +1,23 @@
+meta {
+  name: ImportLibrary
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{url}}library/import?preview=true
+  body: multipartForm
+  auth: inherit
+}
+
+params:query {
+  preview: true
+}
+
+body:multipart-form {
+  file: @file(library.json)
+}
+
+docs {
+  Admins only (roadmap 0047.16). At most 10 MB and 5,000 books; `preview=true` writes nothing.
+}

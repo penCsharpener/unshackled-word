@@ -43,3 +43,4 @@ Approved by the maintainer (2027-01-01), including the component `CreatablePicke
 - 0047.12f done: the maintainer approved click-dummy-notes.html, the assumptions in 02a and the new component `FileField` on 2027-01-01.
 - 0047.13 done (0.32.15). `tooManyNotes` answers 409. A merge moves all notes, also past 500.
 - 0047.13f1 and 0047.13f2 done (0.32.16, one commit because they share files). With unsaved text Esc, ✕ and a tap outside ask "Änderungen verwerfen?" like "Abbrechen". The editor is MDXEditor with its source view instead of the "Vorschau" of the dummy. Not yet looked at in a browser at 360 px.
+- 0047.14, 0047.15 and 0047.16 (backend) done (0.32.17). Headings in a note are written as stored; an open code block or comment is closed after the note. 5,000 books take 0.5 s to import. Open for the review: the export has no limit, so a library above 5,000 books or 10 MB gives a file that cannot be imported; a request without `preview` writes.

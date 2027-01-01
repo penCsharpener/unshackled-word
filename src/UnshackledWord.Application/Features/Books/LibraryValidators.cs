@@ -51,6 +51,13 @@ public static class LibraryErrorCodes
     public const string UpdatedAt = "updatedAt";
     public const string TooManyNotes = "tooManyNotes";
     public const string NoteChanged = "noteChanged";
+    public const string FileTooLarge = "fileTooLarge";
+    public const string FileFormat = "fileFormat";
+    public const string FileVersion = "fileVersion";
+    public const string TooManyBooks = "tooManyBooks";
+
+    /// <summary>A book in a file that is not an object with fields of the right kind.</summary>
+    public const string Format = "format";
 }
 
 /// <summary>Trimming of the texts of a request; the validators measure what is stored.</summary>

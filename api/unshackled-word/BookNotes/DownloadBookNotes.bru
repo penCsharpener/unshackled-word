@@ -1,0 +1,16 @@
+meta {
+  name: DownloadBookNotes
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}book-notes/markdown?bookId=1&language=de
+  body: none
+  auth: inherit
+}
+
+params:query {
+  bookId: 1
+  language: de
+}

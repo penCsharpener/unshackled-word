@@ -189,6 +189,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.ILibraryRepository, UnshackledWord.Infrastructure.Books.LibraryRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Books.BookService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.ILibraryTransferRepository, UnshackledWord.Infrastructure.Books.LibraryRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.LibraryTransferService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.AuthorService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.PublisherService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.IReadingRepository, UnshackledWord.Infrastructure.Books.ReadingRepository>();
@@ -197,6 +199,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<UnshackledWord.Application.Features.Books.StudyGoalService>();
         services.AddScoped<UnshackledWord.Application.Features.Books.IBookNoteRepository, UnshackledWord.Infrastructure.Books.BookNoteRepository>();
         services.AddScoped<UnshackledWord.Application.Features.Books.BookNoteService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.BookNoteDownloadService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.IPrintBibleTextReader, UnshackledWord.Infrastructure.PrintLayouts.PrintBibleTextReader>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutColumnsService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintPageService>();

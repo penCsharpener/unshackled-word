@@ -11,6 +11,7 @@ using CreateNote = UnshackledWord.Tooling.WebApi.Endpoints.Books.Notes.Create.En
 using DeleteNote = UnshackledWord.Tooling.WebApi.Endpoints.Books.Notes.Delete.Endpoint;
 using ListBooks = UnshackledWord.Tooling.WebApi.Endpoints.Books.Notes.Books.Endpoint;
 using ListNotes = UnshackledWord.Tooling.WebApi.Endpoints.Books.Notes.List.Endpoint;
+using Markdown = UnshackledWord.Tooling.WebApi.Endpoints.Books.Notes.Markdown.Endpoint;
 using UpdateNote = UnshackledWord.Tooling.WebApi.Endpoints.Books.Notes.Update.Endpoint;
 
 namespace UnshackledWord.Tooling.WebApi.Tests;
@@ -109,5 +110,27 @@ public class BookNoteEndpointTests
 
         list.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status400BadRequest);
         delete.HttpContext.Response.StatusCode.ShouldBe(StatusCodes.Status204NoContent);
+    }
+
+    [Fact]
+    public async Task The_download_is_a_markdown_file_with_a_safe_name()
+    {
+        var library = Substitute.For<ILibraryRepository>();
+        library.GetBookAsync(default, default).ReturnsForAnyArgs(new LibraryBook(7,
+            new BookData("Über \"Maß\"", null, [1], null, 1, 10, null, null, null, []), [new LibraryAuthorName(1, "L", null, null)], null, 5));
+        _repository.ListAsync(5, 7, default).ReturnsForAnyArgs([new StoredBookNote(Id, 7, new BookNoteData(null, null, null, "Text"),
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch)]);
+        var endpoint = Factory.Create<Markdown>(context =>
+        {
+            As(null)(context);
+            context.Response.Body = new MemoryStream();
+        }, new BookNoteDownloadService(library, _repository));
+
+        await endpoint.HandleAsync(new BookNotesMarkdownRequest { BookId = 7 }, Ct);
+
+        var response = endpoint.HttpContext.Response;
+        response.ContentType.ShouldBe("text/markdown; charset=utf-8");
+        response.Headers.CacheControl.ToString().ShouldBe("private, no-store");
+        response.Headers.ContentDisposition.ToString().ShouldStartWith("attachment; filename=notizen-ueber-mass.md");
     }
 }
