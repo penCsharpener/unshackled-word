@@ -85,6 +85,15 @@ async function choose(chosen = json()) {
 }
 
 describe("Transfer of the library", () => {
+  it("writes large numbers as the language does", async () => {
+    file.import.mockResolvedValue(result({ preview: true, addedBooks: 5000, dropped: [] }));
+    await choose();
+    expect(
+      await screen.findByRole("heading", { name: "5.000 Bücher kommen dazu" }),
+    ).toBeInTheDocument();
+    expect(button("5.000 Bücher importieren")).toBeInTheDocument();
+  });
+
   it("shows the tab to admins", async () => {
     const { user, router } = show("/edit/library");
     await user.click(screen.getByRole("tab", { name: "Übertragen" }));

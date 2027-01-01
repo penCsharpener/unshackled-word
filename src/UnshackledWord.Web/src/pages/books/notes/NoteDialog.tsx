@@ -229,7 +229,8 @@ export function NoteDialog({
             {t(`bookNotes.hint.${hint}`, { first: book.firstPage, last: book.lastPage })}
           </p>
         </div>
-        <div ref={setHost} />
+        {/* menus of the editor; above its toolbar, which has a z-index of its own */}
+        <div ref={setHost} className="relative z-10" />
         <Suspense fallback={<p className="text-fg-muted">{t("bookNotes.loading")}</p>}>
           <NoteEditor
             touch

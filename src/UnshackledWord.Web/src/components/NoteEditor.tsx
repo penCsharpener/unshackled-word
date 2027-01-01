@@ -158,6 +158,8 @@ export function NoteEditor({
       <p id={labelId} className="font-medium text-fg-muted">
         {label}
       </p>
+      {/* instead of the message of the editor, which is English only */}
+      {sourceOnly && <p role="status">{t("notes.sourceOnly")}</p>}
       <MDXEditor
         ref={editorRef}
         // the view mode is only read on mount
@@ -176,7 +178,7 @@ export function NoteEditor({
         suppressHtmlProcessing
         autoFocus={autoFocus ? { defaultSelection: "rootEnd" } : false}
         placeholder={t("notes.placeholder")}
-        className={touch ? "note-md note-md-edit note-md-touch" : "note-md note-md-edit"}
+        className={`note-md note-md-edit ${touch ? "note-md-touch" : ""} ${sourceOnly ? "note-md-source" : ""}`}
         contentEditableClassName="note-md-content"
         overlayContainer={overlayContainer}
       />

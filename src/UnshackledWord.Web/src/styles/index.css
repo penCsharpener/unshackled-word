@@ -2587,6 +2587,38 @@ body .mdxeditor.note-md-edit:focus-within {
   border-color: var(--uw-focus);
 }
 
+/* the note stays readable as Markdown; `NoteEditor` says so in the language of the page */
+body .note-md-source [class*="markdownParseError"] {
+  display: none;
+}
+
+/* the source view brings a light theme of its own */
+body .note-md-touch .cm-editor,
+body .note-md-touch .cm-editor :is(.cm-gutters, .cm-activeLine, .cm-activeLineGutter) {
+  background-color: var(--uw-surface);
+  color: var(--uw-fg);
+}
+
+body .note-md-touch .cm-editor .cm-line span {
+  color: inherit;
+}
+
+body .note-md-touch .cm-editor .cm-content {
+  caret-color: var(--uw-fg);
+}
+
+/* the link form is wider than a phone */
+body .note-md-touch.mdxeditor-popup-container form {
+  box-sizing: border-box;
+  max-width: calc(100vw - var(--spacing) * 4);
+}
+
+body .note-md-touch.mdxeditor-popup-container form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
 /* touch screens: every tool in reach without scrolling sideways; 16 px text, iOS zooms into smaller fields */
 @media (pointer: coarse) {
   body .note-md-touch .mdxeditor-toolbar {
@@ -2600,7 +2632,12 @@ body .mdxeditor.note-md-edit:focus-within {
     justify-content: center;
   }
 
+  body .note-md-touch.mdxeditor-popup-container form :is(input, button) {
+    min-height: calc(var(--spacing) * 11);
+  }
+
   body .note-md.note-md-touch .note-md-content,
+  body .note-md-touch.mdxeditor-popup-container form input,
   body .note-md-touch .cm-editor {
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);

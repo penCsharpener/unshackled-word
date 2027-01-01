@@ -36,13 +36,13 @@ Authors are matched by last name, first name and note, publishers by name, as th
 
 ## Import
 
-1. **Check the file:** at most 10 MB and 5,000 books, known `format` and `formatVersion`. Otherwise the whole file is refused with a code (`fileTooLarge`, `fileFormat`, `fileVersion`, `tooManyBooks`).
+1. **Check the file:** at most 25 MB and 20,000 books, known `format` and `formatVersion`. Otherwise the whole file is refused with a code (`fileTooLarge`, `fileFormat`, `fileVersion`, `tooManyBooks`). The export refuses a library beyond these limits with 409 and the same code, so that every exported file can be imported.
 2. **Check every book** with the limits of `LibraryRules`. An invalid book is dropped with the field that is wrong; the others go on.
-3. **Preview** (`preview=true`) runs the same decisions and writes nothing. The browser keeps the file and sends it again for the import.
+3. **Preview** (`preview=true`) runs the same decisions and writes nothing. A request without `preview` is refused with 400 `preview`, so that a forgotten parameter never writes. The browser keeps the file and sends it again for the import.
 4. **Write** in one transaction, all or nothing. It locks the table `LibraryBooks` like a merge, so reading goes on while writers wait, and decides again under the lock. The answer of the import counts, not the preview. Books are written in batches, not one by one.
 5. **Admin log:** one entry `library_imported` with the numbers and the ids of the created books, authors and publishers, so that an import can be taken back by hand.
 
-Result: number of added books, authors and publishers, titles of the added books, dropped books with title, reason (`isbnExists`, `sameBook`, `twiceInFile`, `invalid`) and, where there is one, a link to the existing book.
+Result: number of added books, authors and publishers, titles of the added books, dropped books with title, reason (`isbnExists`, `sameBook`, `twiceInFile`, `invalid`) and, where there is one, a link to the existing book. The added books are listed by title only.
 
 ## Page
 

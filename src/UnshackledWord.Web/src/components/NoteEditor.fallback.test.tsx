@@ -1,7 +1,7 @@
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import "@/i18n";
+import i18n from "@/i18n";
 import { NoteEditor } from "./NoteEditor";
 import { NoteView } from "./NoteView";
 
@@ -43,6 +43,7 @@ describe("Markdown the editor does not know", () => {
     await waitFor(() =>
       expect(container.querySelector(".cm-content")?.textContent).toContain("![Karte]"),
     );
+    expect(screen.getByRole("status")).toHaveTextContent(i18n.t("notes.sourceOnly"));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true }));
     expect(onSave).toHaveBeenCalledWith(IMAGE, "private");
   }, 20_000);

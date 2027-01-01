@@ -28,8 +28,8 @@ The file is untrusted input: it can come from anywhere and be edited by hand. Ch
 
 | Part | Rule |
 |---|---|
-| File | at most 20 MB, 1,000 books, 2,000 readings, 50,000 entries, 200 goals, 10,000 notes; unknown format or version refused |
-| Books | matched as in [08-library-file.md](08-library-file.md); a match is used, a missing book is added with the user as creator, at most 300. A book nothing in the file refers to is ignored. An invalid book is dropped with its readings and notes |
+| File | at most 20 MB, 1,000 books, 2,000 readings, 50,000 entries, 200 goals, 10,000 notes; unknown format or version refused with a code (`fileTooLarge`, `tooManyBooks`, `tooManyReadings`, `tooManyEntries`, `tooManyGoals`, `tooManyNotes`, `fileFormat`, `fileVersion`). The export answers 409 with the same codes when the data is beyond these limits. 400 `preview` or `timeZone` if one of them is missing |
+| Books | matched as in [08-library-file.md](08-library-file.md); a match is used, a missing book is added with the user as creator. More than 300 missing books refuse the whole file (`tooManyNewBooks`), otherwise a second import of the same file would add the next 300. A book nothing in the file refers to is ignored. An invalid book is dropped with its readings and notes |
 | Readings | dropped if the user had a reading of that book before the import; otherwise all readings of the book are added, but only one open one |
 | Entries | added with their reading; an invalid one is left out and counted |
 | Goals | dropped if name (ignoring case) and due date exist. Each reading of a goal is the imported one or, if that was dropped, the one here that a new goal would take; this never starts a reading. If none is left the goal is dropped, if some are missing the result says how many |

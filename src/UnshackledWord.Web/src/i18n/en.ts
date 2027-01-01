@@ -5266,6 +5266,8 @@ export const en: Translation = {
     editNote: "Edit note on {{anchor}}",
     signInPrompt: "Sign in to write notes.",
     signIn: "Sign in",
+    sourceOnly:
+      "This note contains Markdown that cannot be edited with formatting, for example a picture. Edit it here as source text.",
     placeholder: "Write a note …",
     save: "Save",
     saving: "Saving …",
@@ -6596,9 +6598,9 @@ export const en: Translation = {
     noteUntitled: "Note no. {{position}} in the file",
     goalUntitled: "Study goal without a name (no. {{position}} in the file)",
     skippedEntries_one:
-      "{{count}} page entry is not valid and is left out. Its reading record is added without it.",
+      "{{count, number}} page entry is not valid and is left out. Its reading record is added without it.",
     skippedEntries_other:
-      "{{count}} page entries are not valid and are left out. Their reading records are added without them.",
+      "{{count, number}} page entries are not valid and are left out. Their reading records are added without them.",
     incompleteGoal_one:
       "The study goal “{{name}}” lacks {{count}} book of the file, as it cannot be taken over.",
     incompleteGoal_other:
@@ -6641,7 +6643,7 @@ export const en: Translation = {
       note: {
         format: "The entry cannot be read.",
         book: "Its book is missing in the file.",
-        noteId: "The identifier of the note is missing or used twice.",
+        noteId: "The identifier of the note is missing or invalid.",
         page: "The page is invalid.",
         toPage: "“To page” is invalid.",
         line: "The line is invalid.",
@@ -6686,10 +6688,10 @@ export const en: Translation = {
     importIntro:
       "A book whose ISBN exists here already is left out. Books without an ISBN are compared by title, authors and number of pages. You are recorded as the creator of the new books. First you see what will be added.",
     file: "Library file (JSON)",
-    comes_one: "{{count}} book will be added",
-    comes_other: "{{count}} books will be added",
-    falls_one: "{{count}} is left out",
-    falls_other: "{{count}} are left out",
+    comes_one: "{{count, number}} book will be added",
+    comes_other: "{{count, number}} books will be added",
+    falls_one: "{{count, number}} is left out",
+    falls_other: "{{count, number}} are left out",
     allHere: "All books of this file are here already.",
     nothingAdded: "No book of this file will be added.",
     noBooks: "There is no book in this file.",
@@ -6705,8 +6707,8 @@ export const en: Translation = {
     drops: "Left out",
     dropped: "Left out",
     untitled: "Book without a title (no. {{position}} in the file)",
-    start_one: "Import {{count}} book",
-    start_other: "Import {{count}} books",
+    start_one: "Import {{count, number}} book",
+    start_other: "Import {{count, number}} books",
     finish: "Done",
     reason: {
       isbnExists: "The ISBN exists here already.",

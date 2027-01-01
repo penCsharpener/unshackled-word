@@ -5,6 +5,7 @@ import {
   type Ref,
   Suspense,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -40,9 +41,12 @@ export interface BookNotesHandle {
 export const BookNotes = memo(function BookNotes({
   book,
   ref,
+  onWriting,
 }: {
   book: Book;
   ref?: Ref<BookNotesHandle>;
+  /** Told when the dialog opens and closes: until then the page must not take it away. */
+  onWriting?: (writing: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -65,6 +69,13 @@ export const BookNotes = memo(function BookNotes({
   const edit = useCallback((note: BookNote) => setEditing({ note }), []);
   const write = useCallback(() => setEditing({ note: null }), []);
   useImperativeHandle(ref, () => ({ write }), [write]);
+
+  const writing = editing !== null;
+  useEffect(() => {
+    if (!writing) return;
+    onWriting?.(true);
+    return () => onWriting?.(false);
+  }, [writing, onWriting]);
 
   // the button that opened the question or the dialog may be gone
   const focusHeading = () => setTimeout(() => heading.current?.focus());

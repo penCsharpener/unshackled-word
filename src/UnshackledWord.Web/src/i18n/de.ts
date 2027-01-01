@@ -5335,6 +5335,8 @@ export const de = {
     editNote: "Notiz zu {{anchor}} bearbeiten",
     signInPrompt: "Melde dich an, um Notizen zu schreiben.",
     signIn: "Anmelden",
+    sourceOnly:
+      "Diese Notiz enthält Markdown, das sich nicht formatiert bearbeiten lässt, zum Beispiel ein Bild. Bearbeite sie hier als Quelltext.",
     placeholder: "Notiz schreiben …",
     save: "Speichern",
     saving: "Wird gespeichert …",
@@ -6676,9 +6678,9 @@ export const de = {
     noteUntitled: "Notiz Nr. {{position}} in der Datei",
     goalUntitled: "Studienziel ohne Namen (Nr. {{position}} in der Datei)",
     skippedEntries_one:
-      "{{count}} Eintrag mit Seiten ist nicht gültig und fällt weg. Sein Lesestand kommt ohne ihn dazu.",
+      "{{count, number}} Eintrag mit Seiten ist nicht gültig und fällt weg. Sein Lesestand kommt ohne ihn dazu.",
     skippedEntries_other:
-      "{{count}} Einträge mit Seiten sind nicht gültig und fallen weg. Ihre Lesestände kommen ohne sie dazu.",
+      "{{count, number}} Einträge mit Seiten sind nicht gültig und fallen weg. Ihre Lesestände kommen ohne sie dazu.",
     incompleteGoal_one:
       "Dem Studienziel „{{name}}“ fehlt {{count}} Buch aus der Datei, weil es sich nicht übernehmen lässt.",
     incompleteGoal_other:
@@ -6721,7 +6723,7 @@ export const de = {
       note: {
         format: "Der Eintrag ist nicht lesbar.",
         book: "Das Buch dazu fehlt in der Datei.",
-        noteId: "Die Kennung der Notiz fehlt oder kommt doppelt vor.",
+        noteId: "Die Kennung der Notiz fehlt oder ist ungültig.",
         page: "Die Seite ist ungültig.",
         toPage: "„Bis Seite“ ist ungültig.",
         line: "Die Zeile ist ungültig.",
@@ -6772,10 +6774,10 @@ export const de = {
     importIntro:
       "Ein Buch, dessen ISBN es hier schon gibt, fällt weg. Bücher ohne ISBN werden nach Titel, Autoren und Seitenzahl verglichen. Du wirst als Ersteller der neuen Bücher eingetragen. Zuerst siehst du, was dazukommt.",
     file: "Bibliotheksdatei (JSON)",
-    comes_one: "{{count}} Buch kommt dazu",
-    comes_other: "{{count}} Bücher kommen dazu",
-    falls_one: "{{count}} fällt weg",
-    falls_other: "{{count}} fallen weg",
+    comes_one: "{{count, number}} Buch kommt dazu",
+    comes_other: "{{count, number}} Bücher kommen dazu",
+    falls_one: "{{count, number}} fällt weg",
+    falls_other: "{{count, number}} fallen weg",
     allHere: "Alle Bücher aus dieser Datei gibt es hier schon.",
     nothingAdded: "Aus dieser Datei kommt kein Buch dazu.",
     noBooks: "In dieser Datei steht kein Buch.",
@@ -6791,8 +6793,8 @@ export const de = {
     drops: "Fällt weg",
     dropped: "Weggefallen",
     untitled: "Buch ohne Titel (Nr. {{position}} in der Datei)",
-    start_one: "{{count}} Buch importieren",
-    start_other: "{{count}} Bücher importieren",
+    start_one: "{{count, number}} Buch importieren",
+    start_other: "{{count, number}} Bücher importieren",
     finish: "Fertig",
     reason: {
       isbnExists: "Die ISBN gibt es hier schon.",

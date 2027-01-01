@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { memo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import { Button, buttonClasses } from "@/components/Button";
@@ -22,16 +22,21 @@ export function LibraryBookPage() {
   const { status } = useAuth();
   const id = bookId(useParams().id);
   const book = useLibraryBook(id);
+  const [writing, setWriting] = useState(false);
+  // deleted or merged elsewhere while a note is being written: the page stays until the dialog is closed
+  const last = useRef<Book | null>(null);
+  if (book.data) last.current = book.data;
+  const shown = book.data ?? (writing && last.current?.id === id ? last.current : book.data);
   if (status === "loading") return null;
   if (status === "anonymous") return <Navigate to="/login" replace />;
-  if (id === 0 || book.data === null) {
+  if (id === 0 || shown === null) {
     return (
       <BookNotice>
         <h1 className="text-2xl font-semibold">{t("library.notFound")}</h1>
       </BookNotice>
     );
   }
-  if (!book.data) {
+  if (!shown) {
     return (
       <BookNotice>
         {book.isError ? (
@@ -42,12 +47,18 @@ export function LibraryBookPage() {
       </BookNotice>
     );
   }
-  return <BookView book={book.data} />;
+  return <BookView book={shown} onWriting={setWriting} />;
 }
 
 const STATE_TONE = { open: "info", finished: "ok", abandoned: "neutral" } as const;
 
-function BookView({ book }: { book: Book }) {
+const BookView = memo(function BookView({
+  book,
+  onWriting,
+}: {
+  book: Book;
+  onWriting: (writing: boolean) => void;
+}) {
   const { t } = useTranslation();
   const reading = useBookReading(book);
   // "Seiten eintragen" on "Meine Bücher" goes straight to the form
@@ -113,7 +124,7 @@ function BookView({ book }: { book: Book }) {
         reading={reading.data}
         error={reading.error}
         focus={focus}
-        notes={<BookNotes key={book.id} ref={notes} book={book} />}
+        notes={<BookNotes key={book.id} ref={notes} book={book} onWriting={onWriting} />}
         about={
           <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
             <h2 className="text-lg font-semibold">{t("library.about")}</h2>
@@ -134,4 +145,4 @@ function BookView({ book }: { book: Book }) {
       />
     </section>
   );
-}
+});
