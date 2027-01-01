@@ -40,6 +40,10 @@ public static class LibraryErrorCodes
     public const string OpenReadingExists = "openReadingExists";
     public const string ReadingClosed = "readingClosed";
     public const string ReadOn = "readOn";
+    public const string DueDate = "dueDate";
+    public const string Books = "books";
+    public const string DuplicateBook = "duplicateBook";
+    public const string GoalClosed = "goalClosed";
 }
 
 /// <summary>Trimming of the texts of a request; the validators measure what is stored.</summary>

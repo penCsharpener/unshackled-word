@@ -1,0 +1,23 @@
+meta {
+  name: GetStudyGoal
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{url}}study-goals/1?timeZone=Europe/Berlin
+  body: none
+  auth: inherit
+}
+
+params:query {
+  timeZone: Europe/Berlin
+}
+
+docs {
+  Needs a login. One own goal with numbers and readings; 404 otherwise.
+}
+
+settings {
+  encodeUrl: true
+}

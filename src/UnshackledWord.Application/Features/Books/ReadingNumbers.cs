@@ -11,15 +11,10 @@ public static class ReadingNumbers
     /// <param name="detail">With the entries and the next page, as for a single reading.</param>
     public static ReadingResponse Response(StoredReading reading, DateOnly today, bool detail)
     {
-        var entries = reading.Entries.Select(e => new ProgressEntry(e.ReadOn, e.FromPage, e.ToPage)).ToList();
-        var state = reading.State switch
-        {
-            ReadingStates.Open => ProgressState.Open,
-            ReadingStates.Finished => ProgressState.Finished,
-            ReadingStates.Abandoned => ProgressState.Abandoned,
-            _ => throw new InvalidOperationException($"Unknown state: {reading.State}."),
-        };
-        var result = BookProgress.Calculate(new ProgressReading(reading.FromPage, reading.ToPage, state, entries), reading.DueDate, today);
+        var progress = Progress(reading);
+        var entries = progress.Entries;
+        var state = progress.State;
+        var result = BookProgress.Calculate(progress, reading.DueDate, today);
 
         var response = new ReadingResponse(reading.Id, reading.State, reading.FromPage, reading.ToPage, reading.DueDate, reading.ClosedOn,
             reading.CreatedAt, reading.Book, Numbers(result));
@@ -39,7 +34,22 @@ public static class ReadingNumbers
         };
     }
 
-    private static ReadingNumbersResponse Numbers(ProgressResult result) => new(
+    /// <summary>A stored reading as <see cref="BookProgress"/> takes it.</summary>
+    internal static ProgressReading Progress(StoredReading reading)
+    {
+        var entries = reading.Entries.Select(e => new ProgressEntry(e.ReadOn, e.FromPage, e.ToPage)).ToList();
+        var state = reading.State switch
+        {
+            ReadingStates.Open => ProgressState.Open,
+            ReadingStates.Finished => ProgressState.Finished,
+            ReadingStates.Abandoned => ProgressState.Abandoned,
+            _ => throw new InvalidOperationException($"Unknown state: {reading.State}."),
+        };
+
+        return new ProgressReading(reading.FromPage, reading.ToPage, state, entries);
+    }
+
+    internal static ReadingNumbersResponse Numbers(ProgressResult result) => new(
         result.PagesTotal,
         result.PagesRead,
         result.PagesRemaining,

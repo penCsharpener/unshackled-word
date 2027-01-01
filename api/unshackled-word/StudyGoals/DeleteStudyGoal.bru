@@ -1,0 +1,19 @@
+meta {
+  name: DeleteStudyGoal
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{url}}study-goals/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login. Deletes the goal; the readings stay.
+}
+
+settings {
+  encodeUrl: true
+}

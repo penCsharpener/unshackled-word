@@ -1,0 +1,29 @@
+meta {
+  name: UpdateStudyGoal
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{url}}study-goals/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Summer reading",
+    "dueDate": "2027-08-31",
+    "state": "open",
+    "bookIds": [1],
+    "timeZone": "Europe/Berlin"
+  }
+}
+
+docs {
+  Needs a login. Replaces name, due date, state and books. Of a goal that is not open only the state changes: 409 goalClosed.
+}
+
+settings {
+  encodeUrl: true
+}

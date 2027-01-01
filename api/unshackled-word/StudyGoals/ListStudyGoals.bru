@@ -1,0 +1,24 @@
+meta {
+  name: ListStudyGoals
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}study-goals?state=open&timeZone=Europe/Berlin
+  body: none
+  auth: inherit
+}
+
+params:query {
+  state: open
+  timeZone: Europe/Berlin
+}
+
+docs {
+  Needs a login (roadmap 0047). Only own goals with their numbers; state is optional, timeZone required.
+}
+
+settings {
+  encodeUrl: true
+}

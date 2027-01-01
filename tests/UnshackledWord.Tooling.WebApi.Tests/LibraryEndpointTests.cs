@@ -41,7 +41,7 @@ public class LibraryEndpointTests
             .Where(type => type is { IsAbstract: false, Name: "Endpoint" } && type.Namespace!.StartsWith(typeof(RouteGroupConfig).Namespace! + ".", StringComparison.Ordinal))
             .ToList();
 
-        endpoints.Count.ShouldBe(30);
+        endpoints.Count.ShouldBe(35);
         endpoints.ShouldAllBe(e => e.IsDefined(typeof(RequiresLoginAttribute), false));
     }
 
