@@ -1,0 +1,23 @@
+meta {
+  name: ListAllAuthors
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{url}}library/authors/all?page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  page: 1
+}
+
+docs {
+  Admin or Maintainer (roadmap 0047.9). 50 per page, optional query.
+}
+
+settings {
+  encodeUrl: true
+}

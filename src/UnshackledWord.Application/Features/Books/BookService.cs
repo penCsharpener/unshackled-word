@@ -68,6 +68,16 @@ public sealed class BookService
             : LibraryOutcome<BookResponse>.From(write, LibraryErrorCodes.InUse);
     }
 
+    public async Task<LibraryOutcome<BookResponse>> MergeAsync(LibraryCaller caller, int id, int intoId, CancellationToken token = default)
+    {
+        if (LibraryMerge.Refusal<BookResponse>(caller, id, intoId) is { } refusal) return refusal;
+
+        return Written(caller, await _repository.MergeBooksAsync(id, intoId, caller, token));
+    }
+
+    public Task<LibraryOutcome<MergePreviewResponse>> PreviewMergeAsync(LibraryCaller caller, int id, int intoId, CancellationToken token = default) =>
+        LibraryMerge.PreviewAsync(_repository, caller, LibraryEntryKind.Book, id, intoId, token);
+
     private static LibraryOutcome<BookResponse> Found(LibraryCaller caller, LibraryBook? book) => book is null
         ? LibraryOutcome<BookResponse>.Refused(LibraryStatus.NotFound, LibraryErrorCodes.NotFound)
         : LibraryOutcome<BookResponse>.Ok(ToResponse(book, caller));

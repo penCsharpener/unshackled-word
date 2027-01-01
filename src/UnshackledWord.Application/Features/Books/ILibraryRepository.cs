@@ -36,4 +36,22 @@ public interface ILibraryRepository
     Task<LibraryWrite<LibraryPublisher>> UpdatePublisherAsync(int id, LibraryCaller caller, PublisherData data, CancellationToken token = default);
 
     Task<LibraryWrite<LibraryPublisher>> DeletePublisherAsync(int id, LibraryCaller caller, CancellationToken token = default);
+
+    /// <summary>
+    /// Merge of duplicates (roadmap 0047.9), maintainers only: <paramref name="id"/> is deleted, <paramref name="intoId"/> remains and is returned.
+    /// One transaction with the admin log.
+    /// </summary>
+    Task<LibraryWrite<LibraryBook>> MergeBooksAsync(int id, int intoId, LibraryCaller caller, CancellationToken token = default);
+
+    Task<LibraryWrite<LibraryAuthor>> MergeAuthorsAsync(int id, int intoId, LibraryCaller caller, CancellationToken token = default);
+
+    Task<LibraryWrite<LibraryPublisher>> MergePublishersAsync(int id, int intoId, LibraryCaller caller, CancellationToken token = default);
+
+    /// <summary>Numbers only, never who reads; null when one of the two entries does not exist.</summary>
+    Task<LibraryMergeNumbers?> PreviewMergeAsync(LibraryEntryKind kind, int id, int intoId, CancellationToken token = default);
+
+    /// <summary>All authors by name, <see cref="LibraryRules.PageSize"/> per page.</summary>
+    Task<LibraryNamePage<LibraryAuthor>> PageAuthorsAsync(string? query, int page, CancellationToken token = default);
+
+    Task<LibraryNamePage<LibraryPublisher>> PagePublishersAsync(string? query, int page, CancellationToken token = default);
 }

@@ -189,6 +189,7 @@ public sealed partial class LibraryRepository
                            RETURNING "Id"
                            """;
 
+        await LockBooksTableAsync(connection, transaction, "ROW SHARE", token);
         if (await CheckBookAsync(connection, transaction, null, data, token) is { } refusal) return refusal;
 
         var parameters = Fields(data);

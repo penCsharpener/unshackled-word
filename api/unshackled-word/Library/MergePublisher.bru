@@ -1,0 +1,23 @@
+meta {
+  name: MergePublisher
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{url}}library/publishers/1/merge
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "intoId": 2 }
+}
+
+docs {
+  Admin or Maintainer (roadmap 0047.9). Deletes 1, keeps 2. 400 sameEntry, 404 notFound.
+}
+
+settings {
+  encodeUrl: true
+}

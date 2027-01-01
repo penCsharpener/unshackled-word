@@ -1,0 +1,23 @@
+meta {
+  name: MergeAuthorPreview
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{url}}library/authors/1/merge-preview?intoId=2
+  body: none
+  auth: inherit
+}
+
+params:query {
+  intoId: 2
+}
+
+docs {
+  Admin or Maintainer (roadmap 0047.9). Numbers that would move; code when the merge would be refused.
+}
+
+settings {
+  encodeUrl: true
+}

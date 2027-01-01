@@ -46,7 +46,23 @@ public enum LibraryWriteStatus
     InUse,
     UnknownAuthor,
     UnknownPublisher,
+    SameEntry,
+    PagesDiffer,
+    BothReading,
 }
+
+public enum LibraryEntryKind
+{
+    Book,
+    Author,
+    Publisher,
+}
+
+/// <summary>What a merge would move (<see cref="Books"/> for authors and publishers, else <see cref="Readings"/> and <see cref="Isbns"/>) and why it
+/// would be refused (<see cref="Refusal"/>, Ok when it would not).</summary>
+public sealed record LibraryMergeNumbers(int? Books, int? Readings, int? Isbns, LibraryWriteStatus Refusal = LibraryWriteStatus.Ok);
+
+public sealed record LibraryNamePage<T>(IReadOnlyList<T> Entries, int Total);
 
 /// <summary>The book that already holds an ISBN.</summary>
 public sealed record LibraryIsbnConflict(string Isbn13, int BookId, string Title);

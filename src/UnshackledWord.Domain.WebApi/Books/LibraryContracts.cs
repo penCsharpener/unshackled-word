@@ -113,6 +113,31 @@ public sealed record PublisherResponse(int Id, string Name, string? Place, int B
 
 public sealed record PublisherListResponse(IReadOnlyList<PublisherResponse> Publishers);
 
+/// <summary>The maintainer list of all authors or publishers (roadmap 0047.9).</summary>
+public sealed class LibraryPageRequest
+{
+    /// <summary>Part of the name; empty lists all.</summary>
+    public string? Query { get; set; }
+
+    /// <summary>Starts at 1.</summary>
+    public int? Page { get; set; }
+}
+
+public sealed record AuthorPageResponse(IReadOnlyList<AuthorResponse> Authors, int Total, int Page, int PageSize);
+
+public sealed record PublisherPageResponse(IReadOnlyList<PublisherResponse> Publishers, int Total, int Page, int PageSize);
+
+/// <summary><see cref="Id"/> (from the route) is deleted, <see cref="IntoId"/> remains. The preview takes <see cref="IntoId"/> from the query.</summary>
+public sealed class MergeLibraryEntryRequest
+{
+    public int Id { get; set; }
+    public int IntoId { get; set; }
+}
+
+/// <summary>What a merge would move: <see cref="Books"/> for authors and publishers, <see cref="Readings"/> and <see cref="Isbns"/> for books.
+/// <see cref="Code"/> is set when the merge would be refused.</summary>
+public sealed record MergePreviewResponse(int? Books, int? Readings, int? Isbns, string? Code);
+
 public sealed record LibraryBookReference(int Id, string Title);
 
 /// <summary>Why a library request is refused.</summary>

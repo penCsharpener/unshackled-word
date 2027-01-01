@@ -45,6 +45,25 @@ public sealed class PublisherService
             : LibraryOutcome<PublisherResponse>.From(write, LibraryErrorCodes.PublisherExists);
     }
 
+    public async Task<LibraryOutcome<PublisherResponse>> MergeAsync(LibraryCaller caller, int id, int intoId, CancellationToken token = default)
+    {
+        if (LibraryMerge.Refusal<PublisherResponse>(caller, id, intoId) is { } refusal) return refusal;
+
+        return Written(caller, await _repository.MergePublishersAsync(id, intoId, caller, token));
+    }
+
+    public Task<LibraryOutcome<MergePreviewResponse>> PreviewMergeAsync(LibraryCaller caller, int id, int intoId, CancellationToken token = default) =>
+        LibraryMerge.PreviewAsync(_repository, caller, LibraryEntryKind.Publisher, id, intoId, token);
+
+    /// <summary>All publishers in pages, for the maintainer page.</summary>
+    public async Task<PublisherPageResponse> PageAsync(LibraryCaller caller, string? query, int? page, CancellationToken token = default)
+    {
+        var number = Math.Clamp(page ?? 1, 1, 1_000_000);
+        var found = await _repository.PagePublishersAsync(LibraryText.Clean(query), number, token);
+
+        return new PublisherPageResponse(found.Entries.Select(e => ToResponse(e, caller)).ToList(), found.Total, number, LibraryRules.PageSize);
+    }
+
     private static LibraryOutcome<PublisherResponse>? Refusal(SavePublisherRequest request)
     {
         var result = Validator.Validate(request);

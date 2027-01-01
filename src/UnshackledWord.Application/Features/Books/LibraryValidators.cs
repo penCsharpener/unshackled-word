@@ -29,6 +29,9 @@ public static class LibraryErrorCodes
     public const string AuthorExists = "authorExists";
     public const string PublisherExists = "publisherExists";
     public const string InUse = "inUse";
+    public const string SameEntry = "sameEntry";
+    public const string PagesDiffer = "pagesDiffer";
+    public const string BothReading = "bothReading";
     public const string NotFound = "notFound";
     public const string NotAllowed = "notAllowed";
     public const string State = "state";

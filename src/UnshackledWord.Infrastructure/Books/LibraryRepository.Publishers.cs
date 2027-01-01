@@ -22,6 +22,13 @@ public sealed partial class LibraryRepository
                                      FROM "unshackled-word"."LibraryPublishers" x
                                      """;
 
+    // @Pattern: LIKE-escaped "%query%", or null
+    private const string PublisherFilter = """
+                                     WHERE 1=1
+                                         AND (@Pattern::text IS NULL
+                                              OR x."Name" ILIKE @Pattern)
+                                     """;
+
     public async Task<IReadOnlyList<LibraryPublisher>> ListPublishersAsync(string? query, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
@@ -55,9 +62,7 @@ public sealed partial class LibraryRepository
     {
         const string sql = $"""
                             {SelectPublisher}
-                            WHERE 1=1
-                                AND (@Pattern::text IS NULL
-                                     OR x."Name" ILIKE @Pattern)
+                            {PublisherFilter}
                             ORDER BY x."Name" ILIKE substr(@Pattern::text, 2) DESC
                                    , lower(x."Name")
                                    , x."Id"
@@ -140,6 +145,8 @@ public sealed partial class LibraryRepository
                                AND x."Id" = @Id
                            """;
 
+        // The foreign key check of the delete reads the books; taken first, like every merge does, so the two cannot deadlock.
+        await LockBooksTableAsync(connection, transaction, "ROW SHARE", token);
         var before = await GetPublisherAsync(connection, transaction, id, token, forUpdate: true);
         if (before is null) return new LibraryWrite<LibraryPublisher>(LibraryWriteStatus.NotFound);
         if (!LibraryRules.CanEdit(caller, before.CreatedByUserId)) return new LibraryWrite<LibraryPublisher>(LibraryWriteStatus.Forbidden);
@@ -150,6 +157,36 @@ public sealed partial class LibraryRepository
         await LogAsync(adminLog, transaction, caller, AdminLogActions.LibraryEntryDeleted, PublisherEntity, id, before.CreatedByUserId, before.Data, null, token);
 
         return new LibraryWrite<LibraryPublisher>(LibraryWriteStatus.Ok);
+    }
+
+    public async Task<LibraryNamePage<LibraryPublisher>> PagePublishersAsync(string? query, int page, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+
+        return await PagePublishersAsync(connection, null, query, page, token);
+    }
+
+    public static async Task<LibraryNamePage<LibraryPublisher>> PagePublishersAsync(IDbConnection connection, IDbTransaction? transaction, string? query,
+        int page, CancellationToken token = default)
+    {
+        const string count = $"""
+                              SELECT count(*)::int4
+                              FROM "unshackled-word"."LibraryPublishers" x
+                              {PublisherFilter}
+                              """;
+
+        const string list = $"""
+                             {SelectPublisher}
+                             {PublisherFilter}
+                             ORDER BY lower(x."Name"), x."Id"
+                             LIMIT @Limit OFFSET @Offset
+                             """;
+
+        var parameters = new { Pattern = Contains(query), Limit = LibraryRules.PageSize, Offset = (page - 1) * LibraryRules.PageSize };
+        var total = await connection.ExecuteScalarAsync<int>(new CommandDefinition(count, parameters, transaction, cancellationToken: token));
+        var rows = await connection.QueryAsync<PublisherRow>(new CommandDefinition(list, parameters, transaction, cancellationToken: token));
+
+        return new LibraryNamePage<LibraryPublisher>(rows.Select(r => r.ToEntry()).ToList(), total);
     }
 
     /// <summary>The other entry with this name, compared like the unique index.</summary>
