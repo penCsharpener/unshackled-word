@@ -34,3 +34,12 @@ export function isbnMatches(isbns: readonly string[], query: string): boolean {
   const wanted = "isbn13" in whole ? whole.isbn13 : text;
   return isbns.some((isbn) => isbn.includes(wanted));
 }
+
+/** One field of an ISBN list; `key` is stable while the value changes. */
+export interface IsbnRow {
+  key: number;
+  value: string;
+}
+
+let rowKey = 0;
+export const isbnRow = (value = ""): IsbnRow => ({ key: ++rowKey, value });

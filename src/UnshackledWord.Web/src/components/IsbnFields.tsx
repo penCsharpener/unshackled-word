@@ -5,22 +5,20 @@ import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import { Icon } from "@/components/Icon";
 import { TextField } from "@/components/TextField";
-import type { IsbnRow } from "@/lib/printLayouts/form";
-import { checkIsbn, compactIsbn } from "@/lib/printLayouts/isbn";
-import { PRINT_LAYOUT_LIMITS } from "@/lib/printLayouts/types";
+import { checkIsbn, compactIsbn, type IsbnRow } from "@/lib/isbn";
 
-/** The server's refusal of one ISBN, with the other edition of `isbnInUse` if the caller may see it. */
+/** Why one ISBN cannot be saved, with a link to whatever already holds it. */
 export interface IsbnRefusal {
   message: string;
-  layoutId?: number;
-  layoutName?: string;
+  link?: { to: string; label: string };
 }
 
 interface FieldProps {
   row: IsbnRow;
   number: number;
   removable: boolean;
-  refusal: IsbnRefusal | null;
+  refusal: IsbnRefusal | undefined;
+  showError: boolean;
   onChange: (key: number, value: string) => void;
   onRemove: (key: number) => void;
 }
@@ -31,6 +29,7 @@ const IsbnField = memo(function IsbnField({
   number,
   removable,
   refusal,
+  showError,
   onChange,
   onRemove,
 }: FieldProps) {
@@ -38,7 +37,7 @@ const IsbnField = memo(function IsbnField({
   const id = useId();
   const [left, setLeft] = useState(row.value !== "");
   const length = compactIsbn(row.value).length;
-  const check = length > 0 && (left || length === 13) ? checkIsbn(row.value) : null;
+  const check = length > 0 && (left || showError || length === 13) ? checkIsbn(row.value) : null;
   const wrong = check && "error" in check ? check.error : null;
   const ok = check && "isbn13" in check ? check.isbn13 : null;
   // the server's answer replaces the check here
@@ -51,7 +50,7 @@ const IsbnField = memo(function IsbnField({
           <TextField
             required={false}
             size="sm"
-            label={t("printLayouts.isbn", { number })}
+            label={t("isbnFields.isbn", { number })}
             value={row.value}
             onChange={(value) => onChange(row.key, value)}
             onBlur={() => setLeft(true)}
@@ -65,8 +64,8 @@ const IsbnField = memo(function IsbnField({
           <Button
             variant="ghost"
             size="sm"
-            aria-label={t("printLayouts.removeIsbn", { number })}
-            title={t("printLayouts.removeIsbn", { number })}
+            aria-label={t("isbnFields.removeIsbn", { number })}
+            title={t("isbnFields.removeIsbn", { number })}
             onClick={() => onRemove(row.key)}
           >
             <Icon name="bin" />
@@ -77,26 +76,23 @@ const IsbnField = memo(function IsbnField({
         {refusal && (
           <>
             <FormError message={refusal.message} />
-            {refusal.layoutId !== undefined && (
-              <Link
-                to={`/print-layouts/${refusal.layoutId}`}
-                className="text-accent hover:underline"
-              >
-                {t("printLayouts.openOther", { name: refusal.layoutName })}
+            {refusal.link && (
+              <Link to={refusal.link.to} className="text-accent hover:underline">
+                {refusal.link.label}
               </Link>
             )}
           </>
         )}
         {local && (
           <p className="font-medium text-accent" aria-live="polite">
-            {t(local === "checkDigit" ? "printLayouts.isbnWrongDigit" : "printLayouts.isbnShape")}
+            {t(local === "checkDigit" ? "isbnFields.isbnWrongDigit" : "isbnFields.isbnShape")}
           </p>
         )}
         {!refusal && ok && (
           <p className="text-fg-muted" aria-live="polite">
             {compactIsbn(row.value).length === 10
-              ? t("printLayouts.isbnOk10", { isbn: ok })
-              : t("printLayouts.isbnOk")}
+              ? t("isbnFields.isbnOk10", { isbn: ok })
+              : t("isbnFields.isbnOk")}
           </p>
         )}
       </div>
@@ -104,31 +100,52 @@ const IsbnField = memo(function IsbnField({
   );
 });
 
-interface Props {
-  rows: IsbnRow[];
-  /** The row the server refused, with why. */
-  refusedKey?: number;
-  refusal: IsbnRefusal | null;
+export interface IsbnFieldsProps {
+  legend: string;
+  /** Keeps the legend for assistive tech only, e.g. under a heading of the same name. */
+  legendHidden?: boolean;
+  help: string;
+  /** Most fields that can be added. */
+  max: number;
+  rows: readonly IsbnRow[];
+  /** The refused rows by their key. */
+  refusals?: ReadonlyMap<number, IsbnRefusal>;
   /** An error about the ISBNs as a whole. */
   error: string;
+  /** Show the check digit feedback of fields not left yet, after a save attempt. */
+  showErrors?: boolean;
   onChange: (key: number, value: string) => void;
   onAdd: () => void;
   onRemove: (key: number) => void;
 }
 
-export function IsbnFields({ rows, refusedKey, refusal, error, onChange, onAdd, onRemove }: Props) {
+/** One field per ISBN with the feedback on its check digit (editions of printed Bibles and library books). */
+export const IsbnFields = memo(function IsbnFields({
+  legend,
+  legendHidden = false,
+  help,
+  max,
+  rows,
+  refusals,
+  error,
+  showErrors = false,
+  onChange,
+  onAdd,
+  onRemove,
+}: IsbnFieldsProps) {
   const { t } = useTranslation();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{t("printLayouts.fields.isbns")}</legend>
-      <p className="text-sm text-fg-muted">{t("printLayouts.help.isbns")}</p>
+      <legend className={legendHidden ? "sr-only" : "mb-1 text-sm font-medium"}>{legend}</legend>
+      <p className="text-sm text-fg-muted">{help}</p>
       {rows.map((row, index) => (
         <IsbnField
           key={row.key}
           row={row}
           number={index + 1}
           removable={rows.length > 1}
-          refusal={row.key === refusedKey ? refusal : null}
+          refusal={refusals?.get(row.key)}
+          showError={showErrors}
           onChange={onChange}
           onRemove={onRemove}
         />
@@ -138,11 +155,11 @@ export function IsbnFields({ rows, refusedKey, refusal, error, onChange, onAdd, 
         variant="secondary"
         size="sm"
         className="self-start"
-        disabled={rows.length >= PRINT_LAYOUT_LIMITS.isbns}
+        disabled={rows.length >= max}
         onClick={onAdd}
       >
-        {t("printLayouts.addIsbn")}
+        {t("isbnFields.addIsbn")}
       </Button>
     </fieldset>
   );
-}
+});

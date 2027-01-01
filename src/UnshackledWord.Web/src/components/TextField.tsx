@@ -40,6 +40,8 @@ export interface TextFieldProps
   onSuggestionsDismiss?: () => void;
   /** Accessible name of the suggestion list. */
   suggestionsLabel?: string;
+  /** False: Tab leaves the field as usual instead of accepting a suggestion (a list that opens on focus). */
+  tabAccepts?: boolean;
 }
 
 const sizes = {
@@ -87,6 +89,7 @@ export function TextField({
   onActiveSuggestionChange,
   onSuggestionsDismiss,
   suggestionsLabel,
+  tabAccepts = true,
   onKeyDown,
   ...props
 }: TextFieldProps) {
@@ -126,7 +129,7 @@ export function TextField({
         onActiveSuggestionChange?.((next + items.length) % items.length);
         return;
       }
-      if (event.key === "Tab" && !event.shiftKey) {
+      if (tabAccepts && event.key === "Tab" && !event.shiftKey) {
         event.preventDefault();
         onSuggestionAccept?.(active >= 0 ? active : 0);
         return;

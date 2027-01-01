@@ -26,6 +26,7 @@ import { LxxReviewPage } from "@/pages/LxxReviewPage";
 import { MagicLinkLoginPage } from "@/pages/MagicLinkLoginPage";
 import { MaintainerPage } from "@/pages/MaintainerPage";
 import { MyNotesPage } from "@/pages/MyNotesPage";
+import { NewBookPage } from "@/pages/NewBookPage";
 import { NoteReviewPage } from "@/pages/NoteReviewPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PasskeysPage } from "@/pages/PasskeysPage";
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
       { path: "color-layers/:id", element: <ColorLayerPage /> },
       { path: "color-groups", element: <ColorGroupsPage /> },
       { path: "color-groups/:id", element: <ColorGroupPage /> },
+      { path: "books/new", element: <NewBookPage /> },
       { path: "print-layouts", element: <PrintLayoutsPage /> },
       { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
       { path: "print-layouts/:id", element: <PrintLayoutPage /> },

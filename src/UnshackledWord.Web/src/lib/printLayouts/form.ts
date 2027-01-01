@@ -1,11 +1,8 @@
-import { checkIsbn } from "./isbn";
+import { checkIsbn, type IsbnRow, isbnRow } from "@/lib/isbn";
 import type { BookStart, PrintLayout, PrintLayoutProblem, SavePrintLayoutRequest } from "./types";
 
-/** One ISBN field; `key` keeps the row identity while rows are added and removed. */
-export interface IsbnRow {
-  key: number;
-  value: string;
-}
+export type { IsbnRow };
+export { isbnRow };
 
 /** The form as typed: numbers stay text until they are sent. */
 export interface PrintLayoutDraft {
@@ -25,9 +22,6 @@ export interface PrintLayoutDraft {
   /** `chapterRanges` text; something else while the typed list is wrong, which the server refuses. */
   versePerLineChapters: string;
 }
-
-let rowKey = 0;
-export const isbnRow = (value = ""): IsbnRow => ({ key: ++rowKey, value });
 
 export function newDraft(language: string): PrintLayoutDraft {
   return draftFrom(

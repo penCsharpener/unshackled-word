@@ -7,7 +7,7 @@ import { FormError } from "@/components/FormError";
 import { TextField } from "@/components/TextField";
 import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { isbnMatches } from "@/lib/printLayouts/isbn";
+import { isbnMatches } from "@/lib/isbn";
 import { usePrintLayouts } from "@/lib/printLayouts/queries";
 import type { PrintLayout } from "@/lib/printLayouts/types";
 import { LayoutStateBadge } from "./printLayouts/LayoutStateBadge";

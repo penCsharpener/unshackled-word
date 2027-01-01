@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { FormError } from "@/components/FormError";
+import { IsbnFields, type IsbnRefusal } from "@/components/IsbnFields";
 import { Select } from "@/components/Select";
 import { Switch } from "@/components/Switch";
 import { TextField, type TextFieldProps } from "@/components/TextField";
@@ -29,7 +30,6 @@ import {
 } from "@/lib/printLayouts/types";
 import { ColumnWidthPreview } from "./ColumnWidthPreview";
 import { DeleteLayout } from "./DeleteLayout";
-import { IsbnFields } from "./IsbnFields";
 import { saveErrorMessage } from "./messages";
 import { VerseChaptersField } from "./VerseChaptersField";
 
@@ -122,10 +122,20 @@ export function PrintLayoutForm({ layout }: { layout?: PrintLayout }) {
     : "";
   const at = (field: ProblemField) => (failure?.field === field ? message : "");
   const refusedKey = problem ? problemRow(problem, draft.isbns) : undefined;
-  const refusal =
-    refusedKey === undefined
-      ? null
-      : { message, layoutId: problem?.printLayoutId, layoutName: problem?.printLayoutName };
+  const refusals = new Map<number, IsbnRefusal>();
+  if (refusedKey !== undefined) {
+    const other = problem?.printLayoutId;
+    refusals.set(refusedKey, {
+      message,
+      link:
+        other === undefined
+          ? undefined
+          : {
+              to: `/print-layouts/${other}`,
+              label: t("printLayouts.openOther", { name: problem?.printLayoutName }),
+            },
+    });
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -144,10 +154,12 @@ export function PrintLayoutForm({ layout }: { layout?: PrintLayout }) {
         error={at("name")}
       />
       <IsbnFields
+        legend={t("printLayouts.fields.isbns")}
+        help={t("printLayouts.help.isbns")}
+        max={PRINT_LAYOUT_LIMITS.isbns}
         rows={draft.isbns}
-        refusedKey={refusedKey}
-        refusal={refusal}
-        error={refusal ? "" : at("isbns")}
+        refusals={refusals}
+        error={refusals.size > 0 ? "" : at("isbns")}
         onChange={changeIsbn}
         onAdd={addIsbn}
         onRemove={removeIsbn}
