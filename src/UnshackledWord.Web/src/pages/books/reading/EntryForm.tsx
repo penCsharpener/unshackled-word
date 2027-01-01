@@ -16,10 +16,13 @@ import {
 import { useEntrySave } from "./useEntrySave";
 import type { FocusRequest } from "./useReadingActions";
 
-/** `from` null: the server's next page, which follows every change of the entries. */
-type Draft = Omit<RangeDraft, "from"> & { from: string | null };
+/**
+ * Null is a field nobody has touched: `from` is the server's next page, which follows every change of the entries, `day`
+ * is today, also when the page stays open past midnight.
+ */
+type Draft = Omit<RangeDraft, "from" | "day"> & { from: string | null; day: string | null };
 
-const empty = (): Draft => ({ from: null, to: "", day: localToday(), before: false });
+const EMPTY: Draft = { from: null, to: "", day: null, before: false };
 
 /** The errors of the server at the fields they belong to. */
 export function serverRangeErrors(
@@ -45,12 +48,16 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
   const check = useCheckRange(reading);
   const form = useRef<HTMLFormElement>(null);
   const to = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState(empty);
+  const [draft, setDraft] = useState(EMPTY);
   const [errors, setErrors] = useState<RangeErrors>({});
   const [failure, setFailure] = useState("");
   /** Counts the refusals: each one moves the focus to the first of the fields. */
   const [refused, setRefused] = useState(0);
-  const shown: RangeDraft = { ...draft, from: draft.from ?? String(reading.nextPage ?? "") };
+  const filled = (): RangeDraft => ({
+    ...draft,
+    from: draft.from ?? String(reading.nextPage ?? ""),
+    day: draft.day ?? localToday(),
+  });
 
   // after a save, and when an action of the page asks for the form
   useEffect(() => {
@@ -65,7 +72,7 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
   const { busy, save } = useEntrySave<EntryInput>(
     (entry) => readingsApi.addEntry(reading.id, entry),
     (_, entry) => {
-      setDraft(empty());
+      setDraft(EMPTY);
       to.current?.focus();
       toast.show(
         t("bookReading.added", { pages: rangeLabel(t, entry as ReadingEntry) }),
@@ -87,7 +94,7 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = check(shown);
+    const result = check(filled());
     setErrors(result.errors);
     setFailure("");
     if (result.entry) save(result.entry);
@@ -97,7 +104,7 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
   return (
     <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
       <PageRangeFields
-        draft={shown}
+        draft={filled()}
         errors={errors}
         toRef={to}
         onChange={(change) => {

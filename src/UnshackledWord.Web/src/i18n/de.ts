@@ -4889,6 +4889,12 @@ export const de = {
         "Angemeldete Nutzer können Verse als gelesen markieren. Gespeichert werden in der Datenbank des Betreibers die Lesedurchgänge mit Name, Beginn und Ende, die markierten Verse und der Zeitpunkt jeder Markierung. Ohne Markierung und ohne selbst angelegten Lesedurchgang wird nichts davon gespeichert. Diese Angaben können etwas über den Glauben verraten.",
       note: "In der App sieht nur der Nutzer selbst seinen Lesefortschritt; es gibt keine Ansicht dafür für Maintainer oder Admins. In die Nutzungsstatistik geht er nicht ein. Die Server-Protokolle enthalten wie bei jedem Aufruf die Adresse mit Buch und Kapitel, aber nicht die markierten Verse. Einzelne Markierungen lassen sich jederzeit zurücknehmen, und auf der Seite „Lesefortschritt“ lässt sich ein Lesedurchgang mit allen Markierungen löschen.",
     },
+    books: {
+      title: "Bücher und Studienziele",
+      intro:
+        "Angemeldete Nutzer können festhalten, welche Bücher der Bibliothek sie lesen. Gespeichert werden in der Datenbank des Betreibers die begonnenen, gelesenen und aufgegebenen Bücher, die eingetragenen Seiten mit Datum, Termine und die Studienziele mit Name, Termin und Büchern. Ohne eigene Einträge wird nichts davon gespeichert. Auch diese Angaben können etwas über den Glauben verraten.",
+      note: "In der App sieht nur der Nutzer selbst, was er liest und welche Ziele er hat; es gibt keine Ansicht dafür für Maintainer oder Admins. Führt ein Maintainer doppelte Bücher zusammen, erfährt er höchstens, dass jemand beide liest, aber nicht, wer. Die Nutzungsstatistik erfasst wie bei jeder Seite die Adresse, auch die eines Buches, aber weder Seitenzahlen noch Termine. Einträge, gelesene Bücher und Studienziele lassen sich jederzeit löschen. Die Bibliothek selbst sehen alle angemeldeten Nutzer, ohne den Namen dessen, der ein Buch eingetragen hat.",
+    },
     logs: {
       title: "Server-Protokolle",
       intro:
@@ -6864,7 +6870,7 @@ export const de = {
     endHelp: "Beides lässt sich rückgängig machen, deine Einträge bleiben erhalten.",
     errors: {
       pageMissing: "Bitte eine Seite eingeben.",
-      pageDigits: "Bitte eine Seitenzahl von 1 bis 10000 eingeben.",
+      pageDigits: "Bitte eine Seitenzahl von 1 bis 10.000 eingeben.",
       pages: "Deine Seiten gehen von {{from}} bis {{to}}.",
       bookPages: "Das Buch hat die Seiten {{from}} bis {{to}}.",
       order: "Liegt vor der ersten Seite.",

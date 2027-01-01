@@ -30,11 +30,15 @@ vi.mock("@/components/Icon", async (original) => {
 });
 
 beforeEach(() => {
+  auth.user.userId = 1;
   renders.icons = 0;
 });
 afterEach(() => vi.restoreAllMocks());
 
-function show(url: string, start: GoalStart = {}) {
+const newClient = (staleTime = 0) =>
+  new QueryClient({ defaultOptions: { queries: { retry: false, staleTime } } });
+
+function show(url: string, start: GoalStart = {}, client = newClient()) {
   const server = fakeGoals(start);
   const router = createMemoryRouter(
     [
@@ -46,16 +50,14 @@ function show(url: string, start: GoalStart = {}) {
     ],
     { initialEntries: [url] },
   );
-  render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+  const { unmount } = render(
+    <QueryClientProvider client={client}>
       <ToastProvider>
         <RouterProvider router={router} />
       </ToastProvider>
     </QueryClientProvider>,
   );
-  return { server, router, user: userEvent.setup() };
+  return { server, router, unmount, user: userEvent.setup() };
 }
 
 const button = (name: string | RegExp) => screen.findByRole("button", { name });
@@ -233,6 +235,22 @@ describe("study goals", () => {
   it("says that a goal does not exist", async () => {
     show("/books/goals/9");
     expect(await screen.findByText("Dieses Studienziel gibt es nicht.")).toBeInTheDocument();
+  });
+
+  it("offers the next account its own progress, not the cached one of the last", async () => {
+    // the app keeps answers for minutes and a sign-out does not empty the cache
+    const client = newClient(300_000);
+    const first = show("/books/goals/new", { readings: [{ book: DOGMATICS, read: 40 }] }, client);
+    await first.user.click(await screen.findByRole("textbox", { name: "Bücher" }));
+    const own = (await screen.findByRole("option", { name: /Grundriss/ })).textContent;
+    first.unmount();
+
+    auth.user.userId = 2;
+    const second = show("/books/goals/new", {}, client);
+    await second.user.click(await screen.findByRole("textbox", { name: "Bücher" }));
+    const other = (await screen.findByRole("option", { name: /Grundriss/ })).textContent;
+    expect(own).toMatch(/40/);
+    expect(other).not.toMatch(/40/);
   });
 
   it("counts the pages recorded today into the number per day of the form", async () => {

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/api";
 import { libraryKeys } from "@/lib/library/api";
+import { dropPicks } from "@/lib/library/refresh";
 import { inTimeZone } from "@/lib/timeZone";
 import { goalKeys, readingKeys, readingProblem } from "./api";
 import type { GoalChange, GoalInput, StudyGoal } from "./goalTypes";
@@ -40,6 +41,7 @@ export const studyGoalsApi = {
 
 /** Puts the answer of a write on screen; the lists load again, and what shows the readings the goal may have started. */
 export function storeGoal(queryClient: QueryClient, goal: StudyGoal, userId?: number) {
+  dropPicks(queryClient);
   queryClient.setQueryData(goalKeys.one(goal.id, userId), goal);
   void queryClient.invalidateQueries({ queryKey: goalKeys.lists });
   void queryClient.invalidateQueries({ queryKey: readingKeys.lists });

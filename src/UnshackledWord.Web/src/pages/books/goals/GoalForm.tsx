@@ -151,7 +151,8 @@ export function GoalForm({ goal, readings }: { goal?: StudyGoal; readings: Readi
             multiple
             sortable={false}
             max={MAX_GOAL_BOOKS}
-            searchKey="goalBooks"
+            // the entries carry the own progress
+            searchKey={`goalBooks-${user?.userId}`}
             search={search}
             placeholder={t("studyGoals.searchBook")}
             picked={picked}

@@ -197,6 +197,9 @@ public sealed class StudyGoalRepository : IStudyGoalRepository
                                (@GoalId, @ReadingId)
                            """;
 
+        // Before any reading is locked: a merge of books takes the table first and then the readings (LibraryRepository.Merge).
+        await LibraryRepository.LockBooksTableAsync(connection, transaction, "ROW SHARE", token);
+
         // Always in the same order, so that two goals starting the same books wait for each other instead of deadlocking.
         foreach (var bookId in bookIds.Order())
         {

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@/lib/api";
 import { libraryKeys } from "@/lib/library/api";
+import { dropPicks } from "@/lib/library/refresh";
 import type { Book } from "@/lib/library/types";
 import { inTimeZone } from "@/lib/timeZone";
 import type { CreateReading, EntryInput, Reading, ReadingChange } from "./types";
@@ -78,12 +79,14 @@ export const readingsApi = {
 
 /** After a change that has no reading as its answer: every view of the readings and the books loads again. */
 export function refreshReadings(queryClient: QueryClient) {
+  dropPicks(queryClient);
   void queryClient.invalidateQueries({ queryKey: readingKeys.all });
   void queryClient.invalidateQueries({ queryKey: libraryKeys.books });
 }
 
 /** Puts the answer of a write on screen at once and lets the lists and the books load again. */
 export function storeReading(queryClient: QueryClient, reading: Reading, userId?: number) {
+  dropPicks(queryClient);
   queryClient.setQueryData(readingKeys.one(reading.id, userId), reading);
   queryClient.setQueryData<Book | null>(libraryKeys.book(reading.book.id, userId), (book) =>
     book ? { ...book, reading: { id: reading.id, state: reading.state } } : book,

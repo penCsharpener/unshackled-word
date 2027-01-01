@@ -125,6 +125,22 @@ describe("LibraryBookPage, reading", () => {
     await waitFor(async () => expect(await button("Seiten 1 bis 30 ändern")).toHaveFocus());
   });
 
+  it("records on the new day when the page stays open past midnight", async () => {
+    const { server, user } = show({});
+    await to();
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(Date.now() + 86_400_000) });
+    try {
+      await user.type(await to(), "20{Enter}");
+      await pages(20);
+      expect(server.addEntry).toHaveBeenLastCalledWith(
+        1,
+        expect.objectContaining({ readOn: localToday() }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows the errors at the fields and sends nothing", async () => {
     const { server, user } = show({ entries: [ONE] });
     await user.type(await to(), "5{Enter}");

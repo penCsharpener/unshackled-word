@@ -4817,6 +4817,12 @@ export const en: Translation = {
         "Signed-in users can mark verses as read. The operator's database stores the read-throughs with name, start and end, the marked verses and the time of each mark. Without a mark and without a read-through you created, none of this is stored. This data can say something about a person's faith.",
       note: "In the app only the user can see their own reading progress; there is no view of it for maintainers or admins. It is not part of the usage statistics. As with every request, the server logs contain the address with book and chapter, but not the marked verses. Single marks can be taken back at any time, and the page “Reading progress” deletes a read-through with all its marks.",
     },
+    books: {
+      title: "Books and study goals",
+      intro:
+        "Signed-in users can record which books of the library they read. The operator's database stores the books you started, finished and gave up, the pages you entered with their dates, due dates, and the study goals with name, due date and books. Without entries of your own, none of this is stored. This data, too, can say something about a person's faith.",
+      note: "In the app only the user can see what they read and which goals they have; there is no view of it for maintainers or admins. A maintainer who merges duplicate books learns at most that somebody reads both, but not who. As for every page, the usage statistics record the address, including that of a book, but neither page numbers nor due dates. Entries, books read and study goals can be deleted at any time. All signed-in users see the library itself, without the name of the person who added a book.",
+    },
     logs: {
       title: "Server logs",
       intro:
@@ -6782,7 +6788,7 @@ export const en: Translation = {
     endHelp: "Both can be undone, your entries are kept.",
     errors: {
       pageMissing: "Please enter a page.",
-      pageDigits: "Please enter a page number from 1 to 10000.",
+      pageDigits: "Please enter a page number from 1 to 10,000.",
       pages: "Your pages go from {{from}} to {{to}}.",
       bookPages: "The book has the pages {{from}} to {{to}}.",
       order: "Is before the first page.",

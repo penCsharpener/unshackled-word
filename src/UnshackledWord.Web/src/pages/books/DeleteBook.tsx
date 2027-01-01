@@ -8,6 +8,7 @@ import { FormError } from "@/components/FormError";
 import { useToast } from "@/components/Toast";
 import { ApiError, describeApiError } from "@/lib/api";
 import { libraryApi, libraryKeys, libraryProblem } from "@/lib/library/api";
+import { dropPicks } from "@/lib/library/refresh";
 import type { Book } from "@/lib/library/types";
 
 /** "Löschen" with its question; a book in use stays and the dialog says why. */
@@ -29,6 +30,7 @@ export function DeleteBook({ book }: { book: Book }) {
     onSuccess: () => {
       toast.show(t("library.deleted", { title: book.title }));
       navigate("/books?tab=library", { replace: true });
+      dropPicks(queryClient);
       queryClient.removeQueries({ queryKey: libraryKeys.book(book.id) });
       void queryClient.invalidateQueries({ queryKey: libraryKeys.books });
     },

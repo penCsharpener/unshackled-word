@@ -320,6 +320,7 @@ public class LibraryMergeDatabaseTests
         finally
         {
             await connection.ExecuteAsync("""
+                DELETE FROM "unshackled-word"."StudyGoals" WHERE "UserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."BookReadings" WHERE "UserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."LibraryBooks" WHERE "CreatedByUserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."LibraryAuthors" WHERE "CreatedByUserId" = ANY(@Users);
@@ -410,6 +411,36 @@ public class LibraryMergeDatabaseTests
 
         (await update).Status.ShouldBe(LibraryWriteStatus.NotFound);
         (await start).Status.ShouldBe(ReadingWriteStatus.UnknownBook);
+    });
+
+    /// <summary>The goal holds a reading of the merged book and then starts another book, for which it needs the table the merge has locked.</summary>
+    [Fact]
+    public Task A_study_goal_that_starts_a_book_during_a_merge_does_not_deadlock() => CommittedAsync(async (x, repository) =>
+    {
+        var author = await x.AuthorAsync("Goal");
+        var from = await x.BookAsync([author]);
+        var into = await x.BookAsync([author]);
+        var third = await x.BookAsync([author]);
+        var due = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+        await ReadingRepository.CreateAsync(x.C, null!, x.User.UserId, new NewReading(from, null, null, null, "open"), "Europe/Berlin",
+            DateTimeOffset.UtcNow, Ct);
+
+        await using var writer = await OpenAsync();
+        Task<LibraryWrite<LibraryBook>> merge;
+        await using (var transaction = await writer.BeginTransactionAsync(Ct))
+        {
+            var goal = await StudyGoalRepository.CreateAsync(writer, transaction, x.User.UserId, new StudyGoalData("Goal", due, "open", [from]),
+                "Europe/Berlin", DateTimeOffset.UtcNow, Ct);
+            merge = Task.Run(() => repository.MergeBooksAsync(from, into, x.Maintainer, Ct), Ct);
+            await BlockedAsync(merge);
+            var changed = await StudyGoalRepository.UpdateAsync(writer, transaction, x.User.UserId, goal.Goal!.Id,
+                new StudyGoalData("Goal", due, "open", [from, third]), "Europe/Berlin", DateTimeOffset.UtcNow, Ct);
+            changed.Status.ShouldBe(StudyGoalWriteStatus.Ok);
+            await transaction.CommitAsync(Ct);
+        }
+
+        (await merge).Status.ShouldBe(LibraryWriteStatus.Ok);
+        (await StudyGoalRepository.ListAsync(x.C, null, x.User.UserId, null, Ct)).Single().Readings.Count.ShouldBe(2);
     });
 
     [Fact]

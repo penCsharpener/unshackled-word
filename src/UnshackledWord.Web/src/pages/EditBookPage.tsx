@@ -5,6 +5,7 @@ import { FormError } from "@/components/FormError";
 import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { libraryKeys } from "@/lib/library/api";
+import type { Book } from "@/lib/library/types";
 import { BookForm } from "./books/BookForm";
 import { BookNotice } from "./books/BookNotice";
 import { bookId, useLibraryBook } from "./books/useLibraryBook";
@@ -50,7 +51,11 @@ export function EditBookPage() {
         key={id}
         book={book.data}
         onSaved={(saved) => {
-          queryClient.setQueryData(libraryKeys.book(id, user?.userId), saved);
+          // the answer of a save does not name the own reading
+          queryClient.setQueryData<Book | null>(libraryKeys.book(id, user?.userId), (old) => ({
+            ...saved,
+            reading: old?.reading,
+          }));
           navigate(back, { replace: true });
         }}
         onCancel={() => navigate(back)}

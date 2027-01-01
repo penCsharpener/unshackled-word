@@ -350,7 +350,7 @@ public sealed partial class LibraryRepository
     }
 
     /// <summary>Held until the transaction ends. <paramref name="mode"/> is a fixed text of this class.</summary>
-    private static Task<int> LockBooksTableAsync(IDbConnection connection, IDbTransaction transaction, string mode, CancellationToken token) =>
+    internal static Task<int> LockBooksTableAsync(IDbConnection connection, IDbTransaction transaction, string mode, CancellationToken token) =>
         connection.ExecuteAsync(new CommandDefinition($"""LOCK TABLE "unshackled-word"."LibraryBooks" IN {mode} MODE""", transaction: transaction,
             cancellationToken: token));
 

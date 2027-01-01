@@ -8,6 +8,7 @@ import { ToastProvider } from "@/components/Toast";
 import { ApiError } from "@/lib/api";
 import { libraryApi } from "@/lib/library/api";
 import type { Book } from "@/lib/library/types";
+import { readingsApi } from "@/lib/readings/api";
 import { EditBookPage } from "./EditBookPage";
 import { LibraryBookPage } from "./LibraryBookPage";
 
@@ -164,6 +165,22 @@ describe("EditBookPage", () => {
     expect(await title("Neuer Titel")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/books/7");
     expect(update).toHaveBeenCalledWith(7, expect.objectContaining({ title: "Neuer Titel" }));
+  });
+
+  it("keeps the own reading, which the answer of a save does not name", async () => {
+    load.mockResolvedValue({ ...BOOK, reading: { id: 5, state: "open" } });
+    // the page asks for the book again: what it shows before that answer counts here
+    update.mockImplementation(async () => {
+      load.mockReturnValue(new Promise(() => {}));
+      return BOOK;
+    });
+    vi.spyOn(readingsApi, "one").mockReturnValue(new Promise(() => {}));
+    vi.spyOn(readingsApi, "list").mockResolvedValue([]);
+    const { router, user } = show("/books/7/edit");
+    await user.click(await screen.findByRole("button", { name: "Buch speichern" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/books/7"));
+    await title(BOOK.title);
+    expect(screen.queryByRole("button", { name: "Lesen beginnen" })).toBeNull();
   });
 
   it("goes back to the book on cancel", async () => {
