@@ -99,11 +99,12 @@ function DueForm({
       <p className="text-sm text-fg-muted">{t("bookNumbers.dueHelp")}</p>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <Button className="pointer-coarse:min-h-11" type="submit" variant="primary" disabled={busy}>
           {t("bookNumbers.saveDue")}
         </Button>
         {reading.dueDate && (
           <Button
+            className="pointer-coarse:min-h-11"
             disabled={busy}
             onClick={() =>
               change(reading, { dueDate: undefined }, t("bookNumbers.dueRemoved"), null)
@@ -112,7 +113,7 @@ function DueForm({
             {t("bookNumbers.removeDue")}
           </Button>
         )}
-        <Button variant="ghost" onClick={onClose}>
+        <Button className="pointer-coarse:min-h-11" variant="ghost" onClick={onClose}>
           {t("bookReading.cancel")}
         </Button>
       </div>

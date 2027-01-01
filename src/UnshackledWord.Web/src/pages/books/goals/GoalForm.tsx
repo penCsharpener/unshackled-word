@@ -168,10 +168,18 @@ export function GoalForm({ goal, readings }: { goal?: StudyGoal; readings: Readi
         <GoalSum picked={picked} dueDate={dueDate} />
         <FormError message={errors.form ?? ""} />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="primary" disabled={save.isPending}>
+          <Button
+            className="pointer-coarse:min-h-11"
+            type="submit"
+            variant="primary"
+            disabled={save.isPending}
+          >
             {t(goal ? "studyGoals.save" : "studyGoals.create")}
           </Button>
-          <Link to={back} className={buttonClasses({ variant: "ghost" })}>
+          <Link
+            to={back}
+            className={`${buttonClasses({ variant: "ghost" })} pointer-coarse:min-h-11`}
+          >
             {t("bookReading.cancel")}
           </Link>
         </div>

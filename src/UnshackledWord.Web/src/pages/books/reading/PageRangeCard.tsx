@@ -77,10 +77,19 @@ export const PageRangeCard = memo(function PageRangeCard({
           </div>
           <FormError message={error} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={busy}>
+            <Button
+              className="pointer-coarse:min-h-11"
+              type="submit"
+              variant="primary"
+              disabled={busy}
+            >
               {t("bookReading.saveRange")}
             </Button>
-            <Button variant="ghost" onClick={() => setDraft(null)}>
+            <Button
+              className="pointer-coarse:min-h-11"
+              variant="ghost"
+              onClick={() => setDraft(null)}
+            >
               {t("bookReading.cancel")}
             </Button>
           </div>
@@ -97,7 +106,7 @@ export const PageRangeCard = memo(function PageRangeCard({
           </div>
           <Button
             ref={open}
-            className="self-start"
+            className="pointer-coarse:min-h-11 self-start"
             onClick={() => {
               setError("");
               setDraft({ from: String(fromPage), to: String(toPage) });

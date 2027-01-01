@@ -49,7 +49,9 @@ export function DeleteBook({ book }: { book: Book }) {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("library.delete")}</Button>
+      <Button className="pointer-coarse:min-h-11" onClick={() => setOpen(true)}>
+        {t("library.delete")}
+      </Button>
       <Dialog
         touch
         open={open}
@@ -58,11 +60,16 @@ export function DeleteBook({ book }: { book: Book }) {
         title={t("library.deleteTitle")}
         footer={
           <>
-            <Button disabled={remove.isPending} onClick={close}>
+            <Button className="pointer-coarse:min-h-11" disabled={remove.isPending} onClick={close}>
               {t("library.cancel")}
             </Button>
             {!inUse && (
-              <Button variant="primary" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              <Button
+                className="pointer-coarse:min-h-11"
+                variant="primary"
+                disabled={remove.isPending}
+                onClick={() => remove.mutate()}
+              >
                 {t("library.delete")}
               </Button>
             )}

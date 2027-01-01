@@ -86,7 +86,7 @@ const BookView = memo(function BookView({
   // one column: with the data of the book at the end, out of the way of the daily form
   const edit = book.canEdit && (
     <>
-      <Link to={`/books/${book.id}/edit`} className={buttonClasses()}>
+      <Link to={`/books/${book.id}/edit`} className={`${buttonClasses()} pointer-coarse:min-h-11`}>
         {t("library.edit")}
       </Link>
       <DeleteBook book={book} />

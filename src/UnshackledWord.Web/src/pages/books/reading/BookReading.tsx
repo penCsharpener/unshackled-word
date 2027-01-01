@@ -116,6 +116,7 @@ export function BookReading({
               <div className="flex flex-wrap gap-2">
                 {!full && <MarkRead reading={reading} actions={actions} />}
                 <Button
+                  className="pointer-coarse:min-h-11"
                   variant="ghost"
                   disabled={actions.busy}
                   onClick={() =>
@@ -152,6 +153,7 @@ function MarkRead({
   const { t } = useTranslation();
   return (
     <Button
+      className="pointer-coarse:min-h-11"
       variant={primary ? "primary" : "secondary"}
       disabled={actions.busy}
       onClick={() =>
@@ -170,10 +172,19 @@ function NotStarted({ book, actions }: { book: Book; actions: ReadingActions }) 
       <h2 className="text-lg font-semibold">{t("bookReading.notStarted")}</h2>
       <p>{t("bookReading.notStartedText", { count: book.lastPage - book.firstPage + 1 })}</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={actions.busy} onClick={() => actions.create("open")}>
+        <Button
+          className="pointer-coarse:min-h-11"
+          variant="primary"
+          disabled={actions.busy}
+          onClick={() => actions.create("open")}
+        >
           {t("bookReading.start")}
         </Button>
-        <Button disabled={actions.busy} onClick={() => actions.create("finished")}>
+        <Button
+          className="pointer-coarse:min-h-11"
+          disabled={actions.busy}
+          onClick={() => actions.create("finished")}
+        >
           {t("bookReading.markRead")}
         </Button>
       </div>
@@ -217,6 +228,7 @@ function Closed({
         </p>
         <div className="flex flex-wrap gap-2">
           <Button
+            className="pointer-coarse:min-h-11"
             ref={reopen}
             disabled={actions.busy}
             onClick={() =>
@@ -225,7 +237,11 @@ function Closed({
           >
             {t("bookReading.reopen")}
           </Button>
-          <Button disabled={actions.busy} onClick={() => actions.create("open")}>
+          <Button
+            className="pointer-coarse:min-h-11"
+            disabled={actions.busy}
+            onClick={() => actions.create("open")}
+          >
             {t("bookReading.readAgain")}
           </Button>
           {!finished && <MarkRead reading={reading} actions={actions} />}

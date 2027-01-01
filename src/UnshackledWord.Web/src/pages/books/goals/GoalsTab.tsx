@@ -19,7 +19,10 @@ export function NewGoalLink() {
   const goals = useStudyGoals();
   if (!goals.data?.length) return null;
   return (
-    <Link to="/books/goals/new" className={buttonClasses({ variant: "primary" })}>
+    <Link
+      to="/books/goals/new"
+      className={`${buttonClasses({ variant: "primary" })} pointer-coarse:min-h-11`}
+    >
       {t("studyGoals.new")}
     </Link>
   );
@@ -34,7 +37,9 @@ export function GoalsTab() {
     return list.isError ? (
       <div className="flex flex-col items-start gap-2">
         <FormError message={describeApiError(list.error, t("studyGoals.listFailed"))} />
-        <Button onClick={() => void list.refetch()}>{t("library.retry")}</Button>
+        <Button className="pointer-coarse:min-h-11" onClick={() => void list.refetch()}>
+          {t("library.retry")}
+        </Button>
       </div>
     ) : (
       <p className="text-fg-muted">{t("studyGoals.loading")}</p>
@@ -46,7 +51,10 @@ export function GoalsTab() {
       <EmptyState title={t("studyGoals.emptyTitle")}>
         <div className="flex flex-col items-start gap-3">
           <p>{t("studyGoals.empty")}</p>
-          <Link to="/books/goals/new" className={buttonClasses({ variant: "primary" })}>
+          <Link
+            to="/books/goals/new"
+            className={`${buttonClasses({ variant: "primary" })} pointer-coarse:min-h-11`}
+          >
             {t("studyGoals.new")}
           </Link>
         </div>

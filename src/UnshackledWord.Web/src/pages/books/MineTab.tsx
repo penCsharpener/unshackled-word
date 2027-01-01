@@ -44,7 +44,9 @@ export function MineTab() {
     return list.isError ? (
       <div className="flex flex-col items-start gap-2">
         <FormError message={describeApiError(list.error, t("bookReading.listFailed"))} />
-        <Button onClick={() => void list.refetch()}>{t("library.retry")}</Button>
+        <Button className="pointer-coarse:min-h-11" onClick={() => void list.refetch()}>
+          {t("library.retry")}
+        </Button>
       </div>
     ) : (
       <p className="text-fg-muted">{t("bookReading.loading")}</p>
@@ -61,10 +63,13 @@ export function MineTab() {
           <div className="flex flex-col items-start gap-3">
             <p>{t("bookReading.empty")}</p>
             <div className="flex flex-wrap gap-2">
-              <Link to="/books?tab=library" className={buttonClasses({ variant: "primary" })}>
+              <Link
+                to="/books?tab=library"
+                className={`${buttonClasses({ variant: "primary" })} pointer-coarse:min-h-11`}
+              >
                 {t("bookReading.toLibrary")}
               </Link>
-              <Link to="/books/new" className={buttonClasses()}>
+              <Link to="/books/new" className={`${buttonClasses()} pointer-coarse:min-h-11`}>
                 {t("library.add")}
               </Link>
             </div>
@@ -107,7 +112,9 @@ export function MineTab() {
       {noted.isError && !noted.data && (
         <div className="flex flex-col items-start gap-2">
           <FormError message={describeApiError(noted.error, t("bookNotes.loadFailed"))} />
-          <Button onClick={() => void noted.refetch()}>{t("library.retry")}</Button>
+          <Button className="pointer-coarse:min-h-11" onClick={() => void noted.refetch()}>
+            {t("library.retry")}
+          </Button>
         </div>
       )}
       {/* also without any book: after a move this is where a user starts */}

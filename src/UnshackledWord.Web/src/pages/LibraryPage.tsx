@@ -43,7 +43,7 @@ export function LibraryPage() {
         {tab.key === "goals" ? (
           <NewGoalLink />
         ) : (
-          <Link to="/books/new" className={buttonClasses()}>
+          <Link to="/books/new" className={`${buttonClasses()} pointer-coarse:min-h-11`}>
             {t("library.add")}
           </Link>
         )}

@@ -87,6 +87,7 @@ function GoalView({ goal }: { goal: StudyGoal }) {
   const full = open && numbers.pagesTotal > 0 && numbers.pagesRemaining === 0;
   const finish = (
     <Button
+      className="pointer-coarse:min-h-11"
       variant={full ? "primary" : "secondary"}
       disabled={state.busy}
       onClick={() => state.set("finished")}
@@ -111,7 +112,10 @@ function GoalView({ goal }: { goal: StudyGoal }) {
           </p>
         </div>
         {open ? (
-          <Link to={`/books/goals/${goal.id}/edit`} className={buttonClasses()}>
+          <Link
+            to={`/books/goals/${goal.id}/edit`}
+            className={`${buttonClasses()} pointer-coarse:min-h-11`}
+          >
             {t("studyGoals.edit")}
           </Link>
         ) : (
@@ -143,12 +147,21 @@ function GoalView({ goal }: { goal: StudyGoal }) {
           {open ? (
             <>
               {!full && finish}
-              <Button variant="ghost" disabled={state.busy} onClick={() => state.set("abandoned")}>
+              <Button
+                className="pointer-coarse:min-h-11"
+                variant="ghost"
+                disabled={state.busy}
+                onClick={() => state.set("abandoned")}
+              >
                 {t("studyGoals.giveUp")}
               </Button>
             </>
           ) : (
-            <Button disabled={state.busy} onClick={() => state.set("open")}>
+            <Button
+              className="pointer-coarse:min-h-11"
+              disabled={state.busy}
+              onClick={() => state.set("open")}
+            >
               {t("studyGoals.reopen")}
             </Button>
           )}
@@ -243,7 +256,7 @@ function DeleteGoal({ goal }: { goal: StudyGoal }) {
   };
   return (
     <>
-      <Button variant="ghost" onClick={() => setAsking(true)}>
+      <Button className="pointer-coarse:min-h-11" variant="ghost" onClick={() => setAsking(true)}>
         {t("studyGoals.delete")}
       </Button>
       <Dialog
@@ -254,10 +267,15 @@ function DeleteGoal({ goal }: { goal: StudyGoal }) {
         title={t("studyGoals.deleteTitle")}
         footer={
           <>
-            <Button disabled={remove.isPending} onClick={close}>
+            <Button className="pointer-coarse:min-h-11" disabled={remove.isPending} onClick={close}>
               {t("bookReading.cancel")}
             </Button>
-            <Button variant="primary" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            <Button
+              className="pointer-coarse:min-h-11"
+              variant="primary"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
               {t("studyGoals.deleteConfirm")}
             </Button>
           </>

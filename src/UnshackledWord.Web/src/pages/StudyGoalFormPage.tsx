@@ -61,7 +61,9 @@ function WithReadings({ goal }: { goal?: StudyGoal }) {
         {readings.isError ? (
           <div className="flex flex-col items-start gap-2">
             <FormError message={describeApiError(readings.error, t("bookReading.listFailed"))} />
-            <Button onClick={() => void readings.refetch()}>{t("library.retry")}</Button>
+            <Button className="pointer-coarse:min-h-11" onClick={() => void readings.refetch()}>
+              {t("library.retry")}
+            </Button>
           </div>
         ) : (
           <p className="text-fg-muted">{t("bookReading.loading")}</p>

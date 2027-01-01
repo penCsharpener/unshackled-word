@@ -419,10 +419,15 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" variant="primary" disabled={save.isPending}>
+        <Button
+          className="pointer-coarse:min-h-11"
+          type="submit"
+          variant="primary"
+          disabled={save.isPending}
+        >
           {t("library.save")}
         </Button>
-        <Button variant="ghost" onClick={onCancel}>
+        <Button className="pointer-coarse:min-h-11" variant="ghost" onClick={onCancel}>
           {t("library.cancel")}
         </Button>
         <FormError message={summary} />

@@ -146,10 +146,14 @@ function EntryEditForm({
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <Button className="pointer-coarse:min-h-11" type="submit" variant="primary" disabled={busy}>
           {t("bookReading.saveEntry")}
         </Button>
-        <Button variant="ghost" onClick={() => onClose(entry.id)}>
+        <Button
+          className="pointer-coarse:min-h-11"
+          variant="ghost"
+          onClick={() => onClose(entry.id)}
+        >
           {t("bookReading.cancel")}
         </Button>
         <FormError message={failure} />

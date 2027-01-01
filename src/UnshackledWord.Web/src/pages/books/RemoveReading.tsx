@@ -52,10 +52,11 @@ export function RemoveReading({
       title={t("bookReading.removeTitle")}
       footer={
         <>
-          <Button disabled={remove.isPending} onClick={close}>
+          <Button className="pointer-coarse:min-h-11" disabled={remove.isPending} onClick={close}>
             {t("bookReading.cancel")}
           </Button>
           <Button
+            className="pointer-coarse:min-h-11"
             variant="primary"
             disabled={remove.isPending}
             onClick={() => reading && remove.mutate(reading)}

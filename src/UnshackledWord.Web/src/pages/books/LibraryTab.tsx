@@ -117,7 +117,9 @@ function LibraryResults() {
     return (
       <div className="flex flex-col items-start gap-2">
         <FormError message={describeApiError(list.error, t("library.listFailed"))} />
-        <Button onClick={() => void list.refetch()}>{t("library.retry")}</Button>
+        <Button className="pointer-coarse:min-h-11" onClick={() => void list.refetch()}>
+          {t("library.retry")}
+        </Button>
       </div>
     );
   }
@@ -127,7 +129,7 @@ function LibraryResults() {
       <EmptyState title={data.query ? undefined : t("library.emptyTitle")}>
         <div className="flex flex-col items-start gap-3">
           <p>{t(data.query ? "library.noHit" : "library.empty")}</p>
-          <Link to="/books/new" className={buttonClasses()}>
+          <Link to="/books/new" className={`${buttonClasses()} pointer-coarse:min-h-11`}>
             {t("library.add")}
           </Link>
         </div>
