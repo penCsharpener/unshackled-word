@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { ReportList } from "@/components/ReportList";
 import { StatTile } from "@/components/StatTile";
 import { formatNumber } from "@/lib/chart";
 import type {
   SeedFilesDiff,
   SeedJob,
-  SeedReportList,
   SeedRoundTripResult,
   SeedStepReport,
 } from "@/lib/maintainer/seedJobs";
@@ -76,27 +76,6 @@ const COUNT_ORDER = [
   "groups",
 ];
 
-/** A capped list of entries; the total says how many more there are (all of them are in the report file). */
-function ReportList({ label, list }: { label: string; list: SeedReportList }) {
-  const { t, i18n } = useTranslation();
-  if (list.total === 0) return null;
-  return (
-    <details className="rounded-md border border-border bg-surface px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium">
-        {label} ({formatNumber(list.total, i18n.language)})
-      </summary>
-      <ul className="mt-2 flex flex-col gap-0.5 text-sm text-fg-muted">
-        {list.items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-        {list.total > list.items.length ? (
-          <li>{t("maintainer.seedJobs.more", { count: list.total - list.items.length })}</li>
-        ) : null}
-      </ul>
-    </details>
-  );
-}
-
 function StepReport({ step }: { step: SeedStepReport }) {
   const { t, i18n } = useTranslation();
   const counts = COUNT_ORDER.filter((name) => step.counts[name] !== undefined);
@@ -129,7 +108,12 @@ function StepReport({ step }: { step: SeedStepReport }) {
             })}
           </ul>
           {Object.entries(step.lists).map(([name, list]) => (
-            <ReportList key={name} label={t(`maintainer.seedJobs.lists.${name}`)} list={list} />
+            <ReportList
+              key={name}
+              label={t(`maintainer.seedJobs.lists.${name}`)}
+              list={list}
+              moreText={(count) => t("maintainer.seedJobs.more", { count })}
+            />
           ))}
           {step.reportFiles.length > 0 ? (
             <p className="text-sm text-fg-muted">
@@ -146,11 +130,17 @@ function StepReport({ step }: { step: SeedStepReport }) {
 
 function DiffView({ diff }: { diff: SeedFilesDiff }) {
   const { t } = useTranslation();
+  const more = (count: number) => t("maintainer.seedJobs.more", { count });
   return (
     <div className="flex flex-col gap-2">
-      <ReportList label={t("maintainer.seedJobs.diff.changed")} list={diff.changed} />
-      <ReportList label={t("maintainer.seedJobs.diff.onlyInNew")} list={diff.onlyInNew} />
-      <ReportList label={t("maintainer.seedJobs.diff.onlyInOld")} list={diff.onlyInOld} />
+      {(["changed", "onlyInNew", "onlyInOld"] as const).map((name) => (
+        <ReportList
+          key={name}
+          label={t(`maintainer.seedJobs.diff.${name}`)}
+          list={diff[name]}
+          moreText={more}
+        />
+      ))}
     </div>
   );
 }

@@ -6605,6 +6605,14 @@ export const de = {
       grey: "Grau",
     },
   },
+  fileField: {
+    choose: "Datei auswählen",
+    chooseOther: "Andere Datei wählen",
+    remove: "Datei entfernen",
+    limit: "Höchstens {{size}}.",
+    tooLarge: "Die Datei ist zu groß ({{size}}). Erlaubt sind höchstens {{max}}.",
+  },
+  reportList: { more: "… und {{count}} weitere" },
   isbnFields: {
     isbn: "ISBN {{number}}",
     addIsbn: "Weitere ISBN",

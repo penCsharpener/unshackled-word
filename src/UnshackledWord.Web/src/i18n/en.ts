@@ -6525,6 +6525,14 @@ export const en: Translation = {
       grey: "Grey",
     },
   },
+  fileField: {
+    choose: "Choose file",
+    chooseOther: "Choose another file",
+    remove: "Remove file",
+    limit: "At most {{size}}.",
+    tooLarge: "The file is too large ({{size}}). At most {{max}} is allowed.",
+  },
+  reportList: { more: "… and {{count}} more" },
   isbnFields: {
     isbn: "ISBN {{number}}",
     addIsbn: "Another ISBN",

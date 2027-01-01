@@ -58,9 +58,10 @@ public enum LibraryEntryKind
     Publisher,
 }
 
-/// <summary>What a merge would move (<see cref="Books"/> for authors and publishers, else <see cref="Readings"/> and <see cref="Isbns"/>) and why it
-/// would be refused (<see cref="Refusal"/>, Ok when it would not).</summary>
-public sealed record LibraryMergeNumbers(int? Books, int? Readings, int? Isbns, LibraryWriteStatus Refusal = LibraryWriteStatus.Ok);
+/// <summary>What a merge would move (<see cref="Books"/> for authors and publishers, else <see cref="Readings"/>, <see cref="Isbns"/> and
+/// <see cref="Notes"/>, a count only) and why it would be refused (<see cref="Refusal"/>, Ok when it would not).</summary>
+public sealed record LibraryMergeNumbers(int? Books, int? Readings, int? Isbns, LibraryWriteStatus Refusal = LibraryWriteStatus.Ok,
+    int? Notes = null);
 
 public sealed record LibraryNamePage<T>(IReadOnlyList<T> Entries, int Total);
 

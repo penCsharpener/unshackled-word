@@ -1,0 +1,23 @@
+meta {
+  name: ListBookNotes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}book-notes?bookId=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  bookId: 1
+}
+
+docs {
+  Needs a login (roadmap 0047.13). Own notes on the book: without a page first, then by page, line, last page and creation. 400 unknownBook without bookId; empty list for a book without own notes.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -59,12 +59,12 @@ public class LibraryMergeServiceTests
     public async Task The_preview_of_a_refused_merge_is_ok_and_carries_the_code()
     {
         _repository.PreviewMergeAsync(LibraryEntryKind.Book, 1, 2, Arg.Any<CancellationToken>())
-            .Returns(new LibraryMergeNumbers(null, 2, 1, LibraryWriteStatus.PagesDiffer));
+            .Returns(new LibraryMergeNumbers(null, 2, 1, LibraryWriteStatus.PagesDiffer, 3));
 
         var outcome = await Books().PreviewMergeAsync(Maintainer, 1, 2, Ct);
 
         outcome.Status.ShouldBe(LibraryStatus.Ok);
-        outcome.Response.ShouldBe(new(null, 2, 1, LibraryErrorCodes.PagesDiffer));
+        outcome.Response.ShouldBe(new(null, 2, 1, 3, LibraryErrorCodes.PagesDiffer));
         (await Books().PreviewMergeAsync(Maintainer, 1, 99, Ct)).Status.ShouldBe(LibraryStatus.NotFound);
     }
 }

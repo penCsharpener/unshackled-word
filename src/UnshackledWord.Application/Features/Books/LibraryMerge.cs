@@ -27,6 +27,6 @@ internal static class LibraryMerge
             ? null
             : LibraryOutcome<MergePreviewResponse>.From(new LibraryWrite<object>(numbers.Refusal), LibraryErrorCodes.NotFound).Problem!.Code;
 
-        return LibraryOutcome<MergePreviewResponse>.Ok(new MergePreviewResponse(numbers.Books, numbers.Readings, numbers.Isbns, code));
+        return LibraryOutcome<MergePreviewResponse>.Ok(new MergePreviewResponse(numbers.Books, numbers.Readings, numbers.Isbns, numbers.Notes, code));
     }
 }

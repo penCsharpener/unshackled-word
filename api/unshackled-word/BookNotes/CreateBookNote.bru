@@ -1,0 +1,29 @@
+meta {
+  name: CreateBookNote
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{url}}book-notes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "bookId": 1,
+    "fromPage": 34,
+    "toPage": 36,
+    "line": 12,
+    "bodyMarkdown": "Vergleiche Röm 8,28."
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047.13). Page, last page and line are optional. 400 page, toPage, line, body or unknownBook; 409 tooManyNotes at 500 notes on the book.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -1,0 +1,28 @@
+meta {
+  name: UpdateBookNote
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{url}}book-notes/00000000-0000-0000-0000-000000000000
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromPage": 34,
+    "line": 12,
+    "bodyMarkdown": "Vergleiche Röm 8,28-30.",
+    "updatedAt": "2027-01-01T12:00:00.123456+00:00"
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047.13). Replaces reference and text. updatedAt is the value the note was loaded with, unchanged: 409 noteChanged if the stored one differs. 400 as for a new note or updatedAt, 404 notFound.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -44,6 +44,13 @@ public static class LibraryErrorCodes
     public const string Books = "books";
     public const string DuplicateBook = "duplicateBook";
     public const string GoalClosed = "goalClosed";
+    public const string Page = "page";
+    public const string ToPage = "toPage";
+    public const string Line = "line";
+    public const string Body = "body";
+    public const string UpdatedAt = "updatedAt";
+    public const string TooManyNotes = "tooManyNotes";
+    public const string NoteChanged = "noteChanged";
 }
 
 /// <summary>Trimming of the texts of a request; the validators measure what is stored.</summary>

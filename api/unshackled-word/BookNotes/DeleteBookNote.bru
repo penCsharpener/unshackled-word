@@ -1,0 +1,19 @@
+meta {
+  name: DeleteBookNote
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{url}}book-notes/00000000-0000-0000-0000-000000000000
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login (roadmap 0047.13). 404 notFound, also for the note of somebody else.
+}
+
+settings {
+  encodeUrl: true
+}

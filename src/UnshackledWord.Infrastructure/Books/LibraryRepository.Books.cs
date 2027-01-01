@@ -81,7 +81,7 @@ public sealed partial class LibraryRepository
 
     public Task<LibraryWrite<LibraryBook>> DeleteBookAsync(int id, LibraryCaller caller, CancellationToken token = default) =>
         WriteAsync((c, t) => DeleteBookAsync(c, t, _adminLog, id, caller, token),
-            // The only key that can refuse a delete: a reading started after the check.
+            // The only keys that can refuse a delete: a reading started or a note written after the check.
             (_, ex) => Task.FromResult(ex.SqlState == PostgresErrorCodes.ForeignKeyViolation
                 ? new LibraryWrite<LibraryBook>(LibraryWriteStatus.InUse)
                 : null),
@@ -254,6 +254,9 @@ public sealed partial class LibraryRepository
                              SELECT EXISTS (SELECT 1
                                             FROM "unshackled-word"."BookReadings" r
                                             WHERE r."BookId" = @Id)
+                                 OR EXISTS (SELECT 1
+                                            FROM "unshackled-word"."BookNotes" n
+                                            WHERE n."BookId" = @Id)
                              """;
 
         const string delete = """

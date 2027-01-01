@@ -8,8 +8,8 @@ using UnshackledWord.Application.Features.UserAdmin;
 namespace UnshackledWord.Infrastructure.Books;
 
 /// <summary>
-/// Merging of duplicates (roadmap 0047.9). Every merge first locks the table of the books in EXCLUSIVE mode: writers of books and starts of readings
-/// wait (reading stays possible), and all of them take that table before any other row, so nothing can deadlock with a merge and two merges run one
+/// Merging of duplicates (roadmap 0047.9). Every merge first locks the table of the books in EXCLUSIVE mode: writers of books, starts of readings
+/// and new notes wait (reading stays possible), and all of them take that table before any other row, so nothing can deadlock with a merge and two merges run one
 /// after the other. Then both entries are locked by ascending id; the second of two opposite merges finds its entry gone and answers NotFound.
 /// </summary>
 public sealed partial class LibraryRepository
@@ -39,6 +39,7 @@ public sealed partial class LibraryRepository
         const string bookNumbers = """
                                    SELECT (SELECT count(*)::int4 FROM "unshackled-word"."BookReadings" r WHERE r."BookId" = @Id) AS "Readings"
                                         , (SELECT count(*)::int4 FROM "unshackled-word"."LibraryBookIsbns" i WHERE i."BookId" = @Id) AS "Isbns"
+                                        , (SELECT count(*)::int4 FROM "unshackled-word"."BookNotes" n WHERE n."BookId" = @Id) AS "Notes"
                                    """;
 
         switch (kind)
@@ -49,11 +50,11 @@ public sealed partial class LibraryRepository
                 var into = await GetBookAsync(connection, transaction, intoId, token);
                 if (from is null || into is null) return null;
 
-                var (readings, isbns) = await connection.QuerySingleAsync<(int, int)>(
+                var (readings, isbns, notes) = await connection.QuerySingleAsync<(int, int, int)>(
                     new CommandDefinition(bookNumbers, new { Id = id }, transaction, cancellationToken: token));
                 var refusal = await BookRefusalAsync(connection, transaction, from, into, token);
 
-                return new LibraryMergeNumbers(null, readings, isbns, refusal);
+                return new LibraryMergeNumbers(null, readings, isbns, refusal, notes);
             }
             case LibraryEntryKind.Author:
             {
@@ -112,6 +113,15 @@ public sealed partial class LibraryRepository
                                     RETURNING r."Id"
                                     """;
 
+        // All of them, also past the limit of notes per user and book. UpdatedAt stays: an edit that is open in a browser can still be saved.
+        const string moveNotes = """
+                                 UPDATE "unshackled-word"."BookNotes" n
+                                 SET "BookId" = @IntoId
+                                 WHERE 1=1
+                                     AND n."BookId" = @Id
+                                 RETURNING n."Id"
+                                 """;
+
         const string moveIsbns = """
                                  UPDATE "unshackled-word"."LibraryBookIsbns" i
                                  SET "BookId" = @IntoId
@@ -145,6 +155,8 @@ public sealed partial class LibraryRepository
         var parameters = new { Id = id, IntoId = intoId };
         var readingIds = (await connection.QueryAsync<int>(new CommandDefinition(moveReadings, parameters, transaction, cancellationToken: token)))
             .Order().ToList();
+        var noteIds = (await connection.QueryAsync<Guid>(new CommandDefinition(moveNotes, parameters, transaction, cancellationToken: token)))
+            .Order().ToList();
         await connection.ExecuteAsync(new CommandDefinition(moveIsbns, parameters, transaction, cancellationToken: token));
         await connection.ExecuteAsync(new CommandDefinition(delete, parameters, transaction, cancellationToken: token));
 
@@ -168,7 +180,7 @@ public sealed partial class LibraryRepository
             UpdatedAt = updatedAt,
         };
         await LogMergeAsync(adminLog, transaction, caller, from.CreatedByUserId,
-            new { entity = BookEntity, id, intoId, before, readingIds }, token);
+            new { entity = BookEntity, id, intoId, before, readingIds, noteIds }, token);
 
         return new LibraryWrite<LibraryBook>(LibraryWriteStatus.Ok, await GetBookAsync(connection, transaction, intoId, token));
     }

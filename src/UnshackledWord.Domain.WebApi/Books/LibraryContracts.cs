@@ -134,9 +134,10 @@ public sealed class MergeLibraryEntryRequest
     public int IntoId { get; set; }
 }
 
-/// <summary>What a merge would move: <see cref="Books"/> for authors and publishers, <see cref="Readings"/> and <see cref="Isbns"/> for books.
+/// <summary>What a merge would move: <see cref="Books"/> for authors and publishers, <see cref="Readings"/>, <see cref="Isbns"/> and <see cref="Notes"/>
+/// (how many, never whose) for books.
 /// <see cref="Code"/> is set when the merge would be refused.</summary>
-public sealed record MergePreviewResponse(int? Books, int? Readings, int? Isbns, string? Code);
+public sealed record MergePreviewResponse(int? Books, int? Readings, int? Isbns, int? Notes, string? Code);
 
 public sealed record LibraryBookReference(int Id, string Title);
 

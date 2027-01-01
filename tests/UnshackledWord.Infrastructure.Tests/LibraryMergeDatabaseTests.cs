@@ -207,7 +207,7 @@ public class LibraryMergeDatabaseTests
             INSERT INTO "unshackled-word"."BookReadingEntries" ("ReadingId", "FromPage", "ToPage") VALUES (@open, 1, 5)
             """, new { open }, x.T);
         var before = (await x.GetAsync(into))!.Data;
-        (await x.PreviewAsync(LibraryEntryKind.Book, from, into)).ShouldBe(new LibraryMergeNumbers(null, 2, 2));
+        (await x.PreviewAsync(LibraryEntryKind.Book, from, into)).ShouldBe(new LibraryMergeNumbers(null, 2, 2, Notes: 0));
 
         var write = await x.MergeBooksAsync(from, into);
 
@@ -235,7 +235,7 @@ public class LibraryMergeDatabaseTests
         deleted.GetProperty("isbns").EnumerateArray().Select(i => i.GetString()).ShouldBe(new[] { isbn1, isbn2 }.Order(StringComparer.Ordinal));
         deleted.GetProperty("createdByUserId").GetInt32().ShouldBe(x.User.UserId);
         Ints(details.GetProperty("readingIds")).ShouldBe([open, finished]);
-        details.EnumerateObject().Select(p => p.Name).ShouldBe(["entity", "id", "intoId", "before", "readingIds"], ignoreOrder: true);
+        details.EnumerateObject().Select(p => p.Name).ShouldBe(["entity", "id", "intoId", "before", "readingIds", "noteIds"], ignoreOrder: true);
     });
 
     [Fact]
@@ -255,7 +255,7 @@ public class LibraryMergeDatabaseTests
         (await x.MergeBooksAsync(book, longer)).Status.ShouldBe(LibraryWriteStatus.PagesDiffer);
         (await x.PreviewAsync(LibraryEntryKind.Book, book, longer))!.Refusal.ShouldBe(LibraryWriteStatus.PagesDiffer);
         (await x.MergeBooksAsync(book, read)).Status.ShouldBe(LibraryWriteStatus.BothReading);
-        (await x.PreviewAsync(LibraryEntryKind.Book, book, read)).ShouldBe(new LibraryMergeNumbers(null, 1, 1, LibraryWriteStatus.BothReading));
+        (await x.PreviewAsync(LibraryEntryKind.Book, book, read)).ShouldBe(new LibraryMergeNumbers(null, 1, 1, LibraryWriteStatus.BothReading, 0));
 
         // the creator is not a maintainer
         (await x.MergeBooksAsync(book, longer, x.User)).Status.ShouldBe(LibraryWriteStatus.Forbidden);
@@ -322,6 +322,7 @@ public class LibraryMergeDatabaseTests
             await connection.ExecuteAsync("""
                 DELETE FROM "unshackled-word"."StudyGoals" WHERE "UserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."BookReadings" WHERE "UserId" = ANY(@Users);
+                DELETE FROM "unshackled-word"."BookNotes" WHERE "UserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."LibraryBooks" WHERE "CreatedByUserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."LibraryAuthors" WHERE "CreatedByUserId" = ANY(@Users);
                 DELETE FROM "unshackled-word"."LibraryPublishers" WHERE "CreatedByUserId" = ANY(@Users);
