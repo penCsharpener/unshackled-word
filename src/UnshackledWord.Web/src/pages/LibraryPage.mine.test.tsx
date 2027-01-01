@@ -67,6 +67,16 @@ describe("LibraryPage, my books", () => {
     expect(router.state.location.search).not.toContain("tab=");
   });
 
+  it("shows today's share and an overdue date on the cards", async () => {
+    show(
+      "/books",
+      { numbers: { due: { on: "2999-01-01", pagesPerDay: 25, today: 12, overdueDays: 0 } } },
+      { numbers: { due: { on: "2026-01-01", today: 0, overdueDays: 3 } } },
+    );
+    expect(await screen.findByText("heute 12 von 25 Seiten")).toBeInTheDocument();
+    expect(screen.getByText("Seit 3 Tagen fällig")).toBeInTheDocument();
+  });
+
   it("keeps q and page when the tab changes", async () => {
     const { router, user } = show("/books?tab=library&q=alt");
     await user.click(await screen.findByRole("tab", { name: "Meine Bücher" }));

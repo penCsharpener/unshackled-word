@@ -15,6 +15,14 @@ export const readingKeys = {
   one: (id: number, userId?: number) => ["readings", "one", id, userId] as const,
 };
 
+/** Study goals; below `readingKeys.all`, as their numbers are those of the readings. */
+export const goalKeys = {
+  all: ["readings", "goals"] as const,
+  lists: ["readings", "goals", "list"] as const,
+  list: (userId?: number) => ["readings", "goals", "list", userId] as const,
+  one: (id: number, userId?: number) => ["readings", "goals", "one", id, userId] as const,
+};
+
 /** The code of a refused call (`pages`, `readOn`, `readingClosed`, ...), else undefined. */
 export function readingProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiError) || !error.body) return undefined;
@@ -72,5 +80,6 @@ export function storeReading(queryClient: QueryClient, reading: Reading, userId?
     book ? { ...book, reading: { id: reading.id, state: reading.state } } : book,
   );
   void queryClient.invalidateQueries({ queryKey: readingKeys.lists });
+  void queryClient.invalidateQueries({ queryKey: goalKeys.all });
   void queryClient.invalidateQueries({ queryKey: libraryKeys.books });
 }

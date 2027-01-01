@@ -9,8 +9,10 @@ import type { Book } from "@/lib/library/types";
 import { readingKeys, readingsApi } from "@/lib/readings/api";
 import { formatDay } from "@/lib/readings/format";
 import type { Reading } from "@/lib/readings/types";
+import { BookGoals } from "./BookGoals";
 import { EntryForm } from "./EntryForm";
 import { EntryList } from "./EntryList";
+import { OpenNumbers } from "./OpenNumbers";
 import { PageRangeCard } from "./PageRangeCard";
 import { ProgressCard } from "./ProgressCard";
 import { type FocusRequest, type ReadingActions, useReadingActions } from "./useReadingActions";
@@ -65,13 +67,19 @@ export function BookReading({
           <NotStarted book={book} actions={actions} />
         ) : open ? (
           <>
-            <ProgressCard reading={reading}>
+            <ProgressCard numbers={reading.numbers}>
               {full && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-3">
                   <p>{t("bookReading.allRecorded")}</p>
                   <MarkRead reading={reading} actions={actions} primary />
                 </div>
               )}
+              <OpenNumbers
+                key={reading.id}
+                reading={reading}
+                change={actions.change}
+                busy={actions.busy}
+              />
             </ProgressCard>
             <section className={CARD}>
               <h2 className="text-lg font-semibold">{t("bookReading.record")}</h2>
@@ -115,6 +123,7 @@ export function BookReading({
             </section>
           </>
         )}
+        {reading && <BookGoals readingId={reading.id} />}
         {about}
       </div>
     </div>
@@ -186,7 +195,7 @@ function Closed({
   });
   return (
     <>
-      <ProgressCard reading={reading}>
+      <ProgressCard numbers={reading.numbers}>
         <p>
           {finished
             ? `${t("bookReading.finishedOn", { date })} ${

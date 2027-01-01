@@ -47,6 +47,8 @@ import { SetupPage } from "@/pages/SetupPage";
 import { SignInPage } from "@/pages/SignInPage";
 import { SpeakerReviewPage } from "@/pages/SpeakerReviewPage";
 import { StrongsPage } from "@/pages/StrongsPage";
+import { EditStudyGoalPage, NewStudyGoalPage } from "@/pages/StudyGoalFormPage";
+import { StudyGoalPage } from "@/pages/StudyGoalPage";
 import { StudySessionPage } from "@/pages/StudySessionPage";
 import { TskReviewPage } from "@/pages/TskReviewPage";
 import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
@@ -83,6 +85,9 @@ export const router = createBrowserRouter([
       { path: "books/new", element: <NewBookPage /> },
       { path: "books/:id", element: <LibraryBookPage /> },
       { path: "books/:id/edit", element: <EditBookPage /> },
+      { path: "books/goals/new", element: <NewStudyGoalPage /> },
+      { path: "books/goals/:id", element: <StudyGoalPage /> },
+      { path: "books/goals/:id/edit", element: <EditStudyGoalPage /> },
       { path: "print-layouts", element: <PrintLayoutsPage /> },
       { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
       { path: "print-layouts/:id", element: <PrintLayoutPage /> },

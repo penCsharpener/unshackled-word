@@ -1,10 +1,24 @@
 import type { TFunction } from "i18next";
 import { calendarDate } from "@/lib/dashboard/activity";
-import type { Reading, ReadingEntry } from "./types";
+import type { ReadingEntry, ReadingNumbers } from "./types";
 
 /** Share of the pages read, rounded down, so 100 % means all of them. */
-export const percent = ({ numbers }: Reading): number =>
-  numbers.pagesTotal > 0 ? Math.floor((numbers.pagesRead / numbers.pagesTotal) * 100) : 0;
+export const percent = ({ pagesRead, pagesTotal }: ReadingNumbers): number =>
+  pagesTotal > 0 ? Math.floor((pagesRead / pagesTotal) * 100) : 0;
+
+/** "heute 10 von 25 Seiten" or "Seit 3 Tagen fällig" of a card; "" without a due date or with nothing left. */
+export function dueText(t: TFunction, { due, pagesRemaining }: ReadingNumbers): string {
+  if (!due || pagesRemaining === 0) return "";
+  if (due.overdueDays > 0) return t("bookNumbers.overdue", { count: due.overdueDays });
+  return due.pagesPerDay === undefined
+    ? ""
+    : t("bookNumbers.today", { today: due.today, count: due.pagesPerDay });
+}
+
+const dayNumber = (value: string) => Date.parse(`${value}T00:00:00Z`) / 86_400_000;
+
+/** Days from `from` to `to`, both `yyyy-MM-dd`. */
+export const daysBetween = (from: string, to: string): number => dayNumber(to) - dayNumber(from);
 
 export const rangeLabel = (t: TFunction, { fromPage, toPage }: ReadingEntry): string =>
   fromPage === toPage

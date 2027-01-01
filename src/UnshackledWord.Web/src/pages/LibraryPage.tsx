@@ -3,12 +3,14 @@ import { Link, Navigate, useSearchParams } from "react-router";
 import { buttonClasses } from "@/components/Button";
 import { Tabs } from "@/components/Tabs";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { GoalsTab, NewGoalLink } from "./books/goals/GoalsTab";
 import { LibraryTab } from "./books/LibraryTab";
 import { MineTab } from "./books/MineTab";
 
-/** The first one is the default and has no `?tab=`. "Studienziele" (roadmap 0047.7f) goes between them. */
+/** The first one is the default and has no `?tab=`. */
 const TABS = [
   { key: "mine", label: "bookReading.mine", Panel: MineTab },
+  { key: "goals", label: "studyGoals.title", Panel: GoalsTab },
   { key: "library", label: "library.back", Panel: LibraryTab },
 ] as const;
 
@@ -38,9 +40,13 @@ export function LibraryPage() {
           <h1 className="text-2xl font-semibold">{t("library.heading")}</h1>
           <p className="text-fg-muted">{t("bookReading.private")}</p>
         </div>
-        <Link to="/books/new" className={buttonClasses()}>
-          {t("library.add")}
-        </Link>
+        {tab.key === "goals" ? (
+          <NewGoalLink />
+        ) : (
+          <Link to="/books/new" className={buttonClasses()}>
+            {t("library.add")}
+          </Link>
+        )}
       </div>
       <Tabs
         idPrefix="books"

@@ -43,6 +43,8 @@ export interface CreatablePickerProps {
   search: (query: string, signal?: AbortSignal) => Promise<PickerEntry[]>;
   /** Several entries with remove and reorder; default is one. */
   multiple?: boolean;
+  /** False where the order of the entries means nothing: no "move up". */
+  sortable?: boolean;
   /** Most entries of a `multiple` picker. */
   max?: number;
   placeholder?: string;
@@ -65,6 +67,7 @@ export const CreatablePicker = memo(function CreatablePicker({
   searchKey,
   search,
   multiple = false,
+  sortable = true,
   max,
   placeholder,
   error = "",
@@ -192,7 +195,7 @@ export const CreatablePicker = memo(function CreatablePicker({
                 {entry.label}
                 {entry.detail ? <span className="ms-2 text-fg-muted">{entry.detail}</span> : null}
               </span>
-              {multiple && picked.length > 1 && (
+              {multiple && sortable && picked.length > 1 && (
                 <Button
                   variant="ghost"
                   size="sm"

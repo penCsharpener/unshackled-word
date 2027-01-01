@@ -75,7 +75,7 @@ export function useReadingActions(bookId: number, focus: FocusRequest) {
   const change = useCallback(
     (
       reading: Reading,
-      to: { state?: ReadingState; fromPage?: number; toPage?: number },
+      to: { state?: ReadingState; fromPage?: number; toPage?: number; dueDate?: string },
       message: string,
       focusOn: Action["focus"],
     ) =>

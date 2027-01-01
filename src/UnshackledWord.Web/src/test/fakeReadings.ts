@@ -3,7 +3,14 @@ import { ApiError } from "@/lib/api";
 import { libraryApi } from "@/lib/library/api";
 import type { Book } from "@/lib/library/types";
 import { readingsApi } from "@/lib/readings/api";
-import type { EntryInput, Reading, ReadingEntry, ReadingState } from "@/lib/readings/types";
+import { studyGoalsApi } from "@/lib/readings/goals";
+import type {
+  EntryInput,
+  Reading,
+  ReadingEntry,
+  ReadingNumbers,
+  ReadingState,
+} from "@/lib/readings/types";
 
 export const refusal = (status: number, code: string) =>
   new ApiError(status, code, JSON.stringify({ code }));
@@ -26,6 +33,8 @@ interface Stored {
   dueDate?: string;
   closedOn?: string;
   entries: Omit<ReadingEntry, "newPages">[];
+  /** Replaces numbers the fake does not calculate (speeds, due). */
+  numbers?: Partial<ReadingNumbers>;
 }
 
 export interface Start {
@@ -33,6 +42,7 @@ export interface Start {
   dueDate?: string;
   closedOn?: string;
   entries?: Omit<ReadingEntry, "newPages">[];
+  numbers?: Partial<ReadingNumbers>;
 }
 
 /**
@@ -77,7 +87,13 @@ export function fakeReadings(book: Book = BOOK, ...start: Start[]) {
       ...stored,
       createdAt: "2027-01-01T00:00:00Z",
       book,
-      numbers: { pagesTotal: total, pagesRead: read, pagesRemaining: total - read },
+      numbers: {
+        pagesTotal: total,
+        pagesRead: read,
+        pagesRemaining: total - read,
+        readingDays: 0,
+        ...stored.numbers,
+      },
       entries: entries.reverse(),
       nextPage: next,
     };
@@ -141,6 +157,7 @@ export function fakeReadings(book: Book = BOOK, ...start: Start[]) {
       return answer(stored);
     }),
   };
+  vi.spyOn(studyGoalsApi, "list").mockResolvedValue([]);
   vi.spyOn(libraryApi, "book").mockImplementation(async () => {
     const own = store.find((reading) => reading.state === "open") ?? store.at(-1);
     return { ...book, reading: own && { id: own.id, state: own.state } };

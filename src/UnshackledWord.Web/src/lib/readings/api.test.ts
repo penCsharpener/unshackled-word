@@ -1,7 +1,9 @@
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "@/lib/api";
-import { readingsApi } from "./api";
+import { goalKeys, readingsApi, storeReading } from "./api";
 import { mayUse } from "./rules";
+import type { Reading } from "./types";
 
 const zone = (name: string) =>
   vi
@@ -10,6 +12,17 @@ const zone = (name: string) =>
 const refused = (code: string) => new ApiError(400, code, JSON.stringify({ code }));
 
 afterEach(() => vi.restoreAllMocks());
+
+describe("invalidation", () => {
+  it("lets the study goals load again after an entry", () => {
+    const client = new QueryClient();
+    client.setQueryData(goalKeys.list(1), []);
+    client.setQueryData(goalKeys.one(2, 1), {});
+    storeReading(client, { id: 3, state: "open", book: { id: 7 } } as Reading, 1);
+    expect(client.getQueryState(goalKeys.list(1))?.isInvalidated).toBe(true);
+    expect(client.getQueryState(goalKeys.one(2, 1))?.isInvalidated).toBe(true);
+  });
+});
 
 describe("readingsApi", () => {
   it("sends the time zone of the browser with every call", async () => {

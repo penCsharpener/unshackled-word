@@ -10,7 +10,7 @@ import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { authorName } from "@/lib/library/form";
 import { readingKeys, readingsApi } from "@/lib/readings/api";
-import { formatDay } from "@/lib/readings/format";
+import { dueText, formatDay } from "@/lib/readings/format";
 import type { Reading, ReadingState } from "@/lib/readings/types";
 import { RemoveReading } from "./RemoveReading";
 
@@ -91,6 +91,7 @@ const MineItem = memo(function MineItem({
 }) {
   const { t, i18n } = useTranslation();
   const { book, numbers, state, closedOn } = reading;
+  const due = dueText(t, numbers);
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface p-3">
       <Link
@@ -109,6 +110,7 @@ const MineItem = memo(function MineItem({
             count: numbers.pagesTotal,
           })}
         />
+        {state === "open" && due && <span className="text-sm text-fg-muted">{due}</span>}
         {state !== "open" && closedOn && (
           <span className="text-sm text-fg-muted">
             {t(`bookReading.closedOn.${state}`, { date: formatDay(closedOn, i18n.language) })}
