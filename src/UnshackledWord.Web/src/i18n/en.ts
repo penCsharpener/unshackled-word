@@ -6752,6 +6752,7 @@ export const en: Translation = {
     nothingRecorded: "No single pages are recorded.",
     abandonedOn: "Given up on {{date}}. The pages read are kept.",
     record: "Record pages",
+    recordNamed: "Record pages: “{{title}}”",
     from: "From page",
     to: "To page",
     date: "Date",

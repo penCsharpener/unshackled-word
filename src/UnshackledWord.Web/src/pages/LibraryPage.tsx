@@ -50,6 +50,7 @@ export function LibraryPage() {
       </div>
       <Tabs
         idPrefix="books"
+        touch
         label={t("library.heading")}
         tabs={TABS.map(({ key, label }) => ({ key, label: t(label) }))}
         active={tab.key}

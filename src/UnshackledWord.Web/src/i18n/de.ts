@@ -6834,6 +6834,7 @@ export const de = {
     nothingRecorded: "Einzelne Seiten sind nicht eingetragen.",
     abandonedOn: "Aufgegeben am {{date}}. Die gelesenen Seiten bleiben erhalten.",
     record: "Seiten eintragen",
+    recordNamed: "Seiten eintragen: „{{title}}“",
     from: "Von Seite",
     to: "Bis Seite",
     date: "Datum",

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import { buttonClasses } from "@/components/Button";
 import { FormError } from "@/components/FormError";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -8,9 +8,10 @@ import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { authorName } from "@/lib/library/form";
 import type { Book } from "@/lib/library/types";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { BookNotice } from "./books/BookNotice";
 import { DeleteBook } from "./books/DeleteBook";
-import { BookReading, useBookReading } from "./books/reading/BookReading";
+import { BookReading, ONE_COLUMN, useBookReading } from "./books/reading/BookReading";
 import type { FocusRequest } from "./books/reading/useReadingActions";
 import { bookId, useLibraryBook } from "./books/useLibraryBook";
 
@@ -48,7 +49,9 @@ const STATE_TONE = { open: "info", finished: "ok", abandoned: "neutral" } as con
 function BookView({ book }: { book: Book }) {
   const { t } = useTranslation();
   const reading = useBookReading(book);
-  const focus: FocusRequest = useRef(null);
+  // "Seiten eintragen" on "Meine Bücher" goes straight to the form
+  const focus: FocusRequest = useRef(useLocation().state?.record ? "to" : null);
+  const oneColumn = useMediaQuery(ONE_COLUMN);
   const state = reading.data?.state;
   const authors = book.authors.map(authorName).join("; ");
   const publisher = [book.publisher?.name, book.publisher?.place].filter(Boolean).join(", ");
@@ -67,11 +70,20 @@ function BookView({ book }: { book: Book }) {
     ],
     ["isbn", book.isbns.join(", ")],
   ];
+  // one column: with the data of the book at the end, out of the way of the daily form
+  const edit = book.canEdit && (
+    <>
+      <Link to={`/books/${book.id}/edit`} className={buttonClasses()}>
+        {t("library.edit")}
+      </Link>
+      <DeleteBook book={book} />
+    </>
+  );
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 md:p-4">
       <Link
         to={book.reading ? "/books" : "/books?tab=library"}
-        className="self-start text-accent underline"
+        className="self-start text-accent underline pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
       >
         ← {t(book.reading ? "bookReading.mine" : "library.back")}
       </Link>
@@ -85,14 +97,7 @@ function BookView({ book }: { book: Book }) {
           {state && (
             <StatusBadge tone={STATE_TONE[state]}>{t(`bookReading.state.${state}`)}</StatusBadge>
           )}
-          {book.canEdit && (
-            <>
-              <Link to={`/books/${book.id}/edit`} className={buttonClasses()}>
-                {t("library.edit")}
-              </Link>
-              <DeleteBook book={book} />
-            </>
-          )}
+          {!oneColumn && edit}
         </div>
       </div>
       <BookReading
@@ -114,6 +119,7 @@ function BookView({ book }: { book: Book }) {
                   </div>
                 ))}
             </dl>
+            {oneColumn && edit && <div className="flex flex-wrap gap-2">{edit}</div>}
           </div>
         }
       />

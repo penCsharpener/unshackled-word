@@ -21,6 +21,8 @@ export interface DialogProps {
   placement?: "center" | "top";
   /** Keeps the title for assistive tech only (the content is self-explanatory, e.g. a search box). */
   titleHidden?: boolean;
+  /** Close button of at least 44 px on touch screens. */
+  touch?: boolean;
   children: ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function Dialog({
   bare = false,
   placement = "center",
   titleHidden = false,
+  touch = false,
   children,
 }: DialogProps) {
   const { t } = useTranslation();
@@ -113,6 +116,7 @@ export function Dialog({
             <Button
               variant="ghost"
               size="sm"
+              className={touch ? "pointer-coarse:min-h-11 pointer-coarse:min-w-11" : ""}
               aria-label={t("dialog.close")}
               disabled={!dismissible}
               onClick={onClose}

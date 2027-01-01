@@ -45,6 +45,7 @@ export function RemoveReading({
   const day = (value: string) => formatDay(value, i18n.language);
   return (
     <Dialog
+      touch
       open={reading !== null}
       onClose={close}
       dismissible={!remove.isPending}

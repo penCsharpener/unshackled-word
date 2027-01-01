@@ -42,6 +42,8 @@ export interface TextFieldProps
   suggestionsLabel?: string;
   /** False: Tab leaves the field as usual instead of accepting a suggestion (a list that opens on focus). */
   tabAccepts?: boolean;
+  /** On touch screens: at least 44 px high, text of 16 px (iOS zooms into smaller fields), and suggestions to match. */
+  touch?: boolean;
 }
 
 const sizes = {
@@ -90,6 +92,7 @@ export function TextField({
   onSuggestionsDismiss,
   suggestionsLabel,
   tabAccepts = true,
+  touch = false,
   onKeyDown,
   ...props
 }: TextFieldProps) {
@@ -168,7 +171,7 @@ export function TextField({
       required={required}
       aria-invalid={invalid || undefined}
       onChange={(event) => onChange(event.target.value)}
-      className={`rounded-md border bg-surface text-fg ${invalid ? "border-accent" : "border-border"} ${sizes[size]} ${leading ? "w-full ps-10" : ""} ${className}`}
+      className={`rounded-md border bg-surface text-fg ${invalid ? "border-accent" : "border-border"} ${sizes[size]} ${leading ? "w-full ps-10" : ""} ${touch ? "pointer-coarse:min-h-11 pointer-coarse:text-base" : ""} ${className}`}
       {...props}
       {...combobox}
       onKeyDown={handleKeyDown}
@@ -181,6 +184,7 @@ export function TextField({
       items={items}
       activeIndex={active}
       onAccept={(index) => onSuggestionAccept?.(index)}
+      touch={touch}
     />
   ) : null;
   return (

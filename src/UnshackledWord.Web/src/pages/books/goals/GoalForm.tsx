@@ -101,7 +101,10 @@ export function GoalForm({ goal, readings }: { goal?: StudyGoal; readings: Readi
   const back = goal ? `/books/goals/${goal.id}` : "/books?tab=goals";
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 md:p-4">
-      <Link to={back} className="self-start text-accent underline">
+      <Link
+        to={back}
+        className="self-start text-accent underline pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
+      >
         ← {goal ? goal.name : t("studyGoals.title")}
       </Link>
       <div>
@@ -147,6 +150,7 @@ export function GoalForm({ goal, readings }: { goal?: StudyGoal; readings: Readi
         </div>
         <div className="flex flex-col gap-1">
           <CreatablePicker
+            touch
             label={t("studyGoals.booksTitle")}
             multiple
             sortable={false}

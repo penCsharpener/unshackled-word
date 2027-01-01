@@ -116,17 +116,23 @@ function EntryForm({ initial, kind, fields, save, existing, onCreated, onCancel 
       {failure?.existingId !== undefined && (
         <Button
           size="sm"
-          className="self-start"
+          className="self-start pointer-coarse:min-h-11"
           onClick={() => onCreated(existing(failure.existingId as number, values))}
         >
           {t("library.pickExisting")}
         </Button>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" size="sm" disabled={create.isPending} onClick={submit}>
+        <Button
+          variant="primary"
+          size="sm"
+          className="pointer-coarse:min-h-11"
+          disabled={create.isPending}
+          onClick={submit}
+        >
           {t(`library.${kind}.submit`)}
         </Button>
-        <Button variant="ghost" size="sm" onClick={onCancel}>
+        <Button variant="ghost" size="sm" className="pointer-coarse:min-h-11" onClick={onCancel}>
           {t("library.cancel")}
         </Button>
       </div>
@@ -144,7 +150,7 @@ export function NewAuthorForm(props: PickerCreateProps) {
       save={async (values) => authorEntry(await libraryApi.createAuthor(authorValues(values)))}
       existing={(id, values) => authorEntry({ id, ...authorValues(values) })}
       fields={(values, set, invalid) => (
-        <AuthorFields values={values} set={set} invalid={invalid} />
+        <AuthorFields values={values} set={set} invalid={invalid} touch />
       )}
     />
   );
@@ -161,7 +167,7 @@ export function NewPublisherForm(props: PickerCreateProps) {
       }
       existing={(id, values) => publisherEntry({ id, ...publisherValues(values) })}
       fields={(values, set, invalid) => (
-        <PublisherFields values={values} set={set} invalid={invalid} />
+        <PublisherFields values={values} set={set} invalid={invalid} touch />
       )}
     />
   );

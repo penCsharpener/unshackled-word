@@ -71,7 +71,11 @@ export const NumbersBlock = memo(function NumbersBlock({
         </Column>
       </div>
       {dueForm}
-      <Switch className="self-start" checked={skipped} onCheckedChange={setCountSkippedDays}>
+      <Switch
+        className="self-start pointer-coarse:min-h-11"
+        checked={skipped}
+        onCheckedChange={setCountSkippedDays}
+      >
         {t("bookNumbers.skippedDays")}
       </Switch>
     </div>

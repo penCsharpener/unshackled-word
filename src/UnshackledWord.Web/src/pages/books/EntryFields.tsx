@@ -36,10 +36,12 @@ export interface EntryFieldsProps {
   set: (key: keyof EntryValues, value: string) => void;
   /** The refused field. */
   invalid: keyof EntryValues | null;
+  /** See `TextField`. */
+  touch?: boolean;
 }
 
 /** The fields of an author, shared by the small create form and the correction of the maintainers. */
-export function AuthorFields({ values, set, invalid }: EntryFieldsProps) {
+export function AuthorFields({ values, set, invalid, touch }: EntryFieldsProps) {
   const { t } = useTranslation();
   return (
     <>
@@ -47,6 +49,7 @@ export function AuthorFields({ values, set, invalid }: EntryFieldsProps) {
         <TextField
           required={false}
           size="sm"
+          touch={touch}
           label={t("library.author.lastName")}
           value={values.name}
           maxLength={LIBRARY_LIMITS.personNameLength}
@@ -56,6 +59,7 @@ export function AuthorFields({ values, set, invalid }: EntryFieldsProps) {
         <TextField
           required={false}
           size="sm"
+          touch={touch}
           label={t("library.author.firstName")}
           value={values.second}
           maxLength={LIBRARY_LIMITS.personNameLength}
@@ -67,6 +71,7 @@ export function AuthorFields({ values, set, invalid }: EntryFieldsProps) {
         <TextField
           required={false}
           size="sm"
+          touch={touch}
           label={t("library.author.note")}
           placeholder={t("library.author.noteExample")}
           value={values.note}
@@ -80,13 +85,14 @@ export function AuthorFields({ values, set, invalid }: EntryFieldsProps) {
   );
 }
 
-export function PublisherFields({ values, set, invalid }: EntryFieldsProps) {
+export function PublisherFields({ values, set, invalid, touch }: EntryFieldsProps) {
   const { t } = useTranslation();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <TextField
         required={false}
         size="sm"
+        touch={touch}
         label={t("library.publisher.name")}
         value={values.name}
         maxLength={LIBRARY_LIMITS.publisherNameLength}
@@ -96,6 +102,7 @@ export function PublisherFields({ values, set, invalid }: EntryFieldsProps) {
       <TextField
         required={false}
         size="sm"
+        touch={touch}
         label={t("library.publisher.place")}
         value={values.second}
         maxLength={LIBRARY_LIMITS.placeLength}

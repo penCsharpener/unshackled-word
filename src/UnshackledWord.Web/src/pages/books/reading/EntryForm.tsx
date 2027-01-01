@@ -7,6 +7,7 @@ import { readingsApi } from "@/lib/readings/api";
 import { rangeLabel } from "@/lib/readings/format";
 import { localToday } from "@/lib/readings/rules";
 import type { EntryInput, Reading, ReadingEntry } from "@/lib/readings/types";
+import { useCoarsePointer } from "@/lib/useCoarsePointer";
 import {
   PageRangeFields,
   type RangeDraft,
@@ -48,6 +49,10 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
   const check = useCheckRange(reading);
   const form = useRef<HTMLFormElement>(null);
   const to = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const touch = useCoarsePointer();
+  /** Saved on a touch screen: the focus leaves the field, which closes the on-screen keyboard. */
+  const leave = useRef(false);
   const [draft, setDraft] = useState(EMPTY);
   const [errors, setErrors] = useState<RangeErrors>({});
   const [failure, setFailure] = useState("");
@@ -59,11 +64,13 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
     day: draft.day ?? localToday(),
   });
 
-  // after a save, and when an action of the page asks for the form
+  // when an action of the page, or the link on "Meine Bücher", asks for the form
   useEffect(() => {
     if (focus.current !== "to") return;
     focus.current = null;
-    to.current?.focus();
+    // the whole form in view, so that the on-screen keyboard does not cover its button
+    if (touch) form.current?.scrollIntoView?.({ block: "start" });
+    to.current?.focus({ preventScroll: touch });
   });
   useEffect(() => {
     if (refused > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -73,7 +80,8 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
     (entry) => readingsApi.addEntry(reading.id, entry),
     (_, entry) => {
       setDraft(EMPTY);
-      to.current?.focus();
+      if (touch) leave.current = true;
+      else to.current?.focus();
       toast.show(
         t("bookReading.added", { pages: rangeLabel(t, entry as ReadingEntry) }),
         "success",
@@ -92,6 +100,13 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
     },
   );
 
+  // the button is disabled until the save is over
+  useEffect(() => {
+    if (!leave.current || busy) return;
+    leave.current = false;
+    button.current?.focus({ preventScroll: true });
+  });
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const result = check(filled());
@@ -102,7 +117,7 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
   };
 
   return (
-    <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form ref={form} noValidate onSubmit={submit} className="flex scroll-mt-28 flex-col gap-4">
       <PageRangeFields
         draft={filled()}
         errors={errors}
@@ -114,7 +129,13 @@ export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormPr
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <Button
+          ref={button}
+          type="submit"
+          variant="primary"
+          className="pointer-coarse:min-h-11"
+          disabled={busy}
+        >
           {t("bookReading.add")}
         </Button>
         <FormError message={failure} />

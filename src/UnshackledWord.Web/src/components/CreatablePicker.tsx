@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useCoarsePointer } from "@/lib/useCoarsePointer";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { Button } from "./Button";
 import { FormError } from "./FormError";
@@ -9,6 +10,8 @@ import type { SuggestionItem } from "./SuggestionList";
 import { TextField } from "./TextField";
 
 const DEBOUNCE_MS = 250;
+/** The on-screen keyboard has opened by then. */
+const KEYBOARD_MS = 300;
 
 export interface PickerEntry {
   id: number;
@@ -51,6 +54,8 @@ export interface CreatablePickerProps {
   error?: string;
   /** Offers to create an entry. Keep it and `search` stable, the picker is memoized. */
   create?: PickerCreate;
+  /** On touch screens: targets of at least 44 px, and the field moves to the top so that the list fits above the keyboard. */
+  touch?: boolean;
 }
 
 /** Where the focus goes after the entries changed. */
@@ -72,6 +77,7 @@ export const CreatablePicker = memo(function CreatablePicker({
   placeholder,
   error = "",
   create,
+  touch = false,
 }: CreatablePickerProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -87,6 +93,16 @@ export const CreatablePicker = memo(function CreatablePicker({
   const [active, setActive] = useState(0);
   const [creating, setCreating] = useState<string | null>(null);
 
+  const lift = useCoarsePointer() && touch && open;
+  useEffect(() => {
+    if (!lift) return;
+    const timer = setTimeout(
+      () => input.current?.scrollIntoView?.({ block: "start" }),
+      KEYBOARD_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [lift]);
+
   const typed = text.trim();
   const debounced = useDebouncedValue(typed, DEBOUNCE_MS);
   const query = useQuery({
@@ -98,6 +114,7 @@ export const CreatablePicker = memo(function CreatablePicker({
   // while the hits belong to an older text, Enter takes none of them
   const settled = debounced === typed && !query.isFetching;
 
+  const target = touch ? "pointer-coarse:min-h-11 pointer-coarse:min-w-11" : "";
   const showInput = multiple ? max === undefined || picked.length < max : picked.length === 0;
   const hits = (query.data ?? []).filter((hit) => !picked.some((entry) => entry.id === hit.id));
   const items: SuggestionItem[] = hits.map((hit) => ({
@@ -199,6 +216,7 @@ export const CreatablePicker = memo(function CreatablePicker({
                 <Button
                   variant="ghost"
                   size="sm"
+                  className={target}
                   data-action="up"
                   disabled={index === 0}
                   aria-label={t("picker.moveUp", { name: entry.label })}
@@ -212,6 +230,7 @@ export const CreatablePicker = memo(function CreatablePicker({
                 <Button
                   variant="ghost"
                   size="sm"
+                  className={target}
                   data-action="remove"
                   aria-label={t("picker.remove", { name: entry.label })}
                   title={t("picker.remove", { name: entry.label })}
@@ -223,6 +242,7 @@ export const CreatablePicker = memo(function CreatablePicker({
                 <Button
                   variant="ghost"
                   size="sm"
+                  className={target}
                   data-action="change"
                   data-invalid={error ? true : undefined}
                   aria-label={t("picker.changeName", { name: entry.label })}
@@ -242,7 +262,8 @@ export const CreatablePicker = memo(function CreatablePicker({
           labelHidden
           required={false}
           autoComplete="off"
-          className="w-full"
+          className="w-full scroll-mt-20"
+          touch={touch}
           placeholder={placeholder}
           value={text}
           invalid={!!error}

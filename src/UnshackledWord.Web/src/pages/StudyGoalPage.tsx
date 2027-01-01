@@ -96,7 +96,10 @@ function GoalView({ goal }: { goal: StudyGoal }) {
   );
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 md:p-4">
-      <Link to="/books?tab=goals" className="self-start text-accent underline">
+      <Link
+        to="/books?tab=goals"
+        className="self-start text-accent underline pointer-coarse:-my-2.5 pointer-coarse:py-2.5"
+      >
         ← {t("studyGoals.title")}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -244,6 +247,7 @@ function DeleteGoal({ goal }: { goal: StudyGoal }) {
         {t("studyGoals.delete")}
       </Button>
       <Dialog
+        touch
         open={asking}
         onClose={close}
         dismissible={!remove.isPending}

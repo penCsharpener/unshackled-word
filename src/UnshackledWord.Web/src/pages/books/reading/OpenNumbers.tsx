@@ -36,7 +36,12 @@ export function OpenNumbers({
       numbers={reading.numbers}
       dueAction={
         !editing && (
-          <Button ref={button} size="sm" onClick={() => setEditing(true)}>
+          <Button
+            ref={button}
+            size="sm"
+            className="pointer-coarse:min-h-11"
+            onClick={() => setEditing(true)}
+          >
             {t(reading.dueDate ? "bookNumbers.changeDue" : "bookNumbers.setDue")}
           </Button>
         )

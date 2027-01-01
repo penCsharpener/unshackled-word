@@ -53,49 +53,66 @@ export interface PageRangeFieldsProps {
   toRef?: Ref<HTMLInputElement>;
 }
 
+/** A field with its error: one cell, or on a phone two of the surrounding grid. */
+const CELL = "flex min-w-0 flex-col gap-1 max-sm:contents";
+const ERROR = "empty:hidden max-sm:order-last max-sm:col-span-4";
+
 /** "Von", "Bis", the date and "Vorher gelesen", for a new entry and for a change. */
 export function PageRangeFields({ draft, errors, onChange, toRef }: PageRangeFieldsProps) {
   const { t } = useTranslation();
   const hint = useId();
   return (
     <>
-      <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-3">
+      {/* on a phone all in one row, the errors below it: the button stays above the on-screen keyboard */}
+      <div className="grid grid-cols-4 items-start gap-x-2 gap-y-1 sm:grid-cols-3 sm:gap-4">
         {(["from", "to"] as const).map((name) => (
-          <div key={name} className="flex min-w-0 flex-col gap-1">
-            <TextField
-              required={false}
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={5}
-              className="w-full min-w-0"
-              label={t(`bookReading.${name}`)}
-              value={draft[name]}
-              invalid={!!errors[name]}
-              inputRef={name === "to" ? toRef : undefined}
-              onChange={(value) => onChange({ [name]: value })}
-            />
-            <FormError message={errors[name] ?? ""} />
+          <div key={name} className={CELL}>
+            <div className="min-w-0">
+              <TextField
+                required={false}
+                touch
+                inputMode="numeric"
+                enterKeyHint="done"
+                autoComplete="off"
+                maxLength={5}
+                className="w-full min-w-0"
+                label={t(`bookReading.${name}`)}
+                value={draft[name]}
+                invalid={!!errors[name]}
+                inputRef={name === "to" ? toRef : undefined}
+                onChange={(value) => onChange({ [name]: value })}
+              />
+            </div>
+            <div className={ERROR}>
+              <FormError message={errors[name] ?? ""} />
+            </div>
           </div>
         ))}
-        <div className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
-          <TextField
-            required={false}
-            type="date"
-            max={localToday()}
-            disabled={draft.before}
-            className="w-full min-w-0 disabled:opacity-50"
-            label={t("bookReading.date")}
-            value={draft.day}
-            invalid={!!errors.day}
-            onChange={(day) => onChange({ day })}
-          />
-          <FormError message={errors.day ?? ""} />
+        <div className={CELL}>
+          <div className="col-span-2 min-w-0">
+            <TextField
+              required={false}
+              touch
+              type="date"
+              max={localToday()}
+              disabled={draft.before}
+              className="w-full min-w-0 disabled:opacity-50"
+              label={t("bookReading.date")}
+              value={draft.day}
+              invalid={!!errors.day}
+              onChange={(day) => onChange({ day })}
+            />
+          </div>
+          <div className={ERROR}>
+            <FormError message={errors.day ?? ""} />
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-2 pointer-coarse:min-h-11">
           <input
             type="checkbox"
+            className="pointer-coarse:size-5"
             checked={draft.before}
             aria-describedby={hint}
             onChange={(event) => onChange({ before: event.target.checked })}

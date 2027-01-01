@@ -51,6 +51,7 @@ export function DeleteBook({ book }: { book: Book }) {
     <>
       <Button onClick={() => setOpen(true)}>{t("library.delete")}</Button>
       <Dialog
+        touch
         open={open}
         onClose={close}
         dismissible={!remove.isPending}

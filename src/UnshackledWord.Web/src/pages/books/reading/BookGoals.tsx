@@ -16,7 +16,10 @@ export function BookGoals({ readingId }: { readingId: number }) {
       <ul className="flex flex-col gap-1">
         {goals.map((goal) => (
           <li key={goal.id}>
-            <Link to={`/books/goals/${goal.id}`} className="text-accent underline">
+            <Link
+              to={`/books/goals/${goal.id}`}
+              className="text-accent underline pointer-coarse:inline-block pointer-coarse:py-2.5"
+            >
               {goal.name}
             </Link>{" "}
             <span className="text-sm text-fg-muted">

@@ -19,6 +19,7 @@ interface FieldProps {
   removable: boolean;
   refusal: IsbnRefusal | undefined;
   showError: boolean;
+  touch: boolean;
   onChange: (key: number, value: string) => void;
   onRemove: (key: number) => void;
 }
@@ -30,6 +31,7 @@ const IsbnField = memo(function IsbnField({
   removable,
   refusal,
   showError,
+  touch,
   onChange,
   onRemove,
 }: FieldProps) {
@@ -50,6 +52,7 @@ const IsbnField = memo(function IsbnField({
           <TextField
             required={false}
             size="sm"
+            touch={touch}
             label={t("isbnFields.isbn", { number })}
             value={row.value}
             onChange={(value) => onChange(row.key, value)}
@@ -64,6 +67,7 @@ const IsbnField = memo(function IsbnField({
           <Button
             variant="ghost"
             size="sm"
+            className={touch ? "pointer-coarse:min-h-11 pointer-coarse:min-w-11" : ""}
             aria-label={t("isbnFields.removeIsbn", { number })}
             title={t("isbnFields.removeIsbn", { number })}
             onClick={() => onRemove(row.key)}
@@ -114,6 +118,8 @@ export interface IsbnFieldsProps {
   error: string;
   /** Show the check digit feedback of fields not left yet, after a save attempt. */
   showErrors?: boolean;
+  /** Fields and buttons of at least 44 px on touch screens, text of 16 px. */
+  touch?: boolean;
   onChange: (key: number, value: string) => void;
   onAdd: () => void;
   onRemove: (key: number) => void;
@@ -129,6 +135,7 @@ export const IsbnFields = memo(function IsbnFields({
   refusals,
   error,
   showErrors = false,
+  touch = false,
   onChange,
   onAdd,
   onRemove,
@@ -146,6 +153,7 @@ export const IsbnFields = memo(function IsbnFields({
           removable={rows.length > 1}
           refusal={refusals?.get(row.key)}
           showError={showErrors}
+          touch={touch}
           onChange={onChange}
           onRemove={onRemove}
         />
@@ -154,7 +162,7 @@ export const IsbnFields = memo(function IsbnFields({
       <Button
         variant="secondary"
         size="sm"
-        className="self-start"
+        className={`self-start ${touch ? "pointer-coarse:min-h-11" : ""}`}
         disabled={rows.length >= max}
         onClick={onAdd}
       >

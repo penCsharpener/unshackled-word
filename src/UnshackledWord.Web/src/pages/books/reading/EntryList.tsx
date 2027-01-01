@@ -115,7 +115,12 @@ export const EntryList = memo(function EntryList({ reading }: EntryListProps) {
       {editable && deleted && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-3">
           <p role="status">{t("bookReading.deleted", { pages: rangeLabel(t, deleted) })}</p>
-          <Button ref={undo} disabled={restore.busy} onClick={() => restore.save(deleted)}>
+          <Button
+            ref={undo}
+            className="pointer-coarse:min-h-11"
+            disabled={restore.busy}
+            onClick={() => restore.save(deleted)}
+          >
             {t("bookReading.undo")}
           </Button>
         </div>

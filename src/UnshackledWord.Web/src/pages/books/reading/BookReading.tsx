@@ -9,6 +9,7 @@ import type { Book } from "@/lib/library/types";
 import { readingKeys, readingsApi } from "@/lib/readings/api";
 import { formatDay } from "@/lib/readings/format";
 import type { Reading } from "@/lib/readings/types";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { BookGoals } from "./BookGoals";
 import { EntryForm } from "./EntryForm";
 import { EntryList } from "./EntryList";
@@ -16,6 +17,9 @@ import { OpenNumbers } from "./OpenNumbers";
 import { PageRangeCard } from "./PageRangeCard";
 import { ProgressCard } from "./ProgressCard";
 import { type FocusRequest, type ReadingActions, useReadingActions } from "./useReadingActions";
+
+/** Below `lg`, where the two columns stand below each other. */
+export const ONE_COLUMN = "(width < 64rem)";
 
 const CARD = "flex flex-col gap-3 rounded-lg border border-border bg-surface p-4";
 
@@ -35,7 +39,8 @@ export function useBookReading(book: Book) {
 
 /**
  * The reading part of the book page, as the cells of its two columns: progress and entries first, then the own pages,
- * the end of the reading and `about` in the second column.
+ * the end of the reading and `about` in the second column. In one column the form for the pages comes first, which is
+ * what the page is opened for with the book in hand; once every page is recorded there is nothing left to enter.
  */
 export function BookReading({
   book,
@@ -54,6 +59,24 @@ export function BookReading({
   const actions = useReadingActions(book.id, focus);
   const open = reading?.state === "open";
   const full = open && reading.numbers.pagesRemaining === 0;
+  const formFirst = useMediaQuery(ONE_COLUMN) && !full;
+  const progress = open && (
+    <ProgressCard key="progress" numbers={reading.numbers}>
+      {full && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-3">
+          <p>{t("bookReading.allRecorded")}</p>
+          <MarkRead reading={reading} actions={actions} primary />
+        </div>
+      )}
+      <OpenNumbers key={reading.id} reading={reading} change={actions.change} busy={actions.busy} />
+    </ProgressCard>
+  );
+  const record = open && (
+    <section key="record" className={CARD}>
+      <h2 className="text-lg font-semibold">{t("bookReading.record")}</h2>
+      <EntryForm key={reading.id} reading={reading} focus={focus} />
+    </section>
+  );
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
@@ -67,24 +90,7 @@ export function BookReading({
           <NotStarted book={book} actions={actions} />
         ) : open ? (
           <>
-            <ProgressCard numbers={reading.numbers}>
-              {full && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-muted p-3">
-                  <p>{t("bookReading.allRecorded")}</p>
-                  <MarkRead reading={reading} actions={actions} primary />
-                </div>
-              )}
-              <OpenNumbers
-                key={reading.id}
-                reading={reading}
-                change={actions.change}
-                busy={actions.busy}
-              />
-            </ProgressCard>
-            <section className={CARD}>
-              <h2 className="text-lg font-semibold">{t("bookReading.record")}</h2>
-              <EntryForm key={reading.id} reading={reading} focus={focus} />
-            </section>
+            {formFirst ? [record, progress] : [progress, record]}
             <EntryList key={reading.id} reading={reading} />
           </>
         ) : (

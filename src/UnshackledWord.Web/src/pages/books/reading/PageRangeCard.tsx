@@ -62,6 +62,7 @@ export const PageRangeCard = memo(function PageRangeCard({
                 required={false}
                 autoFocus={name === "from"}
                 inputMode="numeric"
+                enterKeyHint="done"
                 maxLength={5}
                 className="w-full min-w-0"
                 label={t(`bookReading.${name}`)}

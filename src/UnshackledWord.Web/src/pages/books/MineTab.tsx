@@ -117,15 +117,28 @@ const MineItem = memo(function MineItem({
           </span>
         )}
       </Link>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="self-end"
-        aria-label={t("bookReading.removeNamed", { title: book.title })}
-        onClick={() => onRemove(reading)}
-      >
-        {t("bookReading.remove")}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {state === "open" && numbers.pagesRemaining > 0 && (
+          // below the two columns of the book page, where its form is not in view
+          <Link
+            to={`/books/${book.id}`}
+            state={{ record: true }}
+            aria-label={t("bookReading.recordNamed", { title: book.title })}
+            className={`lg:hidden pointer-coarse:min-h-11 ${buttonClasses({ size: "sm" })}`}
+          >
+            {t("bookReading.record")}
+          </Link>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ms-auto pointer-coarse:min-h-11"
+          aria-label={t("bookReading.removeNamed", { title: book.title })}
+          onClick={() => onRemove(reading)}
+        >
+          {t("bookReading.remove")}
+        </Button>
+      </div>
     </li>
   );
 });

@@ -61,6 +61,7 @@ export const EntryRow = memo(function EntryRow({
           <Button
             variant="ghost"
             size="sm"
+            className="pointer-coarse:min-h-11"
             data-edit={entry.id}
             aria-label={t("bookReading.editNamed", { pages: name })}
             onClick={() => onEdit(entry.id)}
@@ -70,6 +71,7 @@ export const EntryRow = memo(function EntryRow({
           <Button
             variant="ghost"
             size="sm"
+            className="pointer-coarse:min-h-11"
             disabled={busy}
             aria-label={t("bookReading.deleteNamed", { pages: name })}
             onClick={() => onDelete(entry)}
@@ -132,7 +134,7 @@ function EntryEditForm({
       noValidate
       onSubmit={submit}
       aria-label={t("bookReading.editNamed", { pages: name })}
-      className="flex flex-col gap-4 rounded-lg border border-accent p-4"
+      className="flex flex-col gap-4 rounded-lg border border-accent p-4 max-sm:-mx-2 max-sm:px-2"
     >
       <PageRangeFields
         draft={draft}

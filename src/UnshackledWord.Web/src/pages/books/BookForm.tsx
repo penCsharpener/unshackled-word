@@ -299,6 +299,7 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
       <section className={SECTION}>
         <h2 className="text-lg font-semibold">{t("library.sections.isbn")}</h2>
         <IsbnFields
+          touch
           legend={t("library.sections.isbn")}
           legendHidden
           help={t("library.isbnHelp")}
@@ -335,6 +336,7 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
           onValue={setText}
         />
         <CreatablePicker
+          touch
           label={t("library.fields.authors")}
           picked={draft.authors}
           onChange={setAuthors}
@@ -347,6 +349,7 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
           create={authorCreate}
         />
         <CreatablePicker
+          touch
           label={t("library.fields.publisher")}
           picked={draft.publisher}
           onChange={setPublisher}
@@ -404,9 +407,10 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
       </section>
 
       {!book && (
-        <label className="flex items-center gap-2">
+        <label className="flex items-center gap-2 pointer-coarse:min-h-11">
           <input
             type="checkbox"
+            className="pointer-coarse:size-5"
             checked={addToMine}
             onChange={(event) => setAddToMine(event.target.checked)}
           />
