@@ -110,6 +110,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     card: { group: "mine", order: 2 },
   },
   {
+    key: "books",
+    to: "/books",
+    label: "nav.books",
+    audience: "signedIn",
+    place: "user",
+    card: { group: "mine", order: 3 },
+  },
+  {
     key: "passkeys",
     to: "/account/passkeys",
     label: "auth.passkeys.title",
@@ -139,7 +147,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "lemmas.menu",
     audience: "signedIn",
     place: "user",
-    card: { group: "mine", order: 3 },
+    card: { group: "mine", order: 4 },
   },
   {
     key: "vocabEditor",

@@ -18,10 +18,13 @@ import { ColorGroupsPage } from "@/pages/ColorGroupsPage";
 import { ColorLayerPage } from "@/pages/ColorLayerPage";
 import { ColorLayersPage } from "@/pages/ColorLayersPage";
 import { DataQualityPage } from "@/pages/DataQualityPage";
+import { EditBookPage } from "@/pages/EditBookPage";
 import { ForgotPasswordPage, MagicLinkRequestPage } from "@/pages/EmailRequestPage";
 import { GrammarPage } from "@/pages/GrammarPage";
 import { LearnPage } from "@/pages/LearnPage";
 import { LemmaEditorPage } from "@/pages/LemmaEditorPage";
+import { LibraryBookPage } from "@/pages/LibraryBookPage";
+import { LibraryPage } from "@/pages/LibraryPage";
 import { LxxReviewPage } from "@/pages/LxxReviewPage";
 import { MagicLinkLoginPage } from "@/pages/MagicLinkLoginPage";
 import { MaintainerPage } from "@/pages/MaintainerPage";
@@ -75,7 +78,10 @@ export const router = createBrowserRouter([
       { path: "color-layers/:id", element: <ColorLayerPage /> },
       { path: "color-groups", element: <ColorGroupsPage /> },
       { path: "color-groups/:id", element: <ColorGroupPage /> },
+      { path: "books", element: <LibraryPage /> },
       { path: "books/new", element: <NewBookPage /> },
+      { path: "books/:id", element: <LibraryBookPage /> },
+      { path: "books/:id/edit", element: <EditBookPage /> },
       { path: "print-layouts", element: <PrintLayoutsPage /> },
       { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
       { path: "print-layouts/:id", element: <PrintLayoutPage /> },

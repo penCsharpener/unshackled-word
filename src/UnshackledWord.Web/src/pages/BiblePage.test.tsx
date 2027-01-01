@@ -119,7 +119,9 @@ const STUDY = {
     "Über",
   ],
 };
-const MINE = { "Meine Inhalte": ["Lesefortschritt", "Meine Notizen", "Lemmata bearbeiten"] };
+const MINE = {
+  "Meine Inhalte": ["Lesefortschritt", "Meine Notizen", "Bücher", "Lemmata bearbeiten"],
+};
 const MAINTAINER = {
   Prüfen: [
     "KI-Vorschläge",

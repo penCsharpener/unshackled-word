@@ -23,6 +23,7 @@ const LOGO = [
 const OWN = [
   "Lesefortschritt /reading",
   "Meine Notizen /notes",
+  "Bücher /books",
   "Passkeys /account/passkeys",
   "Passwort ändern /account/password",
 ];
