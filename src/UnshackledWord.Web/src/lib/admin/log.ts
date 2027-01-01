@@ -38,6 +38,7 @@ export const ADMIN_ACTIONS = [
   "library_entry_updated",
   "library_entry_deleted",
   "library_entry_merged",
+  "library_imported",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
@@ -120,6 +121,11 @@ export function detailsSummary(details: unknown): string {
  */
 export function logDetails(item: Pick<AdminLogItem, "action" | "details">): string {
   const { details } = item;
+  if (item.action === "library_imported" && isRecord(details)) {
+    // the ids are there to take an import back by hand; thousands of them do not belong in a table cell
+    const { bookIds, authorIds, publisherIds, ...counts } = details;
+    return detailsSummary(counts);
+  }
   if (!/^(print_layout|library_entry)_/.test(item.action) || !isRecord(details))
     return detailsSummary(details);
   const { before, after, ...rest } = details;

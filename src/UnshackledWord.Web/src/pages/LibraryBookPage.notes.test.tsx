@@ -6,11 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast";
 import i18n from "@/i18n";
 import type { BookNote } from "@/lib/bookNotes/api";
+import { bookNotesApi } from "@/lib/bookNotes/api";
 import { noteReference } from "@/lib/bookNotes/reference";
+import { saveBlob } from "@/lib/download";
 import { fakeBookNotes, note } from "@/test/fakeBookNotes";
 import { BOOK, fakeReadings, refusal, type Start } from "@/test/fakeReadings";
 import { LibraryBookPage } from "./LibraryBookPage";
 
+vi.mock("@/lib/download", () => ({ saveBlob: vi.fn() }));
 vi.mock("@mdxeditor/editor", () => import("@/test/mdxEditorMock"));
 vi.mock("@/lib/bookNotes/reference", async (original) => {
   const actual = await original<typeof import("@/lib/bookNotes/reference")>();
@@ -278,5 +281,45 @@ describe("Notes on the book page", () => {
     expect(await (await card()).findByRole("alert")).toHaveTextContent(
       "Die Notizen konnten nicht geladen werden.",
     );
+  });
+});
+
+describe("Download of the notes", () => {
+  const download = () => screen.findByRole("button", { name: "Notizen herunterladen" });
+
+  it("is offered only with a note", async () => {
+    show();
+    await (await card()).findByRole("button", { name: "Notiz schreiben" });
+    await (await card()).findByText(/Deine Notizen siehst nur du/);
+    expect(screen.queryByRole("button", { name: "Notizen herunterladen" })).not.toBeInTheDocument();
+  });
+
+  it.each(["de", "en"] as const)("saves the file of the server (%s)", async (language) => {
+    await i18n.changeLanguage(language);
+    const blob = new Blob(["# x"]);
+    const request = vi
+      .spyOn(bookNotesApi, "download")
+      .mockResolvedValue({ blob, fileName: "notizen-buch.md" });
+    const { user } = show([note({ id: "a" })]);
+    await user.click(await screen.findByRole("button", { name: i18n.t("bookNotes.download") }));
+    expect(request).toHaveBeenCalledWith(BOOK.id, language);
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, "notizen-buch.md"));
+  });
+
+  it.each([
+    [refusal(400, "unknownBook"), "Das Buch gibt es nicht mehr in der Bibliothek."],
+    [refusal(404, "notFound"), "Zu diesem Buch gibt es keine Notizen mehr."],
+    [new TypeError("offline"), "Die Notizen konnten nicht heruntergeladen werden."],
+  ])("says why there is no file (%#)", async (error, message) => {
+    vi.spyOn(bookNotesApi, "download").mockRejectedValue(error);
+    const { user } = show([note({ id: "a" })]);
+    await user.click(await download());
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it("calls a note without page in English what the file calls it", async () => {
+    await i18n.changeLanguage("en");
+    show([note({ id: "a" })]);
+    expect(await screen.findByRole("button", { name: /The whole book/ })).toBeInTheDocument();
   });
 });

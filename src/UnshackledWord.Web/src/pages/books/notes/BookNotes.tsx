@@ -22,6 +22,7 @@ import { formatDate } from "@/lib/format";
 import type { Book } from "@/lib/library/types";
 import { noteExcerpt } from "@/lib/notes/api";
 import { NoteDialog } from "./NoteDialog";
+import { NotesDownload } from "./NotesDownload";
 
 const NoteView = lazy(() => import("@/components/NoteView").then((m) => ({ default: m.NoteView })));
 
@@ -139,7 +140,7 @@ export const BookNotes = memo(function BookNotes({
           ))}
         </ul>
       )}
-      {/* the place of "Notizen herunterladen" (row 0047.14f) */}
+      {!!notes?.length && <NotesDownload bookId={book.id} />}
       {editing && (
         <NoteDialog
           book={book}

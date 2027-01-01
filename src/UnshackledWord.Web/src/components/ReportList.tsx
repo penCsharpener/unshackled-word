@@ -13,15 +13,26 @@ export interface ReportListProps {
   moreText?: (count: number) => ReactNode;
   /** On touch screens: the line that folds the list out is at least 44 px high. */
   touch?: boolean;
+  /** Folded out from the start. */
+  defaultOpen?: boolean;
 }
 
 /** A fold-out list with its count in the heading; renders nothing for a total of 0. */
-export function ReportList({ label, list, moreText, touch = false }: ReportListProps) {
+export function ReportList({
+  label,
+  list,
+  moreText,
+  touch = false,
+  defaultOpen = false,
+}: ReportListProps) {
   const { t, i18n } = useTranslation();
   if (list.total === 0) return null;
   const more = list.total - list.items.length;
   return (
-    <details className="rounded-md border border-border bg-surface px-3 py-2">
+    <details
+      open={defaultOpen}
+      className="min-w-0 break-words rounded-md border border-border bg-surface px-3 py-2"
+    >
       <summary
         className={`cursor-pointer text-sm font-medium ${touch ? "pointer-coarse:min-h-11 pointer-coarse:py-3" : ""}`}
       >

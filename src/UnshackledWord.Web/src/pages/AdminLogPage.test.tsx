@@ -235,6 +235,25 @@ describe("admin log: printed editions", () => {
     ).toBe("entity: book; id: 7; title: Ethik");
   });
 
+  it("gives the numbers of an import without its lists of ids", () => {
+    const ids = Array.from({ length: 5000 }, (_, index) => index + 1);
+    expect(ADMIN_ACTIONS).toContain("library_imported");
+    expect(
+      logDetails({
+        action: "library_imported",
+        details: {
+          books: 4,
+          authors: 3,
+          publishers: 1,
+          dropped: 2,
+          bookIds: ids,
+          authorIds: ids,
+          publisherIds: ids,
+        },
+      }),
+    ).toBe("books: 4; authors: 3; publishers: 1; dropped: 2");
+  });
+
   it("lists only what changed, and the fields of a new edition", () => {
     expect(
       logDetails({

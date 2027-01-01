@@ -51,6 +51,9 @@ export const bookNotesApi = {
     (await api.get<{ notes: BookNote[] }>(`${BASE}?bookId=${bookId}`, signal)).notes,
   books: async (signal?: AbortSignal) =>
     (await api.get<{ books: BookWithNotes[] }>(`${BASE}/books`, signal)).books,
+  /** The own notes on a book as Markdown. */
+  download: (bookId: number, language: "de" | "en") =>
+    api.download(`${BASE}/markdown?bookId=${bookId}&language=${language}`, "notes.md"),
   create: (bookId: number, note: BookNoteInput) => api.post<BookNote>(BASE, { bookId, ...note }),
   /** Replaces reference and text; `updatedAt` as it was loaded. */
   update: (id: string, note: BookNoteInput, updatedAt: string) =>
