@@ -19,7 +19,7 @@ import { useToast } from "@/components/Toast";
 import i18n from "@/i18n";
 import { describeApiError } from "@/lib/api";
 import { checkIsbn, isbnRow } from "@/lib/isbn";
-import { libraryApi, libraryKeys, libraryProblem } from "@/lib/library/api";
+import { libraryApi, libraryProblem } from "@/lib/library/api";
 import {
   authorEntry,
   authorName,
@@ -35,6 +35,7 @@ import {
   validate,
 } from "@/lib/library/form";
 import { type Book, LIBRARY_LIMITS, type SaveBookRequest } from "@/lib/library/types";
+import { readingsApi, refreshReadings } from "@/lib/readings/api";
 import { NewAuthorForm, NewPublisherForm } from "./NewEntryForms";
 import { SimilarTitles } from "./SimilarTitles";
 import { useKnownIsbns } from "./useKnownIsbns";
@@ -109,6 +110,8 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
   const toast = useToast();
   const form = useRef<HTMLFormElement>(null);
   const sending = useRef(false);
+  /** A new book only: start reading it right away. */
+  const [addToMine, setAddToMine] = useState(!book);
   const [draft, setDraft] = useState<BookDraft>(() => draftFrom(book));
   const [errors, setErrors] = useState<BookErrors>({});
   /** The ISBN the server refused, with the book that holds it. */
@@ -209,11 +212,24 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
   );
 
   const save = useMutation({
-    mutationFn: (request: SaveBookRequest) =>
-      book ? libraryApi.updateBook(book.id, request) : libraryApi.createBook(request),
-    onSuccess: (saved) => {
-      void queryClient.invalidateQueries({ queryKey: libraryKeys.books });
-      toast.show(t("library.saved", { title: saved.title }));
+    mutationFn: async ({ request, start }: { request: SaveBookRequest; start: boolean }) => {
+      const saved = book
+        ? await libraryApi.updateBook(book.id, request)
+        : await libraryApi.createBook(request);
+      if (!start) return { saved, failed: false };
+      try {
+        await readingsApi.create({ bookId: saved.id });
+        return { saved, failed: false };
+      } catch {
+        // the book is saved; reading it can be started on its page
+        return { saved, failed: true };
+      }
+    },
+    onSuccess: ({ saved, failed }) => {
+      refreshReadings(queryClient);
+      if (failed)
+        toast.show(t("bookReading.startAfterSaveFailed", { title: saved.title }), "error");
+      else toast.show(t("library.saved", { title: saved.title }));
       onSaved(saved);
     },
     onError: (error) => {
@@ -260,7 +276,7 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
       return;
     }
     sending.current = true;
-    save.mutate(toRequest(draft));
+    save.mutate({ request: toRequest(draft), start: addToMine });
   };
 
   // keys of `library.errors`; `form` may also hold the server's own sentence
@@ -386,6 +402,17 @@ export function BookForm({ book, onSaved, onCancel }: BookFormProps) {
           </p>
         </div>
       </section>
+
+      {!book && (
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={addToMine}
+            onChange={(event) => setAddToMine(event.target.checked)}
+          />
+          {t("bookReading.addToMine")}
+        </label>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary" disabled={save.isPending}>

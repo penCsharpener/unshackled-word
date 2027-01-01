@@ -1,27 +1,56 @@
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { buttonClasses } from "@/components/Button";
+import { Tabs } from "@/components/Tabs";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { LibraryTab } from "./books/LibraryTab";
+import { MineTab } from "./books/MineTab";
 
-/**
- * `/books`: the shared library (roadmap 0047). It is the only tab so far, so there is no tab bar; "Meine Bücher" and
- * "Studienziele" join it as siblings of `LibraryTab`, chosen by `?tab=`.
- */
+/** The first one is the default and has no `?tab=`. "Studienziele" (roadmap 0047.7f) goes between them. */
+const TABS = [
+  { key: "mine", label: "bookReading.mine", Panel: MineTab },
+  { key: "library", label: "library.back", Panel: LibraryTab },
+] as const;
+
+/** `/books`: the own books and the shared library (roadmap 0047). */
 export function LibraryPage() {
   const { t } = useTranslation();
   const { status } = useAuth();
+  const [params, setParams] = useSearchParams();
   if (status === "loading") return null;
   if (status === "anonymous") return <Navigate to="/login" replace />;
+  const tab = TABS.find(({ key }) => key === params.get("tab")) ?? TABS[0];
+
+  // search and page of the library stay in the URL
+  function show(key: string) {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (key === TABS[0].key) next.delete("tab");
+      else next.set("tab", key);
+      return next;
+    });
+  }
+
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 md:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("library.heading")}</h1>
-        <Link to="/books/new" className={buttonClasses({ variant: "primary" })}>
+        <div>
+          <h1 className="text-2xl font-semibold">{t("library.heading")}</h1>
+          <p className="text-fg-muted">{t("bookReading.private")}</p>
+        </div>
+        <Link to="/books/new" className={buttonClasses()}>
           {t("library.add")}
         </Link>
       </div>
-      <LibraryTab />
+      <Tabs
+        idPrefix="books"
+        label={t("library.heading")}
+        tabs={TABS.map(({ key, label }) => ({ key, label: t(label) }))}
+        active={tab.key}
+        onChange={show}
+      >
+        <tab.Panel />
+      </Tabs>
     </section>
   );
 }

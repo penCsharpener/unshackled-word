@@ -10,6 +10,8 @@ import { ApiError } from "@/lib/api";
 import { libraryApi } from "@/lib/library/api";
 import { splitName } from "@/lib/library/form";
 import type { Book } from "@/lib/library/types";
+import { readingsApi } from "@/lib/readings/api";
+import type { Reading } from "@/lib/readings/types";
 import { BookForm } from "./books/BookForm";
 
 /** Renders per field label. */
@@ -35,8 +37,11 @@ const BOOK: Book = {
   canEdit: false,
 };
 const onSaved = vi.fn();
+const start = vi.fn();
 
 beforeEach(() => {
+  start.mockReset().mockResolvedValue({ id: 1 } as Reading);
+  vi.spyOn(readingsApi, "create").mockImplementation(start);
   renders.clear();
   onSaved.mockClear();
   vi.spyOn(libraryApi, "bookByIsbn").mockImplementation(async (isbn) =>
@@ -96,6 +101,33 @@ describe("splitName", () => {
 });
 
 describe("BookForm", () => {
+  it("adds a new book to my books, unless the tick is taken out", async () => {
+    vi.spyOn(libraryApi, "createBook").mockResolvedValue(BOOK);
+    const user = show();
+    const tick = screen.getByRole("checkbox", { name: "Auch zu „Meine Bücher“ hinzufügen" });
+    expect(tick).toBeChecked();
+    await fill(user);
+    await save(user);
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(BOOK));
+    expect(start).toHaveBeenCalledWith({ bookId: BOOK.id });
+    start.mockClear();
+    onSaved.mockClear();
+    await user.click(tick);
+    await save(user);
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved book and says so when starting fails", async () => {
+    vi.spyOn(libraryApi, "createBook").mockResolvedValue(BOOK);
+    start.mockRejectedValue(problem(500, {}));
+    const user = show();
+    await fill(user);
+    await save(user);
+    expect(await screen.findByText(/wurde gespeichert, konnte aber nicht/)).toBeInTheDocument();
+    expect(onSaved).toHaveBeenCalledWith(BOOK);
+  });
+
   it("names the missing fields and focuses the first one", async () => {
     const create = vi.spyOn(libraryApi, "createBook");
     const user = show();

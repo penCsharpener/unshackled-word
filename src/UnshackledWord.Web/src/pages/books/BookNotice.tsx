@@ -8,7 +8,7 @@ export function BookNotice({ children }: { children: ReactNode }) {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col items-start gap-4 md:p-4">
       {children}
-      <Link to="/books" className="text-accent underline">
+      <Link to="/books?tab=library" className="text-accent underline">
         ← {t("library.back")}
       </Link>
     </section>

@@ -16,7 +16,7 @@ export function NewBookPage() {
       <p className="text-fg-muted">{t("library.intro")}</p>
       <BookForm
         onSaved={(book) => navigate(`/books/${book.id}`, { replace: true })}
-        onCancel={() => navigate("/books")}
+        onCancel={() => navigate("/books?tab=library")}
       />
     </section>
   );

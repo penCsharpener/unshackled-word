@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, api } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { inTimeZone } from "@/lib/timeZone";
 
 export interface ActivityDay {
   /** Calendar day `yyyy-MM-dd` in the time zone of the request. */
@@ -23,15 +24,7 @@ const load = (timeZone: string, signal: AbortSignal) =>
   api.get<Activity>(`/dashboard/activity?timeZone=${encodeURIComponent(timeZone)}`, signal);
 
 /** Activity in the time zone of the browser; in UTC when the server does not know that zone. */
-async function loadActivity(signal: AbortSignal): Promise<Activity> {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  try {
-    return await load(timeZone, signal);
-  } catch (error) {
-    if (timeZone === "UTC" || !(error instanceof ApiError) || error.status !== 400) throw error;
-    return load("UTC", signal);
-  }
-}
+const loadActivity = (signal: AbortSignal) => inTimeZone((timeZone) => load(timeZone, signal));
 
 /**
  * One slice of the activity. All callers share one query; each re-renders only when its slice changes, so `select` must

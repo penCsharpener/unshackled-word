@@ -1,16 +1,20 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams } from "react-router";
 import { buttonClasses } from "@/components/Button";
 import { FormError } from "@/components/FormError";
+import { StatusBadge } from "@/components/StatusBadge";
 import { describeApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { authorName } from "@/lib/library/form";
 import type { Book } from "@/lib/library/types";
 import { BookNotice } from "./books/BookNotice";
 import { DeleteBook } from "./books/DeleteBook";
+import { BookReading, useBookReading } from "./books/reading/BookReading";
+import type { FocusRequest } from "./books/reading/useReadingActions";
 import { bookId, useLibraryBook } from "./books/useLibraryBook";
 
-/** `/books/:id`: the data of a library book (roadmap 0047). */
+/** `/books/:id`: a library book and the own reading of it (roadmap 0047). */
 export function LibraryBookPage() {
   const { t } = useTranslation();
   const { status } = useAuth();
@@ -39,8 +43,13 @@ export function LibraryBookPage() {
   return <BookView book={book.data} />;
 }
 
+const STATE_TONE = { open: "info", finished: "ok", abandoned: "neutral" } as const;
+
 function BookView({ book }: { book: Book }) {
   const { t } = useTranslation();
+  const reading = useBookReading(book);
+  const focus: FocusRequest = useRef(null);
+  const state = reading.data?.state;
   const authors = book.authors.map(authorName).join("; ");
   const publisher = [book.publisher?.name, book.publisher?.place].filter(Boolean).join(", ");
   const rows: [string, string | number | undefined][] = [
@@ -59,9 +68,12 @@ function BookView({ book }: { book: Book }) {
     ["isbn", book.isbns.join(", ")],
   ];
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 md:p-4">
-      <Link to="/books" className="self-start text-accent underline">
-        ← {t("library.back")}
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 md:p-4">
+      <Link
+        to={book.reading ? "/books" : "/books?tab=library"}
+        className="self-start text-accent underline"
+      >
+        ← {t(book.reading ? "bookReading.mine" : "library.back")}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -69,29 +81,42 @@ function BookView({ book }: { book: Book }) {
           {book.subtitle && <p className="text-lg">{book.subtitle}</p>}
           <p className="text-fg-muted">{authors}</p>
         </div>
-        {book.canEdit && (
-          <div className="flex gap-2">
-            <Link to={`/books/${book.id}/edit`} className={buttonClasses()}>
-              {t("library.edit")}
-            </Link>
-            <DeleteBook book={book} />
+        <div className="flex flex-wrap items-center gap-2">
+          {state && (
+            <StatusBadge tone={STATE_TONE[state]}>{t(`bookReading.state.${state}`)}</StatusBadge>
+          )}
+          {book.canEdit && (
+            <>
+              <Link to={`/books/${book.id}/edit`} className={buttonClasses()}>
+                {t("library.edit")}
+              </Link>
+              <DeleteBook book={book} />
+            </>
+          )}
+        </div>
+      </div>
+      <BookReading
+        book={book}
+        reading={reading.data}
+        error={reading.error}
+        focus={focus}
+        about={
+          <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
+            <h2 className="text-lg font-semibold">{t("library.about")}</h2>
+            {book.description && <p className="whitespace-pre-line">{book.description}</p>}
+            <dl className="grid grid-cols-3 gap-x-4 gap-y-1">
+              {rows
+                .filter(([, value]) => value)
+                .map(([key, value]) => (
+                  <div key={key} className="contents">
+                    <dt className="text-fg-muted">{t(`library.data.${key}`)}</dt>
+                    <dd className="col-span-2 break-words">{value}</dd>
+                  </div>
+                ))}
+            </dl>
           </div>
-        )}
-      </div>
-      <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">{t("library.about")}</h2>
-        {book.description && <p className="whitespace-pre-line">{book.description}</p>}
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-1">
-          {rows
-            .filter(([, value]) => value)
-            .map(([key, value]) => (
-              <div key={key} className="contents">
-                <dt className="text-fg-muted">{t(`library.data.${key}`)}</dt>
-                <dd className="col-span-2 break-words">{value}</dd>
-              </div>
-            ))}
-        </dl>
-      </div>
+        }
+      />
     </section>
   );
 }

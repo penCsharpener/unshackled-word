@@ -28,7 +28,7 @@ export function DeleteBook({ book }: { book: Book }) {
     },
     onSuccess: () => {
       toast.show(t("library.deleted", { title: book.title }));
-      navigate("/books", { replace: true });
+      navigate("/books?tab=library", { replace: true });
       queryClient.removeQueries({ queryKey: libraryKeys.book(book.id) });
       void queryClient.invalidateQueries({ queryKey: libraryKeys.books });
     },

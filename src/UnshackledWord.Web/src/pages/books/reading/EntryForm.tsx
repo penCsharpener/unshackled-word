@@ -1,0 +1,117 @@
+import { type FormEvent, memo, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/Button";
+import { FormError } from "@/components/FormError";
+import { useToast } from "@/components/Toast";
+import { readingsApi } from "@/lib/readings/api";
+import { rangeLabel } from "@/lib/readings/format";
+import { localToday } from "@/lib/readings/rules";
+import type { EntryInput, Reading, ReadingEntry } from "@/lib/readings/types";
+import {
+  PageRangeFields,
+  type RangeDraft,
+  type RangeErrors,
+  useCheckRange,
+} from "./PageRangeFields";
+import { useEntrySave } from "./useEntrySave";
+import type { FocusRequest } from "./useReadingActions";
+
+/** `from` null: the server's next page, which follows every change of the entries. */
+type Draft = Omit<RangeDraft, "from"> & { from: string | null };
+
+const empty = (): Draft => ({ from: null, to: "", day: localToday(), before: false });
+
+/** The errors of the server at the fields they belong to. */
+export function serverRangeErrors(
+  code: string | undefined,
+  pages: string,
+  day: string,
+): RangeErrors | null {
+  if (code === "pages") return { from: pages, to: pages };
+  if (code === "readOn") return { day };
+  return null;
+}
+
+export interface EntryFormProps {
+  /** The part of the reading the form needs; the same object until the reading changes. */
+  reading: Reading;
+  focus: FocusRequest;
+}
+
+/** "Seiten eintragen". It holds what is typed, so typing renders nothing else. */
+export const EntryForm = memo(function EntryForm({ reading, focus }: EntryFormProps) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const check = useCheckRange(reading);
+  const form = useRef<HTMLFormElement>(null);
+  const to = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState(empty);
+  const [errors, setErrors] = useState<RangeErrors>({});
+  const [failure, setFailure] = useState("");
+  /** Counts the refusals: each one moves the focus to the first of the fields. */
+  const [refused, setRefused] = useState(0);
+  const shown: RangeDraft = { ...draft, from: draft.from ?? String(reading.nextPage ?? "") };
+
+  // after a save, and when an action of the page asks for the form
+  useEffect(() => {
+    if (focus.current !== "to") return;
+    focus.current = null;
+    to.current?.focus();
+  });
+  useEffect(() => {
+    if (refused > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [refused]);
+
+  const { busy, save } = useEntrySave<EntryInput>(
+    (entry) => readingsApi.addEntry(reading.id, entry),
+    (_, entry) => {
+      setDraft(empty());
+      to.current?.focus();
+      toast.show(
+        t("bookReading.added", { pages: rangeLabel(t, entry as ReadingEntry) }),
+        "success",
+        { key: "bookEntry" },
+      );
+    },
+    (code, message) => {
+      const fields = serverRangeErrors(
+        code,
+        t("bookReading.errors.pages", { from: reading.fromPage, to: reading.toPage }),
+        t("bookReading.errors.readOn"),
+      );
+      if (fields) setErrors(fields);
+      else setFailure(message);
+      setRefused((count) => count + 1);
+    },
+  );
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const result = check(shown);
+    setErrors(result.errors);
+    setFailure("");
+    if (result.entry) save(result.entry);
+    else setRefused((count) => count + 1);
+  };
+
+  return (
+    <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <PageRangeFields
+        draft={shown}
+        errors={errors}
+        toRef={to}
+        onChange={(change) => {
+          setDraft((current) => ({ ...current, ...change }));
+          setErrors({});
+          setFailure("");
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" variant="primary" disabled={busy}>
+          {t("bookReading.add")}
+        </Button>
+        <FormError message={failure} />
+      </div>
+    </form>
+  );
+});

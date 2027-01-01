@@ -84,7 +84,7 @@ describe("LibraryBookPage", () => {
     const description = screen.getByText(/Erste Zeile/);
     expect(description.textContent).toBe(BOOK.description);
     expect(description).toHaveClass("whitespace-pre-line");
-    expect(screen.queryByRole("button", { name: /Lesen beginnen/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Lesen beginnen" })).toBeInTheDocument();
   });
 
   it("offers edit and delete only with canEdit", async () => {

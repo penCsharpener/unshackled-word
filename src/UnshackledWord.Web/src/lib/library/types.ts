@@ -1,5 +1,7 @@
 // Mirrors `Domain.WebApi/Books/LibraryContracts.cs` (roadmap 0047); nulls are omitted.
 
+import type { ReadingState } from "@/lib/readings/types";
+
 export const LIBRARY_LIMITS = {
   titleLength: 200,
   editionLength: 40,
@@ -43,6 +45,8 @@ export interface Book {
   description?: string;
   isbns: string[];
   canEdit: boolean;
+  /** The caller's reading of the book (the open one, else the one closed last); only `books/{id}` sends it. */
+  reading?: { id: number; state: ReadingState };
 }
 
 export interface BookList {

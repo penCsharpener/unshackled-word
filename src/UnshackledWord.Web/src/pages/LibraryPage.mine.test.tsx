@@ -1,0 +1,91 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import "@/i18n";
+import { ToastProvider } from "@/components/Toast";
+import { libraryApi } from "@/lib/library/api";
+import { BOOK, fakeReadings, type Start } from "@/test/fakeReadings";
+import { LibraryPage } from "./LibraryPage";
+
+const auth = vi.hoisted(() => ({ status: "authenticated", user: { userId: 1 } }));
+vi.mock("@/lib/auth/AuthContext", () => ({ useAuth: () => auth }));
+
+afterEach(() => vi.restoreAllMocks());
+
+function show(url: string, ...readings: Start[]) {
+  const server = fakeReadings({ ...BOOK, lastPage: 310 }, ...readings);
+  vi.spyOn(libraryApi, "books").mockResolvedValue({ books: [], total: 0, page: 1, pageSize: 50 });
+  const router = createMemoryRouter([{ path: "/books", element: <LibraryPage /> }], {
+    initialEntries: [url],
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </QueryClientProvider>,
+  );
+  return { server, router, user: userEvent.setup() };
+}
+
+describe("LibraryPage, my books", () => {
+  it("is the default tab and groups the readings by state", async () => {
+    show(
+      "/books",
+      {},
+      {
+        state: "finished",
+        closedOn: "2027-01-02",
+      },
+      { state: "abandoned", closedOn: "2026-11-20" },
+    );
+    expect(await screen.findAllByText("0 von 310 Seiten")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: "Meine Bücher" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Angefangen",
+      "Gelesen",
+      "Aufgegeben",
+    ]);
+    expect(screen.getByText("gelesen am 2. Januar 2027")).toBeInTheDocument();
+    expect(screen.getByText("aufgegeben am 20. November 2026")).toBeInTheDocument();
+  });
+
+  it("leads to the library from the empty state and keeps search and page in the URL", async () => {
+    const { router, user } = show("/books?q=alt&page=2");
+    expect(await screen.findByText("Noch keine Bücher")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Zur Bibliothek" }));
+    expect(await screen.findByRole("searchbox")).toBeInTheDocument();
+    expect(router.state.location.search).toContain("tab=library");
+    await user.click(screen.getByRole("tab", { name: "Meine Bücher" }));
+    expect(router.state.location.search).not.toContain("tab=");
+  });
+
+  it("keeps q and page when the tab changes", async () => {
+    const { router, user } = show("/books?tab=library&q=alt");
+    await user.click(await screen.findByRole("tab", { name: "Meine Bücher" }));
+    expect(router.state.location.search).toBe("?q=alt");
+  });
+
+  it("removes a reading after a question that names what is lost", async () => {
+    const { server, user } = show("/books", {
+      dueDate: "2027-03-01",
+      entries: [{ id: 1, readOn: "2027-01-04", fromPage: 1, toPage: 20 }],
+    });
+    await user.click(await screen.findByRole("button", { name: /aus „Meine Bücher“ entfernen/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/20 von 310 Seiten gelesen/)).toBeInTheDocument();
+    expect(within(dialog).getByText("dein Termin am 1. März 2027")).toBeInTheDocument();
+    expect(server.remove).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Entfernen" }));
+    expect(await screen.findByText("Noch keine Bücher")).toBeInTheDocument();
+    expect(server.remove).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});

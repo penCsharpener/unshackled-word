@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function show(url = "/books") {
+function show(url = "/books?tab=library") {
   const router = createMemoryRouter(
     [
       { path: "/books", element: <LibraryPage /> },
@@ -87,7 +87,10 @@ describe("LibraryPage", () => {
       "href",
       "/books/new",
     );
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Bibliothek" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("asks anonymous visitors to sign in", () => {
@@ -100,7 +103,7 @@ describe("LibraryPage", () => {
 
   it("takes search and page from the URL", async () => {
     books.mockResolvedValue(answer([book(7, "Dogmatik")], 120, 2));
-    show("/books?q=dog&page=2");
+    show("/books?tab=library&q=dog&page=2");
     await screen.findByRole("link", { name: /Dogmatik/ });
     expect(field()).toHaveValue("dog");
     expect(books).toHaveBeenLastCalledWith("dog", expect.anything(), 2);
@@ -114,16 +117,16 @@ describe("LibraryPage", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?tab=library&q=ethik"));
     await waitFor(() => expect(books).toHaveBeenLastCalledWith("ethik", expect.anything(), 1));
     expect(books.mock.calls.map(([query]) => query)).not.toContain("e");
-    await router.navigate("/books");
+    await router.navigate("/books?tab=library");
     await waitFor(() => expect(field()).toHaveValue(""));
-    expect(router.state.location.search).toBe("");
+    expect(router.state.location.search).toBe("?tab=library");
   });
 
   it("pages through the URL", async () => {
     books.mockResolvedValue(answer([book(7, "Dogmatik")], 120));
     const { router, user } = show();
     await user.click(await screen.findByRole("button", { name: "Seite 2" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?page=2"));
+    await waitFor(() => expect(router.state.location.search).toBe("?tab=library&page=2"));
     await waitFor(() => expect(books).toHaveBeenLastCalledWith("", expect.anything(), 2));
   });
 
@@ -131,9 +134,9 @@ describe("LibraryPage", () => {
     books.mockImplementation(async (_query, _signal, page) =>
       answer(page === 2 ? [book(7, "Dogmatik")] : [], 60, page),
     );
-    const { router } = show("/books?page=9");
+    const { router } = show("/books?tab=library&page=9");
     await screen.findByRole("link", { name: /Dogmatik/ });
-    expect(router.state.location.search).toBe("?page=2");
+    expect(router.state.location.search).toBe("?tab=library&page=2");
   });
 
   it("tells an empty library from a search without a hit", async () => {
