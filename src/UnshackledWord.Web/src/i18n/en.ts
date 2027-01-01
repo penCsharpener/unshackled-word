@@ -4828,7 +4828,7 @@ export const en: Translation = {
       title: "Notes on books",
       intro:
         "Signed-in users can write notes on books of the library. The operator’s database stores the text, page and line, the book and the times of creation and of the last change. Without your own notes none of this is stored. Notes, too, can reveal something about your faith.",
-      note: "In the app only you see your notes; there is no view of them for maintainers or admins. A book with notes cannot be deleted, and the message does not say whose they are. When merging duplicate books a maintainer learns at most how many notes move along. Notes can be deleted at any time. Usage statistics do not record their content.",
+      note: "In the app only you see your notes; there is no view of them for maintainers or admins. A book with notes cannot be deleted, and the message does not say whose they are. When merging duplicate books a maintainer learns at most how many notes move along. Notes can be deleted at any time. Usage statistics do not record their content. Your books with their entries, study goals and notes can be downloaded as a file under “Export and import” and read into another installation. The file holds neither name nor e-mail address; the notes can be read in it. Books this adds to the library are seen by all signed-in users.",
     },
     logs: {
       title: "Server logs",
@@ -6550,6 +6550,133 @@ export const en: Translation = {
     done: "The import is done.",
     more: "Show more",
   },
+  myBooksFile: {
+    title: "Export and import",
+    lead: "Take your books, study goals and notes to another installation.",
+    linkHint: "Take your books, goals and notes to another installation.",
+    exportIntro:
+      "The file holds the books you have started, read or given up with all their entries, your study goals and your notes on books.",
+    exportHint:
+      "Your name and e-mail address are not in it. Your notes can be read, though: keep the file where only you can open it.",
+    download: "Download file",
+    nothingToExport: "There is nothing to export yet.",
+    importIntro:
+      "What is here already stays as it is. New things are added. First you see what will be added.",
+    file: "Export file (JSON)",
+    comes: "This will be added",
+    allHere: "Everything in this file is here already.",
+    nothingAdded: "Nothing from this file will be added.",
+    nothingInFile: "There is nothing to import in this file.",
+    start: "Import",
+    finish: "To my books",
+    sum: {
+      books_one: "book new in the library",
+      books_other: "books new in the library",
+      readings_one: "reading record",
+      readings_other: "reading records",
+      goals_one: "study goal",
+      goals_other: "study goals",
+      notes_one: "note",
+      notes_other: "notes",
+    },
+    newInLibrary: "New in the library",
+    visible_one:
+      "{{count}} book is not in the library here yet. All signed-in users will see it there, without your name. Goals, progress and notes are still visible to you only.",
+    visible_other:
+      "{{count}} books are not in the library here yet. All signed-in users will see them there, without your name. Goals, progress and notes are still visible to you only.",
+    part: {
+      book: "books",
+      reading: "reading records",
+      goal: "study goals",
+      note: "notes",
+    },
+    drops: "Left out: {{part}}",
+    dropped: "Left out: {{part}}",
+    note: "Note on “{{title}}” (no. {{position}} in the file)",
+    noteUntitled: "Note no. {{position}} in the file",
+    goalUntitled: "Study goal without a name (no. {{position}} in the file)",
+    skippedEntries_one:
+      "{{count}} page entry is not valid and is left out. Its reading record is added without it.",
+    skippedEntries_other:
+      "{{count}} page entries are not valid and are left out. Their reading records are added without them.",
+    incompleteGoal_one:
+      "The study goal “{{name}}” lacks {{count}} book of the file, as it cannot be taken over.",
+    incompleteGoal_other:
+      "The study goal “{{name}}” lacks {{count}} books of the file, as they cannot be taken over.",
+    reason: {
+      readingExists:
+        "You have this book here already. Your record here stays, the one in the file is left out.",
+      secondOpenReading:
+        "The file has more than one open reading record for this book. Only one is added.",
+      goalExists: "A goal with this name and date is here already.",
+      goalWithoutBooks: "None of its books can be taken over.",
+      noteExists: "This note is here already.",
+      noteDiffers: "This note is here already, with another text. The text here is kept.",
+    },
+    bookInvalid: {
+      book: "The book cannot be taken over.",
+      reading: "Its book cannot be taken over.",
+      note: "Its book cannot be taken over.",
+    },
+    invalid: {
+      book: {
+        key: "The number of the book in the file is missing or used twice.",
+      },
+      reading: {
+        format: "The entry cannot be read.",
+        book: "Its book is missing in the file.",
+        key: "The number of the reading record in the file is missing or used twice.",
+        pages: "The page numbers are invalid.",
+        state: "The state is invalid.",
+        closedOn: "The closing date is missing or invalid.",
+      },
+      goal: {
+        format: "The entry cannot be read.",
+        name: "The name is missing or too long.",
+        dueDate: "The date is invalid.",
+        state: "The state is invalid.",
+        books: "The books of the goal are missing in the file, or there are too many.",
+        duplicateBook: "A book is listed twice in the goal.",
+      },
+      note: {
+        format: "The entry cannot be read.",
+        book: "Its book is missing in the file.",
+        noteId: "The identifier of the note is missing or used twice.",
+        page: "The page is invalid.",
+        toPage: "“To page” is invalid.",
+        line: "The line is invalid.",
+        body: "The text is missing or too long.",
+        tooManyNotes: "There are too many notes on this book.",
+      },
+    },
+    exportError: {
+      tooManyBooks: "Your data covers more than 1,000 books. That is too many for one file.",
+      tooManyReadings:
+        "Your data covers more than 2,000 reading records. That is too many for one file.",
+      tooManyEntries:
+        "Your data covers more than 50,000 page entries. That is too many for one file.",
+      tooManyGoals: "Your data covers more than 200 study goals. That is too many for one file.",
+      tooManyNotes: "Your data covers more than 10,000 notes. That is too many for one file.",
+      fileTooLarge: "Your data makes a file of more than 20 MB. It must not be that large.",
+    },
+    error: {
+      fileTooLarge: "The file is too large. At most 20 MB are allowed.",
+      fileFormat:
+        "This is not an export file of this app. Choose a file whose name starts with “my-books-”.",
+      fileVersion:
+        "This file cannot be read here. It probably comes from a newer version of the app.",
+      tooManyBooks: "The file holds more than 1,000 books. That is too many at once.",
+      tooManyReadings: "The file holds more than 2,000 reading records. That is too many at once.",
+      tooManyEntries: "The file holds more than 50,000 page entries. That is too many at once.",
+      tooManyGoals: "The file holds more than 200 study goals. That is too many at once.",
+      tooManyNotes: "The file holds more than 10,000 notes. That is too many at once.",
+      tooManyNewBooks:
+        "More than 300 books of this file are missing in the library here. Ask an admin to import the library first, then choose the file again.",
+      preview: "The file could not be checked. Choose it again to retry.",
+      import:
+        "The import was not confirmed. Try again: what has been taken over is not created twice.",
+    },
+  },
   libraryFile: {
     adminsOnly: "Only admins see “Transfer”.",
     exportIntro:
@@ -6606,13 +6733,19 @@ export const en: Translation = {
       isbnCheckDigit: "The check digit of an ISBN is wrong.",
       other: "The entry is invalid.",
     },
+    exportError: {
+      fileTooLarge:
+        "The library makes a file of more than 25 MB and therefore cannot be exported. Move it with a database backup.",
+      tooManyBooks:
+        "The library has more than 20,000 books and therefore cannot be exported. Merge duplicate books or move it with a database backup.",
+    },
     error: {
-      fileTooLarge: "The file is too large. At most 10 MB are allowed.",
+      fileTooLarge: "The file is too large. At most 25 MB are allowed.",
       fileFormat:
         "This is not a library file of this app. Choose a file whose name starts with “library-”.",
       fileVersion:
         "This file cannot be read here. It probably comes from a newer version of the app.",
-      tooManyBooks: "The file holds more than 5,000 books. That is too many at once.",
+      tooManyBooks: "The file holds more than 20,000 books. That is too many at once.",
       preview: "The file could not be checked. Choose it again to retry.",
       import:
         "The import was not confirmed. Try again: what has been taken over is not created twice.",

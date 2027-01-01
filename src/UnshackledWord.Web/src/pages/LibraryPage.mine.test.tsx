@@ -70,6 +70,17 @@ describe("LibraryPage, my books", () => {
     expect(screen.getByText("aufgegeben am 20. November 2026")).toBeInTheDocument();
   });
 
+  it.each([[[]], [[{}]]] as Start[][][])(
+    "links to export and import, also without any book (%#)",
+    async (readings) => {
+      show("/books", ...readings);
+      expect(await screen.findByRole("link", { name: "Export und Import" })).toHaveAttribute(
+        "href",
+        "/books/transfer",
+      );
+    },
+  );
+
   it("leads to the library from the empty state and keeps search and page in the URL", async () => {
     const { router, user } = show("/books?q=alt&page=2");
     expect(await screen.findByText("Noch keine Bücher")).toBeInTheDocument();

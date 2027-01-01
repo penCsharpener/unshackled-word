@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 
-/** Same limit as the API (roadmap 0047.15); 5,000 books are checked by the server only. */
-export const LIBRARY_FILE_MAX_BYTES = 10 * 1024 * 1024;
+/** Same limit as the API (roadmap 0047.15); 20,000 books are checked by the server only. */
+export const LIBRARY_FILE_MAX_BYTES = 25 * 1024 * 1024;
 
 export interface LibraryImportDropped {
   /** Place of the book in the file, the first one is 1. */
@@ -27,7 +27,7 @@ export interface LibraryImportResult {
 /** The library as a file, admins only. */
 export const libraryFileApi = {
   export: () => api.download("/library/export", "library.json"),
-  /** Without `preview=false` written out, nothing here writes: the server takes a missing value as "write". */
+  /** `preview` is always sent: the server refuses a request without it. */
   import: (file: File, preview: boolean) => {
     const form = new FormData();
     form.append("file", file);

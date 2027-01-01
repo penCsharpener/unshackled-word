@@ -120,6 +120,17 @@ describe("Transfer of the library", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["fileTooLarge", /Datei über 25 MB.*Sicherung der Datenbank/],
+    ["tooManyBooks", /mehr als 20.000 Bücher.*Sicherung der Datenbank/],
+  ])("tells the admin what to do when the library cannot be exported (%s)", async (code, text) => {
+    file.export.mockRejectedValue(refused(409, code));
+    const { user } = show();
+    await user.click(button("Bibliothek herunterladen"));
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(saveBlob).not.toHaveBeenCalled();
+  });
+
   it("previews first, with a sentence per dropped book and a link where the book is here", async () => {
     const chosen = json();
     await choose(chosen);
@@ -213,9 +224,9 @@ describe("Transfer of the library", () => {
 
   it.each([
     [refused(400, "fileFormat"), /keine Bibliotheksdatei/],
-    [refused(400, "fileTooLarge"), /zu groß. Erlaubt sind höchstens 10 MB/],
+    [refused(400, "fileTooLarge"), /zu groß. Erlaubt sind höchstens 25 MB/],
     [refused(400, "fileVersion"), /neueren Version/],
-    [refused(400, "tooManyBooks"), /mehr als 5.000 Bücher/],
+    [refused(400, "tooManyBooks"), /mehr als 20.000 Bücher/],
     [new ApiError(413, "too large", "<html>413</html>"), /konnte nicht geprüft werden/],
     [new TypeError("Failed to fetch"), /konnte nicht geprüft werden/],
   ])("gives a message for a refused file (%#)", async (error, message) => {
@@ -225,9 +236,9 @@ describe("Transfer of the library", () => {
     expect(importButton()).not.toBeInTheDocument();
   });
 
-  it("does not send a file over 10 MB", async () => {
+  it("does not send a file over 25 MB", async () => {
     const big = json();
-    Object.defineProperty(big, "size", { value: 10 * 1024 * 1024 + 1 });
+    Object.defineProperty(big, "size", { value: 25 * 1024 * 1024 + 1 });
     await choose(big);
     expect(screen.getByText(/Die Datei ist zu groß/)).toBeInTheDocument();
     expect(file.import).not.toHaveBeenCalled();

@@ -110,6 +110,16 @@ export function MineTab() {
           <Button onClick={() => void noted.refetch()}>{t("library.retry")}</Button>
         </div>
       )}
+      {/* also without any book: after a move this is where a user starts */}
+      <div className="flex flex-col items-start">
+        <Link
+          to="/books/transfer"
+          className="inline-flex items-center text-accent underline pointer-coarse:min-h-11"
+        >
+          {t("myBooksFile.title")}
+        </Link>
+        <p className="text-sm text-fg-muted">{t("myBooksFile.linkHint")}</p>
+      </div>
       <RemoveReading reading={removing} onClose={close} onRemoved={removed} />
     </div>
   );

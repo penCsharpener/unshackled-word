@@ -4900,7 +4900,7 @@ export const de = {
       title: "Notizen zu Büchern",
       intro:
         "Angemeldete Nutzer können Notizen zu Büchern der Bibliothek schreiben. Gespeichert werden in der Datenbank des Betreibers der Text, Seite und Zeile, das Buch und die Zeitpunkte der Anlage und der letzten Änderung. Ohne eigene Notizen wird nichts davon gespeichert. Auch Notizen können etwas über den Glauben verraten.",
-      note: "In der App sieht nur der Nutzer selbst seine Notizen; es gibt keine Ansicht dafür für Maintainer oder Admins. Ein Buch mit Notizen kann nicht gelöscht werden, die Meldung dazu nennt nicht, wem sie gehören. Beim Zusammenführen doppelter Bücher erfährt ein Maintainer höchstens, wie viele Notizen mitwandern. Notizen lassen sich jederzeit löschen. Die Nutzungsstatistik erfasst ihren Inhalt nicht.",
+      note: "In der App sieht nur der Nutzer selbst seine Notizen; es gibt keine Ansicht dafür für Maintainer oder Admins. Ein Buch mit Notizen kann nicht gelöscht werden, die Meldung dazu nennt nicht, wem sie gehören. Beim Zusammenführen doppelter Bücher erfährt ein Maintainer höchstens, wie viele Notizen mitwandern. Notizen lassen sich jederzeit löschen. Die Nutzungsstatistik erfasst ihren Inhalt nicht. Eigene Bücher mit Einträgen, Studienziele und Notizen lassen sich unter „Export und Import“ als Datei herunterladen und in einer anderen Installation wieder einlesen. Die Datei enthält weder Name noch E-Mail-Adresse, die Notizen stehen lesbar darin. Bücher, die dabei in der Bibliothek neu angelegt werden, sehen alle angemeldeten Nutzer.",
     },
     logs: {
       title: "Server-Protokolle",
@@ -6630,6 +6630,139 @@ export const de = {
     done: "Der Import ist fertig.",
     more: "Weitere anzeigen",
   },
+  myBooksFile: {
+    title: "Export und Import",
+    lead: "Nimm deine Bücher, Studienziele und Notizen in eine andere Installation mit.",
+    linkHint: "Deine Bücher, Ziele und Notizen in eine andere Installation mitnehmen.",
+    exportIntro:
+      "Die Datei enthält deine angefangenen, gelesenen und aufgegebenen Bücher mit allen Einträgen, deine Studienziele und deine Notizen zu Büchern.",
+    exportHint:
+      "Dein Name und deine E-Mail-Adresse stehen nicht darin. Deine Notizen sind aber lesbar: Bewahre die Datei so auf, dass nur du sie öffnen kannst.",
+    download: "Datei herunterladen",
+    nothingToExport: "Noch gibt es nichts zu exportieren.",
+    importIntro:
+      "Was es hier schon gibt, bleibt unverändert. Neues kommt dazu. Zuerst siehst du, was dazukommt.",
+    file: "Exportdatei (JSON)",
+    comes: "Das kommt dazu",
+    allHere: "Alles aus dieser Datei gibt es hier schon.",
+    nothingAdded: "Aus dieser Datei kommt nichts dazu.",
+    nothingInFile: "In dieser Datei steht nichts zum Importieren.",
+    start: "Importieren",
+    finish: "Zu meinen Büchern",
+    sum: {
+      books_one: "Buch neu in der Bibliothek",
+      books_other: "Bücher neu in der Bibliothek",
+      readings_one: "Lesestand",
+      readings_other: "Lesestände",
+      goals_one: "Studienziel",
+      goals_other: "Studienziele",
+      notes_one: "Notiz",
+      notes_other: "Notizen",
+    },
+    newInLibrary: "Neu in der Bibliothek",
+    visible_one:
+      "{{count}} Buch fehlt hier noch in der Bibliothek. Dort sehen es alle angemeldeten Nutzer, ohne deinen Namen. Ziele, Fortschritt und Notizen siehst weiterhin nur du.",
+    visible_other:
+      "{{count}} Bücher fehlen hier noch in der Bibliothek. Dort sehen sie alle angemeldeten Nutzer, ohne deinen Namen. Ziele, Fortschritt und Notizen siehst weiterhin nur du.",
+    part: {
+      book: "Bücher",
+      reading: "Lesestände",
+      goal: "Studienziele",
+      note: "Notizen",
+    },
+    drops: "Fällt weg: {{part}}",
+    dropped: "Weggefallen: {{part}}",
+    note: "Notiz zu „{{title}}“ (Nr. {{position}} in der Datei)",
+    noteUntitled: "Notiz Nr. {{position}} in der Datei",
+    goalUntitled: "Studienziel ohne Namen (Nr. {{position}} in der Datei)",
+    skippedEntries_one:
+      "{{count}} Eintrag mit Seiten ist nicht gültig und fällt weg. Sein Lesestand kommt ohne ihn dazu.",
+    skippedEntries_other:
+      "{{count}} Einträge mit Seiten sind nicht gültig und fallen weg. Ihre Lesestände kommen ohne sie dazu.",
+    incompleteGoal_one:
+      "Dem Studienziel „{{name}}“ fehlt {{count}} Buch aus der Datei, weil es sich nicht übernehmen lässt.",
+    incompleteGoal_other:
+      "Dem Studienziel „{{name}}“ fehlen {{count}} Bücher aus der Datei, weil sie sich nicht übernehmen lassen.",
+    reason: {
+      readingExists:
+        "Du führst das Buch hier schon. Dein Stand hier bleibt, der aus der Datei fällt weg.",
+      secondOpenReading:
+        "Zu diesem Buch gibt es in der Datei mehr als einen offenen Lesestand. Nur einer kommt dazu.",
+      goalExists: "Ein Ziel mit diesem Namen und Termin gibt es hier schon.",
+      goalWithoutBooks: "Keines seiner Bücher lässt sich übernehmen.",
+      noteExists: "Die Notiz gibt es hier schon.",
+      noteDiffers: "Die Notiz gibt es hier schon, mit anderem Text. Der Text hier bleibt.",
+    },
+    bookInvalid: {
+      book: "Das Buch lässt sich nicht übernehmen.",
+      reading: "Das Buch dazu lässt sich nicht übernehmen.",
+      note: "Das Buch dazu lässt sich nicht übernehmen.",
+    },
+    invalid: {
+      book: {
+        key: "Die Nummer des Buchs in der Datei fehlt oder kommt doppelt vor.",
+      },
+      reading: {
+        format: "Der Eintrag ist nicht lesbar.",
+        book: "Das Buch dazu fehlt in der Datei.",
+        key: "Die Nummer des Lesestands in der Datei fehlt oder kommt doppelt vor.",
+        pages: "Die Seitenzahlen sind ungültig.",
+        state: "Der Status ist ungültig.",
+        closedOn: "Das Datum des Abschlusses fehlt oder ist ungültig.",
+      },
+      goal: {
+        format: "Der Eintrag ist nicht lesbar.",
+        name: "Der Name fehlt oder ist zu lang.",
+        dueDate: "Der Termin ist ungültig.",
+        state: "Der Status ist ungültig.",
+        books: "Die Bücher des Ziels fehlen in der Datei, oder es sind zu viele.",
+        duplicateBook: "Ein Buch steht doppelt im Ziel.",
+      },
+      note: {
+        format: "Der Eintrag ist nicht lesbar.",
+        book: "Das Buch dazu fehlt in der Datei.",
+        noteId: "Die Kennung der Notiz fehlt oder kommt doppelt vor.",
+        page: "Die Seite ist ungültig.",
+        toPage: "„Bis Seite“ ist ungültig.",
+        line: "Die Zeile ist ungültig.",
+        body: "Der Text fehlt oder ist zu lang.",
+        tooManyNotes: "Zu diesem Buch sind es zu viele Notizen.",
+      },
+    },
+    exportError: {
+      tooManyBooks:
+        "Deine Daten umfassen mehr als 1.000 Bücher. So viele passen nicht in eine Datei.",
+      tooManyReadings:
+        "Deine Daten umfassen mehr als 2.000 Lesestände. So viele passen nicht in eine Datei.",
+      tooManyEntries:
+        "Deine Daten umfassen mehr als 50.000 Einträge mit Seiten. So viele passen nicht in eine Datei.",
+      tooManyGoals:
+        "Deine Daten umfassen mehr als 200 Studienziele. So viele passen nicht in eine Datei.",
+      tooManyNotes:
+        "Deine Daten umfassen mehr als 10.000 Notizen. So viele passen nicht in eine Datei.",
+      fileTooLarge: "Deine Daten ergeben eine Datei über 20 MB. So groß darf sie nicht sein.",
+    },
+    error: {
+      fileTooLarge: "Die Datei ist zu groß. Erlaubt sind höchstens 20 MB.",
+      fileFormat:
+        "Das ist keine Exportdatei dieser App. Wähle eine Datei, die mit „my-books-“ beginnt.",
+      fileVersion:
+        "Diese Datei kann hier nicht gelesen werden. Vermutlich stammt sie aus einer neueren Version der App.",
+      tooManyBooks: "Die Datei enthält mehr als 1.000 Bücher. So viele gehen nicht auf einmal.",
+      tooManyReadings:
+        "Die Datei enthält mehr als 2.000 Lesestände. So viele gehen nicht auf einmal.",
+      tooManyEntries:
+        "Die Datei enthält mehr als 50.000 Einträge mit Seiten. So viele gehen nicht auf einmal.",
+      tooManyGoals: "Die Datei enthält mehr als 200 Studienziele. So viele gehen nicht auf einmal.",
+      tooManyNotes: "Die Datei enthält mehr als 10.000 Notizen. So viele gehen nicht auf einmal.",
+      tooManyNewBooks:
+        "Mehr als 300 Bücher aus dieser Datei fehlen hier in der Bibliothek. Bitte einen Admin, zuerst die Bibliothek zu importieren, und wähle die Datei danach noch einmal.",
+      preview:
+        "Die Datei konnte nicht geprüft werden. Wähle sie noch einmal aus, um es erneut zu versuchen.",
+      import:
+        "Der Import wurde nicht bestätigt. Versuch es noch einmal: Was schon übernommen wurde, wird nicht doppelt angelegt.",
+    },
+  },
   libraryFile: {
     adminsOnly: "„Übertragen“ sehen nur Admins.",
     exportIntro:
@@ -6686,13 +6819,19 @@ export const de = {
       isbnCheckDigit: "Bei einer ISBN stimmt die Prüfziffer nicht.",
       other: "Der Eintrag ist ungültig.",
     },
+    exportError: {
+      fileTooLarge:
+        "Die Bibliothek ergibt eine Datei über 25 MB und lässt sich deshalb nicht exportieren. Übertrage sie mit einer Sicherung der Datenbank.",
+      tooManyBooks:
+        "Die Bibliothek hat mehr als 20.000 Bücher und lässt sich deshalb nicht exportieren. Führe doppelte Bücher zusammen oder übertrage sie mit einer Sicherung der Datenbank.",
+    },
     error: {
-      fileTooLarge: "Die Datei ist zu groß. Erlaubt sind höchstens 10 MB.",
+      fileTooLarge: "Die Datei ist zu groß. Erlaubt sind höchstens 25 MB.",
       fileFormat:
         "Das ist keine Bibliotheksdatei dieser App. Wähle eine Datei, die mit „library-“ beginnt.",
       fileVersion:
         "Diese Datei kann hier nicht gelesen werden. Vermutlich stammt sie aus einer neueren Version der App.",
-      tooManyBooks: "Die Datei enthält mehr als 5.000 Bücher. So viele gehen nicht auf einmal.",
+      tooManyBooks: "Die Datei enthält mehr als 20.000 Bücher. So viele gehen nicht auf einmal.",
       preview:
         "Die Datei konnte nicht geprüft werden. Wähle sie noch einmal aus, um es erneut zu versuchen.",
       import:

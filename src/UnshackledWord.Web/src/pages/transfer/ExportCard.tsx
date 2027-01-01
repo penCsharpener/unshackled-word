@@ -11,11 +11,19 @@ export function ExportCard({
   hint,
   action,
   download,
+  errorText,
+  empty,
+  disabled = false,
 }: {
   intro: string;
   hint: string;
   action: string;
   download: () => Promise<{ blob: Blob; fileName: string }>;
+  /** Own sentence for a refusal of the server; the general one if it has none. */
+  errorText?: (error: unknown) => string | undefined;
+  /** Set if there is nothing to export: this sentence stands instead of the button. */
+  empty?: string;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation();
   const save = useMutation({
@@ -32,19 +40,28 @@ export function ExportCard({
       </h2>
       <p>{intro}</p>
       <p className="text-sm text-fg-muted">{hint}</p>
-      <Button
-        variant="primary"
-        className="pointer-coarse:min-h-11"
-        disabled={save.isPending}
-        onClick={() => save.mutate()}
-      >
-        {action}
-      </Button>
+      {empty ? (
+        <p className="font-medium">{empty}</p>
+      ) : (
+        <Button
+          variant="primary"
+          className="pointer-coarse:min-h-11"
+          disabled={disabled || save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {action}
+        </Button>
+      )}
       <p role="status" className="text-sm break-all">
         {save.data ? t("fileTransfer.downloaded", { name: save.data.fileName }) : ""}
       </p>
       <FormError
-        message={save.error ? describeApiError(save.error, t("fileTransfer.downloadFailed")) : ""}
+        message={
+          save.error
+            ? (errorText?.(save.error) ??
+              describeApiError(save.error, t("fileTransfer.downloadFailed")))
+            : ""
+        }
       />
     </section>
   );

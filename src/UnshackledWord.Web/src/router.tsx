@@ -10,6 +10,7 @@ import { AdminUsersPage } from "@/pages/AdminUsersPage";
 import { AiKeysPage } from "@/pages/AiKeysPage";
 import { AgentProposalsPage } from "@/pages/agent/AgentProposalsPage";
 import { BiblePage } from "@/pages/BiblePage";
+import { BooksTransferPage } from "@/pages/BooksTransferPage";
 import { BulkReplacePage } from "@/pages/BulkReplacePage";
 import { ChangePasswordPage } from "@/pages/ChangePasswordPage";
 import { ChapterPage } from "@/pages/ChapterPage";
@@ -83,6 +84,7 @@ export const router = createBrowserRouter([
       { path: "color-groups/:id", element: <ColorGroupPage /> },
       { path: "books", element: <LibraryPage /> },
       { path: "books/new", element: <NewBookPage /> },
+      { path: "books/transfer", element: <BooksTransferPage /> },
       { path: "books/:id", element: <LibraryBookPage /> },
       { path: "books/:id/edit", element: <EditBookPage /> },
       { path: "books/goals/new", element: <NewStudyGoalPage /> },

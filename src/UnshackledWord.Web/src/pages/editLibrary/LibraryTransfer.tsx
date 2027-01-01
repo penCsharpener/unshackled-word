@@ -17,6 +17,8 @@ import { ImportCard } from "../transfer/ImportCard";
 import { PagedList } from "../transfer/PagedList";
 
 const FILE_CODES = ["fileTooLarge", "fileFormat", "fileVersion", "tooManyBooks"];
+/** The library has grown beyond what one file may hold. */
+const EXPORT_CODES = ["fileTooLarge", "tooManyBooks"];
 const FIELDS = [
   "format",
   "title",
@@ -122,6 +124,12 @@ export function LibraryTransfer() {
         hint={t("libraryFile.exportHint")}
         action={t("libraryFile.download")}
         download={libraryFileApi.export}
+        errorText={(error) => {
+          const code = libraryProblem(error)?.code;
+          return code && EXPORT_CODES.includes(code)
+            ? t(`libraryFile.exportError.${code}`)
+            : undefined;
+        }}
       />
       <ImportCard<LibraryImportResult>
         intro={t("libraryFile.importIntro")}
