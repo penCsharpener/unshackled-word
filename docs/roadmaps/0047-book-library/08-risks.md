@@ -1,0 +1,10 @@
+# 0047 · Risks worth naming before starting
+
+- **Duplicates are the normal case in a shared library.** ISBN and name checks catch only exact matches; "J. Owen" and "John Owen" both get in. The form therefore asks for the ISBN first and shows similar titles, and merging (0047.9) belongs to this roadmap. Until that row is done, duplicates can only be deleted while unused.
+- **Merging cannot be undone.** Afterwards nobody can tell which books named which author. The dialog names the number of books and readers that move, and the admin log keeps the deleted entry with the moved ids, so it can be repaired by hand.
+- **Copied blurbs are not free.** Everything created in the app is CC0, but publishers' texts are protected, and a description is visible to all users. The form asks for one's own words and the creator or a maintainer can correct it. Nothing checks it automatically; this is also why the library has no seed export.
+- **Correcting page numbers could shift other people's progress.** That is why a reading copies its range at the start. The price: after a real correction readers keep the old end page until they change it; the book page shows when the two differ.
+- **A forecast from few days looks more exact than it is.** Three reading days are enough for a date, which can jump by weeks at first. The page says "bei diesem Tempo" and how many reading days it rests on.
+- **Two speeds can be misread.** Without skipped days the date is always earlier and flattering for somebody who reads at weekends. Skipped days are therefore counted by default, and both wordings state their condition.
+- **What somebody reads can reveal their beliefs.** Readings and goals are visible only to their owner, also not to admins in the app. The library shows who may edit an entry, never who created it or how many read it.
+- **Pages without Arabic numbers are not covered.** Roman-numbered prefaces and e-books without pages cannot be recorded. Signal to add it: users enter prefaces as separate books.

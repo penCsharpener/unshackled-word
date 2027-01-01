@@ -1,0 +1,39 @@
+# 0047 · API
+
+Contracts in `Domain.WebApi/Books/`, services in `Application/Features/Books/`, repositories in `Infrastructure/Books/`, endpoints in `Endpoints/Books/`. Every endpoint needs a login (401 without). Readings and goals of somebody else answer 404.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET api/library/books?query=&page=` | Search title, subtitle, author, publisher, ISBN; 50 per page |
+| `GET api/library/books/{id}` | Book with `canEdit` and the own reading |
+| `GET api/library/books/by-isbn/{isbn}` | 404 if unknown; for the hint in the form |
+| `POST`, `PUT`, `DELETE api/library/books[/{id}]` | 409 for a used ISBN (names the book) or for deleting a book in use |
+| `GET`, `POST`, `PUT`, `DELETE api/library/authors[/{id}]` | `GET` takes `query`, at most 20 hits with number of books; 409 if the name exists |
+| `GET`, `POST`, `PUT`, `DELETE api/library/publishers[/{id}]` | same |
+| `POST api/library/{books,authors,publishers}/{id}/merge` | `{ "intoId": 12 }`, maintainers only |
+| `GET api/book-readings?state=&timeZone=` | Own readings with numbers |
+| `POST`, `PUT`, `DELETE api/book-readings[/{id}]` | Start, page range, due date, state; `POST` with `"state": "finished"` marks a book as read that was never started, `PUT` marks or reopens (409 if another reading of the book is open) |
+| `POST`, `PUT`, `DELETE api/book-readings/{id}/entries[/{entryId}]` | Page range with date; answers with the new numbers |
+| `GET`, `POST`, `PUT`, `DELETE api/study-goals[/{id}]` | Goals with numbers; `PUT` replaces the list of books |
+
+Numbers, the same shape for a reading and a goal:
+
+```json
+{
+  "pagesTotal": 300, "pagesRead": 60, "pagesRemaining": 240,
+  "perCalendarDay": { "pages": 15.0, "finishOn": "2027-01-23" },
+  "perReadingDay": { "pages": 20.0, "finishOn": "2027-01-19" },
+  "due": { "on": "2027-01-16", "pagesPerDay": 25, "today": 10, "overdueDays": 0 }
+}
+```
+
+## Rights
+
+| Action | Who |
+|---|---|
+| See the library, add books, authors, publishers | every signed-in user |
+| Change or delete an entry | its creator, `Admin`, `Maintainer`; delete only if unused |
+| Merge | `Admin`, `Maintainer` |
+| Readings, entries, goals | only their owner; there is no view for admins |
+
+The check lives in one rule class on the server; the page uses `canEdit`. Changes by a maintainer to the entry of somebody else, and all merges, write the admin log (`library_entry_updated`, `library_entry_deleted`, `library_entry_merged`).

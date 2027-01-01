@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buch hinzufügen: Klick-Dummy (Roadmap 0047)</title>
+<style>
+/* Tokens copied from the dummy of roadmap 0046 (src/UnshackledWord.Web/src/styles); only --error is an approximation. All entries are sample data. */
+:root { color-scheme: light;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --bg: oklch(0.99 0.004 85); --surface: oklch(1 0 0); --muted: oklch(0.96 0.006 85);
+  --fg: oklch(0.22 0.01 60); --fg-muted: oklch(0.48 0.01 60); --border: oklch(0.88 0.008 80);
+  --accent: oklch(0.42 0.1 30); --accent-fg: oklch(0.99 0.004 85); --focus: oklch(0.6 0.15 250);
+  --ok: oklch(0.45 0.1 165); --error: oklch(0.5 0.18 25); }
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: oklch(0.18 0.008 60); --surface: oklch(0.22 0.01 60); --muted: oklch(0.27 0.012 60);
+  --fg: oklch(0.94 0.005 85); --fg-muted: oklch(0.7 0.01 70); --border: oklch(0.34 0.012 60);
+  --accent: oklch(0.78 0.1 50); --accent-fg: oklch(0.2 0.01 60); --focus: oklch(0.72 0.14 250);
+  --ok: oklch(0.74 0.11 165); --error: oklch(0.74 0.14 25); }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 var(--font-sans); }
+button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3, p, ul, ol { margin: 0; } ul, ol { padding: 0; list-style: none; }
+.demo { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem 1rem; background: var(--fg); color: var(--bg); font-size: .875rem; }
+.demo select, .demo button { background: transparent; border: 1px solid currentColor; border-radius: .25rem; padding: .125rem .5rem; }
+.demo option { color: #000; background: #fff; }
+header.app { display: flex; justify-content: space-between; align-items: center; height: 3rem; padding: 0 1rem; background: var(--muted); font-family: var(--font-scripture); font-weight: 600; }
+main { max-width: 44rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+h1 { font: 600 2.25rem/1.2 var(--font-scripture); } h2 { font-size: 1.125rem; font-weight: 600; }
+.lead, .hint { color: var(--fg-muted); } .lead { margin: .5rem 0 1.5rem; } .hint { font-size: .875rem; }
+form { display: grid; gap: 1rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: 1rem; display: grid; gap: 1rem; min-width: 0; }
+.field { display: grid; gap: .25rem; min-width: 0; } .field > label, .label { font-size: .875rem; font-weight: 600; }
+.opt { font-weight: 400; color: var(--fg-muted); }
+input:not([type=checkbox]), textarea { width: 100%; min-height: 2.5rem; padding: .375rem .75rem; background: var(--bg); border: 1px solid var(--border); border-radius: .375rem; }
+[aria-invalid="true"] { border-color: var(--error) !important; }
+.err { color: var(--error); font-size: .875rem; } .ok { color: var(--ok); font-size: .875rem; }
+.row { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+.half { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; align-items: start; }
+.btn { border: 1px solid var(--border); border-radius: .375rem; padding: .375rem .75rem; background: var(--surface); min-height: 2.5rem; }
+.btn:hover { background: var(--muted); } .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.ghost { border-color: transparent; background: none; } .btn.icon { min-width: 2.5rem; padding: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .actions .push { margin-left: auto; }
+.isbn { display: flex; gap: .5rem; } #isbns { display: grid; gap: .5rem; }
+.notice { background: var(--muted); border-left: 3px solid var(--accent); border-radius: .25rem; padding: .75rem 1rem; display: grid; gap: .5rem; justify-items: start; }
+.combo { position: relative; }
+.list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + .25rem); background: var(--surface); border: 1px solid var(--border); border-radius: .375rem; max-height: 18rem; overflow: auto; box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .15); }
+.list li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem .75rem; cursor: pointer; }
+.list li[aria-selected="true"], .list li:hover { background: var(--muted); } .list .new { border-top: 1px solid var(--border); font-weight: 600; color: var(--accent); }
+.list .none { color: var(--fg-muted); cursor: default; }
+.picked { display: grid; gap: .5rem; } .picked:empty { display: none; }
+.picked li { display: flex; align-items: center; gap: .25rem; border: 1px solid var(--border); border-radius: .375rem; padding-left: .75rem; background: var(--bg); } .picked span { flex: 1; min-width: 0; padding: .375rem 0; }
+.sub { border: 1px solid var(--accent); border-radius: .5rem; padding: 1rem; display: grid; gap: 1rem; background: var(--bg); }
+.check { display: flex; gap: .5rem; align-items: center; } .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+.steps { display: flex; gap: .5rem; margin-bottom: 1rem; font-size: .875rem; } .steps li { flex: 1; border-top: 3px solid var(--border); padding-top: .375rem; color: var(--fg-muted); }
+.steps li[aria-current] { border-color: var(--accent); color: var(--fg); font-weight: 600; }
+.done b { font-family: var(--font-scripture); font-size: 1.5rem; line-height: 1.25; }
+@media (max-width: 40rem) { .row { grid-template-columns: 1fr 1fr; } .half { grid-template-columns: 1fr; } h1 { font-size: 1.75rem; } .steps li { font-size: .75rem; } }
+</style>
+</head>
+<body>
+<div class="demo"><strong>Klick-Dummy</strong>
+  <label>Entwurf <select id="variant"><option value="a">A: alles auf einer Seite</option><option value="b">B: in drei Schritten</option></select></label>
+  <button type="button" id="fill">Beispiel ausfüllen</button>
+  <button type="button" id="dup">Vorhandene ISBN zeigen</button>
+  <button type="button" id="theme">Hell / Dunkel</button><span>Beispieldaten, nichts wird gespeichert</span></div>
+<header class="app"><span>Unshackled Word ▾</span><span aria-hidden="true">⌕ &nbsp; ☰</span></header>
+<main>
+  <h1>Buch hinzufügen</h1>
+  <p class="lead">Das Buch kommt in die gemeinsame Bibliothek. Alle angemeldeten Nutzer können es sehen und lesen; deinen Fortschritt siehst nur du.</p>
+  <ol class="steps" id="steps" hidden><li>1. ISBN</li><li>2. Buch</li><li>3. Umfang</li></ol>
+
+  <form id="form" novalidate>
+    <section class="card" data-step="0" aria-labelledby="h0">
+      <div><h2 id="h0">ISBN</h2><p class="hint">Zuerst die ISBN: So siehst du gleich, ob es das Buch schon gibt. Ältere Bücher haben keine, dann bleibt das Feld leer.</p></div>
+      <div id="isbns"></div>
+      <div><button type="button" class="btn" id="addIsbn">Weitere ISBN</button></div>
+      <div class="notice" id="known" hidden><strong>Dieses Buch ist schon in der Bibliothek.</strong><span>Grundriss der Dogmatik (Beispiel) · Louis Berkhof · 412 Seiten</span><button type="button" class="btn primary">Zum Buch</button></div>
+    </section>
+
+    <section class="card" data-step="1" aria-labelledby="h1b">
+      <h2 id="h1b">Buch</h2>
+      <div class="field"><label for="title">Titel</label><input id="title" maxlength="200" aria-describedby="titleErr"><span class="err" id="titleErr" hidden>Bitte einen Titel eingeben.</span>
+        <span class="hint" id="similar" hidden>Ähnlicher Titel vorhanden: <a href="#">Grundriss der Dogmatik (Beispiel)</a>, Louis Berkhof, 412 Seiten</span></div>
+      <div class="field"><label for="subtitle">Untertitel <span class="opt">(optional)</span></label><input id="subtitle" maxlength="200"></div>
+      <div class="field"><label for="author">Autoren</label><ol class="picked" id="authorPicked"></ol>
+        <div class="combo" id="authorCombo"></div><span class="err" id="authorErr" hidden>Bitte mindestens einen Autor auswählen.</span></div>
+      <div class="sub" id="authorNew" hidden role="group" aria-label="Neuen Autor anlegen"><strong>Neuen Autor anlegen</strong>
+        <div class="half"><div class="field"><label for="aLast">Nachname</label><input id="aLast"></div><div class="field"><label for="aFirst">Vorname <span class="opt">(optional)</span></label><input id="aFirst"></div></div>
+        <div class="field"><label for="aNote">Zusatz <span class="opt">(optional)</span></label><input id="aNote" placeholder="z. B. 1703–1758"><span class="hint">Nur nötig, wenn es zwei Autoren mit gleichem Namen gibt.</span></div>
+        <span class="err" hidden></span><div class="actions"><button type="button" class="btn primary" data-save>Autor anlegen</button><button type="button" class="btn ghost" data-cancel>Abbrechen</button></div></div>
+      <div class="field"><label for="publisher">Verlag <span class="opt">(optional)</span></label><ol class="picked" id="publisherPicked"></ol><div class="combo" id="publisherCombo"></div></div>
+      <div class="sub" id="publisherNew" hidden role="group" aria-label="Neuen Verlag anlegen"><strong>Neuen Verlag anlegen</strong>
+        <div class="half"><div class="field"><label for="pName">Name</label><input id="pName"></div><div class="field"><label for="pPlace">Ort <span class="opt">(optional)</span></label><input id="pPlace"></div></div>
+        <span class="err" hidden></span><div class="actions"><button type="button" class="btn primary" data-save>Verlag anlegen</button><button type="button" class="btn ghost" data-cancel>Abbrechen</button></div></div>
+    </section>
+
+    <section class="card" data-step="2" aria-labelledby="h2b">
+      <div><h2 id="h2b">Umfang und Ausgabe</h2><p class="hint">Gezählt wird, was auf den Seiten gedruckt steht. Andere Seitenzahlen heißen: andere Ausgabe, also ein eigener Eintrag.</p></div>
+      <div class="row">
+        <div class="field"><label for="first">Erste Seite</label><input id="first" inputmode="numeric" value="1"></div>
+        <div class="field"><label for="last">Letzte Seite</label><input id="last" inputmode="numeric"></div>
+        <div class="field"><label for="year">Jahr <span class="opt">(optional)</span></label><input id="year" inputmode="numeric"></div>
+        <div class="field"><label for="edition">Auflage <span class="opt">(optional)</span></label><input id="edition" placeholder="z. B. 3."></div>
+      </div>
+      <span class="hint" id="pages"></span><span class="err" id="pagesErr" hidden></span>
+      <div class="field"><label for="desc">Kurzbeschreibung <span class="opt">(optional)</span></label><textarea id="desc" rows="4" maxlength="1000"></textarea>
+        <span class="hint">Bitte in eigenen Worten, keinen Klappentext kopieren. <span id="count">0</span> von 1000 Zeichen</span></div>
+      <label class="check"><input type="checkbox" id="mine" checked><span>Auch zu „Meine Bücher“ hinzufügen</span></label>
+    </section>
+
+    <div class="actions"><button type="button" class="btn" id="back" hidden>Zurück</button><button type="submit" class="btn primary" id="save">Buch speichern</button><button type="button" class="btn ghost">Abbrechen</button><span class="err push" id="sum" role="alert"></span></div>
+  </form>
+  <section class="card done" id="done" hidden tabindex="-1"></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const KNOWN = "9783161484100";
+const AUTHORS = [["Augustinus", "", "354–430", 2], ["Bavinck", "Herman", "", 4], ["Berkhof", "Louis", "", 3], ["Calvin", "Johannes", "", 5], ["Edwards", "Jonathan", "1703–1758", 2], ["Luther", "Martin", "", 6], ["Owen", "John", "1616–1683", 3], ["Packer", "J. I.", "", 2], ["Spurgeon", "Charles H.", "", 7]].map(([last, first, note, n]) => ({ label: first ? `${last}, ${first}` : last, detail: note, n }));
+const PUBLISHERS = [["Beispielverlag", "Berlin", 3], ["Musterhaus", "Hamburg", 5], ["Verlag am Testplatz", "Kassel", 2]].map(([label, detail, n]) => ({ label, detail, n }));
+const picked = { author: [], publisher: [] };
+
+/* ISBN rows: same check digit rules as lib/printLayouts/isbn.ts */
+function check(v) {
+  const s = v.replace(/[\s\-\u2010-\u2013]/g, "").toUpperCase();
+  const d13 = (x) => String((10 - ([...x.slice(0, 12)].reduce((a, c, i) => a + c * (i % 2 ? 3 : 1), 0) % 10)) % 10);
+  if (!s) return {};
+  if (/^97[89]\d{10}$/.test(s)) return d13(s) === s[12] ? { isbn: s } : { error: "Die Prüfziffer stimmt nicht." };
+  if (/^\d{9}[\dX]$/.test(s)) { const sum = [...s].reduce((a, c, i) => a + (10 - i) * (c === "X" ? 10 : +c), 0); const b = "978" + s.slice(0, 9); return sum % 11 ? { error: "Die Prüfziffer stimmt nicht." } : { isbn: b + d13(b), ten: true }; }
+  return { error: "Eine ISBN hat 10 oder 13 Stellen." };
+}
+let isbnNo = 0;
+function addIsbn(value = "") {
+  const id = `isbn${++isbnNo}`, el = document.createElement("div"); el.className = "field";
+  el.innerHTML = `<label for="${id}">ISBN <span class="opt">(optional)</span></label><div class="isbn"><input id="${id}" inputmode="text" placeholder="978-…"><button type="button" class="btn icon" aria-label="ISBN entfernen">×</button></div><span aria-live="polite"></span>`;
+  const input = el.querySelector("input"); input.value = value; input.oninput = isbnState;
+  el.querySelector("button").onclick = () => { if ($("isbns").children.length > 1) el.remove(); else input.value = ""; isbnState(); };
+  $("isbns").append(el); isbnState(); return input;
+}
+function isbnState() {
+  let known = false, bad = false;
+  for (const el of $("isbns").children) {
+    const input = el.querySelector("input"), out = el.lastElementChild, r = check(input.value);
+    input.setAttribute("aria-invalid", !!r.error); out.className = r.error ? "err" : "ok";
+    out.textContent = r.error || (r.isbn ? (r.ten ? `Prüfziffer stimmt. Wird als ${r.isbn} gespeichert.` : "Prüfziffer stimmt.") : "");
+    known ||= r.isbn === KNOWN; bad ||= !!r.error;
+  }
+  $("known").hidden = !known; return { known, bad };
+}
+$("addIsbn").onclick = () => addIsbn().focus();
+
+/* Pickers: type to filter, choose with arrows and Enter, last entry creates a new one */
+function combo(kind, options, multi, thing) {
+  const root = $(`${kind}Combo`), panel = $(`${kind}New`);
+  root.innerHTML = `<input id="${kind}" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${kind}List" autocomplete="off" placeholder="${thing} suchen oder neu anlegen"><ul class="list" id="${kind}List" role="listbox" hidden></ul>`;
+  const input = root.querySelector("input"), list = root.querySelector("ul"); let active = 0, items = [];
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+  function open() {
+    const q = input.value.trim().toLowerCase();
+    items = options.filter((o) => !picked[kind].includes(o) && q.split(/[\s,]+/).every((w) => `${o.label} ${o.detail}`.toLowerCase().includes(w)));
+    active = Math.min(active, items.length);
+    list.innerHTML = (items.length ? "" : `<li class="none" role="presentation">Kein Treffer</li>`) + items.map((o, i) => `<li role="option" id="${kind}-${i}" data-i="${i}" aria-selected="${i === active}"><span>${esc(o.label)} <span class="hint">${esc(o.detail)}</span></span><span class="hint">${o.n === 1 ? "1 Buch" : `${o.n} Bücher`}</span></li>`).join("") +
+      `<li role="option" class="new" id="${kind}-${items.length}" data-i="${items.length}" aria-selected="${active === items.length}">+ ${q ? `„${esc(input.value.trim())}“ neu anlegen` : `Neuen ${thing} anlegen`}</li>`;
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); input.setAttribute("aria-activedescendant", `${kind}-${active}`);
+    $(`${kind}-${active}`).scrollIntoView({ block: "nearest" });
+  }
+  function accept(i) {
+    if (i < items.length) { pick(items[i]); input.value = ""; close(); if (multi) input.focus(); return; }
+    const text = input.value.trim(), f = panel.querySelectorAll("input"); f.forEach((x) => (x.value = ""));
+    if (kind === "author") { const p = text.split(/\s+/); if (text.includes(",")) [f[0].value, f[1].value] = text.split(",").map((x) => x.trim()); else { f[0].value = p.pop() || ""; f[1].value = p.join(" "); } } else f[0].value = text;
+    close(); panel.querySelector(".err").hidden = true; panel.hidden = false; f[0].focus();
+  }
+  input.onfocus = input.oninput = () => { active = 0; open(); }; input.onclick = open; input.onblur = () => setTimeout(close, 150);
+  input.onkeydown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (list.hidden) return open(); active = (active + (e.key === "ArrowDown" ? 1 : items.length)) % (items.length + 1); open(); }
+    else if (e.key === "Enter") { e.preventDefault(); if (!list.hidden) accept(active); } else if (e.key === "Escape") close();
+  };
+  list.onmousedown = (e) => { const li = e.target.closest("[data-i]"); e.preventDefault(); if (li) accept(+li.dataset.i); };
+  function pick(o) { if (multi) picked[kind].push(o); else picked[kind] = [o]; draw(); }
+  function draw() {
+    const p = picked[kind], ol = $(`${kind}Picked`); root.hidden = !multi && p.length > 0;
+    ol.innerHTML = p.map((o, i) => `<li><span>${esc(o.label)} <span class="hint">${esc(o.detail)}</span></span>${multi && p.length > 1 ? `<button type="button" class="btn ghost icon" data-up="${i}" aria-label="${esc(o.label)} nach oben" ${i ? "" : "disabled"}>↑</button>` : ""}<button type="button" class="btn ghost ${multi ? "icon" : ""}" data-del="${i}" aria-label="${esc(o.label)} ${multi ? "entfernen" : "ändern"}">${multi ? "×" : "Ändern"}</button></li>`).join("");
+    if (kind === "author" && p.length) $("authorErr").hidden = true;
+  }
+  $(`${kind}Picked`).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const p = picked[kind];
+    if (b.dataset.up) { const i = +b.dataset.up; [p[i - 1], p[i]] = [p[i], p[i - 1]]; draw(); } else { p.splice(+b.dataset.del, 1); draw(); input.focus(); } };
+  panel.querySelector("[data-cancel]").onclick = () => { panel.hidden = true; input.focus(); };
+  const create = () => {
+    const f = [...panel.querySelectorAll("input")].map((x) => x.value.trim()), err = panel.querySelector(".err");
+    const o = kind === "author" ? { label: f[1] ? `${f[0]}, ${f[1]}` : f[0], detail: f[2], n: 0 } : { label: f[0], detail: f[1], n: 0 };
+    const same = options.find((x) => x.label.toLowerCase() === o.label.toLowerCase() && (kind === "publisher" || x.detail === o.detail));
+    err.hidden = !!f[0] && !same; err.textContent = !f[0] ? (kind === "author" ? "Bitte einen Nachnamen eingeben." : "Bitte einen Namen eingeben.") : `„${o.label}“ gibt es schon. Bitte aus der Liste wählen${kind === "author" ? " oder einen Zusatz angeben" : ""}.`;
+    if (!err.hidden) return;
+    options.push(o); options.sort((a, b) => a.label.localeCompare(b.label, "de")); pick(o); input.value = ""; panel.hidden = true;
+  };
+  panel.querySelector("[data-save]").onclick = create;
+  panel.onkeydown = (e) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); create(); } };
+  return { pick, draw };
+}
+const authors = combo("author", AUTHORS, true, "Autor"), publishers = combo("publisher", PUBLISHERS, false, "Verlag");
+
+/* Validation, steps, result */
+function pagesState(show) {
+  const a = $("first").value.trim(), b = $("last").value.trim(), num = (x) => /^\d{1,5}$/.test(x) && +x >= 1 && +x <= 10000;
+  const error = !b ? "Bitte die letzte Seite eingeben." : !num(a) || !num(b) ? "Seiten sind Zahlen von 1 bis 10.000." : +b < +a ? "Die letzte Seite liegt vor der ersten." : "";
+  $("pages").textContent = error ? "" : `${(+b - +a + 1).toLocaleString("de-DE")} Seiten`;
+  if (show || !error) { $("pagesErr").hidden = !error; $("pagesErr").textContent = error; $("last").setAttribute("aria-invalid", !!error); }
+  return !error;
+}
+$("first").oninput = $("last").oninput = () => pagesState(false);
+$("desc").oninput = () => ($("count").textContent = $("desc").value.length);
+$("title").oninput = () => { if ($("title").value.trim()) { $("titleErr").hidden = true; $("title").setAttribute("aria-invalid", false); } $("similar").hidden = !/^grundriss/i.test($("title").value.trim()); };
+const valid = [
+  () => { const s = isbnState(); return !s.bad && !s.known; },
+  () => { const t = !!$("title").value.trim(), a = picked.author.length > 0; $("titleErr").hidden = t; $("title").setAttribute("aria-invalid", !t); $("authorErr").hidden = a; $("author").setAttribute("aria-invalid", !a); return t && a && $("authorNew").hidden && $("publisherNew").hidden; },
+  () => pagesState(true),
+];
+let step = 0;
+function layout() {
+  const b = $("variant").value === "b"; $("steps").hidden = !b || !$("done").hidden;
+  document.querySelectorAll("[data-step]").forEach((s) => (s.hidden = b && +s.dataset.step !== step));
+  [...$("steps").children].forEach((li, i) => (i === step ? li.setAttribute("aria-current", "step") : li.removeAttribute("aria-current")));
+  $("back").hidden = !b || step === 0; $("save").textContent = b && step < 2 ? "Weiter" : "Buch speichern"; $("sum").textContent = "";
+}
+$("variant").onchange = () => { step = 0; $("done").hidden = true; $("form").hidden = false; layout(); };
+$("back").onclick = () => { step--; layout(); };
+$("form").onsubmit = (e) => {
+  e.preventDefault(); const b = $("variant").value === "b";
+  const ok = b ? valid[step]() : valid.map((f) => f()).every(Boolean);
+  if (!ok) { const open = !$("authorNew").hidden || !$("publisherNew").hidden; $("sum").textContent = open && (!b || step === 1) ? "Bitte den neuen Eintrag anlegen oder abbrechen." : "Bitte die markierten Angaben prüfen."; $("form").querySelector('[data-step]:not([hidden]) [aria-invalid="true"]')?.focus(); return; }
+  if (b && step < 2) { step++; layout(); $("form").querySelector("[data-step]:not([hidden]) input")?.focus(); return; }
+  $("done").innerHTML = `<span class="ok">✓ Buch gespeichert</span><div><b>${esc($("title").value)}</b><br>${esc($("subtitle").value)}</div><span>${picked.author.map((o) => esc(o.label)).join("; ")}</span><span class="hint">${[picked.publisher[0]?.label, $("year").value, $("edition").value && `${$("edition").value} Auflage`, $("pages").textContent].filter(Boolean).map(esc).join(" · ")}</span><p>${esc($("desc").value)}</p><div class="actions"><button type="button" class="btn primary">${$("mine").checked ? "Lesen beginnen" : "Zu „Meine Bücher“ hinzufügen"}</button><button type="button" class="btn" id="again">Weiteres Buch</button></div>`;
+  $("form").hidden = true; $("done").hidden = false; $("steps").hidden = true; $("done").focus(); $("again").onclick = reset;
+};
+function reset() {
+  $("form").reset(); $("isbns").innerHTML = ""; addIsbn(); picked.author = []; picked.publisher = []; authors.draw(); publishers.draw();
+  for (const id of ["titleErr", "authorErr", "pagesErr", "similar", "authorNew", "publisherNew", "done"]) $(id).hidden = true;
+  document.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid")); $("pages").textContent = ""; $("count").textContent = "0";
+  $("form").hidden = false; step = 0; layout();
+}
+$("fill").onclick = () => { reset(); $("isbns").querySelector("input").value = "978-0-00-000000-2"; isbnState();
+  $("title").value = "Von der Gemeinschaft mit Gott"; $("subtitle").value = "Ausgewählte Schriften"; authors.pick(AUTHORS.find((a) => a.label === "Owen, John")); publishers.pick(PUBLISHERS[0]);
+  $("last").value = "336"; $("year").value = "2019"; $("edition").value = "2."; $("desc").value = "Wie der Christ mit Vater, Sohn und Geist Gemeinschaft hat."; $("desc").oninput(); pagesState(false); };
+$("dup").onclick = () => { reset(); $("isbns").querySelector("input").value = "978-3-16-148410-0"; isbnState(); };
+$("theme").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; };
+addIsbn(); layout();
+</script>
+</body>
+</html>

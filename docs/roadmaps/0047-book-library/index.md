@@ -1,0 +1,19 @@
+# Roadmap 0047: Book library and study goals
+
+Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
+
+| File | Content |
+|---|---|
+| [01-goal.md](01-goal.md) | What is missing, end state, out of scope |
+| [02-decisions.md](02-decisions.md) | Decisions, plan assumptions, findings in the code |
+| [03-forms-and-pages.md](03-forms-and-pages.md) | Book form, pages, dashboard cards, components |
+| [04-data-model.md](04-data-model.md) | Tables and rules of migration 0092 |
+| [05-progress-and-forecast.md](05-progress-and-forecast.md) | How pages, speed, forecast and daily target are counted |
+| [06-api.md](06-api.md) | Endpoints and rights |
+| [07-tasks.md](07-tasks.md) | Task table |
+| [08-risks.md](08-risks.md) | Risks |
+| [click-dummy.html](click-dummy.html) | Draft of the form "Buch hinzufügen" in two variants (sample data) |
+
+## Status (2027-01-01)
+
+Approved by the maintainer (2027-01-01), including the component `CreatablePicker`. The form is one page with the three sections ISBN, book, pages (variant A of the click dummy). Implementation started.
