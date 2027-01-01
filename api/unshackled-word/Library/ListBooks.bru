@@ -1,0 +1,24 @@
+meta {
+  name: ListBooks
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}library/books?query=newton&page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  query: newton
+  page: 1
+}
+
+docs {
+  Needs a login (roadmap 0047). 50 books per page with the total; `query` searches title, subtitle, author, publisher and ISBN.
+}
+
+settings {
+  encodeUrl: true
+}

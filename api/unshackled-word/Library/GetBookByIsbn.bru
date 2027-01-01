@@ -1,0 +1,19 @@
+meta {
+  name: GetBookByIsbn
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}library/books/by-isbn/9783161484100
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login (roadmap 0047). 404 if no book has the ISBN, 400 if it is not an ISBN.
+}
+
+settings {
+  encodeUrl: true
+}

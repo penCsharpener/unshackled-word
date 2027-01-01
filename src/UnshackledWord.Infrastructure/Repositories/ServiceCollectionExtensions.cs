@@ -187,6 +187,10 @@ public static class ServiceCollectionExtensions
         // Printed editions (roadmap 0040)
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.IPrintLayoutRepository, UnshackledWord.Infrastructure.PrintLayouts.PrintLayoutRepository>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.ILibraryRepository, UnshackledWord.Infrastructure.Books.LibraryRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.BookService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.AuthorService>();
+        services.AddScoped<UnshackledWord.Application.Features.Books.PublisherService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.IPrintBibleTextReader, UnshackledWord.Infrastructure.PrintLayouts.PrintBibleTextReader>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintLayoutColumnsService>();
         services.AddScoped<UnshackledWord.Application.Features.PrintLayouts.PrintPageService>();

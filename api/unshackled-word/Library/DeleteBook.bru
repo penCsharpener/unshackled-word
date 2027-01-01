@@ -1,0 +1,19 @@
+meta {
+  name: DeleteBook
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{url}}library/books/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login (roadmap 0047). Creator, Admin or Maintainer; 409 inUse while somebody has a reading of it.
+}
+
+settings {
+  encodeUrl: true
+}

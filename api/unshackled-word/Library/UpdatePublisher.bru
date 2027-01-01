@@ -1,0 +1,26 @@
+meta {
+  name: UpdatePublisher
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{url}}library/publishers/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "W. Oliver",
+    "place": "London"
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047). Creator, Admin or Maintainer, otherwise 403.
+}
+
+settings {
+  encodeUrl: true
+}

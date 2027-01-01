@@ -1,0 +1,23 @@
+meta {
+  name: ListPublishers
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{url}}library/publishers?query=new
+  body: none
+  auth: inherit
+}
+
+params:query {
+  query: new
+}
+
+docs {
+  Needs a login (roadmap 0047). At most 20 hits with the number of books.
+}
+
+settings {
+  encodeUrl: true
+}

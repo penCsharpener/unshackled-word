@@ -1,0 +1,19 @@
+meta {
+  name: DeletePublisher
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{url}}library/publishers/1
+  body: none
+  auth: inherit
+}
+
+docs {
+  Needs a login (roadmap 0047). Creator, Admin or Maintainer; 409 inUse while a book uses it.
+}
+
+settings {
+  encodeUrl: true
+}

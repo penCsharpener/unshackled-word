@@ -21,3 +21,4 @@ Approved by the maintainer (2027-01-01), including the component `CreatablePicke
 
 - 0047.1 done (0.32.0). `Isbn` now lives in `Domain/Models/Publications`. `CreatedByUserId` is required in the library tables. Left to the services: year range, at least one author, entries inside the range of their reading.
 - 0047.3f drafted, waiting for the maintainer's approval. Open there: a book already read that is added to a goal, wording for reading a book again, finishing and deleting a goal.
+- 0047.2 done (0.32.1). Added limits: 20 authors and 10 ISBNs per book. The search also finds a partly typed ISBN (4 digits or more). Names that start with the typed text come first in the dropdowns. The own reading in `GET library/books/{id}` comes with 0047.4.

@@ -1,0 +1,27 @@
+meta {
+  name: UpdateAuthor
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{url}}library/authors/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "lastName": "Newton",
+    "firstName": "John",
+    "note": "1725-1807"
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047). Creator, Admin or Maintainer, otherwise 403.
+}
+
+settings {
+  encodeUrl: true
+}

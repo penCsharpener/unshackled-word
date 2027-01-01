@@ -1,0 +1,27 @@
+meta {
+  name: CreateAuthor
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{url}}library/authors
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "lastName": "Newton",
+    "firstName": "John",
+    "note": "1725-1807"
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047). 409 authorExists gives existingId.
+}
+
+settings {
+  encodeUrl: true
+}

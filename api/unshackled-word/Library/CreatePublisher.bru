@@ -1,0 +1,26 @@
+meta {
+  name: CreatePublisher
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{url}}library/publishers
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "W. Oliver",
+    "place": "London"
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047). 409 publisherExists gives existingId.
+}
+
+settings {
+  encodeUrl: true
+}

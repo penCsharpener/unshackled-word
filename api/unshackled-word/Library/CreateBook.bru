@@ -1,0 +1,34 @@
+meta {
+  name: CreateBook
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{url}}library/books
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "Olney Hymns",
+    "subtitle": null,
+    "authorIds": [1],
+    "publisherId": null,
+    "firstPage": 1,
+    "lastPage": 336,
+    "year": 1779,
+    "edition": null,
+    "description": null,
+    "isbns": ["3-16-148410-X"]
+  }
+}
+
+docs {
+  Needs a login (roadmap 0047). 409 isbnInUse names the other book.
+}
+
+settings {
+  encodeUrl: true
+}
