@@ -4,17 +4,17 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import type { PickerCreateProps, PickerEntry } from "@/components/CreatablePicker";
 import { FormError } from "@/components/FormError";
-import { TextField } from "@/components/TextField";
 import { describeApiError } from "@/lib/api";
 import { libraryApi, libraryProblem } from "@/lib/library/api";
 import { authorEntry, publisherEntry, splitName } from "@/lib/library/form";
-import { LIBRARY_LIMITS } from "@/lib/library/types";
-
-interface Values {
-  name: string;
-  second: string;
-  note: string;
-}
+import {
+  AuthorFields,
+  authorValues,
+  FIELD_CODES,
+  PublisherFields,
+  publisherValues,
+  type EntryValues as Values,
+} from "./EntryFields";
 
 interface EntryFormProps extends PickerCreateProps {
   initial: Values;
@@ -29,14 +29,6 @@ interface EntryFormProps extends PickerCreateProps {
   /** The entry that already has this name, as typed. */
   existing: (id: number, values: Values) => PickerEntry;
 }
-
-const FIELD_CODES: Record<string, keyof Values> = {
-  lastName: "name",
-  firstName: "second",
-  note: "note",
-  name: "name",
-  place: "second",
-};
 
 /** The small form of a new author or publisher. It stands inside the book form, so it is no form of its own. */
 function EntryForm({ initial, kind, fields, save, existing, onCreated, onCancel }: EntryFormProps) {
@@ -142,21 +134,7 @@ function EntryForm({ initial, kind, fields, save, existing, onCreated, onCancel 
   );
 }
 
-const optional = (text: string) => text.trim() || undefined;
-
-const authorValues = (values: Values) => ({
-  lastName: values.name.trim(),
-  firstName: optional(values.second),
-  note: optional(values.note),
-});
-
-const publisherValues = (values: Values) => ({
-  name: values.name.trim(),
-  place: optional(values.second),
-});
-
 export function NewAuthorForm(props: PickerCreateProps) {
-  const { t } = useTranslation();
   const { lastName, firstName } = splitName(props.text);
   return (
     <EntryForm
@@ -166,48 +144,13 @@ export function NewAuthorForm(props: PickerCreateProps) {
       save={async (values) => authorEntry(await libraryApi.createAuthor(authorValues(values)))}
       existing={(id, values) => authorEntry({ id, ...authorValues(values) })}
       fields={(values, set, invalid) => (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <TextField
-              required={false}
-              size="sm"
-              label={t("library.author.lastName")}
-              value={values.name}
-              maxLength={LIBRARY_LIMITS.personNameLength}
-              invalid={invalid === "name"}
-              onChange={(value) => set("name", value)}
-            />
-            <TextField
-              required={false}
-              size="sm"
-              label={t("library.author.firstName")}
-              value={values.second}
-              maxLength={LIBRARY_LIMITS.personNameLength}
-              invalid={invalid === "second"}
-              onChange={(value) => set("second", value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <TextField
-              required={false}
-              size="sm"
-              label={t("library.author.note")}
-              placeholder={t("library.author.noteExample")}
-              value={values.note}
-              maxLength={LIBRARY_LIMITS.noteLength}
-              invalid={invalid === "note"}
-              onChange={(value) => set("note", value)}
-            />
-            <p className="text-sm text-fg-muted">{t("library.author.noteHelp")}</p>
-          </div>
-        </>
+        <AuthorFields values={values} set={set} invalid={invalid} />
       )}
     />
   );
 }
 
 export function NewPublisherForm(props: PickerCreateProps) {
-  const { t } = useTranslation();
   return (
     <EntryForm
       {...props}
@@ -218,26 +161,7 @@ export function NewPublisherForm(props: PickerCreateProps) {
       }
       existing={(id, values) => publisherEntry({ id, ...publisherValues(values) })}
       fields={(values, set, invalid) => (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
-            required={false}
-            size="sm"
-            label={t("library.publisher.name")}
-            value={values.name}
-            maxLength={LIBRARY_LIMITS.publisherNameLength}
-            invalid={invalid === "name"}
-            onChange={(value) => set("name", value)}
-          />
-          <TextField
-            required={false}
-            size="sm"
-            label={t("library.publisher.place")}
-            value={values.second}
-            maxLength={LIBRARY_LIMITS.placeLength}
-            invalid={invalid === "second"}
-            onChange={(value) => set("second", value)}
-          />
-        </div>
+        <PublisherFields values={values} set={set} invalid={invalid} />
       )}
     />
   );

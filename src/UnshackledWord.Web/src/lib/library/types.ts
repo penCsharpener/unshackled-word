@@ -68,6 +68,34 @@ export interface SaveBookRequest {
 export type SaveAuthorRequest = Omit<Author, "id">;
 export type SavePublisherRequest = Omit<Publisher, "id">;
 
+export type EntryKind = "authors" | "publishers" | "books";
+export type NameKind = Exclude<EntryKind, "books">;
+
+/** The maintainer lists of all authors and publishers, 50 per page. */
+export interface AuthorPage {
+  authors: Counted<Author>[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PublisherPage {
+  publishers: Counted<Publisher>[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** What a merge would move; `code` is set when it would be refused. */
+export interface MergePreview {
+  /** Authors and publishers. */
+  books?: number;
+  /** Books. */
+  readings?: number;
+  isbns?: number;
+  code?: string;
+}
+
 /** Why a library request is refused. */
 export interface LibraryProblem {
   code: string;

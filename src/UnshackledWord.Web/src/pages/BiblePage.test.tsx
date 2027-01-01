@@ -131,7 +131,7 @@ const MAINTAINER = {
     "TSK-Vorschläge",
     "Druckvorschläge",
   ],
-  Bearbeiten: ["Vokabeln bearbeiten", "Stapel-Ersetzung"],
+  Bearbeiten: ["Vokabeln bearbeiten", "Stapel-Ersetzung", "Bibliothek pflegen"],
   Daten: ["Datenqualität", "Wartung", "Import/Export Daten"],
 };
 

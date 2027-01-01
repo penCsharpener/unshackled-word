@@ -37,6 +37,7 @@ const WRITER = [
   "Wartung /edit/maintainer",
   "KI-Vorschläge /edit/proposals",
   "Stapel-Ersetzung /edit/revision/replace",
+  "Bibliothek pflegen /edit/library",
   "Notizen prüfen /edit/notes",
   "TSK-Vorschläge /edit/tsk",
   "Sprecher prüfen /edit/speakers",

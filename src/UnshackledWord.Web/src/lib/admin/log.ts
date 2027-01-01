@@ -115,12 +115,12 @@ export function detailsSummary(details: unknown): string {
 }
 
 /**
- * The details of one log entry as a line. Printed editions carry their whole state `before` and `after` a change: only the
- * changed fields are listed as "old → new", a new or deleted edition with its fields.
+ * The details of one log entry as a line. Printed editions and library entries carry their whole state `before` and `after` a change: only the
+ * changed fields are listed as "old → new", a new, deleted or merged one with its fields.
  */
 export function logDetails(item: Pick<AdminLogItem, "action" | "details">): string {
   const { details } = item;
-  if (!item.action.startsWith("print_layout_") || !isRecord(details))
+  if (!/^(print_layout|library_entry)_/.test(item.action) || !isRecord(details))
     return detailsSummary(details);
   const { before, after, ...rest } = details;
   if (!isRecord(before) || !isRecord(after)) {

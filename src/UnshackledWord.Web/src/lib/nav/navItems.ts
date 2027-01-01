@@ -190,6 +190,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     card: { group: "edit", order: 2 },
   },
   {
+    key: "editLibrary",
+    to: "/edit/library",
+    label: "library.manage.nav",
+    audience: "writer",
+    place: "user",
+    card: { group: "edit", order: 3 },
+  },
+  {
     key: "noteReview",
     to: "/edit/notes",
     label: "notes.review.nav",

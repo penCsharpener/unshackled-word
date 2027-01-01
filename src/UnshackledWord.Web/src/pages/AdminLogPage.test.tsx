@@ -209,6 +209,32 @@ describe("admin log: printed editions", () => {
     }
   });
 
+  it("shows the changed fields of a library entry and the fields of a merged one", () => {
+    expect(
+      logDetails({
+        action: "library_entry_updated",
+        details: {
+          entity: "author",
+          id: 3,
+          before: { lastName: "Newton", firstName: "Jon" },
+          after: { lastName: "Newton", firstName: "John" },
+        },
+      }),
+    ).toBe("entity: author; id: 3; firstName: Jon → John");
+    expect(
+      logDetails({
+        action: "library_entry_merged",
+        details: { entity: "publisher", id: 3, intoId: 4, before: { name: "Banner" } },
+      }),
+    ).toBe("entity: publisher; id: 3; intoId: 4; name: Banner");
+    expect(
+      logDetails({
+        action: "library_entry_deleted",
+        details: { entity: "book", id: 7, before: { title: "Ethik" }, after: null },
+      }),
+    ).toBe("entity: book; id: 7; title: Ethik");
+  });
+
   it("lists only what changed, and the fields of a new edition", () => {
     expect(
       logDetails({

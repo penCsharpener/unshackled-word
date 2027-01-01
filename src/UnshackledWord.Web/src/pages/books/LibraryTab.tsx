@@ -16,24 +16,24 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 const MAX_PAGE = 1_000_000;
 
-function parsePage(value: string | null): number {
+export function parsePage(value: string | null): number {
   const page = Number(value);
   return Number.isInteger(page) && page > 0 && page <= MAX_PAGE ? page : 1;
 }
 
 /** Search and list of the library; `?q=` and `?page=` hold the state. Holds none itself, so typing stays in the field. */
 export function LibraryTab() {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4">
-      <LibrarySearch />
+      <LibrarySearch label={t("library.search")} placeholder={t("library.searchPlaceholder")} />
       <LibraryResults />
     </div>
   );
 }
 
 /** Writes the search text to the URL once it rests, and takes it over when the URL changes (back, menu link). */
-function LibrarySearch() {
-  const { t } = useTranslation();
+export function LibrarySearch({ label, placeholder }: { label: string; placeholder: string }) {
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const [text, setText] = useState(query);
@@ -68,8 +68,8 @@ function LibrarySearch() {
     <TextField
       type="search"
       required={false}
-      label={t("library.search")}
-      placeholder={t("library.searchPlaceholder")}
+      label={label}
+      placeholder={placeholder}
       value={text}
       onChange={setText}
     />

@@ -19,6 +19,7 @@ import { ColorLayerPage } from "@/pages/ColorLayerPage";
 import { ColorLayersPage } from "@/pages/ColorLayersPage";
 import { DataQualityPage } from "@/pages/DataQualityPage";
 import { EditBookPage } from "@/pages/EditBookPage";
+import { EditLibraryPage } from "@/pages/EditLibraryPage";
 import { ForgotPasswordPage, MagicLinkRequestPage } from "@/pages/EmailRequestPage";
 import { GrammarPage } from "@/pages/GrammarPage";
 import { LearnPage } from "@/pages/LearnPage";
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
       { path: "print-layouts", element: <PrintLayoutsPage /> },
       { path: "print-layouts/new", element: <NewPrintLayoutPage /> },
       { path: "print-layouts/:id", element: <PrintLayoutPage /> },
+      { path: "edit/library", element: <EditLibraryPage /> },
       { path: "edit/print-layouts", element: <PrintReviewPage /> },
       {
         path: "edit/print-layouts/:id/:page",
