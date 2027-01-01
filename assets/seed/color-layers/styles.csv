@@ -1,1 +1,8 @@
 Layer,Style,Name,Background,Brackets,Quotes,QuotesDouble,Underline,DottedUnderline,Box,Circle,MarginLine,Bold,Italic
+dda6564b-9341-4fd0-a40a-d65df3745761,1,Zahlwörter,yellow,,,False,,,,,,False,False
+dda6564b-9341-4fd0-a40a-d65df3745761,2,Orte und Personen,grey,,,False,,,,,,False,False
+dda6564b-9341-4fd0-a40a-d65df3745761,3,Herrlichkeit,green,,,False,,,,,,False,False
+dda6564b-9341-4fd0-a40a-d65df3745761,4,"Sünde, Hölle",purple,,,False,,,,,,False,False
+dda6564b-9341-4fd0-a40a-d65df3745761,5,Prophetie,#ff7070,,,False,,,,,,False,False
+dda6564b-9341-4fd0-a40a-d65df3745761,6,Gesetz,,,,False,orange,,,,,False,False
+dda6564b-9341-4fd0-a40a-d65df3745761,7,Beschneidung,,,,False,,orange,,,,False,False

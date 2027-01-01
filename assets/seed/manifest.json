@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "exportedAt": "2026-12-28T17:25:44Z",
+  "exportedAt": "2027-01-01T00:21:28Z",
   "baseText": {
     "file": "elberfelder1871-theword-export.txt",
     "sha256": "3fbc535f29413fb74f1625fc8a5954f3e5039f1b0bbeb1574465fccbde165068",
@@ -1121,18 +1121,18 @@
     "anchorFiles": []
   },
   "colorLayers": {
-    "seedVersion": "b8a24503c7838ae31fefe7403ca0b051c5bebf30fe0137f977540af1175030b5",
-    "rows": 0,
+    "seedVersion": "382cfb7b1c2a047eaa57d549d129d51bd73f5355d98788cef862aeb2a5d3e38f",
+    "rows": 15,
     "files": [
       {
         "path": "color-layers/layers.csv",
-        "rows": 0,
-        "sha256": "eee8e7ce7791029abe7402babe0ca9ca05fb9b07da36d6e4350df3ad72c7854f"
+        "rows": 1,
+        "sha256": "4633f0d7c9bceead4b17cd22909a9a58acf11751448c290913e2693aeb4524b4"
       },
       {
         "path": "color-layers/styles.csv",
-        "rows": 0,
-        "sha256": "e3d13262f1d6193104909e6934d30da07d264d3cdac6cb67c0f301d77b9d6ca9"
+        "rows": 7,
+        "sha256": "9ef63b294677c5af260bb0f80da11afb3b6eddb2637ad7642d967974d06880e1"
       },
       {
         "path": "color-layers/spans.csv",
@@ -1141,8 +1141,8 @@
       },
       {
         "path": "color-layers/bulk-tags.csv",
-        "rows": 0,
-        "sha256": "3680c58bd1dd4e090fc00e407993907a51edfdbb11b7580c6f94806dc2727ec7"
+        "rows": 7,
+        "sha256": "1ede512afb73448bdffd3566a56ffb8d654a88945600133912bc65c78c6013bb"
       },
       {
         "path": "color-layers/groups.csv",
