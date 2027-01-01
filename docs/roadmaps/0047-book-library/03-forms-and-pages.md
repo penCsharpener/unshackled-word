@@ -26,10 +26,11 @@ Draft of the form: [click-dummy.html](click-dummy.html). Draft of the other page
 |---|---|
 | `/books` | Tabs "Meine Bücher", "Studienziele", "Bibliothek" (`?tab=`); the library has search over title, author, publisher and ISBN |
 | `/books/new`, `/books/:id/edit` | The form |
-| `/books/:id` | Book data, description, "Lesen beginnen" and "Als gelesen markieren"; for a started book the progress, numbers, form for a page range, list of entries |
+| `/books/:id` | Book data, description, "Lesen beginnen" and "Als gelesen markieren"; for a started book the progress, numbers, form for a page range, list of entries; own notes ([07-book-notes.md](07-book-notes.md)) |
+| `/books/transfer` | Export and import of the own data, linked at the end of "Meine Bücher" ([09-own-data-file.md](09-own-data-file.md)) |
 | `/books/goals/new`, `/books/goals/:id/edit` | Name, due date, at least one book |
 | `/books/goals/:id` | Goal with due date, its books and the numbers over all; finish, give up, reopen, delete |
-| `/edit/library` | Maintainers: authors, publishers and books with number of uses, correct and merge |
+| `/edit/library` | Maintainers: authors, publishers and books with number of uses, correct and merge; tab "Übertragen" for admins only ([08-library-file.md](08-library-file.md)) |
 
 **Recording pages:** "Von" is filled with the first unread page after the last entry, so normally only "Bis" is typed. Date defaults to today and can lie in the past, not in the future. Entries can be changed and deleted.
 
@@ -47,3 +48,9 @@ A row of its own below the three existing cards, absent for users without books:
 Reused: `TextField`, `SuggestionList`, `Tabs`, `Dialog`, `ProgressBar`, `Switch`, `StatusBadge`, `DashboardCard`, `EmptyState`, `Button`. `IsbnFields` moves to `components/` and is registered.
 
 New, approved: **`CreatablePicker`**, a searchable dropdown over `TextField` and `SuggestionList` for one or several entries, with "neu anlegen" as last entry and a slot for the small form. Used for authors, publishers and for the books of a goal (there without "neu anlegen"). `StrongsKeyPicker` is tied to the lexicon and does not fit.
+
+For notes and files, **waiting for approval**:
+
+- New: **`FileField`**, a button that opens the file dialog of the device, with the name and size of the chosen file, the limit as help text and an error. Used on `/books/transfer` and in the tab "Übertragen". The only file input today sits inside `AudioField` and is tied to recording and playing audio; `TextField` has no file type.
+- `ReportList` (a fold-out list with a count) moves from `SeedJobResultView` to `components/`, is registered and takes nodes instead of texts.
+- `NoteEditor` gets optional props: a slot for fields above the text, no visibility select, `touch`, no autofocus. `NoteView` gets an optional author.

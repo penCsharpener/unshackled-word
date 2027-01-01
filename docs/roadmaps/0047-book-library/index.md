@@ -6,14 +6,19 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 |---|---|
 | [01-goal.md](01-goal.md) | What is missing, end state, out of scope |
 | [02-decisions.md](02-decisions.md) | Decisions, plan assumptions, findings in the code |
+| [02a-assumptions-notes-and-files.md](02a-assumptions-notes-and-files.md) | Assumptions and findings for notes and files |
 | [03-forms-and-pages.md](03-forms-and-pages.md) | Book form, pages, dashboard cards, components |
-| [04-data-model.md](04-data-model.md) | Tables and rules of migration 0092 |
+| [04-data-model.md](04-data-model.md) | Tables and rules of migrations 0092 and 0093 |
 | [05-progress-and-forecast.md](05-progress-and-forecast.md) | How pages, speed, forecast and daily target are counted |
 | [06-api.md](06-api.md) | Endpoints and rights |
-| [07-tasks.md](07-tasks.md) | Task table |
-| [08-risks.md](08-risks.md) | Risks |
+| [07-book-notes.md](07-book-notes.md) | Notes on books: reference, page, download |
+| [08-library-file.md](08-library-file.md) | Export and import of the library for admins |
+| [09-own-data-file.md](09-own-data-file.md) | Export and import of a user's readings, goals and notes |
+| [10-tasks.md](10-tasks.md) | Task table |
+| [11-risks.md](11-risks.md) | Risks |
 | [click-dummy.html](click-dummy.html) | Draft of the form "Buch hinzufügen" in two variants (sample data) |
 | [click-dummy-reading.html](click-dummy-reading.html) | Draft of "Meine Bücher", book page with progress, study goals and dashboard cards (sample data) |
+| [click-dummy-notes.html](click-dummy-notes.html) | Draft of notes, own export and import, library file (sample data) |
 
 ## Status (2027-01-01)
 
@@ -33,3 +38,5 @@ Approved by the maintainer (2027-01-01), including the component `CreatablePicke
 - 0047.6f and 0047.7f done (0.32.10, one commit because both use `NumbersBlock`). `CreatablePicker` has the new prop `sortable`; the goal form switches sorting off. A new due date in the past is refused by the page only. Closed goals show the progress bar without speed and due date.
 - 0047.8f done (0.32.11). The two cards appear only once their data is there, so that users without books see no empty frame; for the others the row comes in a moment later and moves the blocks below.
 - 0047.10 done (0.32.12), review of the whole roadmap. Fixed: the book picker of the goal form kept own progress in the cache for minutes and across accounts (key with the user id, every write drops it); after editing a book its page briefly offered "Lesen beginnen" although it was being read; "Seiten eintragen" used the day before when the page stayed open past midnight; a goal that starts a book while a maintainer merges books could deadlock; the health check still expected migration 0091. Added the section on books and study goals to the privacy page, and the two entries in `docs/claude`. Kept: all deviations above; in the goal form the preview of pages per day leaves out pages read today in books finished today, the saved goal counts them.
+- 0047.11f done (0.32.14). On narrow screens the page form stands first on the book page; "Meine Bücher" has the link "Seiten eintragen", which opens the form with "Bis Seite" focused; targets of 44 px through an optional `touch` prop on `Tabs`, `TextField`, `SuggestionList`, `CreatablePicker`, `IsbnFields` and `Dialog`. Gap: not tested on a real phone keyboard.
+- **Extension planned (2027-01-01), draft waiting for approval:** notes on books, file of the library, file of the own data (0047.12f to 0047.19). Nothing of it is implemented. To approve: the click dummy, the [assumptions](02a-assumptions-notes-and-files.md) and the component `FileField`.

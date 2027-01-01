@@ -1,6 +1,6 @@
 # 0047 · Data model
 
-Migration `0092_BookLibrary.sql`, schema `unshackled-word`, style of 0091. Only new tables; no existing data is touched except the `AdminLog_Action_CK` check (last changed in 0089). The prefix `Library` keeps them apart from the books of the Bible.
+Tables of the library and the readings: migration `0092_BookLibrary.sql`, schema `unshackled-word`, style of 0091. Only new tables; no existing data is touched except the `AdminLog_Action_CK` check (last changed in 0089). The prefix `Library` keeps them apart from the books of the Bible.
 
 ```
 LibraryPublishers 1 ── n LibraryBooks n ── n LibraryAuthors   (LibraryBookAuthors)
@@ -32,3 +32,41 @@ LibraryPublishers 1 ── n LibraryBooks n ── n LibraryAuthors   (LibraryBo
 - Authors, publishers: point all books to the remaining entry, delete the other. If a book names both authors, the row that would double is dropped.
 - Books: move readings and ISBNs, delete the other. Readings keep their own page range. Refused if the page ranges of the two books differ (then they are different editions) or if a user has an open reading of both.
 - Every merge runs in one transaction and writes the admin log with the deleted entry and the moved ids.
+
+## Notes on books
+
+Migration `0093_BookNotes.sql` (0092 is the highest number today; check again before writing), idempotent like 0092. It also adds `library_imported` to `AdminLog_Action_CK`, with the whole list of 0092 repeated.
+
+```sql
+CREATE TABLE IF NOT EXISTS "unshackled-word"."BookNotes"
+(
+    "Id"           uuid        NOT NULL DEFAULT gen_random_uuid(),
+    "UserId"       int4        NOT NULL,
+    "BookId"       int4        NOT NULL,
+    "FromPage"     int4        NULL,
+    "ToPage"       int4        NULL,
+    "Line"         int2        NULL,
+    "BodyMarkdown" text        NOT NULL,
+    "CreatedAt"    timestamptz NOT NULL DEFAULT now(),
+    "UpdatedAt"    timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT "BookNotes_PK" PRIMARY KEY ("UserId", "Id"),
+    CONSTRAINT "BookNotes_Users_FK" FOREIGN KEY ("UserId") REFERENCES "unshackled-word"."Users" ("Id"),
+    CONSTRAINT "BookNotes_LibraryBooks_FK" FOREIGN KEY ("BookId") REFERENCES "unshackled-word"."LibraryBooks" ("Id"),
+    CONSTRAINT "BookNotes_Page_CK" CHECK (
+           ("FromPage" IS NULL AND "ToPage" IS NULL AND "Line" IS NULL)
+        OR ("FromPage" IS NOT NULL AND "FromPage" BETWEEN 1 AND 10000)),
+    CONSTRAINT "BookNotes_ToPage_CK" CHECK ("ToPage" IS NULL OR ("ToPage" > "FromPage" AND "ToPage" <= 10000)),
+    CONSTRAINT "BookNotes_Line_CK" CHECK ("Line" IS NULL OR "Line" BETWEEN 1 AND 200),
+    CONSTRAINT "BookNotes_Body_CK" CHECK (char_length("BodyMarkdown") BETWEEN 1 AND 20000)
+);
+
+CREATE INDEX IF NOT EXISTS "BookNotes_UserId_BookId_idx" ON "unshackled-word"."BookNotes" ("UserId", "BookId");
+
+CREATE INDEX IF NOT EXISTS "BookNotes_BookId_idx" ON "unshackled-word"."BookNotes" ("BookId");
+```
+
+- **User and book, not the reading.** Reading again, giving up or removing the book from "Meine Bücher" never touches a note.
+- **The key contains the user.** The uuid travels in the user's file and recognises a note on the next import. With the uuid alone as key, a file imported into a second account of the same installation would collide with the notes of the first one.
+- **No cascade from the book.** A book with notes counts as in use. The check in `DeleteBookAsync` asks for notes too; the foreign key catches a note written in between.
+- **Merging books** moves the notes with the readings and writes their ids to the admin log, never their text. Merging needs equal page ranges, so the page references stay right. This has to land with the migration: without it, merging a book with notes fails at the foreign key.
+- **Lock order as before:** writing a new note takes the table `LibraryBooks` (`ROW SHARE`) first.

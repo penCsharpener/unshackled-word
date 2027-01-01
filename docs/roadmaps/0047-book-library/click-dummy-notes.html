@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notizen, Export und Import: Klick-Dummy (Roadmap 0047)</title>
+<style>
+/* Tokens and patterns copied from click-dummy-reading.html. All entries are sample data. */
+:root { color-scheme: light;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-scripture: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --bg: oklch(0.99 0.004 85); --surface: oklch(1 0 0); --muted: oklch(0.96 0.006 85);
+  --fg: oklch(0.22 0.01 60); --fg-muted: oklch(0.48 0.01 60); --border: oklch(0.88 0.008 80);
+  --accent: oklch(0.42 0.1 30); --accent-fg: oklch(0.99 0.004 85); --focus: oklch(0.6 0.15 250);
+  --read: oklch(0.5 0.1 165); --empty: oklch(0.9 0.006 80); --error: oklch(0.5 0.18 25); }
+:root[data-theme="dark"] { color-scheme: dark;
+  --bg: oklch(0.18 0.008 60); --surface: oklch(0.22 0.01 60); --muted: oklch(0.27 0.012 60);
+  --fg: oklch(0.94 0.005 85); --fg-muted: oklch(0.7 0.01 70); --border: oklch(0.34 0.012 60);
+  --accent: oklch(0.78 0.1 50); --accent-fg: oklch(0.2 0.01 60); --focus: oklch(0.72 0.14 250);
+  --read: oklch(0.74 0.11 165); --empty: oklch(0.3 0.01 60); --error: oklch(0.74 0.14 25); }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.5 var(--font-sans); overflow-wrap: anywhere; }
+button, input, select { font: inherit; color: inherit; } button { cursor: pointer; } a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } h1:focus { outline: none; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; } ul, ol { padding: 0; list-style: none; }
+.demo { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem 1rem; background: var(--fg); color: var(--bg); font-size: .875rem; }
+.demo select, .demo button { background: transparent; border: 1px solid currentColor; border-radius: .25rem; padding: .125rem .5rem; max-width: 100%; }
+.demo option { color: #000; background: #fff; } .demo label { display: inline-flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+header.app { display: flex; justify-content: space-between; align-items: center; height: 3rem; padding: 0 1rem; background: var(--muted); font-family: var(--font-scripture); font-weight: 600; } header.app a { text-decoration: none; }
+main { max-width: 72rem; margin: 0 auto; padding: 2rem 1rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } main.narrow { max-width: 44rem; }
+h1 { font: 600 2.25rem/1.2 var(--font-scripture); } h2 { font-size: 1.125rem; font-weight: 600; } h3 { font-size: 1rem; font-weight: 600; }
+.lead, .hint { color: var(--fg-muted); } .lead { margin-top: .5rem; } .hint { font-size: .875rem; }
+.top { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; } .top > div:first-child { min-width: 0; flex: 1 1 18rem; }
+.back { font-size: .875rem; color: var(--fg-muted); display: inline-block; margin-bottom: .5rem; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: 1rem; display: grid; gap: 1rem; min-width: 0; align-content: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
+.cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+.tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: .5rem 1rem; color: var(--fg-muted); white-space: nowrap; } .tabs :focus-visible { outline-offset: -2px; }
+.tabs button[aria-selected="true"] { color: var(--fg); border-color: var(--accent); font-weight: 600; }
+.bar { width: 100%; height: .5rem; background: var(--empty); border-radius: .25rem; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--read); } .bar.tall { height: .75rem; border-radius: .375rem; }
+.field { display: grid; gap: .25rem; min-width: 0; align-content: start; } .field > label { font-size: .875rem; font-weight: 600; }
+input:not([type=checkbox]) { width: 100%; min-width: 0; min-height: 2.5rem; padding: .375rem .75rem; background: var(--bg); border: 1px solid var(--border); border-radius: .375rem; } input:disabled { opacity: .5; }
+[aria-invalid="true"] { border-color: var(--error) !important; } .err { color: var(--error); font-size: .875rem; }
+form { display: grid; gap: 1rem; min-width: 0; } .row { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr 1.5fr; align-items: start; } .half { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; align-items: start; }
+.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border: 1px solid var(--border); border-radius: .375rem; padding: .375rem .75rem; background: var(--surface); min-height: 2.5rem; }
+.btn:hover { background: var(--muted); } .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); } .btn.ghost { border-color: transparent; background: none; } .btn.ghost:hover { background: var(--muted); } .btn.icon { min-width: 2.5rem; padding: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.notice { background: var(--muted); border-left: 3px solid var(--accent); border-radius: .25rem; padding: .75rem 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+.edit { border: 1px solid var(--accent); border-radius: .5rem; padding: 1rem; background: var(--bg); width: 100%; }
+.check { display: flex; gap: .5rem; align-items: flex-start; } .check input { flex: none; width: 1.25rem; height: 1.25rem; margin: .125rem 0 0; accent-color: var(--accent); }
+.badge { font-size: .75rem; border: 1px solid var(--border); border-radius: 1rem; padding: .125rem .625rem; color: var(--fg-muted); white-space: nowrap; }
+.entry { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; border-top: 1px solid var(--border); margin-top: .25rem; padding-top: .25rem; min-height: 2.75rem; } .entry > span { flex: 1 1 9rem; }
+.items { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); }
+.item { display: grid; gap: .5rem; align-content: start; background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: .75rem 1rem; text-decoration: none; min-width: 0; } a.item:hover { background: var(--muted); }
+.item b, .mini b { font-weight: 600; } .split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.empty { justify-items: start; padding: 2rem 1rem; }
+dl.data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem; font-size: .875rem; } dt { color: var(--fg-muted); }
+.rest { border: 1px dashed var(--border); border-radius: .5rem; padding: 1rem; color: var(--fg-muted); font-size: .875rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 64rem) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { h1 { font-size: 1.75rem; } main { padding-top: 1.25rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+textarea { font: inherit; color: inherit; width: 100%; min-height: 12rem; padding: .75rem; background: var(--bg); border: 0; display: block; resize: vertical; font-family: ui-monospace, monospace; font-size: 1rem; }
+.head-write { display: none; }
+.note { border-top: 1px solid var(--border); } .note:first-child { border-top: 0; }
+.note > button { display: grid; gap: .125rem; width: 100%; text-align: left; background: none; border: 0; padding: .625rem .25rem; border-radius: .25rem; } .note > button:hover { background: var(--muted); }
+.note .ref { font-weight: 600; font-family: inherit; } .note .body { padding: 0 .25rem .75rem; display: grid; gap: .75rem; }
+.md { display: grid; gap: .5rem; } .md ul { list-style: disc; padding-left: 1.5rem; } .md ol { list-style: decimal; padding-left: 1.5rem; } .md blockquote { margin: 0; padding-left: .75rem; border-left: 3px solid var(--border); color: var(--fg-muted); } .md a { color: var(--accent); } .md code { background: var(--muted); padding: 0 .25rem; border-radius: .25rem; }
+dialog { color: var(--fg); background: var(--surface); border: 1px solid var(--border); border-radius: .5rem; padding: 0; width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); } dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog.small { width: min(28rem, calc(100vw - 2rem)); } dialog form, dialog .in { display: grid; gap: 1rem; padding: 1rem; grid-template-columns: minmax(0, 1fr); }
+.refs { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } .opt { font-weight: 400; color: var(--fg-muted); }
+.editor { border: 1px solid var(--border); border-radius: .375rem; overflow: hidden; } .tools { display: flex; flex-wrap: wrap; gap: .125rem; padding: .25rem; background: var(--muted); border-bottom: 1px solid var(--border); }
+.tools button { min-width: 2.5rem; min-height: 2.5rem; background: none; border: 0; border-radius: .25rem; padding: 0 .5rem; } .tools button:hover { background: var(--surface); } .tools .mode { margin-left: auto; padding: 0 .375rem; font-size: .875rem; text-decoration: underline; } .editor .md { padding: .75rem; min-height: 12rem; align-content: start; }
+.foot { display: flex; flex-wrap: wrap; gap: .5rem; position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--border); padding: .75rem 0 0; } .foot .last { margin-left: auto; color: var(--error); }
+.file { position: relative; } .file input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; } .file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sum { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); } .sum li { border: 1px solid var(--border); border-radius: .375rem; padding: .5rem .75rem; } .sum b { display: block; font-size: 1.5rem; line-height: 1.25; }
+details { border: 1px solid var(--border); border-radius: .375rem; padding: 0 .75rem; } summary { cursor: pointer; padding: .625rem 0; font-weight: 600; } details li { border-top: 1px solid var(--border); padding: .5rem 0; } details li .hint { display: block; }
+pre { margin: 0 0 .75rem; white-space: pre-wrap; font-size: .875rem; }
+@media (max-width: 64rem) { .head-write { display: inline-flex; } }
+@media (max-width: 48rem) { #edit { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; } #edit form { min-height: 100%; grid-template-rows: auto auto auto 1fr auto; } }
+@media (max-width: 64rem), (pointer: coarse) { .btn, .tabs button, .tools button, .back, input:not([type=checkbox]):not([type=file]) { min-height: 2.75rem; } .tools button { min-width: 2.75rem; } .back { display: inline-flex; align-items: center; } summary { padding: .75rem 0; } }
+</style>
+</head>
+<body>
+<div class="demo"><strong>Klick-Dummy</strong>
+  <label>Ansicht <select id="view"><option value="#/books/1">Buchseite mit Notizen</option><option value="#/books">Meine Bücher</option><option value="#/books/transfer">Export und Import</option><option value="#/edit/library">Bibliothek übertragen (Admin)</option></select></label>
+  <label><input type="checkbox" id="empty"> Ohne Notizen</label>
+  <label>Datei beim Import <select id="case"><option value="first">Beispiel</option><option value="again">Zweites Mal dieselbe</option><option value="bad">Falsche Datei</option></select></label>
+  <button type="button" id="sample">Beispieldatei wählen</button><button type="button" id="reset">Zurücksetzen</button><button type="button" id="theme">Hell / Dunkel</button>
+  <span>Beispieldaten, erfundene Bücher, nichts wird gespeichert oder gelesen. In der App ist auch die formatierte Ansicht des Editors beschreibbar.</span></div>
+<header class="app"><a href="#/books">Unshackled Word ▾</a><span aria-hidden="true">⌕ &nbsp; ☰</span></header>
+<main id="main"></main>
+<dialog id="edit" aria-labelledby="edH"></dialog>
+<dialog id="ask" class="small" aria-labelledby="askH"></dialog>
+<div class="sr" id="live" role="status"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const count = (n, one, many) => `${n.toLocaleString("de-DE")} ${n === 1 ? one : many}`, books = (n) => count(n, "Buch", "Bücher"), notesOf = (n) => count(n, "Notiz", "Notizen");
+const day = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const TODAY = "2027-01-07", BOOK = { title: "Grundriss der Glaubenslehre", subtitle: "Ein Beispielbuch", authors: "Muster, Johann", publisher: "Beispielverlag", year: 2019, edition: "2.", first: 1, last: 300, isbn: "9780000000002" };
+let notes, nextId, open, ui, io, draft;
+function seed() {
+  nextId = 10; open = null; ui = {}; io = {};
+  notes = $("empty").checked ? [] : [
+    { id: 1, from: 34, to: null, line: 12, day: "2027-01-06", body: "Der Verfasser trennt hier **Rechtfertigung** und **Heiligung**. Vergleiche Röm 8,28 und Eph 2,8.\n\n- Rechtfertigung: einmalig\n- Heiligung: ein Weg" },
+    { id: 2, from: null, to: null, line: null, day: "2027-01-04", body: "Guter Überblick, das Register am Ende hilft beim Nachschlagen." },
+    { id: 3, from: 41, to: 43, line: null, day: "2027-01-07", body: "### Gliederung\n\n1. Gottes Wesen\n2. Gottes Werke\n\n> Für die Prüfung noch einmal lesen." },
+    { id: 4, from: 34, to: null, line: null, day: "2027-01-06", body: "Die Fußnote nennt zwei ältere Werke zum selben Thema." },
+  ];
+}
+const pos = (n) => [n.from ?? 0, n.line ?? 0, n.to ?? 0, n.id];
+const sorted = () => [...notes].sort((a, b) => { const x = pos(a), y = pos(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? 0 : x[i] - y[i]; });
+const ref = (n) => !n.from ? "Zum ganzen Buch" : n.line ? `S. ${n.from}, Z. ${n.line}${n.to ? ` bis S. ${n.to}` : ""}` : `S. ${n.from}${n.to ? `–${n.to}` : ""}`;
+const excerpt = (s) => { const t = s.replace(/^\s*(#{1,6}\s+|>\s?|[-*]\s+|\d+\.\s+)/gm, "").replace(/[*_`]+/g, "").replace(/\s+/g, " ").trim(); return t.length > 120 ? `${t.slice(0, 119)}…` : t; };
+// Small Markdown for the dummy: text is escaped first, links come only from Bible references.
+function md(s) {
+  const line = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\b(Röm|Eph|Joh|Ps|Mt) (\d+,\d+)/g, '<a href="#" data-act="bible">$1 $2</a>');
+  return s.trim().split(/\n{2,}/).map((b) => { const l = b.split("\n"), all = (r) => l.every((x) => r.test(x)), li = (r) => l.map((x) => `<li>${line(x.replace(r, ""))}</li>`).join("");
+    return all(/^[-*] /) ? `<ul>${li(/^[-*] /)}</ul>` : all(/^\d+\. /) ? `<ol>${li(/^\d+\. /)}</ol>` : all(/^> ?/) ? `<blockquote>${l.map((x) => line(x.replace(/^> ?/, ""))).join("<br>")}</blockquote>` : /^#{1,6} /.test(b) ? `<h3>${line(b.replace(/^#+ /, ""))}</h3>` : `<p>${l.map(line).join("<br>")}</p>`; }).join("");
+}
+const mdFile = () => `# ${BOOK.title}\n\n${BOOK.subtitle}\n\n- Autoren: ${BOOK.authors}\n- Verlag: ${BOOK.publisher}, ${BOOK.year}, ${BOOK.edition} Auflage\n- ISBN: ${BOOK.isbn}\n\n${sorted().map((n) => `## ${ref(n)}\n\n${n.body}\n`).join("\n")}`;
+function save(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+const say = (t) => { $("live").textContent = ""; $("live").textContent = t; };
+
+/* Book page */
+function noteRow(n) {
+  const on = open === n.id;
+  return `<li class="note"><button type="button" id="note${n.id}" data-act="toggle" data-id="${n.id}" aria-expanded="${on}"><span class="split"><span class="ref">${ref(n)}</span><span class="hint">${day(n.day)}</span></span>${on ? "" : `<span>${esc(excerpt(n.body))}</span>`}</button>
+    ${on ? `<div class="body"><div class="md">${md(n.body)}</div><div class="actions"><button type="button" class="btn" data-act="edit" data-id="${n.id}">Bearbeiten</button><button type="button" class="btn ghost" data-act="askDelete" data-id="${n.id}">Löschen</button></div></div>` : ""}</li>`;
+}
+function notesCard() {
+  return `<section class="card" aria-labelledby="nH"><div class="split" style="align-items:center;gap:.5rem 1rem"><h2 id="nH">Meine Notizen${notes.length ? ` <span class="hint">(${notes.length})</span>` : ""}</h2>${notes.length ? `<button type="button" class="btn" data-act="new">Notiz schreiben</button>` : ""}</div>
+    ${notes.length ? `<ul>${sorted().map(noteRow).join("")}</ul><div class="actions"><button type="button" class="btn" data-act="md">Notizen herunterladen</button><span class="hint">Eine Markdown-Datei (.md) mit allen Notizen zu diesem Buch.</span></div>${ui.md ? `<details open><summary>notizen-grundriss-der-glaubenslehre.md</summary><p class="hint">Nur im Klick-Dummy: So sieht die Datei aus.</p><pre>${esc(mdFile())}</pre></details>` : ""}`
+      : `<p>Halte fest, was dir beim Lesen wichtig ist, mit Seite und Zeile. Deine Notizen siehst nur du.</p><div class="actions"><button type="button" class="btn primary" data-act="new">Notiz schreiben</button></div>`}</section>`;
+}
+function viewBook() {
+  const rows = [["Autoren", BOOK.authors], ["Verlag", BOOK.publisher], ["Jahr", BOOK.year], ["Auflage", BOOK.edition], ["Seiten", "1 bis 300"], ["ISBN", BOOK.isbn]];
+  return `<div class="top"><div><a class="back" href="#/books">← Meine Bücher</a><h1 tabindex="-1">${BOOK.title}</h1><p class="lead">${BOOK.subtitle} · ${BOOK.authors}</p></div><div class="actions"><span class="badge">Angefangen</span><button type="button" class="btn head-write" data-act="new">Notiz schreiben</button></div></div>
+    <div class="cols"><div class="stack"><div class="rest">Seiten eintragen, Fortschritt und Einträge bleiben, wie sie sind (60 von 300 Seiten gelesen).</div>${notesCard()}</div>
+    <div class="stack"><div class="rest">„Meine Seiten“ und „Lesen beenden“ bleiben, wie sie sind.</div><section class="card"><h2>Über das Buch</h2><dl class="data">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></section></div></div>`;
+}
+
+/* My books */
+function viewMine() {
+  const item = (href, title, who, left, right = "") => `<a class="item" href="${href}"><span><b>${title}</b><br><span class="hint">${who}</span></span><span class="hint split"><span>${left}</span><span>${right}</span></span></a>`;
+  return `<div class="top"><div><h1 tabindex="-1">Bücher</h1><p class="lead">Deinen Lesefortschritt siehst nur du.</p></div></div>
+    <div class="tabs" role="tablist" aria-label="Bücher"><button type="button" role="tab" aria-selected="true">Meine Bücher</button><button type="button" role="tab" aria-selected="false" tabindex="-1">Studienziele</button><button type="button" role="tab" aria-selected="false" tabindex="-1">Bibliothek</button></div>
+    <section class="stack"><h2>Angefangen</h2><div class="items">${item("#/books/1", BOOK.title, BOOK.authors, "60 von 300 Seiten", notes.length ? notesOf(notes.length) : "")}</div></section>
+    ${notes.length ? `<section class="stack"><div><h2>Nur Notizen</h2><p class="hint">Bücher, die du gerade nicht führst, zu denen du aber Notizen hast.</p></div><div class="items">${item("#/books/1", "Kleine Psalmenkunde", "Vorlage, Ernst", "2 Notizen")}</div></section>` : ""}
+    <p><a class="back" href="#/books/transfer" style="margin:0">Export und Import</a><br><span class="hint">Deine Bücher, Ziele und Notizen in eine andere Installation mitnehmen.</span></p>`;
+}
+
+/* Export and import: one flow for both pages */
+const FILES = {
+  mine: { name: "my-books-20270107-180000.json", size: "48 KB", max: "20 MB",
+    first: { sum: [[1, "Buch neu in der Bibliothek", "Bücher neu in der Bibliothek"], [2, "Buch mit Fortschritt", "Bücher mit Fortschritt"], [1, "Studienziel", "Studienziele"], [5, "Notiz", "Notizen"]], total: 9,
+      added: ["Neu in der Bibliothek", [["Handbuch der Bibelkunde", "Beispiel, Anton · 420 Seiten"]]],
+      dropped: [["Grundriss der Glaubenslehre", "Du führst das Buch hier schon. Dein Stand hier bleibt, der aus der Datei fällt weg.", 1], ["Notiz zu „Grundriss der Glaubenslehre“, S. 34, Z. 12", "Die Notiz gibt es hier schon, mit anderem Text. Der Text hier bleibt.", 1]],
+      notes: ["Das Studienziel „Prüfung Dogmatik“ verwendet für „Grundriss der Glaubenslehre“ deinen Stand von hier."] },
+    again: { sum: [[0, "Buch neu in der Bibliothek", "Bücher neu in der Bibliothek"], [0, "Buch mit Fortschritt", "Bücher mit Fortschritt"], [0, "Studienziel", "Studienziele"], [0, "Notiz", "Notizen"]], total: 0, dropped: [["3 Bücher mit Fortschritt", "Du führst sie hier schon."], ["Studienziel „Prüfung Dogmatik“", "Ein Ziel mit diesem Namen und Termin gibt es schon."], ["6 Notizen", "Es gibt sie hier schon."]] } },
+  library: { name: "library-20270107-180000.json", size: "5 KB", max: "10 MB",
+    first: { sum: [[4, "Buch", "Bücher"], [3, "Autor", "Autoren"], [1, "Verlag", "Verlage"]], total: 4,
+      added: ["Neue Bücher", [["Einführung in die Auslegung", "Probe, Karl; Muster, Johann · 200 Seiten"], ["Handbuch der Bibelkunde", "Beispiel, Anton · 420 Seiten"], ["Die Sprache der Propheten", "Probe, Karl · 150 Seiten"], ["Briefe aus einem Landpfarrhaus", "Entwurf, Wilhelm · 260 Seiten"]]],
+      dropped: [["Grundriss der Glaubenslehre", "Die ISBN 9780000000002 gibt es schon.", 1], ["Kleine Psalmenkunde", "Ohne ISBN. Titel, Autoren und Seitenzahl sind gleich wie bei einem Buch hier.", 1], ["Handbuch der Bibelkunde", "Steht zweimal in der Datei."], ["Musterbuch der Kirchengeschichte", "Das Jahr 3019 ist ungültig."]] },
+    again: { sum: [[0, "Buch", "Bücher"], [0, "Autor", "Autoren"], [0, "Verlag", "Verlage"]], total: 0, dropped: [["Grundriss der Glaubenslehre", "Die ISBN 9780000000002 gibt es schon.", 1], ["Einführung in die Auslegung", "Ohne ISBN. Titel, Autoren und Seitenzahl sind gleich wie bei einem Buch hier.", 1], ["Und 6 weitere", "In der App stehen hier alle mit ihrem Grund."]] } },
+};
+function report(r, done) {
+  const nDropped = r.dropped.length;
+  return `<ul class="sum">${r.sum.map(([n, one, many]) => `<li><b>${n}</b>${n === 1 ? one : many}</li>`).join("")}</ul>
+    ${r.added ? `<details><summary>${r.added[0]} (${r.added[1].length})</summary><ul>${r.added[1].map(([a, b]) => `<li>${esc(a)}<span class="hint">${esc(b)}</span></li>`).join("")}</ul></details>` : ""}
+    <details open><summary>${done ? "Weggefallen" : "Fällt weg"}${r.total ? ` (${nDropped})` : ""}</summary><ul>${r.dropped.map(([a, b, link]) => `<li>${esc(a)}<span class="hint">${esc(b)}${link ? ` <a href="#/books/1">Zum Buch</a>` : ""}</span></li>`).join("")}</ul></details>
+    ${(r.notes ?? []).map((n) => `<p class="hint">${esc(n)}</p>`).join("")}`;
+}
+function importCard(kind, intro) {
+  const f = FILES[kind], r = io.result, lib = kind === "library", label = lib ? `${books(r?.total ?? 0)} importieren` : "Importieren";
+  const pick = (text, cls = "") => `<span class="btn file ${cls}"><span>${text}</span><input type="file" id="file" accept=".json,application/json" aria-label="${text}" aria-describedby="fileHint${io.error ? " fileErr" : ""}"></span>`;
+  const body = io.step === "done" ? `<div class="notice"><span id="doneMsg" tabindex="-1">Der Import ist fertig.</span></div>${report(r, true)}<div class="actions"><a class="btn primary" href="${lib ? "#/edit/library" : "#/books"}" data-act="finish">${lib ? "Fertig" : "Zu meinen Büchern"}</a></div>`
+    : io.step === "preview" ? `<p><strong>${esc(io.name)}</strong> <span class="hint">(${esc(io.size)})</span></p><h3 id="preH" tabindex="-1">${r.total ? (lib ? `${books(r.total)} ${r.total === 1 ? "kommt" : "kommen"} dazu, ${r.dropped.length} ${r.dropped.length === 1 ? "fällt" : "fallen"} weg` : "Das kommt dazu") : "Alles aus dieser Datei gibt es hier schon."}</h3>${report(r, false)}
+      ${r.total && !lib ? `<div class="notice"><span>Ein Buch fehlt hier noch in der Bibliothek. Dort sehen es alle angemeldeten Nutzer, ohne deinen Namen. Ziele, Fortschritt und Notizen siehst weiterhin nur du.</span></div>` : ""}
+      <div class="actions">${r.total ? `<button type="button" class="btn primary" data-act="import">${label}</button>` : ""}<button type="button" class="btn ${r.total ? "ghost" : ""}" data-act="again">Andere Datei wählen</button></div><p class="hint">${r.total ? "Bis hierher ist nichts gespeichert. Ein Import lässt sich nicht rückgängig machen." : ""}</p>`
+    : `<p>${intro}</p><div class="field"><div>${pick("Datei auswählen", "primary")}</div>${io.error ? `<span class="err" id="fileErr" role="alert">${esc(io.error)}</span>` : ""}<span class="hint" id="fileHint">JSON-Datei, höchstens ${f.max}. Zuerst siehst du, was dazukommt.</span></div>`;
+  return `<section class="card" aria-labelledby="iH"><h2 id="iH">Import</h2>${body}</section>`;
+}
+function viewTransfer() {
+  return `<div><a class="back" href="#/books">← Meine Bücher</a><h1 tabindex="-1">Export und Import</h1><p class="lead">Nimm deine Bücher, Studienziele und Notizen in eine andere Installation mit.</p></div>
+    <section class="card" aria-labelledby="eH"><h2 id="eH">Export</h2><p>Die Datei enthält deine angefangenen, gelesenen und aufgegebenen Bücher mit allen Einträgen, deine Studienziele und deine Notizen zu Büchern.</p><p class="hint">Dein Name und deine E-Mail-Adresse stehen nicht darin. Deine Notizen sind aber lesbar: Bewahre die Datei so auf, dass nur du sie öffnen kannst.</p><div class="actions"><button type="button" class="btn primary" data-act="export" data-kind="mine">Datei herunterladen</button></div>${ui.saved ? `<p role="status">Heruntergeladen: ${ui.saved}</p>` : ""}</section>
+    ${importCard("mine", "Was es hier schon gibt, bleibt unverändert. Neues kommt dazu.")}`;
+}
+function viewLibrary() {
+  return `<div><h1 tabindex="-1">Bibliothek bearbeiten</h1></div><div class="tabs" role="tablist" aria-label="Bibliothek bearbeiten">${["Autoren", "Verlage", "Bücher", "Übertragen"].map((t, i) => `<button type="button" role="tab" aria-selected="${i === 3}" ${i === 3 ? "" : 'tabindex="-1"'}>${t}</button>`).join("")}</div>
+    <p class="hint">„Übertragen“ sehen nur Admins.</p>
+    <section class="card" aria-labelledby="eH"><h2 id="eH">Export</h2><p>Alle Bücher der Bibliothek mit Autoren, Verlagen und ISBN in einer Datei, um sie in eine andere Installation zu übertragen.</p><p class="hint">Nicht enthalten ist, wer ein Buch angelegt hat oder liest.</p><div class="actions"><button type="button" class="btn primary" data-act="export" data-kind="library">Bibliothek herunterladen</button></div>${ui.saved ? `<p role="status">Heruntergeladen: ${ui.saved}</p>` : ""}</section>
+    ${importCard("library", "Ein Buch, dessen ISBN es hier schon gibt, fällt weg. Bücher ohne ISBN werden nach Titel, Autoren und Seitenzahl verglichen. Du wirst als Ersteller der neuen Bücher eingetragen.")}`;
+}
+function choose(name, size) {
+  const kind = route() === "library" ? "library" : route() === "transfer" ? "mine" : null; if (!kind) { location.hash = "#/books/transfer"; return setTimeout(() => choose(), 50); }
+  const f = FILES[kind], c = $("case").value;
+  if (c === "bad" || (name && !/\.json$/i.test(name))) { io = { error: kind === "library" ? "Das ist keine Bibliotheksdatei dieser App. Wähle eine Datei, die mit „library-“ beginnt." : "Das ist keine Exportdatei dieser App. Wähle eine Datei, die mit „my-books-“ beginnt." }; return render("file"); }
+  io = { step: "preview", name: name ?? f.name, size: size ?? f.size, result: f[c] }; render("preH"); say("Vorschau bereit.");
+}
+
+/* Editor */
+const field = (id, label, value) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" inputmode="numeric" autocomplete="off" maxlength="5" value="${value ?? ""}" aria-describedby="${id}Err"><span class="err" id="${id}Err" hidden></span></div>`;
+function openEditor(n) {
+  draft = { id: n?.id, text: n?.body ?? "", mode: "md" }; draft.start = JSON.stringify([n?.from, n?.to, n?.line, draft.text].map((x) => String(x ?? "")));
+  $("edit").innerHTML = `<form data-form="note" novalidate><h2 id="edH">${n ? "Notiz bearbeiten" : "Neue Notiz"}</h2><p class="hint">${BOOK.title}</p>
+    <div class="stack" style="gap:.5rem"><div class="refs">${field("fFrom", "Seite", n?.from)}${field("fTo", "Bis Seite", n?.to)}${field("fLine", "Zeile", n?.line)}</div><span class="hint" id="refHint"></span></div>
+    <div class="field"><div class="editor"><div class="tools" role="toolbar" aria-label="Formatieren"><button type="button" data-mark="**" aria-label="Fett"><b>F</b></button><button type="button" data-mark="*" aria-label="Kursiv"><i>K</i></button><button type="button" data-line="### " aria-label="Überschrift">H</button><button type="button" data-line="- " aria-label="Liste">•</button><button type="button" data-line="> " aria-label="Zitat">„</button><button type="button" class="mode" id="mode">Vorschau</button></div>
+      <textarea id="fText" aria-label="Notiz" aria-describedby="fTextErr" maxlength="20000" placeholder="Notiz schreiben …">${esc(draft.text)}</textarea><div class="md" id="fView" hidden></div></div><span class="err" id="fTextErr" hidden></span></div>
+    <div class="foot"><button class="btn primary">Speichern</button><button type="button" class="btn ghost" data-act="close">Abbrechen</button>${n ? `<button type="button" class="btn ghost last" data-act="askDelete" data-id="${n.id}">Löschen</button>` : ""}</div></form>`;
+  $("edit").showModal(); hint(); $(n ? "fText" : "fFrom").focus(); $("edit").scrollTop = 0;
+}
+const val = (id) => $(id).value.trim(), changed = () => JSON.stringify([val("fFrom"), val("fTo"), val("fLine"), $("fText").value]) !== draft.start;
+function hint() { const a = +val("fFrom"), b = +val("fTo"); $("refHint").textContent = a && (a > BOOK.last || b > BOOK.last) ? "Das Buch hat in der Bibliothek die Seiten 1 bis 300. Speichern kannst du trotzdem." : a ? "„Bis Seite“ und „Zeile“ können leer bleiben." : "Ohne Seite gilt die Notiz dem ganzen Buch."; }
+const err = (id, msg) => { $(id).setAttribute("aria-invalid", !!msg); $(`${id}Err`).hidden = !msg; $(`${id}Err`).textContent = msg; return !msg; };
+function saveNote() {
+  const a = val("fFrom"), b = val("fTo"), l = val("fLine"), num = (x, max) => /^\d+$/.test(x) && +x >= 1 && +x <= max, text = $("fText").value.trim();
+  const ok = [err("fFrom", !a ? (b || l ? "Bitte eine Seite eingeben." : "") : num(a, 10000) ? "" : "1 bis 10.000"), err("fTo", !b ? "" : !num(b, 10000) ? "1 bis 10.000" : a && +b <= +a ? "Muss nach der Seite liegen." : ""), err("fLine", !l || num(l, 200) ? "" : "1 bis 200"), err("fText", text ? "" : "Bitte etwas schreiben.")];
+  if (!ok.every(Boolean)) { if (ok.slice(0, 3).every(Boolean) && draft.mode === "view") mode(); return $("edit").querySelector('[aria-invalid="true"]').focus(); }
+  const n = { id: draft.id ?? ++nextId, from: +a || null, to: +b || null, line: +l || null, day: TODAY, body: text }; notes = [...notes.filter((x) => x.id !== n.id), n]; open = n.id; ui = {};
+  $("edit").close(); render(`note${n.id}`); $(`note${n.id}`)?.scrollIntoView({ block: "center" }); say("Notiz gespeichert.");
+}
+function mode() { draft.mode = draft.mode === "md" ? "view" : "md"; const v = draft.mode === "view"; $("fView").hidden = !v; $("fText").hidden = v; $("mode").textContent = v ? "Markdown" : "Vorschau"; $("fView").innerHTML = $("fText").value.trim() ? md($("fText").value) : '<p class="hint">Noch kein Text.</p>'; }
+function mark(b) {
+  if (draft.mode === "view") mode(); const t = $("fText"), { selectionStart: s, selectionEnd: e, value: v } = t;
+  if (b.dataset.mark) { t.setRangeText(b.dataset.mark + v.slice(s, e) + b.dataset.mark, s, e, "end"); if (s === e) t.selectionStart = t.selectionEnd = s + b.dataset.mark.length; }
+  else { const from = v.lastIndexOf("\n", s - 1) + 1; t.setRangeText(v.slice(from, e).split("\n").map((x) => b.dataset.line + x).join("\n"), from, e, "end"); } t.focus();
+}
+function ask(title, text, yes, act, no = "Abbrechen") { $("ask").innerHTML = `<div class="in"><h2 id="askH">${title}</h2><p>${text}</p><div class="actions"><button type="button" class="btn" data-act="no">${no}</button><button type="button" class="btn primary" data-act="yes">${yes}</button></div></div>`; $("ask").onyes = act; $("ask").showModal(); }
+function closeEditor() { if (changed()) ask("Änderungen verwerfen?", "Der geschriebene Text ist noch nicht gespeichert.", "Verwerfen", () => $("edit").close(), "Weiter schreiben"); else $("edit").close(); }
+
+const ACT = {
+  toggle: (d) => { open = open === +d.id ? null : +d.id; render(`note${d.id}`); },
+  new: () => openEditor(), edit: (d) => openEditor(notes.find((n) => n.id === +d.id)), close: closeEditor,
+  askDelete: (d) => { const n = notes.find((x) => x.id === +d.id); ask("Notiz löschen?", `Die Notiz „${ref(n)}“ wird endgültig gelöscht.`, "Löschen", () => { notes = notes.filter((x) => x !== n); open = null; ui = {}; if ($("edit").open) $("edit").close(); render("nH"); say("Notiz gelöscht."); }); },
+  no: () => $("ask").close(), yes: () => { $("ask").close(); $("ask").onyes(); },
+  md: () => { save("notizen-grundriss-der-glaubenslehre.md", mdFile(), "text/markdown"); ui.md = true; render(); say("Notizen heruntergeladen."); },
+  export: (d) => { const f = FILES[d.kind]; save(f.name, JSON.stringify({ format: d.kind === "mine" ? "unshackled-word.my-books" : "unshackled-word.library", formatVersion: 1, hinweis: "Beispiel aus dem Klick-Dummy" }, null, 2), "application/json"); ui.saved = f.name; render(); },
+  import: () => { io.step = "done"; render("doneMsg"); say("Der Import ist fertig."); }, again: () => { io = {}; render("file"); }, finish: () => { io = {}; render("h1"); }, bible: () => say("In der App öffnet sich der Leser."),
+};
+const route = () => ({ "#/books": "mine", "#/books/transfer": "transfer", "#/edit/library": "library" })[location.hash] ?? "book";
+function render(focus) {
+  const v = route(), m = $("main"); m.className = v === "transfer" || v === "library" ? "narrow" : ""; m.innerHTML = { mine: viewMine, transfer: viewTransfer, library: viewLibrary, book: viewBook }[v]();
+  $("view").value = { mine: "#/books", transfer: "#/books/transfer", library: "#/edit/library", book: "#/books/1" }[v];
+  const el = focus === "h1" ? m.querySelector("h1") : focus && $(focus); if (el) { if (!el.matches("button, input, a, [tabindex]")) el.tabIndex = -1; el.focus(); }
+}
+document.onclick = (e) => { const b = e.target.closest("[data-act]"); if (b) { if (b.getAttribute("href") === "#") e.preventDefault(); ACT[b.dataset.act](b.dataset); } else if (e.target.closest("[data-mark], [data-line]")) mark(e.target.closest("button")); else if (e.target.id === "mode") mode(); };
+$("edit").onsubmit = (e) => { e.preventDefault(); saveNote(); }; $("edit").oninput = (e) => { if (e.target.hasAttribute("aria-invalid")) err(e.target.id, ""); hint(); };
+$("edit").addEventListener("cancel", (e) => { if (e.target === $("edit")) { e.preventDefault(); closeEditor(); } });
+$("main").onchange = (e) => { if (e.target.id === "file" && e.target.files[0]) { const f = e.target.files[0]; choose(f.name, `${Math.max(1, Math.round(f.size / 1024))} KB`); } };
+$("view").onchange = () => { location.hash = $("view").value; }; $("sample").onclick = () => choose();
+$("empty").onchange = $("reset").onclick = () => { seed(); render(); };
+$("theme").onclick = () => { const d = document.documentElement; d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark"; };
+if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+addEventListener("hashchange", () => { ui = {}; io = {}; render("h1"); scrollTo(0, 0); });
+seed(); render();
+</script>
+</body>
+</html>

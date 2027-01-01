@@ -14,7 +14,17 @@
 - A book can be **marked as read**: it then stands at 100 % with all pages read, whatever was recorded.
 - Every signed-in user may add authors and publishers. No covers for now.
 
+Notes and moving data, decided the same day after the first part was built:
+
+- Everything new has to be as **usable on a phone** as the pages from 0047.11f.
+- **Notes on books** are seen by their author only: no review, no publishing. They name a page and a line, are Markdown and can be downloaded per book.
+- **Admins move a library** as a file. The ISBN is the key: a book whose ISBN exists is dropped. Books without any ISBN are compared by title, authors and number of pages; the same book is dropped, otherwise added. Importing a file twice creates no duplicates.
+- **Users export and import** their own goals and progress. If a reading of the book exists here, it is kept and the imported one is dropped and listed.
+- A book in a user's file that is missing here is **added to the shared library**, with the user as its creator.
+
 ## Plan assumptions (change them in the review of the draft)
+
+Those for notes and moving data are in [02a-assumptions-notes-and-files.md](02a-assumptions-notes-and-files.md).
 
 | Assumption | Row |
 |---|---|
