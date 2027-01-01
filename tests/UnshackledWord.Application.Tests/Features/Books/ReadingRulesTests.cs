@@ -72,4 +72,21 @@ public class ReadingRulesTests
         ReadingRules.Change(new ReadingCurrent(Book, ReadingStates.Open, null), Book,
                 new ReadingChange(new PageRange(1, 337), null, ReadingStates.Open), Today)
             .Status.ShouldBe(ReadingWriteStatus.OutsideBook);
+
+    [Theory]
+    [InlineData("open", "2027-01-01", 10, 20, ReadingWriteStatus.Ok)]
+    [InlineData("open", null, 10, 20, ReadingWriteStatus.Ok)]
+    [InlineData("open", "2027-01-02", 10, 20, ReadingWriteStatus.FutureDate)]
+    [InlineData("open", "2027-01-01", 9, 20, ReadingWriteStatus.OutsideBook)]
+    [InlineData("open", "2027-01-01", 10, 21, ReadingWriteStatus.OutsideBook)]
+    [InlineData("finished", "2027-01-01", 10, 20, ReadingWriteStatus.Closed)]
+    [InlineData("abandoned", null, 10, 20, ReadingWriteStatus.Closed)]
+    public void Pages_are_recorded_only_in_an_open_reading_inside_its_range_and_not_ahead(string state, string? day, int from, int to,
+        ReadingWriteStatus expected)
+    {
+        var readOn = day is null ? (DateOnly?)null : DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture);
+
+        ReadingRules.Entry(new ReadingCurrent(new PageRange(10, 20), state, null), new ReadingEntryData(readOn, new PageRange(from, to)),
+            new DateOnly(2027, 1, 1)).ShouldBe(expected);
+    }
 }

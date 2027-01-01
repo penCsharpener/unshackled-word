@@ -37,7 +37,7 @@ public class ReadingRepositoryDatabaseTests
             DateTimeOffset? now = null) =>
             ReadingRepository.UpdateAsync(C, T, userId ?? UserA, id, new ReadingChange(new PageRange(from, to), due, state), Zone, now ?? Now, Ct);
 
-        public Task<ReadingResponse?> GetAsync(int id, int? userId = null) => ReadingRepository.GetAsync(C, T, userId ?? UserA, id, Ct);
+        public Task<StoredReading?> GetAsync(int id, int? userId = null) => ReadingRepository.GetAsync(C, T, userId ?? UserA, id, Ct);
 
         public Task<BookReadingReference?> FindAsync(int? userId = null) => ReadingRepository.FindForBookAsync(C, T, userId ?? UserA, BookId, Ct);
 

@@ -14,8 +14,11 @@ public class ReadingServiceTests
     public ReadingServiceTests()
     {
         _timeZones.TimeZoneExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
-        _repository.CreateAsync(default, default!, default!, default, default).ReturnsForAnyArgs(new ReadingWrite(ReadingWriteStatus.Ok));
-        _repository.UpdateAsync(default, default, default!, default!, default, default).ReturnsForAnyArgs(new ReadingWrite(ReadingWriteStatus.Ok));
+        var stored = new StoredReading(1, "open", 1, 10, null, null, DateTimeOffset.UnixEpoch, new ReadingBookResponse(1, "T", null, [], 1, 10), []);
+        var ok = new ReadingWrite(ReadingWriteStatus.Ok, stored);
+        _repository.CreateAsync(default, default!, default!, default, default).ReturnsForAnyArgs(ok);
+        _repository.UpdateAsync(default, default, default!, default!, default, default).ReturnsForAnyArgs(ok);
+        _repository.AddEntryAsync(default, default, default!, default!, default, default).ReturnsForAnyArgs(ok);
         _service = new ReadingService(_repository, _timeZones, TimeProvider.System);
     }
 
@@ -64,11 +67,40 @@ public class ReadingServiceTests
         await _repository.DidNotReceiveWithAnyArgs().CreateAsync(default, default!, default!, default, default);
     }
 
+    [Theory]
+    [InlineData(1, 10, "2027-01-01", null, null)]
+    [InlineData(1, 10, null, true, null)]
+    [InlineData(5, 5, "2027-01-01", false, null)]
+    [InlineData(1, 10, "2027-01-01", true, LibraryErrorCodes.ReadOn)]
+    [InlineData(1, 10, null, null, LibraryErrorCodes.ReadOn)]
+    [InlineData(1, 10, null, false, LibraryErrorCodes.ReadOn)]
+    [InlineData(null, 10, null, true, LibraryErrorCodes.Pages)]
+    [InlineData(1, null, null, true, LibraryErrorCodes.Pages)]
+    [InlineData(0, 10, null, true, LibraryErrorCodes.Pages)]
+    [InlineData(11, 10, null, true, LibraryErrorCodes.Pages)]
+    public async Task An_entry_needs_pages_and_either_a_day_or_before(int? from, int? to, string? day, bool? before, string? refusal)
+    {
+        var request = new ReadingEntryRequest
+        {
+            Id = 1, FromPage = from, ToPage = to, ReadOn = day is null ? null : DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture),
+            Before = before, TimeZone = "Europe/Berlin",
+        };
+
+        var outcome = await _service.AddEntryAsync(5, request, Ct);
+
+        outcome.Problem?.Code.ShouldBe(refusal);
+        outcome.Status.ShouldBe(refusal is null ? LibraryStatus.Ok : LibraryStatus.Invalid);
+    }
+
     [Fact]
     public async Task The_state_filter_is_checked()
     {
-        (await _service.ListAsync(5, "done", Ct)).Problem!.Code.ShouldBe(LibraryErrorCodes.State);
-        (await _service.ListAsync(5, " ", Ct)).Status.ShouldBe(LibraryStatus.Ok);
+        _repository.ListAsync(default, default, default).ReturnsForAnyArgs([]);
+        ListReadingsRequest Request(string state) => new() { State = state, TimeZone = "Europe/Berlin" };
+
+        (await _service.ListAsync(5, Request("done"), Ct)).Problem!.Code.ShouldBe(LibraryErrorCodes.State);
+        (await _service.ListAsync(5, Request(" "), Ct)).Status.ShouldBe(LibraryStatus.Ok);
+        (await _service.ListAsync(5, new ListReadingsRequest(), Ct)).Problem!.Code.ShouldBe(LibraryErrorCodes.TimeZone);
 
         await _repository.Received(1).ListAsync(5, null, Arg.Any<CancellationToken>());
     }

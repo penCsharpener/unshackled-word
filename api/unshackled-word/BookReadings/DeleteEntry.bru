@@ -1,0 +1,23 @@
+meta {
+  name: DeleteEntry
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{url}}book-readings/1/entries/1?timeZone=Europe/Berlin
+  body: none
+  auth: inherit
+}
+
+params:query {
+  timeZone: Europe/Berlin
+}
+
+docs {
+  Needs a login. Own open reading only: 404, 409 readingClosed. Answers with the reading and its new numbers.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -5,13 +5,18 @@ meta {
 }
 
 get {
-  url: {{url}}book-readings?state=open
+  url: {{url}}book-readings?state=open&timeZone=Europe/Berlin
   body: none
   auth: inherit
 }
 
+params:query {
+  state: open
+  timeZone: Europe/Berlin
+}
+
 docs {
-  Needs a login (roadmap 0047). Only own readings; state is optional.
+  Needs a login (roadmap 0047). Only own readings with their numbers; state is optional, timeZone required.
 }
 
 settings {

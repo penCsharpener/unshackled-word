@@ -1,0 +1,28 @@
+meta {
+  name: CreateEntry
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{url}}book-readings/1/entries
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromPage": 41,
+    "toPage": 60,
+    "readOn": "2027-01-07",
+    "timeZone": "Europe/Berlin"
+  }
+}
+
+docs {
+  Needs a login. Exactly one of readOn and "before": true. Own open reading only: 404, 409 readingClosed; 400 pages, readOn or timeZone.
+}
+
+settings {
+  encodeUrl: true
+}

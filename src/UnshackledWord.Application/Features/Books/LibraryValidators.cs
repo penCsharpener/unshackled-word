@@ -36,6 +36,7 @@ public static class LibraryErrorCodes
     public const string UnknownBook = "unknownBook";
     public const string OpenReadingExists = "openReadingExists";
     public const string ReadingClosed = "readingClosed";
+    public const string ReadOn = "readOn";
 }
 
 /// <summary>Trimming of the texts of a request; the validators measure what is stored.</summary>

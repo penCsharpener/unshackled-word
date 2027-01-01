@@ -27,7 +27,7 @@ public sealed class Endpoint : Endpoint<ListReadingsRequest, object>
     public override async Task HandleAsync(ListReadingsRequest req, CancellationToken ct)
     {
         HttpContext.Response.Headers.CacheControl = "private, no-store";
-        var outcome = await _service.ListAsync(LibraryHttp.Caller(User).UserId, req.State, ct);
+        var outcome = await _service.ListAsync(LibraryHttp.Caller(User).UserId, req, ct);
         await Send.ResponseAsync((object?)outcome.Response ?? outcome.Problem!, LibraryHttp.StatusCode(outcome.Status), ct);
     }
 }

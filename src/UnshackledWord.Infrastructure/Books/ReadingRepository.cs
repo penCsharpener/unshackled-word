@@ -9,7 +9,7 @@ using UnshackledWord.Infrastructure.Dashboard;
 namespace UnshackledWord.Infrastructure.Books;
 
 /// <summary>
-/// Dapper access to the readings (roadmap 0047.4, migration 0092). The instance methods open a connection (and a transaction for a write); the static
+/// Dapper access to the readings and their entries (roadmap 0047.4 and 0047.5, migration 0092). The instance methods open a connection (and a transaction for a write); the static
 /// ones run on a given connection and transaction so the database tests can roll back. Days travel as the number of days since 0001-01-01
 /// (<see cref="DateOnly.DayNumber"/>).
 /// </summary>
@@ -22,14 +22,14 @@ public sealed class ReadingRepository : IReadingRepository
         _factory = factory;
     }
 
-    public async Task<IReadOnlyList<ReadingResponse>> ListAsync(int userId, string? state, CancellationToken token = default)
+    public async Task<IReadOnlyList<StoredReading>> ListAsync(int userId, string? state, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
 
         return await ListAsync(connection, null, userId, state, token);
     }
 
-    public async Task<ReadingResponse?> GetAsync(int userId, int id, CancellationToken token = default)
+    public async Task<StoredReading?> GetAsync(int userId, int id, CancellationToken token = default)
     {
         using var connection = await _factory.CreateDbConnectionAsync(token);
 
@@ -82,10 +82,95 @@ public sealed class ReadingRepository : IReadingRepository
         return await DeleteAsync(connection, null, userId, id, token);
     }
 
-    public static Task<IReadOnlyList<ReadingResponse>> ListAsync(IDbConnection connection, IDbTransaction? transaction, int userId, string? state,
+    public async Task<DateOnly> TodayAsync(string timeZone, DateTimeOffset now, CancellationToken token = default)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+
+        return await TodayAsync(connection, null, timeZone, now, token);
+    }
+
+    public Task<ReadingWrite> AddEntryAsync(int userId, int id, ReadingEntryData entry, string timeZone, DateTimeOffset now,
+        CancellationToken token = default) =>
+        InTransactionAsync((c, t) => AddEntryAsync(c, t, userId, id, entry, timeZone, now, token), token);
+
+    public Task<ReadingWrite> UpdateEntryAsync(int userId, int id, int entryId, ReadingEntryData entry, string timeZone, DateTimeOffset now,
+        CancellationToken token = default) =>
+        InTransactionAsync((c, t) => UpdateEntryAsync(c, t, userId, id, entryId, entry, timeZone, now, token), token);
+
+    public Task<ReadingWrite> DeleteEntryAsync(int userId, int id, int entryId, CancellationToken token = default) =>
+        InTransactionAsync((c, t) => DeleteEntryAsync(c, t, userId, id, entryId, token), token);
+
+    public static async Task<ReadingWrite> AddEntryAsync(IDbConnection connection, IDbTransaction transaction, int userId, int id,
+        ReadingEntryData entry, string timeZone, DateTimeOffset now, CancellationToken token = default)
+    {
+        const string sql = """
+                           INSERT INTO "unshackled-word"."BookReadingEntries" ("ReadingId", "ReadOn", "FromPage", "ToPage")
+                           VALUES
+                               (@Id, DATE '0001-01-01' + @ReadDay::int4, @From, @To)
+                           """;
+
+        var refused = await CheckEntryAsync(connection, transaction, userId, id, entry, timeZone, now, token);
+        if (refused != ReadingWriteStatus.Ok) return new ReadingWrite(refused);
+
+        await connection.ExecuteAsync(new CommandDefinition(sql,
+            new { Id = id, ReadDay = entry.ReadOn?.DayNumber, entry.Pages.From, entry.Pages.To }, transaction, cancellationToken: token));
+
+        return new ReadingWrite(ReadingWriteStatus.Ok, await GetAsync(connection, transaction, userId, id, token));
+    }
+
+    public static async Task<ReadingWrite> UpdateEntryAsync(IDbConnection connection, IDbTransaction transaction, int userId, int id, int entryId,
+        ReadingEntryData entry, string timeZone, DateTimeOffset now, CancellationToken token = default)
+    {
+        const string sql = """
+                           UPDATE "unshackled-word"."BookReadingEntries" e
+                           SET "ReadOn" = DATE '0001-01-01' + @ReadDay::int4
+                             , "FromPage" = @From
+                             , "ToPage" = @To
+                           WHERE 1=1
+                               AND e."Id" = @EntryId
+                               AND e."ReadingId" = @Id
+                           """;
+
+        var refused = await CheckEntryAsync(connection, transaction, userId, id, entry, timeZone, now, token);
+        if (refused != ReadingWriteStatus.Ok) return new ReadingWrite(refused);
+
+        var changed = await connection.ExecuteAsync(new CommandDefinition(sql,
+            new { Id = id, EntryId = entryId, ReadDay = entry.ReadOn?.DayNumber, entry.Pages.From, entry.Pages.To }, transaction,
+            cancellationToken: token));
+
+        return changed == 0
+            ? new ReadingWrite(ReadingWriteStatus.NotFound)
+            : new ReadingWrite(ReadingWriteStatus.Ok, await GetAsync(connection, transaction, userId, id, token));
+    }
+
+    public static async Task<ReadingWrite> DeleteEntryAsync(IDbConnection connection, IDbTransaction transaction, int userId, int id, int entryId,
+        CancellationToken token = default)
+    {
+        const string sql = """
+                           DELETE FROM "unshackled-word"."BookReadingEntries" e
+                           WHERE 1=1
+                               AND e."Id" = @EntryId
+                               AND e."ReadingId" = @Id
+                           """;
+
+        if (!await LockAsync(connection, transaction, userId, id, token)) return new ReadingWrite(ReadingWriteStatus.NotFound);
+        if ((await GetAsync(connection, transaction, userId, id, token))!.State != ReadingStates.Open)
+        {
+            return new ReadingWrite(ReadingWriteStatus.Closed);
+        }
+
+        var deleted = await connection.ExecuteAsync(
+            new CommandDefinition(sql, new { Id = id, EntryId = entryId }, transaction, cancellationToken: token));
+
+        return deleted == 0
+            ? new ReadingWrite(ReadingWriteStatus.NotFound)
+            : new ReadingWrite(ReadingWriteStatus.Ok, await GetAsync(connection, transaction, userId, id, token));
+    }
+
+    public static Task<IReadOnlyList<StoredReading>> ListAsync(IDbConnection connection, IDbTransaction? transaction, int userId, string? state,
         CancellationToken token = default) => QueryAsync(connection, transaction, userId, null, state, token);
 
-    public static async Task<ReadingResponse?> GetAsync(IDbConnection connection, IDbTransaction? transaction, int userId, int id,
+    public static async Task<StoredReading?> GetAsync(IDbConnection connection, IDbTransaction? transaction, int userId, int id,
         CancellationToken token = default) => (await QueryAsync(connection, transaction, userId, id, null, token)).SingleOrDefault();
 
     public static Task<BookReadingReference?> FindForBookAsync(IDbConnection connection, IDbTransaction? transaction, int userId, int bookId,
@@ -162,15 +247,6 @@ public sealed class ReadingRepository : IReadingRepository
     public static async Task<ReadingWrite> UpdateAsync(IDbConnection connection, IDbTransaction transaction, int userId, int id, ReadingChange change,
         string timeZone, DateTimeOffset now, CancellationToken token = default)
     {
-        const string lockReading = """
-                                   SELECT r."Id"
-                                   FROM "unshackled-word"."BookReadings" r
-                                   WHERE 1=1
-                                       AND r."Id" = @Id
-                                       AND r."UserId" = @UserId
-                                   FOR UPDATE
-                                   """;
-
         const string update = """
                               UPDATE "unshackled-word"."BookReadings" r
                               SET "FromPage" = @From
@@ -183,9 +259,7 @@ public sealed class ReadingRepository : IReadingRepository
                                   AND r."UserId" = @UserId
                               """;
 
-        var locked = await connection.QuerySingleOrDefaultAsync<int?>(
-            new CommandDefinition(lockReading, new { Id = id, UserId = userId }, transaction, cancellationToken: token));
-        if (locked is null) return new ReadingWrite(ReadingWriteStatus.NotFound);
+        if (!await LockAsync(connection, transaction, userId, id, token)) return new ReadingWrite(ReadingWriteStatus.NotFound);
 
         var before = (await GetAsync(connection, transaction, userId, id, token))!;
         var today = await TodayAsync(connection, transaction, timeZone, now, token);
@@ -227,6 +301,43 @@ public sealed class ReadingRepository : IReadingRepository
         return await connection.ExecuteAsync(new CommandDefinition(sql, new { Id = id, UserId = userId }, transaction, cancellationToken: token)) > 0;
     }
 
+    private async Task<ReadingWrite> InTransactionAsync(Func<IDbConnection, IDbTransaction, Task<ReadingWrite>> write, CancellationToken token)
+    {
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var transaction = connection.BeginTransaction();
+        var result = await write(connection, transaction);
+        if (result.Status == ReadingWriteStatus.Ok) transaction.Commit();
+
+        return result;
+    }
+
+    /// <summary>Locks the user's reading until the transaction ends, so that its state and range stay as checked.</summary>
+    private static async Task<bool> LockAsync(IDbConnection connection, IDbTransaction transaction, int userId, int id, CancellationToken token)
+    {
+        const string sql = """
+                           SELECT r."Id"
+                           FROM "unshackled-word"."BookReadings" r
+                           WHERE 1=1
+                               AND r."Id" = @Id
+                               AND r."UserId" = @UserId
+                           FOR UPDATE
+                           """;
+
+        return await connection.QuerySingleOrDefaultAsync<int?>(
+            new CommandDefinition(sql, new { Id = id, UserId = userId }, transaction, cancellationToken: token)) is not null;
+    }
+
+    private static async Task<ReadingWriteStatus> CheckEntryAsync(IDbConnection connection, IDbTransaction transaction, int userId, int id,
+        ReadingEntryData entry, string timeZone, DateTimeOffset now, CancellationToken token)
+    {
+        if (!await LockAsync(connection, transaction, userId, id, token)) return ReadingWriteStatus.NotFound;
+
+        var reading = (await GetAsync(connection, transaction, userId, id, token))!;
+        var current = new ReadingCurrent(new PageRange(reading.FromPage, reading.ToPage), reading.State, reading.ClosedOn);
+
+        return ReadingRules.Entry(current, entry, await TodayAsync(connection, transaction, timeZone, now, token));
+    }
+
     private static Task<int?> FindOpenAsync(IDbConnection connection, IDbTransaction? transaction, int userId, int bookId, CancellationToken token)
     {
         const string sql = """
@@ -242,7 +353,7 @@ public sealed class ReadingRepository : IReadingRepository
             new CommandDefinition(sql, new { UserId = userId, BookId = bookId }, transaction, cancellationToken: token));
     }
 
-    private static async Task<DateOnly> TodayAsync(IDbConnection connection, IDbTransaction transaction, string timeZone, DateTimeOffset now,
+    private static async Task<DateOnly> TodayAsync(IDbConnection connection, IDbTransaction? transaction, string timeZone, DateTimeOffset now,
         CancellationToken token)
     {
         const string sql = """
@@ -255,7 +366,7 @@ public sealed class ReadingRepository : IReadingRepository
             await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql, parameters, transaction, cancellationToken: token)));
     }
 
-    private static async Task<IReadOnlyList<ReadingResponse>> QueryAsync(IDbConnection connection, IDbTransaction? transaction, int userId, int? id,
+    private static async Task<IReadOnlyList<StoredReading>> QueryAsync(IDbConnection connection, IDbTransaction? transaction, int userId, int? id,
         string? state, CancellationToken token)
     {
         const string sql = """
@@ -301,6 +412,19 @@ public sealed class ReadingRepository : IReadingRepository
                                       , ba."Position"
                                """;
 
+        const string entries = """
+                               SELECT e."ReadingId"
+                                    , e."Id"
+                                    , (e."ReadOn" - DATE '0001-01-01')::int4 AS "ReadDay"
+                                    , e."FromPage"
+                                    , e."ToPage"
+                               FROM "unshackled-word"."BookReadingEntries" e
+                               WHERE 1=1
+                                   AND e."ReadingId" = ANY(@Ids)
+                               ORDER BY e."ReadingId"
+                                      , e."Id"
+                               """;
+
         var rows = (await connection.QueryAsync<ReadingRow>(
             new CommandDefinition(sql, new { UserId = userId, Id = id, State = state }, transaction, cancellationToken: token))).AsList();
         if (rows.Count == 0) return [];
@@ -309,9 +433,13 @@ public sealed class ReadingRepository : IReadingRepository
                 new CommandDefinition(authors, new { Ids = rows.Select(r => r.BookId).Distinct().ToArray() }, transaction, cancellationToken: token)))
             .ToLookup(a => a.BookId, a => new BookAuthorResponse(a.Id, a.LastName, a.FirstName, a.Note));
 
-        return rows.Select(r => new ReadingResponse(r.Id, r.State, r.FromPage, r.ToPage, Day(r.DueDay), Day(r.ClosedDay),
+        var read = (await connection.QueryAsync<EntryRow>(
+                new CommandDefinition(entries, new { Ids = rows.Select(r => r.Id).ToArray() }, transaction, cancellationToken: token)))
+            .ToLookup(e => e.ReadingId, e => new StoredEntry(e.Id, Day(e.ReadDay), e.FromPage, e.ToPage));
+
+        return rows.Select(r => new StoredReading(r.Id, r.State, r.FromPage, r.ToPage, Day(r.DueDay), Day(r.ClosedDay),
                 new DateTimeOffset(DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc)),
-                new ReadingBookResponse(r.BookId, r.Title, r.Subtitle, names[r.BookId].ToList(), r.FirstPage, r.LastPage)))
+                new ReadingBookResponse(r.BookId, r.Title, r.Subtitle, names[r.BookId].ToList(), r.FirstPage, r.LastPage), read[r.Id].ToList()))
             .ToList();
     }
 
@@ -331,6 +459,15 @@ public sealed class ReadingRepository : IReadingRepository
         public string? Subtitle { get; init; }
         public int FirstPage { get; init; }
         public int LastPage { get; init; }
+    }
+
+    private sealed record EntryRow
+    {
+        public int ReadingId { get; init; }
+        public int Id { get; init; }
+        public int? ReadDay { get; init; }
+        public int FromPage { get; init; }
+        public int ToPage { get; init; }
     }
 
     private sealed record AuthorRow

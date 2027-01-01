@@ -5,13 +5,17 @@ meta {
 }
 
 get {
-  url: {{url}}book-readings/1
+  url: {{url}}book-readings/1?timeZone=Europe/Berlin
   body: none
   auth: inherit
 }
 
+params:query {
+  timeZone: Europe/Berlin
+}
+
 docs {
-  Needs a login. 404 for an unknown or foreign reading.
+  Needs a login. timeZone is required. Numbers, entries and next page; 404 for an unknown or foreign reading.
 }
 
 settings {

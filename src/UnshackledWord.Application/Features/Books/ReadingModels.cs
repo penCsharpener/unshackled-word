@@ -35,8 +35,26 @@ public enum ReadingWriteStatus
     OutsideBook,
     Closed,
     OpenExists,
+    FutureDate,
 }
+
+/// <summary>A page range to record; a null day is "vorher gelesen".</summary>
+public sealed record ReadingEntryData(DateOnly? ReadOn, PageRange Pages);
+
+public sealed record StoredEntry(int Id, DateOnly? ReadOn, int FromPage, int ToPage);
+
+/// <summary>A reading as stored; <see cref="Entries"/> are in the order they were recorded.</summary>
+public sealed record StoredReading(
+    int Id,
+    string State,
+    int FromPage,
+    int ToPage,
+    DateOnly? DueDate,
+    DateOnly? ClosedOn,
+    DateTimeOffset CreatedAt,
+    ReadingBookResponse Book,
+    IReadOnlyList<StoredEntry> Entries);
 
 /// <param name="Reading">The stored reading after a create or update.</param>
 /// <param name="OpenId">The open reading of the book (<see cref="ReadingWriteStatus.OpenExists"/>).</param>
-public sealed record ReadingWrite(ReadingWriteStatus Status, ReadingResponse? Reading = null, int? OpenId = null);
+public sealed record ReadingWrite(ReadingWriteStatus Status, StoredReading? Reading = null, int? OpenId = null);

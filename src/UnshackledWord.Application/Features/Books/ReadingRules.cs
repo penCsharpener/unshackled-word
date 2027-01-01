@@ -31,6 +31,15 @@ public static class ReadingRules
         return connected && new PageRange(Math.Min(book.From, stored.From), Math.Max(book.To, stored.To)).Contains(wanted);
     }
 
+    /// <summary>Pages are recorded only while the reading is open, inside the reader's range and not after <paramref name="today"/>.</summary>
+    public static ReadingWriteStatus Entry(ReadingCurrent current, ReadingEntryData entry, DateOnly today)
+    {
+        if (current.State != ReadingStates.Open) return ReadingWriteStatus.Closed;
+        if (entry.ReadOn > today) return ReadingWriteStatus.FutureDate;
+
+        return entry.Pages.From <= entry.Pages.To && current.Pages.Contains(entry.Pages) ? ReadingWriteStatus.Ok : ReadingWriteStatus.OutsideBook;
+    }
+
     /// <summary>
     /// The range changes only while the reading is open. A change to another closed state closes it <paramref name="today"/>, an unchanged state keeps its
     /// day, and an open reading has none.

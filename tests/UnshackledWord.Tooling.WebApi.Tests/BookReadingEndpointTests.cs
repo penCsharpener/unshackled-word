@@ -52,7 +52,7 @@ public class BookReadingEndpointTests
         var update = Factory.Create<UpdateReading>(As(role), Readings());
         var delete = Factory.Create<DeleteReading>(As(role), Readings());
 
-        await get.HandleAsync(new ReadingIdRequest { Id = 3 }, Ct);
+        await get.HandleAsync(new GetReadingRequest { Id = 3, TimeZone = "Europe/Berlin" }, Ct);
         await update.HandleAsync(Change(), Ct);
         await delete.HandleAsync(new ReadingIdRequest { Id = 3 }, Ct);
 
@@ -70,7 +70,7 @@ public class BookReadingEndpointTests
     [InlineData(ReadingWriteStatus.OutsideBook, 400)]
     public async Task A_start_gets_its_status(ReadingWriteStatus result, int expected)
     {
-        var reading = new ReadingResponse(3, "open", 1, 10, null, null, DateTimeOffset.UnixEpoch, new ReadingBookResponse(1, "T", null, [], 1, 10));
+        var reading = new StoredReading(3, "open", 1, 10, null, null, DateTimeOffset.UnixEpoch, new ReadingBookResponse(1, "T", null, [], 1, 10), []);
         _repository.CreateAsync(default, default!, default!, default, default)
             .ReturnsForAnyArgs(new ReadingWrite(result, result == ReadingWriteStatus.Ok ? reading : null, 3));
         var endpoint = Factory.Create<CreateReading>(As(null), Readings());

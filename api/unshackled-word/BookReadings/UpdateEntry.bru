@@ -1,0 +1,28 @@
+meta {
+  name: UpdateEntry
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{url}}book-readings/1/entries/1
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "fromPage": 41,
+    "toPage": 60,
+    "readOn": "2027-01-07",
+    "timeZone": "Europe/Berlin"
+  }
+}
+
+docs {
+  Needs a login. Replaces the entry; same body and refusals as CreateEntry.
+}
+
+settings {
+  encodeUrl: true
+}
