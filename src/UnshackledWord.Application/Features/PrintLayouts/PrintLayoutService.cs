@@ -1,4 +1,5 @@
 using UnshackledWord.Domain.Models.PrintLayouts;
+using UnshackledWord.Domain.Models.Publications;
 using UnshackledWord.Domain.WebApi.PrintLayouts;
 
 namespace UnshackledWord.Application.Features.PrintLayouts;

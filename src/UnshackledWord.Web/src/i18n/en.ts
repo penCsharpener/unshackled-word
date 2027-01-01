@@ -3533,6 +3533,9 @@ export const en: Translation = {
         print_layout_proposal_rejected: "Page suggestion rejected",
         color_layer_hidden: "Colour layer hidden",
         color_layer_unhidden: "Colour layer shown again",
+        library_entry_updated: "Library entry changed",
+        library_entry_deleted: "Library entry deleted",
+        library_entry_merged: "Library entries merged",
       },
       section: {
         title: "Log",

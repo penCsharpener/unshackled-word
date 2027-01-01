@@ -17,3 +17,5 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 ## Status (2027-01-01)
 
 Approved by the maintainer (2027-01-01), including the component `CreatablePicker`. The form is one page with the three sections ISBN, book, pages (variant A of the click dummy). Implementation started.
+
+- 0047.1 done (0.32.0). `Isbn` now lives in `Domain/Models/Publications`. `CreatedByUserId` is required in the library tables. Left to the services: year range, at least one author, entries inside the range of their reading.

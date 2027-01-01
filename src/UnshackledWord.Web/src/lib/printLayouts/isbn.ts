@@ -1,4 +1,4 @@
-// The same rules as `Domain/Models/PrintLayouts/Isbn.cs`, for the feedback at the field; the server decides.
+// The same rules as `Domain/Models/Publications/Isbn.cs`, for the feedback at the field; the server decides.
 
 export type IsbnCheck = { isbn13: string } | { error: "format" | "checkDigit" };
 

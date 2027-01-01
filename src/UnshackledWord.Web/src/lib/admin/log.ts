@@ -35,6 +35,9 @@ export const ADMIN_ACTIONS = [
   "print_layout_proposal_rejected",
   "color_layer_hidden",
   "color_layer_unhidden",
+  "library_entry_updated",
+  "library_entry_deleted",
+  "library_entry_merged",
 ] as const;
 
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];

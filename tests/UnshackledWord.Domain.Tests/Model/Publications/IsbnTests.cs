@@ -1,6 +1,6 @@
-using UnshackledWord.Domain.Models.PrintLayouts;
+using UnshackledWord.Domain.Models.Publications;
 
-namespace UnshackledWord.Domain.Tests.Model.PrintLayouts;
+namespace UnshackledWord.Domain.Tests.Model.Publications;
 
 public class IsbnTests
 {

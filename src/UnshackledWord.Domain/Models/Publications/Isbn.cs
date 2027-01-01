@@ -1,4 +1,4 @@
-namespace UnshackledWord.Domain.Models.PrintLayouts;
+namespace UnshackledWord.Domain.Models.Publications;
 
 public enum IsbnError
 {
@@ -10,7 +10,7 @@ public enum IsbnError
     CheckDigit,
 }
 
-/// <summary>ISBN input of a printed edition (roadmap 0040.8): ISBN-10 or ISBN-13, hyphens and spaces allowed, stored as 13 digits.</summary>
+/// <summary>ISBN input of a printed edition (roadmap 0040.8) or a library book (roadmap 0047): ISBN-10 or ISBN-13, hyphens and spaces allowed, stored as 13 digits.</summary>
 public static class Isbn
 {
     public static IsbnError TryNormalize(string? input, out string isbn13)

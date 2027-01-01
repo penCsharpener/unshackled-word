@@ -3580,6 +3580,9 @@ export const de = {
         print_layout_proposal_rejected: "Seitenvorschlag abgelehnt",
         color_layer_hidden: "Farbebene ausgeblendet",
         color_layer_unhidden: "Farbebene wieder eingeblendet",
+        library_entry_updated: "Bibliothekseintrag geändert",
+        library_entry_deleted: "Bibliothekseintrag gelöscht",
+        library_entry_merged: "Bibliothekseinträge zusammengeführt",
       },
       section: {
         title: "Protokoll",
