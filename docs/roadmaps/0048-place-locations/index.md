@@ -13,11 +13,11 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 | [07-tasks.md](07-tasks.md) | Task table |
 | [08-risks.md](08-risks.md) | Risks worth naming before starting |
 | [09-open-questions.md](09-open-questions.md) | Questions for the maintainer |
-| [10-hand-check.md](10-hand-check.md) | 60 matches for the maintainer to tick (task 0048.2) |
+| [10-hand-check.md](10-hand-check.md) | 60 checked matches (task 0048.2) |
 
 ## Status (2027-01-02)
 
-Done: all rows except 0048.2 (0.33.0 to 0.33.9). **0048.2 is open:** the list in [10](10-hand-check.md) waits for the maintainer's ticks. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap; the three components.
+Done: all rows (0.33.0 to 0.33.11). 0048.2 closed: the maintainer accepted the AI pre-check of the list in [10](10-hand-check.md) (58 ok, 2 unclear) and left the matching rule unchanged. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap; the three components.
 
 ### Found in the review (0048.6)
 
