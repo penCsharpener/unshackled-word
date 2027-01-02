@@ -37,7 +37,7 @@ public class SeedCatalogTests
     [Fact]
     public void Step_lexicon_counts_the_person_and_place_tables_it_fills() =>
         SeedCatalog.Find("step-lexicon")!.Tables.Select(t => t.Name)
-            .ShouldBe(["StepPersonLexicon", "StepPersonLexiconRelations", "StepPlaceLexicon", "StepOtherLexicon"]);
+            .ShouldBe(["StepPersonLexicon", "StepPersonLexiconRelations", "StepPlaceLexicon", "StepOtherLexicon", "StepNameForms"]);
 
     [Fact]
     public void Step_steps_are_downloads_from_github_with_a_library_runner()

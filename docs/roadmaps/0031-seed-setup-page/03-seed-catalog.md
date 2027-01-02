@@ -38,7 +38,7 @@ The exact table list per runner is confirmed when the runner moves (0031.4/0031.
 | step | `step-text` | `StepDataBibleTextImporter` | `StepGreekWords` 142,095, `StepHebrewWords` 305,648, `StepGreekWordEditions` 1,100,328 (`GreekEditions` 22 is filled by migration 0047 and not a table of the step, or an empty database would show it amber) | books |
 | step | `step-strongs` | `StepDataStrongsImporter` | `StepUnifiedStrongs` 22,808 (21,378 before the 0022.1b parser fix) | step-text |
 | step | `step-morphology` | `StepDataMorphologyImporter` | `StepGreekMorphology` 1,644, `StepHebrewMorphology` 921 | step-text |
-| step | `step-lexicon` | `StepDataLexiconImporter` | `StepPersonLexicon`, `StepPersonLexiconRelations`, `StepPlaceLexicon`, `StepOtherLexicon` (`StepStrongsLexicon` comes from `step-strongs`) | step-strongs |
+| step | `step-lexicon` | `StepDataLexiconImporter` | `StepPersonLexicon`, `StepPersonLexiconRelations`, `StepPlaceLexicon`, `StepOtherLexicon`, `StepNameForms` (`StepStrongsLexicon` comes from `step-strongs`) | step-strongs |
 | step | `step-relationship` | `StepDataRelationshipImporter` | `StepHebrewWordsNormalized` 38,521, `StepHebrewWordsNormalizedToHebrewWords` 540,463 | step-text |
 | step | `step-strongs-text` | `StepStrongsImport` | `StepStrongsToText` 682,558 | step-text, elb1871-text |
 | other | `morphology` | `MorphologySeedRunner` | `Elb1871Morphology` 721,542 | elb1871-text |

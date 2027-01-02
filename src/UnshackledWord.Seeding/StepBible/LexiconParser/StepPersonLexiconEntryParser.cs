@@ -55,6 +55,11 @@ public sealed class StepPersonLexiconEntryParser : IStepLexiconParserStrategy<IL
 
     private void ProcessNamed(PersonRecord entry, string[] parts)
     {
+        if (NameForms.StrongsOf(parts) is { } strongs)
+        {
+            entry.FormStrongs.Add(strongs);
+        }
+
         if (entry.OriginalSpelling is not null || parts.Length < 5)
         {
             return;

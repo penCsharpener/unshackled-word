@@ -9,6 +9,7 @@ public sealed class PlaceRecord : ILexiconEntry<BibleEntity>
     public string? PalOpenMapsLink { get; set; }
     public string? Note { get; set; }
     public string? Type { get; set; }
+    public List<string> FormStrongs { get; } = [];
     public string? OriginalSpelling { get; set; }
     public BibleReference[] References { get; set; } = default!;
     public string StepBibleLink { get; set; } = default!;

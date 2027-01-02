@@ -12,6 +12,7 @@ public class PersonRecord : ILexiconEntry<BibleEntity>
     public string? Tribe { get; set; }
     public string? Note { get; set; }
     public string? Gender { get; set; }
+    public List<string> FormStrongs { get; } = [];
     public string? OriginalSpelling { get; set; }
     public BibleReference[] References { get; set; } = default!;
 

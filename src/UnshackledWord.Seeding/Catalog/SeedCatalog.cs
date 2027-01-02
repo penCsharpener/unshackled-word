@@ -56,7 +56,7 @@ public static class SeedCatalog
         Step("step-text", SetupGroups.Step, SetupSources.Download, typeof(StepDataBibleTextImporter), ["books"], ["StepGreekWords", "StepHebrewWords", "StepGreekWordEditions"], sourceHost: StepHost, wired: true),
         Step("step-strongs", SetupGroups.Step, SetupSources.Download, typeof(StepDataStrongsImporter), ["step-text"], ["StepUnifiedStrongs"], sourceHost: StepHost, wired: true),
         Step("step-morphology", SetupGroups.Step, SetupSources.Download, typeof(StepDataMorphologyImporter), ["step-text"], ["StepGreekMorphology", "StepHebrewMorphology"], sourceHost: StepHost, wired: true),
-        Step("step-lexicon", SetupGroups.Step, SetupSources.Download, typeof(StepDataLexiconImporter), ["step-strongs"], ["StepPersonLexicon", "StepPersonLexiconRelations", "StepPlaceLexicon", "StepOtherLexicon"], sourceHost: StepHost, wired: true),
+        Step("step-lexicon", SetupGroups.Step, SetupSources.Download, typeof(StepDataLexiconImporter), ["step-strongs"], ["StepPersonLexicon", "StepPersonLexiconRelations", "StepPlaceLexicon", "StepOtherLexicon", "StepNameForms"], sourceHost: StepHost, wired: true),
         Step("step-relationship", SetupGroups.Step, SetupSources.Download, typeof(StepDataRelationshipImporter), ["step-text"], ["StepHebrewWordsNormalized", "StepHebrewWordsNormalizedToHebrewWords"], sourceHost: StepHost, wired: true),
         // after the Hebrew normalization above: the Old Testament tokens come from StepHebrewWordsNormalized (roadmap 0027.2)
         Step("verse-similarity", SetupGroups.Derived, SetupSources.Assets, typeof(VerseSimilarityRunner), ["step-relationship"], ["VerseSimilarities"], wired: true),

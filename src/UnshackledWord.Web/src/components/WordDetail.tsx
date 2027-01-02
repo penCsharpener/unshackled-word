@@ -8,6 +8,7 @@ import type {
   GetWordDetailResponse,
   MappingProvenance,
   MappingStatus,
+  NamedEntity,
   OriginalLanguage,
   OriginalReading,
   ReadingEditions,
@@ -197,6 +198,18 @@ function ReadingEditionsSection({ editions }: { editions: ReadingEditions }) {
   return <EditionList editions={editions} catalog={catalog} />;
 }
 
+function EntityLine({ entity }: { entity: NamedEntity }) {
+  const { t } = useTranslation();
+  return (
+    <p className="mt-2 text-sm">
+      <span className="text-fg-muted">{t(`bible.wordDetail.entity.${entity.kind}`)}: </span>
+      <span lang="en">
+        {entity.name}, {entity.brief}
+      </span>
+    </p>
+  );
+}
+
 /** What only some readings have: word part, shared original, person or place, morphemes, editions. */
 function ReadingExtras({
   reading,
@@ -219,16 +232,7 @@ function ReadingExtras({
           {t("bible.wordDetail.sharedWith", { words: sharedWith.join(", ") })}
         </p>
       )}
-      {reading.entity && (
-        <p className="mt-2 text-sm">
-          <span className="text-fg-muted">
-            {t(`bible.wordDetail.entity.${reading.entity.kind}`)}:{" "}
-          </span>
-          <span lang="en">
-            {reading.entity.name}, {reading.entity.brief}
-          </span>
-        </p>
-      )}
+      {reading.entity && <EntityLine entity={reading.entity} />}
       {reading.morphemes && reading.morphemes.length > 0 && (
         <div className="mt-3 text-sm">
           <h3 className="text-fg-muted">{t("bible.wordDetail.field.morphemes")}</h3>
@@ -496,6 +500,7 @@ export function WordDetail({
             </p>
           )}
           {first && <ReadingMeaning reading={first} compact={!full} />}
+          {!full && first?.entity && <EntityLine entity={first.entity} />}
           {full && first?.lxx && <LxxEquivalentLine {...first.lxx} />}
           {speaker && <SpeakerLine speaker={speaker} />}
           {colorTags}

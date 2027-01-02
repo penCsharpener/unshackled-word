@@ -251,26 +251,46 @@ public sealed class WordDetailRepository : IWordDetailRepository
 
     public async Task<NamedEntityRow?> GetNamedEntityAsync(string strongs, CancellationToken token = default)
     {
+        // The main number of a lexicon entry wins (person before place). Otherwise the number must be a form of exactly one
+        // entry: first as written, else, for a number without a letter, with any letter. Anything ambiguous shows nothing.
         const string sql = """
-                           (SELECT 'person' "Kind"
-                                 , spl."Name"
-                                 , spl."Brief"
-                            FROM "unshackled-word"."StepPersonLexicon" spl
-                            WHERE 1=1
-                                AND UPPER(spl."Strongs") = UPPER(@Strongs)
-                                AND spl."Brief" <> ''
-                            ORDER BY spl."Id"
-                            LIMIT 1)
-                           UNION ALL
-                           (SELECT 'place' "Kind"
-                                 , spl."Name"
-                                 , spl."Brief"
-                            FROM "unshackled-word"."StepPlaceLexicon" spl
-                            WHERE 1=1
-                                AND UPPER(spl."Strongs") = UPPER(@Strongs)
-                                AND spl."Brief" <> ''
-                            ORDER BY spl."Id"
-                            LIMIT 1)
+                           WITH "Entries" AS (
+                               SELECT 'person' "Kind", spl."Id", spl."Strongs", spl."Name", spl."Brief"
+                               FROM "unshackled-word"."StepPersonLexicon" spl
+                               UNION ALL
+                               SELECT 'place' "Kind", spl."Id", spl."Strongs", spl."Name", spl."Brief"
+                               FROM "unshackled-word"."StepPlaceLexicon" spl
+                           ),
+                           "Forms" AS (
+                               SELECT f."Kind"
+                                    , f."LexiconId"
+                                    , CASE WHEN UPPER(f."Strongs") = UPPER(@Strongs) THEN 1 ELSE 2 END "Rank"
+                               FROM "unshackled-word"."StepNameForms" f
+                               WHERE 1=1
+                                   AND (UPPER(f."Strongs") = UPPER(@Strongs)
+                                        OR regexp_replace(UPPER(f."Strongs"), '[A-Z]$', '') = UPPER(@Strongs))
+                           ),
+                           "Best" AS (
+                               SELECT DISTINCT "Kind", "LexiconId"
+                               FROM "Forms"
+                               WHERE "Rank" = (SELECT MIN("Rank") FROM "Forms")
+                           )
+                           SELECT x."Kind", x."Name", x."Brief"
+                           FROM (
+                               SELECT 1 "Priority", e."Kind", e."Id", e."Name", e."Brief"
+                               FROM "Entries" e
+                               WHERE 1=1
+                                   AND UPPER(e."Strongs") = UPPER(@Strongs)
+                               UNION ALL
+                               SELECT 2 "Priority", e."Kind", e."Id", e."Name", e."Brief"
+                               FROM "Best" b
+                               JOIN "Entries" e ON e."Kind" = b."Kind" AND e."Id" = b."LexiconId"
+                               WHERE 1=1
+                                   AND (SELECT COUNT(*) FROM "Best") = 1
+                           ) x
+                           WHERE 1=1
+                               AND x."Brief" <> ''
+                           ORDER BY x."Priority", x."Kind", x."Id"
                            LIMIT 1
                            """;
 

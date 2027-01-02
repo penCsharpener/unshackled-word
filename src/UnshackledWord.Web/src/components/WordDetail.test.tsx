@@ -432,6 +432,17 @@ describe("WordDetail", () => {
       expect(screen.queryByText(/STEPBible/)).toBeNull();
     });
 
+    it("names the person or place in the summary too, once", () => {
+      const [first] = full.readings;
+      if (!first) throw new Error("no reading");
+      const entity = { kind: "person" as const, name: "Sample", brief: "Sample brief." };
+      for (const view of ["summary", "full"] as const) {
+        setup({ detail: { ...full, readings: [{ ...first, entity }] }, view });
+        expect(screen.getAllByText("Person:")).toHaveLength(1);
+        cleanup();
+      }
+    });
+
     it("shows the Septuagint words after the form, in every reading but not in the summary (roadmap 0043.4f)", () => {
       const lxx = { source: "macula" as const, items: [{ greek: "ἀρχῇ", strongs: "G0746" }] };
       const [first] = full.readings;

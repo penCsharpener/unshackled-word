@@ -32,7 +32,9 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
         var placeCount = await _repo.CountPlacesByFilterAsync(new(), token);
         var otherCount = await _repo.CountOthersByFilterAsync(new(), token);
 
-        if (personCount > 0 && relationCount > 0 && placeCount > 0 && otherCount > 0)
+        var formCount = await _repo.CountNameFormsAsync(token);
+
+        if (personCount > 0 && relationCount > 0 && placeCount > 0 && otherCount > 0 && formCount > 0)
         {
             return;
         }
@@ -50,6 +52,7 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
         }
 
         var persons = entities.OfType<PersonRecord>().ToDbo().EnumerateWithIds().ToArray();
+        var places = entities.OfType<PlaceRecord>().ToDbo().EnumerateWithIds().ToArray();
 
         if (personCount == 0)
         {
@@ -78,12 +81,19 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
 
         if (placeCount == 0)
         {
-            var places = entities.OfType<PlaceRecord>().ToDbo().EnumerateWithIds().ToArray();
             await _repo.BulkInsertAsync(places, token);
         }
         else
         {
             _logger.LogInformation("Step place data already imported... {count} rows", placeCount);
+        }
+
+        if (formCount == 0)
+        {
+            // the ids are positions in the file, so they match rows of an earlier import of the same file
+            var forms = Forms("person", entities.OfType<PersonRecord>().Select(p => p.FormStrongs))
+                .Concat(Forms("place", entities.OfType<PlaceRecord>().Select(p => p.FormStrongs)));
+            await _repo.BulkInsertAsync(forms.ToArray(), token);
         }
 
         if (otherCount == 0)
@@ -96,6 +106,9 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
             _logger.LogInformation("Step other data already imported... {count} rows", otherCount);
         }
     }
+
+    private static IEnumerable<StepNameFormDbo> Forms(string kind, IEnumerable<List<string>> entries) =>
+        entries.SelectMany((strongs, index) => strongs.Distinct().Select(x => new StepNameFormDbo { Kind = kind, LexiconId = index + 1, Strongs = x }));
 
     private IEnumerable<ILexiconEntry<BibleEntity>> GetEntitiesFromFile(IEnumerable<string> lines)
     {

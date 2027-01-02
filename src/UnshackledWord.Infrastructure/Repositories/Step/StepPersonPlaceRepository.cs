@@ -60,6 +60,40 @@ public sealed class StepPersonPlaceRepository : IStepPersonPlaceRepository
         return await _dbReader.ExecuteScalarAsync<int>(sql, filter);
     }
 
+    public async Task<int> CountNameFormsAsync(CancellationToken token = default)
+    {
+        var sql = $"""
+                   SELECT COUNT(*)
+                   FROM {StepNameFormDbo.DbName}
+                   """;
+
+        return await _dbReader.ExecuteScalarAsync<int>(sql);
+    }
+
+    public async Task BulkInsertAsync(StepNameFormDbo[] entries, CancellationToken token = default)
+    {
+        if (entries.Length == 0)
+        {
+            return;
+        }
+
+        var parameters = new
+        {
+            Kind = entries.Select(e => e.Kind).ToList(),
+            LexiconId = entries.Select(e => e.LexiconId).ToList(),
+            Strongs = entries.Select(e => e.Strongs).ToList(),
+        };
+
+        var sql = $"""
+                   INSERT INTO {StepNameFormDbo.DbName} ("Kind", "LexiconId", "Strongs")
+                   SELECT *
+                   FROM UNNEST(@Kind, @LexiconId, @Strongs)
+                   ON CONFLICT DO NOTHING;
+                   """;
+
+        await _dbWriter.WriteAsync(sql, parameters);
+    }
+
     public async Task BulkInsertAsync(StepPersonLexiconDbo[] entries, CancellationToken token = default)
     {
         if (entries.Length == 0)

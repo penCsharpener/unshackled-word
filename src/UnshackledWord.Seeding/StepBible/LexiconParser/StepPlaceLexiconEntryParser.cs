@@ -66,6 +66,11 @@ public sealed class StepPlaceLexiconEntryParser : IStepLexiconParserStrategy<ILe
 
     private void ProcessNamed(PlaceRecord entry, string[] parts)
     {
+        if (NameForms.StrongsOf(parts) is { } strongs)
+        {
+            entry.FormStrongs.Add(strongs);
+        }
+
         if (entry.OriginalSpelling is not null || parts.Length < 5)
         {
             return;
