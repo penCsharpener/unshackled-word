@@ -1,0 +1,32 @@
+# 0048 · Data model and API
+
+## Tables (migration 0096)
+
+```
+GeoPlaces  --<  GeoPlaceCandidates
+    |
+    +------<  GeoPlaceVerses  -->  StepPlaceLexicon."Strongs"
+GeoImports (one row per import)
+```
+
+- `GeoPlaces`: `Id` varchar(10) PK (dataset id, such as `aea17b7`), `Name`, `UrlSlug`, `Type`, `Certainty` (`secure`, `disputed`, `unknown`), `ModernName`, `Longitude`, `Latitude`, `PointKind` (`point`, `settlement`, `center`, `region`), `RadiusMeters`. Check constraint: coordinates are set only when `Certainty` is `secure`.
+- `GeoPlaceCandidates`: `GeoPlaceId`, `Position`, `ModernName`, `Score`. No coordinates.
+- `GeoPlaceVerses`: `StepStrongs` varchar(20), `HebRefId` (reader counting), `GeoPlaceId`, `LxxRefId` (English counting). Primary key `StepStrongs`, `HebRefId`, `LxxRefId`; index on `HebRefId`. An English verse that spans two reader verses gives two rows.
+- `GeoImports`: `Commit`, `ImportedAt`, number of matches and count per skip reason.
+
+`StepStrongs` has no foreign key, because a new STEP import replaces the lexicon rows. Only places with a match are stored: about 1,014 places and 6,860 verse rows. A place whose point was dropped for its OpenStreetMap origin is stored as `unknown` with `ModernName`, so the reader still gets the name.
+
+## Import step `place-locations`
+
+- `SetupGroups.Other`, `SetupSources.Download`, depends on `step-lexicon` and the step that fills `BibleVerseCountingMapping`, re-runnable. Settings: repository and full commit hash, as for `Speakers`.
+- Downloads to `temp/SeedData/Geocoding`, and reads the cached STEP file for the name column and all references. If the STEP file is missing, the step fails with the name of the step to run first.
+- Pure classes without IO, so they can be tested: dataset reader, `PlaceMatcher`, `LocationCertainty`.
+- The dataset is untrusted input: unknown enum values, coordinates out of range and broken lines are logged and skipped. Its description fields contain markup and are not imported.
+- All rows are replaced in one transaction. An import that matches fewer than 5,500 pairs is rejected and keeps the old rows.
+- Skip check: same dataset commit and same hash of the STEP file.
+
+## API
+
+- Word detail: `entity` gets an optional `location` `{ certainty, modernName, longitude, latitude, pointKind, radiusMeters, candidates[], sourceUrl }`. Looked up by the place's Strong's number and the verse of the word. Absent without a match, and when two dataset places fall on one reader verse.
+- `GET api/bible/{bookId}/{chapter}/places`: public, one entry per dataset place of the chapter with its verse numbers in reader counting and the same `location` object. The final path follows the neighbouring chapter endpoints.
+- `sourceUrl` is `https://www.openbible.info/geo/ancient/{id}/{slug}`, built on the server from checked values.
