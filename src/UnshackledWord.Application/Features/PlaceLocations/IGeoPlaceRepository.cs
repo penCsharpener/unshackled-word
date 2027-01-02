@@ -33,6 +33,9 @@ public sealed record GeoPlaceCandidate(string GeoPlaceId, int Position, string M
 /// <summary>One row of <c>GeoPlaceVerses</c>.</summary>
 public sealed record GeoPlaceVerse(string StepStrongs, int HebRefId, int LxxRefId, string GeoPlaceId);
 
+/// <summary>The dataset places of a range of verses, with the verses of that range only.</summary>
+public sealed record GeoPlaceRows(IReadOnlyList<GeoPlace> Places, IReadOnlyList<GeoPlaceCandidate> Candidates, IReadOnlyList<GeoPlaceVerse> Verses);
+
 /// <summary>What an import was made from; an import with the same key would give the same rows.</summary>
 public sealed record GeoImportKey(string Commit, string StepFileHash, int RuleVersion);
 
@@ -58,4 +61,7 @@ public interface IGeoPlaceRepository
 
     /// <summary>The proposed locations of a dataset place, best first.</summary>
     Task<IReadOnlyList<GeoPlaceCandidate>> GetCandidatesAsync(string geoPlaceId, CancellationToken token = default);
+
+    /// <summary>All places from one verse to another (reader counting, both included).</summary>
+    Task<GeoPlaceRows> GetPlacesOfRangeAsync(int fromHebRefId, int toHebRefId, CancellationToken token = default);
 }

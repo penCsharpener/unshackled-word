@@ -1,0 +1,21 @@
+meta {
+  name: GetPlacesChapter
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}places/chapter/:bookId/:chapter
+  body: none
+  auth: none
+}
+
+params:path {
+  bookId: 44
+  chapter: 13
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

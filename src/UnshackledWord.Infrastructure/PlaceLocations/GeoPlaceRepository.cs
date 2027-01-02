@@ -171,4 +171,52 @@ public sealed class GeoPlaceRepository : IGeoPlaceRepository
         var rows = await connection.QueryAsync<GeoPlaceCandidate>(new CommandDefinition(sql, new { GeoPlaceId = geoPlaceId }, cancellationToken: token));
         return rows.AsList();
     }
+
+    public async Task<GeoPlaceRows> GetPlacesOfRangeAsync(int fromHebRefId, int toHebRefId, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT p."Id"
+                                , p."Name"
+                                , p."UrlSlug"
+                                , p."Type"
+                                , p."Certainty"
+                                , p."ModernName"
+                                , p."Longitude"
+                                , p."Latitude"
+                                , p."PointKind"
+                                , p."RadiusMeters"
+                           FROM "unshackled-word"."GeoPlaces" p
+                           WHERE 1=1
+                               AND p."Id" IN (SELECT v."GeoPlaceId"
+                                              FROM "unshackled-word"."GeoPlaceVerses" v
+                                              WHERE 1=1
+                                                  AND v."HebRefId" BETWEEN @From AND @To);
+
+                           SELECT c."GeoPlaceId"
+                                , c."Position"
+                                , c."ModernName"
+                                , c."Score"
+                           FROM "unshackled-word"."GeoPlaceCandidates" c
+                           WHERE 1=1
+                               AND c."GeoPlaceId" IN (SELECT v."GeoPlaceId"
+                                                      FROM "unshackled-word"."GeoPlaceVerses" v
+                                                      WHERE 1=1
+                                                          AND v."HebRefId" BETWEEN @From AND @To);
+
+                           SELECT v."StepStrongs"
+                                , v."HebRefId"
+                                , v."LxxRefId"
+                                , v."GeoPlaceId"
+                           FROM "unshackled-word"."GeoPlaceVerses" v
+                           WHERE 1=1
+                               AND v."HebRefId" BETWEEN @From AND @To;
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        using var reader = await connection.QueryMultipleAsync(new CommandDefinition(sql, new { From = fromHebRefId, To = toHebRefId }, cancellationToken: token));
+        var places = (await reader.ReadAsync<GeoPlace>()).AsList();
+        var candidates = (await reader.ReadAsync<GeoPlaceCandidate>()).AsList();
+        var verses = (await reader.ReadAsync<GeoPlaceVerse>()).AsList();
+        return new GeoPlaceRows(places, candidates, verses);
+    }
 }

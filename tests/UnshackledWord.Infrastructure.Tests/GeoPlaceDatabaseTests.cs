@@ -73,6 +73,24 @@ public class GeoPlaceDatabaseTests
         (await repository.GetCandidatesAsync(row.Value.GeoPlaceId, token)).ShouldNotBeEmpty();
     }
 
+    // Roadmap 0048.5. Genesis 32 starts one verse earlier in Hebrew: Mahanaim stands in 32:2 in English and in 32:3 for the reader.
+    [Theory]
+    [InlineData(6, 15, "Jerusalem", new[] { 8, 63 })]
+    [InlineData(1, 32, "Mahanaim", new[] { 3 })]
+    public async Task A_chapter_comes_with_its_verses_in_reader_counting(int book, int chapter, string name, int[] verses)
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+        var token = TestContext.Current.CancellationToken;
+        var repository = new GeoPlaceRepository(Factory(connectionString, token));
+        Assert.SkipWhen(await repository.GetLastImportAsync(token) is null, "No place locations are imported.");
+
+        var response = await new PlacesChapterService(repository).GetChapterAsync(book, chapter, token);
+
+        response!.Places.ShouldAllBe(p => p.Verses.Count > 0);
+        response.Places.Single(p => p.Name == name).Verses.ShouldBe(verses);
+    }
+
     private static IDbConnectionFactory Factory(string connectionString, CancellationToken token)
     {
         var factory = Substitute.For<IDbConnectionFactory>();

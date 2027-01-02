@@ -28,5 +28,5 @@ GeoImports (one row per import)
 ## API
 
 - Word detail: `entity` gets an optional `location` `{ certainty, modernName, longitude, latitude, pointKind, radiusMeters, candidates[], sourceUrl }`. Looked up by the Strong's number of the place's lexicon entry and the verse of the word. Absent without a match, and when two dataset places fall on one reader verse. `candidates` holds `{ modernName, score }`, best first, and is empty for a secure place.
-- `GET api/bible/{bookId}/{chapter}/places`: public, one entry per dataset place of the chapter with its verse numbers in reader counting and the same `location` object. The final path follows the neighbouring chapter endpoints.
+- `GET api/places/chapter/{bibleBookId}/{chapter}` (path as for `speakers/chapter`): public, one entry per dataset place of the chapter with `id`, `name`, its verse numbers in reader counting and the same `location` object, in the order of the first verse. The dataset numbers places of one name ("Gilead 1"); the number stays only when the chapter has several of them ("Antioch 1", "Antioch 2" in Acts 13). 404 for a book outside 1 to 66, 400 for a chapter the book does not have.
 - `sourceUrl` is `https://www.openbible.info/geo/ancient/{id}/{slug}`, built on the server from checked values.

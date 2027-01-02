@@ -50,6 +50,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWordDetailService, WordDetailService>();
         // Locations of Bible places (roadmap 0048)
         services.AddScoped<UnshackledWord.Application.Features.PlaceLocations.IGeoPlaceRepository, UnshackledWord.Infrastructure.PlaceLocations.GeoPlaceRepository>();
+        services.AddScoped<UnshackledWord.Application.Features.PlaceLocations.IPlacesChapterService, UnshackledWord.Application.Features.PlaceLocations.PlacesChapterService>();
         services.AddScoped<IGreekEditionRepository, GreekEditionRepository>();
         services.AddScoped<IGreekEditionService, GreekEditionService>();
         services.AddScoped<IVerseMappingService, VerseMappingService>();
