@@ -54,16 +54,22 @@ public sealed class StepOtherLexiconEntryParser : IStepLexiconParserStrategy<ILe
 
     private void ProcessNamed(OtherRecord entry, string[] parts)
     {
+        if (entry.OriginalSpelling is not null || parts.Length < 5)
+        {
+            return;
+        }
+
         var hebParts = parts[2].Split('=', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         entry.OriginalSpelling = hebParts.Length > 1 ? hebParts[1] : null;
-        entry.StepBibleLink = parts.Length > 4 ? parts[4] : null;
-        entry.References = parts.Length > 5 ? parts[5].ParseBibleReferences().Distinct().ToArray() : null;
+        entry.StepBibleLink = "";
+        entry.References = parts[4].ParseBibleReferences().Distinct().ToArray();
     }
 
     private void ProcessFirstLine(OtherRecord entry, string[] parts)
     {
         entry.Entity = ParsePerson(parts[0])!;
         entry.Note = parts.Length > 7 ? parts[7].Trim('#') : null;
+        entry.Type = parts.Length > 8 ? parts[8] : null;
     }
 
     private BibleEntity ParsePerson(string personText)

@@ -18,19 +18,19 @@ public sealed class StepPlaceLexiconEntryParser : IStepLexiconParserStrategy<ILe
 
             if (type == LineType.Brief)
             {
-                entry.Brief = line.Replace("@Brief= ", "").Trim();
+                entry.Brief = line.Replace("@Brief=", "").Trim();
                 continue;
             }
 
             if (type == LineType.Short)
             {
-                entry.Short = line.Replace("@Short= ", "").Trim();
+                entry.Short = line.Replace("@Short=", "").Trim();
                 continue;
             }
 
             if (type == LineType.Article)
             {
-                entry.Article = line.Replace("@Article= ", "").Trim();
+                entry.Article = line.Replace("@Article=", "").Trim();
                 continue;
             }
 
@@ -66,10 +66,15 @@ public sealed class StepPlaceLexiconEntryParser : IStepLexiconParserStrategy<ILe
 
     private void ProcessNamed(PlaceRecord entry, string[] parts)
     {
+        if (entry.OriginalSpelling is not null || parts.Length < 5)
+        {
+            return;
+        }
+
         var hebParts = parts[2].Split('=', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         entry.OriginalSpelling = hebParts.Length > 1 ? hebParts[1] : null;
-        entry.StepBibleLink = parts.Length > 4 ? parts[4] : null;
-        entry.References = parts.Length > 5 ? parts[5].ParseBibleReferences().Distinct().ToArray() : null;
+        entry.StepBibleLink = "";
+        entry.References = parts[4].ParseBibleReferences().Distinct().ToArray();
     }
 
     private BibleEntity ParsePlace(string placeText)

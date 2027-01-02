@@ -21,9 +21,9 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
         _factory = new StepLexiconStrategyFactory();
     }
 
-    private const string PersonSeparator = "========== PERSON(s)";
-    private const string PlaceSeparator = "$========== PLACE";
-    private const string OtherSeparator = "$========== OTHER";
+    // every record starts with "$========== KIND" and ends at the next line starting with '$'; the column descriptions
+    // at the head of each section have no space after the '=' and "EXCLUDED OTHER" records are left out on purpose
+    private const string RecordStart = "$========== ";
 
     public async Task SaveToDatabase(string filePath, CancellationToken token = default)
     {
@@ -43,7 +43,11 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
             lines.Add(line);
         };
 
-        var entities = GetEntitiesFromFile(lines.ToArray()).ToList();
+        var entities = GetEntitiesFromFile(lines).ToList();
+        if (entities.Count == 0)
+        {
+            throw new InvalidOperationException($"No person, place or other record found in '{filePath}': has the TIPNR format changed?");
+        }
 
         var persons = entities.OfType<PersonRecord>().ToDbo().EnumerateWithIds().ToArray();
 
@@ -93,87 +97,68 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
         }
     }
 
-    private IEnumerable<ILexiconEntry<BibleEntity>> GetEntitiesFromFile(string[] lines)
+    private IEnumerable<ILexiconEntry<BibleEntity>> GetEntitiesFromFile(IEnumerable<string> lines)
     {
         var entryLines = new List<(LineType LineType, string Line)>();
-        var linetype = LineType.None;
         var recordType = LineType.None;
-        var isAnnouncer = false;
 
-        for (var index = 0; index < lines.Length; index++)
+        foreach (var line in lines)
         {
-            var line = lines[index];
-            linetype = GetLineType(line, linetype);
-            isAnnouncer = linetype is LineType.AnnounceOther or LineType.AnnouncePerson or LineType.AnnouncePlace;
-
-            if (isAnnouncer)
+            if (line.StartsWith('$'))
             {
-                recordType = linetype;
-            }
-
-            if ((linetype == LineType.None || isAnnouncer) && IsValidLineSet(entryLines))
-            {
-                if (recordType is not LineType.None)
+                if (recordType is not LineType.None && entryLines.Count > 0)
                 {
                     yield return _factory.GetLexiconStrategy(recordType).Parse(entryLines);
                 }
 
+                recordType = GetRecordType(line);
                 entryLines = [];
                 continue;
             }
-            else if (isAnnouncer && !IsValidLineSet(entryLines))
+
+            if (recordType is LineType.None)
             {
-                entryLines = [];
+                continue;
             }
 
-            entryLines.Add((linetype, line));
-        }
-    }
-
-    private bool IsValidLineSet(List<(LineType LineType, string Line)> entryLines)
-    {
-        if (entryLines.Count < 5)
-        {
-            return false;
-        }
-
-        if (entryLines.Any(x => x.LineType is LineType.AnnouncePerson or LineType.AnnouncePlace or LineType.AnnounceOther))
-        {
-            if (!entryLines.Any(x => x.LineType is LineType.None))
+            var lineType = entryLines.Count == 0 ? LineType.First : GetLineType(line);
+            if (lineType is not LineType.None)
             {
-                if (entryLines.Any(x => x.LineType is LineType.First))
-                {
-                    return true;
-                }
+                entryLines.Add((lineType, line));
             }
         }
 
-        return false;
+        if (recordType is not LineType.None && entryLines.Count > 0)
+        {
+            yield return _factory.GetLexiconStrategy(recordType).Parse(entryLines);
+        }
     }
 
-    private static LineType GetLineType(string line, LineType oldLineType)
+    private static LineType GetRecordType(string line)
     {
-        var parts = line.Split('\t');
-
-        return line switch
+        if (!line.StartsWith(RecordStart))
         {
-            _ when line.StartsWith(PersonSeparator) => LineType.AnnouncePerson,
-            _ when line.StartsWith(OtherSeparator) => LineType.AnnounceOther,
-            _ when line.StartsWith(PlaceSeparator) => LineType.AnnouncePlace,
-            var s when parts.Length == 9 => LineType.First,
-            _ when line.StartsWith("– Mentioned") => LineType.Mentioned,
-            _ when line.StartsWith("– Total") => LineType.Total,
-            _ when line.StartsWith("– Spelled") => LineType.Spelled,
-            _ when line.StartsWith("– Named") => LineType.Named,
-            _ when line.StartsWith("– Group") => LineType.Group,
-            _ when line.StartsWith("– Greek") => LineType.Greek,
-            _ when line.StartsWith("– Aramaic") => LineType.Aramaic,
-            _ when line.StartsWith("– (same form as previous)") => LineType.SameFormAsPrevious,
-            _ when line.StartsWith("@Briefest=")=> LineType.Briefest,
-            _ when line.StartsWith("@Brief=")=> LineType.Brief,
-            _ when line.StartsWith("@Short=")=> LineType.Short,
-            _ when line.StartsWith("@Article=")=> LineType.Article,
+            return LineType.None;
+        }
+
+        return line[RecordStart.Length..] switch
+        {
+            var s when s.StartsWith("PERSON") => LineType.AnnouncePerson,
+            var s when s.StartsWith("PLACE") => LineType.AnnouncePlace,
+            var s when s.StartsWith("OTHER") => LineType.AnnounceOther,
             _ => LineType.None,
         };
     }
+
+    // "– Named", "– Greek", "– Spelled" … all carry a form of the name; "– Total" only sums them up
+    private static LineType GetLineType(string line) => line switch
+    {
+        _ when line.StartsWith("– Total") => LineType.None,
+        _ when line.StartsWith('–') => LineType.Named,
+        _ when line.StartsWith("@Briefest=") => LineType.Briefest,
+        _ when line.StartsWith("@Brief=") => LineType.Brief,
+        _ when line.StartsWith("@Short=") => LineType.Short,
+        _ when line.StartsWith("@Article=") => LineType.Article,
+        _ => LineType.None,
+    };
 }

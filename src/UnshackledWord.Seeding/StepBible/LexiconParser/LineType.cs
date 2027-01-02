@@ -1,5 +1,4 @@
 namespace UnshackledWord.Seeding.StepBible.LexiconParser;
-
 public enum LineType
 {
     None,
@@ -7,14 +6,7 @@ public enum LineType
     AnnouncePlace,
     AnnounceOther,
     First,
-    Mentioned,
-    Total,
-    Spelled,
     Named,
-    Group,
-    Greek,
-    Aramaic,
-    SameFormAsPrevious,
     Briefest,
     Brief,
     Short,

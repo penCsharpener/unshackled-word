@@ -33,6 +33,12 @@ public class SeedCatalogTests
         SeedCatalog.Find("stats-views")!.Tables.Select(t => t.Name).ShouldBe(["DqWordFacts", "StatsStrongsRenderings", "StatsStrongs", "StatsGermanLemma", "StatsGermanForms", "StatsVocabRenderings"]);
     }
 
+    // it once listed StepStrongsLexicon, which step-strongs fills: setup showed it done and never imported the names
+    [Fact]
+    public void Step_lexicon_counts_the_person_and_place_tables_it_fills() =>
+        SeedCatalog.Find("step-lexicon")!.Tables.Select(t => t.Name)
+            .ShouldBe(["StepPersonLexicon", "StepPersonLexiconRelations", "StepPlaceLexicon", "StepOtherLexicon"]);
+
     [Fact]
     public void Step_steps_are_downloads_from_github_with_a_library_runner()
     {
