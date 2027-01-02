@@ -107,6 +107,9 @@
   --uw-chart-7: #6250d6;
   --uw-chart-8: #e34948;
   --uw-chart-empty: oklch(0.9 0.006 80);
+  --uw-map-land: oklch(0.97 0.012 90);
+  --uw-map-water: oklch(0.88 0.035 235);
+  --uw-map-line: oklch(0.6 0.07 240);
   /* Sequential heat ramp (CoverageHeatmap): 0 = no gap ... 5 = largest gap. */
   --uw-heat-0: #f4f2ee;
   --uw-heat-1: #cde2fb;
@@ -876,6 +879,9 @@
   --uw-chart-7: #9085e9;
   --uw-chart-8: #e66767;
   --uw-chart-empty: oklch(0.3 0.01 60);
+  --uw-map-land: oklch(0.34 0.01 70);
+  --uw-map-water: oklch(0.25 0.03 245);
+  --uw-map-line: oklch(0.6 0.06 240);
   /* Dark steps run toward light: more gap = brighter. */
   --uw-heat-0: #2b2a27;
   --uw-heat-1: #184f95;
@@ -929,6 +935,9 @@
   --color-chart-7: var(--uw-chart-7);
   --color-chart-8: var(--uw-chart-8);
   --color-chart-empty: var(--uw-chart-empty);
+  --color-map-land: var(--uw-map-land);
+  --color-map-water: var(--uw-map-water);
+  --color-map-line: var(--uw-map-line);
   --color-heat-0: var(--uw-heat-0);
   --color-heat-1: var(--uw-heat-1);
   --color-heat-2: var(--uw-heat-2);

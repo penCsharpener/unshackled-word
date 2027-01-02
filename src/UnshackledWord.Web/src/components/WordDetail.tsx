@@ -234,7 +234,13 @@ function ReadingExtras({
         </p>
       )}
       {reading.entity && <EntityLine entity={reading.entity} />}
-      {reading.entity?.location && <PlaceLocation location={reading.entity.location} />}
+      {reading.entity?.location && (
+        <PlaceLocation
+          key={reading.entity.location.sourceUrl}
+          location={reading.entity.location}
+          name={reading.entity.name}
+        />
+      )}
       {reading.morphemes && reading.morphemes.length > 0 && (
         <div className="mt-3 text-sm">
           <h3 className="text-fg-muted">{t("bible.wordDetail.field.morphemes")}</h3>

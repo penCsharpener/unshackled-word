@@ -1,4 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import type { PlaceLocation as Location } from "@/lib/bible/types";
@@ -35,6 +37,19 @@ describe("PlaceLocation", () => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link.getAttribute("rel")).toContain("noreferrer");
     }
+  });
+
+  it("does not call the middle of a search area today's name", () => {
+    const area: Location = {
+      ...nineveh,
+      modernName: "Nippur",
+      pointKind: "center",
+      radiusMeters: 50_000,
+    };
+    const { container, rerender } = render(<PlaceLocation location={area} compact />);
+    expect(container).toHaveTextContent(/^Im Umkreis von 50 km um Nippur$/);
+    rerender(<PlaceLocation location={{ ...area, radiusMeters: 500 }} compact />);
+    expect(container).toHaveTextContent("Im Umkreis von 500 m um Nippur");
   });
 
   it("opens a region on OpenStreetMap without a marker", () => {
@@ -77,5 +92,21 @@ describe("PlaceLocation", () => {
     const { container } = render(<PlaceLocation location={nineveh} compact />);
     expect(container).toHaveTextContent(/^Today: Nineveh$/);
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("opens the map of a named place on demand, but offers none off the map", async () => {
+    const withMap = (location: Location) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <PlaceLocation location={location} name="Nineveh" />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(withMap(nineveh));
+    expect(screen.queryByRole("img")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Karte anzeigen" }));
+    expect(screen.getByRole("img", { name: "Karte mit Nineveh" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Karte ausblenden" }));
+    expect(screen.queryByRole("img")).toBeNull();
+    rerender(withMap({ ...nineveh, longitude: -4.35, latitude: 40.21 }));
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

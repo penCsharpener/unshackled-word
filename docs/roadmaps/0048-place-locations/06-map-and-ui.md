@@ -28,6 +28,7 @@ Below the existing line "Ort: …":
 | Certainty | German | English |
 |---|---|---|
 | `secure` | "Heute: Barada" and button "Karte anzeigen" | "Today: Barada", "Show map" |
+| `secure`, search area | "Im Umkreis von 50 km um Nippur", because the modern name is only its middle | "Within 50 km of Nippur" |
 | `disputed` | "Lage umstritten. Vorschläge: …" (up to three names) | "Location disputed. Suggestions: …" |
 | `unknown` | "Lage unbekannt" | "Location unknown" |
 
