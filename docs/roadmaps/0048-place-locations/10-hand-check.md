@@ -7,9 +7,9 @@
 
 - **Since 0.33.9** the app shows no modern name for a region whose point only stands for it (Syria, Egypt: "Ungefähre Lage bekannt"). The names below are those of the dataset; the matches are the same.
 
-## The Moab gap
+## The Moab exception
 
-Moab is not in the sample because it has no match at all: its 160 pairs have no candidate. The dataset links `Moab@Gen.36.35`, STEP uses `Moab@Gen.19.37b`, and the dataset name is "Moab 1", so neither the id nor the name leads there. The rule was left unchanged; whether such a case gets an exception is the maintainer's decision.
+Moab is not in the sample: it had no match when the sample was drawn. Since 0.33.10 a key exception joins it to "Moab 1" of the dataset ([04](04-matching.md)).
 
 ## A. STEP places with several dataset places
 

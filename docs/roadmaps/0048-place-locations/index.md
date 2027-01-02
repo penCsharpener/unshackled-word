@@ -26,9 +26,9 @@ Done: all rows except 0048.2 (0.33.0 to 0.33.9). **0048.2 is open:** the list in
 
 ### Deviations from the plan
 
-- 6,969 matches instead of about 6,860, 618 secure places instead of 614; the cause is not known, the matches were checked against the dataset ([04](04-matching.md)).
+- 6,969 matches instead of about 6,860 with the rule as planned, 618 secure places instead of 614; the cause is not known, the matches were checked against the dataset ([04](04-matching.md)). With the Moab exception: 7,117 matches, 619 secure places.
 - 15 places with an OpenStreetMap point instead of 19. Four of them stay `disputed` instead of `unknown`, because `unknown` would hide the dispute; no point is stored either way.
-- Moab has no location in any of its 160 verses, because neither id nor name leads to "Moab 1". An exception in the rule is for the maintainer to decide.
+- Moab has a key exception (maintainer, 0.33.10), because neither id nor name leads to "Moab 1". 148 of its 160 verses match; 11 are not listed for that place, and in Num 22:36 the dataset lists the city instead.
 - A search area reads "Im Umkreis von … um …" instead of "Heute: …"; `candidates` is empty for a secure place; names on the map that would cover another name or a pin are left out.
 - Suggestions of a disputed place are names of the dataset, also where a suggestion means only the area around that location.
 - Not tested: starting the step from `/edit/setup` in the browser, which needs an admin login. It ran from the SeedDb CLI.

@@ -43,6 +43,16 @@ public class PlaceMatcherTests
         skips.ShouldHaveSingleItem().Reason.ShouldBe(PlaceSkipReason.SeveralCandidates);
     }
 
+    // Neither STEP's key nor its name leads to the dataset's "Moab 1"
+    [Fact]
+    public void Moab_is_joined_by_its_exception_for_the_listed_verses_only()
+    {
+        var (matches, skips) = PlaceMatcher.Match([Step("Moab@Gen.19.37b", "Moab", 1, 2)], [Geo("Moab 1", ["Moab@Gen.36.35"], 1)]);
+
+        Matched(matches).ShouldBe([("Moab 1", 1)]);
+        skips.ShouldHaveSingleItem().Reason.ShouldBe(PlaceSkipReason.VerseNotListed);
+    }
+
     [Fact]
     public void Two_step_places_that_claim_one_place_in_a_verse_both_lose_it()
     {

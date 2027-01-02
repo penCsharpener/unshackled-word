@@ -37,7 +37,14 @@ public sealed record PlaceSkip(StepPlace Step, int Verse, PlaceSkipReason Reason
 public static partial class PlaceMatcher
 {
     /// <summary>Raise it with every change of the matching or of what is stored: the next run of the step then imports again although the files are the same.</summary>
-    public const int RuleVersion = 2;
+    public const int RuleVersion = 3;
+
+    // Places both sources have but neither key nor name joins, each confirmed by the maintainer: STEP's key → the key the dataset links.
+    // The verse and name rules still apply.
+    private static readonly Dictionary<string, string> KeyExceptions = new(StringComparer.Ordinal)
+    {
+        ["Moab@Gen.19.37b"] = "Moab@Gen.36.35", // the dataset's "Moab 1"
+    };
 
     public static (List<PlaceMatch> Matches, List<PlaceSkip> Skips) Match(IReadOnlyList<StepPlace> stepPlaces, IReadOnlyList<GeoAncientPlace> places)
     {
@@ -48,7 +55,7 @@ public static partial class PlaceMatcher
         var skips = new List<PlaceSkip>();
         foreach (var step in stepPlaces)
         {
-            var linkedByKey = byKey[step.Key].ToList();
+            var linkedByKey = byKey[KeyExceptions.GetValueOrDefault(step.Key, step.Key)].ToList();
             var linkedByName = byName[DisplayName(step.OpenBibleName)].ToList();
             var candidates = linkedByKey.Union(linkedByName).ToList();
 
