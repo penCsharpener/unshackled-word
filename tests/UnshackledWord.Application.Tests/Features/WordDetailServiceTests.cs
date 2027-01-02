@@ -1,3 +1,4 @@
+using UnshackledWord.Application.Features.PlaceLocations;
 using UnshackledWord.Application.Features.VerseCounting;
 using UnshackledWord.Application.Features.WordDetail;
 using UnshackledWord.Domain.Models.BibleStructure.References;
@@ -15,13 +16,15 @@ public class WordDetailServiceTests
     private readonly IHebrewMorphemeRepository _morphemes = Substitute.For<IHebrewMorphemeRepository>();
     private readonly IStrongsLexiconRepository _lexicon = Substitute.For<IStrongsLexiconRepository>();
     private readonly ITskRepository _tsk = Substitute.For<ITskRepository>();
+    private readonly IGeoPlaceRepository _places = Substitute.For<IGeoPlaceRepository>();
     private readonly WordDetailService _sut;
 
     private static readonly IVerseCountingMapProvider CountingProvider = new VerseCountingMapProvider(_ => Task.FromResult<IReadOnlyList<VerseCountingRow>>([]));
 
     public WordDetailServiceTests()
     {
-        _sut = new WordDetailService(_words, _morphemes, _lexicon, _tsk, CountingProvider);
+        _sut = new WordDetailService(_words, _morphemes, _lexicon, _tsk, CountingProvider, _places);
+        _places.GetPlacesOfVerseAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
         _tsk.GetOutgoingAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
         _words.GetCoMappedWordsAsync(Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns([]);
         _lexicon.GetEntriesAsync(Arg.Any<StrongsNumber>(), Arg.Any<CancellationToken>()).Returns([]);
@@ -205,6 +208,75 @@ public class WordDetailServiceTests
         var entity = (await _sut.GetAsync(1))!.Readings.Single().Entity;
 
         entity!.Kind.ShouldBe("place");
+    }
+
+    private static readonly GeoPlace SecurePlace = new("a000001", "Nineveh", "nineveh", "settlement", GeoCertainties.Secure, "Mosul", 43.15, 36.36,
+        GeoPointKinds.Point, null);
+
+    private void GivenNamedWord(string kind, params GeoPlace[] places)
+    {
+        GivenWord(1, 32, "Ninive");
+        GivenHebrew(1, new HebrewReadingRow { StepWordId = 1, PositionInVerse = 1, Original = "נִינְוֵה", Strongs = "H5210", MappingCreatedAt = Created });
+        _words.GetNamedEntityAsync("H5210", Arg.Any<CancellationToken>())
+            .Returns(new NamedEntityRow { Kind = kind, Name = "Nineveh", Brief = "Sample brief.", Strongs = "H5210G" });
+        // The word's verse and the lexicon's number, not the number of the reading.
+        _places.GetPlacesOfVerseAsync("H5210G", 32001001, Arg.Any<CancellationToken>()).Returns(places);
+    }
+
+    [Fact]
+    public async Task GetAsync_SecurePlace_HasPointAndSourceWithoutCandidates()
+    {
+        GivenNamedWord("place", SecurePlace);
+
+        var location = (await _sut.GetAsync(1))!.Readings.Single().Entity!.Location;
+
+        location.ShouldNotBeNull();
+        location.Certainty.ShouldBe("secure");
+        location.ModernName.ShouldBe("Mosul");
+        location.Longitude.ShouldBe(43.15);
+        location.Latitude.ShouldBe(36.36);
+        location.PointKind.ShouldBe("point");
+        location.Candidates.ShouldBeEmpty();
+        location.SourceUrl.ShouldBe("https://www.openbible.info/geo/ancient/a000001/nineveh");
+        await _places.DidNotReceiveWithAnyArgs().GetCandidatesAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task GetAsync_DisputedPlace_HasCandidatesWithoutPoint()
+    {
+        GivenNamedWord("place", new GeoPlace("a000002", "Ai", "ai-1", null, GeoCertainties.Disputed, null, null, null, null, null));
+        _places.GetCandidatesAsync("a000002", Arg.Any<CancellationToken>())
+            .Returns([new GeoPlaceCandidate("a000002", 2, "Second", 300), new GeoPlaceCandidate("a000002", 1, "First", 400)]);
+
+        var location = (await _sut.GetAsync(1))!.Readings.Single().Entity!.Location!;
+
+        location.Longitude.ShouldBeNull();
+        location.Candidates.Select(c => (c.ModernName, c.Score)).ShouldBe([("First", 400), ("Second", 300)]);
+    }
+
+    [Fact]
+    public async Task GetAsync_PlaceWithoutMatch_HasNoLocation()
+    {
+        GivenNamedWord("place");
+
+        (await _sut.GetAsync(1))!.Readings.Single().Entity!.Location.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GetAsync_TwoDatasetPlacesInTheVerse_HasNoLocation()
+    {
+        GivenNamedWord("place", SecurePlace, SecurePlace with { Id = "a000003" });
+
+        (await _sut.GetAsync(1))!.Readings.Single().Entity!.Location.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GetAsync_Person_HasNoLocation()
+    {
+        GivenNamedWord("person", SecurePlace);
+
+        (await _sut.GetAsync(1))!.Readings.Single().Entity!.Location.ShouldBeNull();
+        await _places.DidNotReceiveWithAnyArgs().GetPlacesOfVerseAsync(default!, default, default);
     }
 
     [Fact]

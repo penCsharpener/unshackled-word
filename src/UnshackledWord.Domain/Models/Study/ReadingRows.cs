@@ -50,6 +50,9 @@ public sealed class NamedEntityRow
     public string Kind { get; init; } = default!;
     public string Name { get; init; } = default!;
     public string Brief { get; init; } = default!;
+
+    /// <summary>The main Strong's number of the lexicon entry, which need not be the one asked for; key of the place locations (roadmap 0048).</summary>
+    public string Strongs { get; init; } = default!;
 }
 
 public static class CoMappedRelations

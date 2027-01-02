@@ -197,6 +197,24 @@ export interface NamedEntity {
   kind: "person" | "place";
   name: string;
   brief: string; // English, one line
+  /** Places only (roadmap 0048): omitted without a certain match in the verse of the word */
+  location?: PlaceLocation;
+}
+
+/** Where a place lies in one verse, by OpenBible.info (CC BY 4.0) */
+export interface PlaceLocation {
+  certainty: "secure" | "disputed" | "unknown";
+  /** Secure places, and unknown ones whose point could not be taken over */
+  modernName?: string;
+  /** longitude, latitude and pointKind come together, for secure places only */
+  longitude?: number;
+  latitude?: number;
+  /** settlement: somewhere in it; center: of a search area; region: representative point of a region or river */
+  pointKind?: "point" | "settlement" | "center" | "region";
+  radiusMeters?: number;
+  /** Best first; empty for a secure place */
+  candidates: { modernName: string; score: number }[];
+  sourceUrl: string;
 }
 
 export interface OriginalReading {

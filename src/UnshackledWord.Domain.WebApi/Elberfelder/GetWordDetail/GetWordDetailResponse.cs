@@ -1,3 +1,5 @@
+using UnshackledWord.Domain.WebApi.PlaceLocations;
+
 namespace UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
 
 /// <summary>Mirrors <c>GetWordDetailResponse</c> in <c>src/UnshackledWord.Web/src/lib/bible/types.ts</c>. Null properties are omitted by the serializer.</summary>
@@ -138,6 +140,8 @@ public sealed class NamedEntityResponse
     public string Name { get; set; } = default!;
     /// <summary>English one-line STEP description.</summary>
     public string Brief { get; set; } = default!;
+    /// <summary>Places only, and only with a certain match in the verse of the word (roadmap 0048).</summary>
+    public PlaceLocationResponse? Location { get; set; }
 }
 
 public sealed class RenderingResponse

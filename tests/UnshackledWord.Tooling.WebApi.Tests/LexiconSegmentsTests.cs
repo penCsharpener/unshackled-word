@@ -45,7 +45,7 @@ public class LexiconSegmentsTests
         words.GetRenderingsAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
         var tsk = Substitute.For<ITskRepository>();
         tsk.GetOutgoingAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns([]);
-        var service = new WordDetailService(words, Substitute.For<IHebrewMorphemeRepository>(), LexiconStub(), tsk, Counting);
+        var service = new WordDetailService(words, Substitute.For<IHebrewMorphemeRepository>(), LexiconStub(), tsk, Counting, Substitute.For<UnshackledWord.Application.Features.PlaceLocations.IGeoPlaceRepository>());
 
         var lexicon = (await service.GetAsync(1))!.Readings.Single().Lexicon!;
 

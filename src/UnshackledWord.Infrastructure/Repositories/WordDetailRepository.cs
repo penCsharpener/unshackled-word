@@ -275,14 +275,14 @@ public sealed class WordDetailRepository : IWordDetailRepository
                                FROM "Forms"
                                WHERE "Rank" = (SELECT MIN("Rank") FROM "Forms")
                            )
-                           SELECT x."Kind", x."Name", x."Brief"
+                           SELECT x."Kind", x."Name", x."Brief", x."Strongs"
                            FROM (
-                               SELECT 1 "Priority", e."Kind", e."Id", e."Name", e."Brief"
+                               SELECT 1 "Priority", e."Kind", e."Id", e."Name", e."Brief", e."Strongs"
                                FROM "Entries" e
                                WHERE 1=1
                                    AND UPPER(e."Strongs") = UPPER(@Strongs)
                                UNION ALL
-                               SELECT 2 "Priority", e."Kind", e."Id", e."Name", e."Brief"
+                               SELECT 2 "Priority", e."Kind", e."Id", e."Name", e."Brief", e."Strongs"
                                FROM "Best" b
                                JOIN "Entries" e ON e."Kind" = b."Kind" AND e."Id" = b."LexiconId"
                                WHERE 1=1

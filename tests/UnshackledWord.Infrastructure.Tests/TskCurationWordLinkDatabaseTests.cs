@@ -86,7 +86,8 @@ public class TskCurationWordLinkDatabaseTests
     private static async Task<List<CrossReferenceResponse>> WordBoxAsync(IDbConnection c, IDbTransaction t, int position, string wordInContext)
     {
         var service = new WordDetailService(Substitute.For<IWordDetailRepository>(), Substitute.For<IHebrewMorphemeRepository>(),
-            Substitute.For<IStrongsLexiconRepository>(), new TskRepository(new TransactionDbReader(c, t)), Substitute.For<IVerseCountingMapProvider>());
+            Substitute.For<IStrongsLexiconRepository>(), new TskRepository(new TransactionDbReader(c, t)), Substitute.For<IVerseCountingMapProvider>(),
+            Substitute.For<UnshackledWord.Application.Features.PlaceLocations.IGeoPlaceRepository>());
         var word = new ElbWordRow { Id = 1, BibleBookId = 1, Chapter = 1, Verse = 1, HebRefId = Gen11, PositionInVerse = position, WordInContext = wordInContext };
         var response = await service.BuildAsync(word, [], [], "ai", TestContext.Current.CancellationToken);
 

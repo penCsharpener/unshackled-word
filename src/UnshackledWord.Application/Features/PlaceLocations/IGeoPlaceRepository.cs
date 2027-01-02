@@ -40,7 +40,7 @@ public sealed record GeoImportKey(string Commit, string StepFileHash, int RuleVe
 public sealed record GeoImportCounts(int Pairs, int Matches, int SkippedNoCandidate, int SkippedContradiction, int SkippedVerseNotListed,
     int SkippedSeveralCandidates, int SkippedRivalClaim, int SkippedNameDiffers, int PointsDropped);
 
-/// <summary>Dapper access for the import of the place locations (migration 0096, roadmap 0048.1).</summary>
+/// <summary>Dapper access for the place locations (migration 0096, roadmap 0048): the import and the reads of the study tools.</summary>
 public interface IGeoPlaceRepository
 {
     /// <summary>The key of the last import, null before the first one.</summary>
@@ -52,4 +52,10 @@ public interface IGeoPlaceRepository
     /// <summary>Replaces all places, candidates and verses and adds the import row, in one transaction.</summary>
     Task ReplaceAsync(GeoImportKey key, GeoImportCounts counts, IReadOnlyList<GeoPlace> places, IReadOnlyList<GeoPlaceCandidate> candidates,
         IReadOnlyList<GeoPlaceVerse> verses, CancellationToken token = default);
+
+    /// <summary>The dataset places a STEP place is in one verse (reader counting); empty without a match.</summary>
+    Task<IReadOnlyList<GeoPlace>> GetPlacesOfVerseAsync(string stepStrongs, int hebRefId, CancellationToken token = default);
+
+    /// <summary>The proposed locations of a dataset place, best first.</summary>
+    Task<IReadOnlyList<GeoPlaceCandidate>> GetCandidatesAsync(string geoPlaceId, CancellationToken token = default);
 }

@@ -48,6 +48,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRevisionWordDetailService, RevisionWordDetailService>();
         services.AddScoped<IHebrewMorphemeRepository, HebrewMorphemeRepository>();
         services.AddScoped<IWordDetailService, WordDetailService>();
+        // Locations of Bible places (roadmap 0048)
+        services.AddScoped<UnshackledWord.Application.Features.PlaceLocations.IGeoPlaceRepository, UnshackledWord.Infrastructure.PlaceLocations.GeoPlaceRepository>();
         services.AddScoped<IGreekEditionRepository, GreekEditionRepository>();
         services.AddScoped<IGreekEditionService, GreekEditionService>();
         services.AddScoped<IVerseMappingService, VerseMappingService>();

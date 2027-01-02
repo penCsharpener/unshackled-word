@@ -124,4 +124,51 @@ public sealed class GeoPlaceRepository : IGeoPlaceRepository
 
         transaction.Commit();
     }
+
+    public async Task<IReadOnlyList<GeoPlace>> GetPlacesOfVerseAsync(string stepStrongs, int hebRefId, CancellationToken token = default)
+    {
+        // An English verse pair can put two rows of one place on a reader verse, hence IN instead of a join.
+        const string sql = """
+                           SELECT p."Id"
+                                , p."Name"
+                                , p."UrlSlug"
+                                , p."Type"
+                                , p."Certainty"
+                                , p."ModernName"
+                                , p."Longitude"
+                                , p."Latitude"
+                                , p."PointKind"
+                                , p."RadiusMeters"
+                           FROM "unshackled-word"."GeoPlaces" p
+                           WHERE 1=1
+                               AND p."Id" IN (SELECT v."GeoPlaceId"
+                                              FROM "unshackled-word"."GeoPlaceVerses" v
+                                              WHERE 1=1
+                                                  AND v."StepStrongs" = @StepStrongs
+                                                  AND v."HebRefId" = @HebRefId)
+                           ORDER BY p."Id"
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<GeoPlace>(new CommandDefinition(sql, new { StepStrongs = stepStrongs, HebRefId = hebRefId }, cancellationToken: token));
+        return rows.AsList();
+    }
+
+    public async Task<IReadOnlyList<GeoPlaceCandidate>> GetCandidatesAsync(string geoPlaceId, CancellationToken token = default)
+    {
+        const string sql = """
+                           SELECT "GeoPlaceId"
+                                , "Position"
+                                , "ModernName"
+                                , "Score"
+                           FROM "unshackled-word"."GeoPlaceCandidates"
+                           WHERE 1=1
+                               AND "GeoPlaceId" = @GeoPlaceId
+                           ORDER BY "Position"
+                           """;
+
+        using var connection = await _factory.CreateDbConnectionAsync(token);
+        var rows = await connection.QueryAsync<GeoPlaceCandidate>(new CommandDefinition(sql, new { GeoPlaceId = geoPlaceId }, cancellationToken: token));
+        return rows.AsList();
+    }
 }

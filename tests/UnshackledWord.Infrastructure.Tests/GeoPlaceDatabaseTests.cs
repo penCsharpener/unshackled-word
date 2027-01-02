@@ -20,14 +20,7 @@ public class GeoPlaceDatabaseTests
         var connectionString = Environment.GetEnvironmentVariable(EnvVar);
         Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
         var token = TestContext.Current.CancellationToken;
-        var factory = Substitute.For<IDbConnectionFactory>();
-        factory.CreateDbConnectionAsync(Arg.Any<CancellationToken>()).Returns(async _ =>
-        {
-            var connection = new NpgsqlConnection(connectionString);
-            await connection.OpenAsync(token);
-            return (System.Data.IDbConnection)connection;
-        });
-        var repository = new GeoPlaceRepository(factory);
+        var repository = new GeoPlaceRepository(Factory(connectionString, token));
         Assert.SkipWhen(await repository.GetLastImportAsync(token) is not null, "The place locations of this database are imported.");
 
         await using var setup = new NpgsqlConnection(connectionString);
@@ -40,6 +33,10 @@ public class GeoPlaceDatabaseTests
                 new("a000002", "Disputed", "disputed", null, GeoCertainties.Disputed, null, null, null, null, null),
             ];
             await repository.ReplaceAsync(new("a", "h", 1), counts, places, [new("a000002", 1, "Here", 400)], [new("H0071", 12005012, 12005012, "a000001")], token);
+            var disputed = await repository.GetPlacesOfVerseAsync("H0071", 12005012, token);
+            disputed.ShouldBe([places[0]]);
+            (await repository.GetCandidatesAsync("a000002", token)).ShouldBe([new GeoPlaceCandidate("a000002", 1, "Here", 400)]);
+            (await repository.GetPlacesOfVerseAsync("H0071", 12005013, token)).ShouldBeEmpty();
             await repository.ReplaceAsync(new("b", "h", 1), counts, places[..1], [], [new("H0071", 12005012, 12005012, "a000001")], token);
 
             (await repository.GetLastImportAsync(token)).ShouldBe(new GeoImportKey("b", "h", 1));
@@ -53,5 +50,38 @@ public class GeoPlaceDatabaseTests
                 TRUNCATE "unshackled-word"."GeoPlaceVerses", "unshackled-word"."GeoPlaceCandidates", "unshackled-word"."GeoPlaces", "unshackled-word"."GeoImports"
                 """);
         }
+    }
+
+    // Reads only, so it also runs against an imported database.
+    [Fact]
+    public async Task The_reads_of_an_imported_verse_map_to_the_records()
+    {
+        var connectionString = Environment.GetEnvironmentVariable(EnvVar);
+        Assert.SkipWhen(string.IsNullOrWhiteSpace(connectionString), $"{EnvVar} is not set.");
+        var token = TestContext.Current.CancellationToken;
+        var repository = new GeoPlaceRepository(Factory(connectionString, token));
+        await using var setup = new NpgsqlConnection(connectionString);
+        var row = await setup.QueryFirstOrDefaultAsync<(string StepStrongs, int HebRefId, string GeoPlaceId)?>("""
+            SELECT v."StepStrongs", v."HebRefId", v."GeoPlaceId"
+            FROM "unshackled-word"."GeoPlaceVerses" v
+            JOIN "unshackled-word"."GeoPlaceCandidates" c ON c."GeoPlaceId" = v."GeoPlaceId"
+            LIMIT 1
+            """);
+        Assert.SkipWhen(row is null, "No place locations are imported.");
+
+        (await repository.GetPlacesOfVerseAsync(row.Value.StepStrongs, row.Value.HebRefId, token)).Select(p => p.Id).ShouldContain(row.Value.GeoPlaceId);
+        (await repository.GetCandidatesAsync(row.Value.GeoPlaceId, token)).ShouldNotBeEmpty();
+    }
+
+    private static IDbConnectionFactory Factory(string connectionString, CancellationToken token)
+    {
+        var factory = Substitute.For<IDbConnectionFactory>();
+        factory.CreateDbConnectionAsync(Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync(token);
+            return (System.Data.IDbConnection)connection;
+        });
+        return factory;
     }
 }

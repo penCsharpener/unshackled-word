@@ -1,5 +1,6 @@
 using System.Globalization;
 using UnshackledWord.Application.Features.CrossReferences;
+using UnshackledWord.Application.Features.PlaceLocations;
 using UnshackledWord.Application.Features.ScriptureReferences;
 using UnshackledWord.Application.Features.VerseCounting;
 using UnshackledWord.Application.Repositories;
@@ -8,6 +9,7 @@ using UnshackledWord.Domain.Models.BibleStructure.References;
 using UnshackledWord.Domain.Models.Grammar;
 using UnshackledWord.Domain.Models.Study;
 using UnshackledWord.Domain.WebApi.Elberfelder.GetWordDetail;
+using UnshackledWord.Domain.WebApi.PlaceLocations;
 
 namespace UnshackledWord.Application.Features.WordDetail;
 
@@ -18,15 +20,18 @@ public sealed class WordDetailService : IWordDetailService
     private const int MaxRenderings = 5;
     private const int MaxCrossReferences = 20;
     private const int MaxCrossReferenceRows = 500;
+    private const string NamedPlaceKind = "place";
 
     private readonly IWordDetailRepository _words;
     private readonly IHebrewMorphemeRepository _morphemes;
     private readonly IStrongsLexiconRepository _lexicon;
     private readonly ITskRepository _tsk;
     private readonly IVerseCountingMapProvider _countingMap;
+    private readonly IGeoPlaceRepository _places;
 
-    public WordDetailService(IWordDetailRepository words, IHebrewMorphemeRepository morphemes, IStrongsLexiconRepository lexicon, ITskRepository tsk, IVerseCountingMapProvider countingMap)
+    public WordDetailService(IWordDetailRepository words, IHebrewMorphemeRepository morphemes, IStrongsLexiconRepository lexicon, ITskRepository tsk, IVerseCountingMapProvider countingMap, IGeoPlaceRepository places)
     {
+        _places = places;
         _countingMap = countingMap;
         _words = words;
         _morphemes = morphemes;
@@ -108,7 +113,7 @@ public sealed class WordDetailService : IWordDetailService
 
             if (!entityCache.TryGetValue(strongs, out var entity))
             {
-                entity = await FindNamedEntityAsync(strongs, token);
+                entity = await FindNamedEntityAsync(strongs, word.HebRefId, token);
                 entityCache[strongs] = entity;
             }
 
@@ -395,7 +400,7 @@ public sealed class WordDetailService : IWordDetailService
         return (count, renderings.Select(r => new RenderingResponse { Word = r.Word, Count = r.Count }).ToList());
     }
 
-    private async Task<NamedEntityResponse?> FindNamedEntityAsync(string strongs, CancellationToken token)
+    private async Task<NamedEntityResponse?> FindNamedEntityAsync(string strongs, int hebRefId, CancellationToken token)
     {
         // Hebrew root Strong's can carry an instance suffix ("H0085_A"); the person/place lists do not.
         var key = strongs.Split('_')[0];
@@ -416,12 +421,33 @@ public sealed class WordDetailService : IWordDetailService
             return null;
         }
 
-        return new NamedEntityResponse
+        var entity = new NamedEntityResponse
         {
             Kind = row.Kind,
             Name = row.Name.Replace('_', ' ').Trim(),
             Brief = brief,
         };
+        if (row.Kind == NamedPlaceKind && hebRefId > 0)
+        {
+            entity.Location = await FindLocationAsync(row.Strongs, hebRefId, token);
+        }
+
+        return entity;
+    }
+
+    // Two dataset places on one reader verse: which of them the word means is not certain, so neither is shown.
+    private async Task<PlaceLocationResponse?> FindLocationAsync(string stepStrongs, int hebRefId, CancellationToken token)
+    {
+        var places = await _places.GetPlacesOfVerseAsync(stepStrongs, hebRefId, token);
+        if (places.Count != 1)
+        {
+            return null;
+        }
+
+        var place = places[0];
+        IReadOnlyList<GeoPlaceCandidate> candidates = place.Certainty == GeoCertainties.Secure ? [] : await _places.GetCandidatesAsync(place.Id, token);
+
+        return PlaceLocationMapper.Build(place, candidates);
     }
 
     /// <summary>"H9003/{H7225G}" and "{H7225G}" become "H7225G".</summary>
