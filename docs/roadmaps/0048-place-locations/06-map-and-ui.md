@@ -40,6 +40,8 @@ Below the existing line "Ort: …":
 
 A tool next to the existing study tools, in the side panel on wide screens and in the sheet on phones. Map on top, list below: name, modern name or certainty, verse numbers. Choosing a list entry marks the pin and the other way round; choosing a verse number goes to the verse. Two buttons switch the section: "Israel" and "Mittelmeer und Orient". A note says that the list covers only places with a certain match. Empty state: "Für dieses Kapitel sind keine Orte hinterlegt."
 
+Names on the map are shown only where they cover no other name and no pin; the marked place always has its name. With `G` the tool is a step of the left column, but not of the tools under the verses, because it belongs to the chapter.
+
 The list carries the whole content, so the map is an addition for keyboard and screen reader users, not the only way.
 
 ## Proposed components (need approval, then `Components.md`)

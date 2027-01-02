@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { SimilarVerseList } from "@/components/SimilarVerseList";
 import type { ActiveVerseStore } from "@/lib/bible/activeVerse";
 import { verseCrossReferenceTextsQuery } from "@/lib/bible/queries";
-import type { PaneTool } from "@/lib/bible/readerLayout";
+import type { PassageTool } from "@/lib/bible/readerLayout";
 import type {
   BibleStructureBook,
   CrossReference,
@@ -19,7 +19,7 @@ import { useTskFlash } from "./useTskFlash";
 import { shownReferences, type TskTools, VerseReferences } from "./VerseReferences";
 
 export interface VerseStudyPaneProps {
-  tool: PaneTool;
+  tool: PassageTool;
   activeVerse: ActiveVerseStore;
   words: WordSelectionStore;
   bookId: number;

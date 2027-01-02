@@ -57,6 +57,7 @@ function stubFetch(signedIn: boolean, notes: Note[]) {
         : new Response("", { status: 401 });
     }
     if (url.includes("/revision/levels")) return new Response(JSON.stringify([]));
+    if (url.includes("/places/chapter/")) return new Response(JSON.stringify({ places: [] }));
     if (url.includes("/syntax/chapter/")) {
       return new Response(
         JSON.stringify({
@@ -214,12 +215,14 @@ describe("ChapterPage notes", () => {
         .queryAllByRole("tab")
         .filter((b) => b.getAttribute("aria-selected") === "true")
         .map((b) => b.textContent);
-    expect(within(tabs() as HTMLElement).getAllByRole("tab")).toHaveLength(4);
+    expect(within(tabs() as HTMLElement).getAllByRole("tab")).toHaveLength(5);
     expect(pressed()).toEqual(["Verweise"]);
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Ähnlich"]);
     expect(await screen.findByText("Keine ähnlichen Verse in diesem Kapitel.")).toBeInTheDocument();
     expect(localStorage.getItem(READER_LEFT_KEY)).toBe("similar");
+    await userEvent.keyboard("g");
+    expect(pressed()).toEqual(["Orte"]);
     await userEvent.keyboard("g");
     expect(pressed()).toEqual(["Grundtext"]);
     await userEvent.keyboard("g");

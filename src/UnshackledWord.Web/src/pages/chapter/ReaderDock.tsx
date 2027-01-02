@@ -64,6 +64,7 @@ export const ReaderDock = memo(function ReaderDock({
       icon: "similar",
       on: inlineTools.includes("similar"),
     },
+    { key: "places", label: t("bible.sidePanel.tab.places"), icon: "place" },
   ];
   return (
     <StudyDock

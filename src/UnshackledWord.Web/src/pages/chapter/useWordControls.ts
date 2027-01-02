@@ -89,8 +89,11 @@ export function useWordControls(options: WordControlsOptions) {
   /** The verse before or after in the study sheet; the sheet stays up and the verse is scrolled above it. */
   function stepVerse(step: -1 | 1) {
     const verse = activeVerse.neighbour(step);
-    if (verse === undefined) return;
-    sheet.dock();
+    if (verse !== undefined) showVerse(verse, true);
+  }
+  /** Makes a verse the active one and brings it into view; the word closes, the sheet it was chosen in stays up. */
+  function showVerse(verse: number, inSheet: boolean) {
+    if (inSheet) sheet.dock();
     words.close();
     activeVerse.select(verse);
     options.showVerse(verse);
@@ -102,7 +105,8 @@ export function useWordControls(options: WordControlsOptions) {
     note: (verse: number) => options.note?.(verse),
     editMapping: (word: ReaderWordRef) => options.editMapping?.(word),
   });
-  const { selectOriginal } = useStableCallbacks({
+  const { selectOriginal, goToVerse } = useStableCallbacks({
+    goToVerse: showVerse,
     /** A click on an original word opens the German word it is mapped to; without a mapping nothing happens. */
     selectOriginal: (id: number, event: ReactMouseEvent) => {
       const key = words.germanKeyOf(id);
@@ -136,6 +140,7 @@ export function useWordControls(options: WordControlsOptions) {
     toggleWord,
     hoverWord,
     selectOriginal,
+    goToVerse,
     focusWord,
     ...keys,
   };

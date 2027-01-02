@@ -13,12 +13,26 @@ describe("side panel mode under the verses", () => {
   });
 
   it("skips the LXX in New Testament chapters", () => {
-    expect(sidePanelModes(false)).toEqual(["tsk", "original", "syntax", "similar", "off"]);
+    expect(sidePanelModes(false)).toEqual([
+      "tsk",
+      "original",
+      "syntax",
+      "similar",
+      "places",
+      "off",
+    ]);
     expect(nextSidePanelMode("syntax", false)).toBe("similar");
   });
 
   it("skips Satzbau where no MACULA data exists", () => {
-    expect(sidePanelModes(true, false)).toEqual(["tsk", "original", "lxx", "similar", "off"]);
+    expect(sidePanelModes(true, false)).toEqual([
+      "tsk",
+      "original",
+      "lxx",
+      "similar",
+      "places",
+      "off",
+    ]);
     expect(nextSidePanelMode("original", true, false)).toBe("lxx");
   });
 });

@@ -158,7 +158,9 @@ export function StudyToolOptions({
             ? t("bible.sidePanel.headingLxx")
             : mode === "similar"
               ? t("bible.sidePanel.headingSimilar")
-              : "";
+              : mode === "places"
+                ? t("bible.sidePanel.headingPlaces")
+                : "";
   const kind =
     mode === "original"
       ? "Original"

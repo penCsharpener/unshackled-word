@@ -98,3 +98,87 @@ export function toMapPlace(
   if (longitude === undefined || latitude === undefined || !pointKind) return undefined;
   return { key, name, longitude, latitude, pointKind, radiusMeters };
 }
+
+/** An exact place gets a pin; the others stand for an area. */
+export const hasPin = ({ pointKind }: MapPlace) =>
+  pointKind === "point" || pointKind === "settlement";
+
+/** Where the name of a place stands: beside a pin, below a circle, in the middle of a region, away from the edges. */
+export function labelOf(section: MapSection, place: MapPlace) {
+  const { height, position, radii } = projectionOf(section);
+  const { x, y } = position(place);
+  const pin = hasPin(place);
+  const end = x > 0.6;
+  const area =
+    place.pointKind === "center" && place.radiusMeters
+      ? radii(place.latitude, place.radiusMeters)
+      : undefined;
+  return {
+    area,
+    x,
+    y: area ? y + area.ry / height : y,
+    dx: pin ? (end ? -12 : 12) : 0,
+    /** Middle of the text below `y`, in lines. */
+    down: area ? 0.75 : 0,
+    anchor: (pin ? (end ? "end" : "start") : x > 0.8 ? "end" : x < 0.2 ? "start" : "middle") as
+      | "start"
+      | "middle"
+      | "end",
+  };
+}
+
+/** Generous size of the names (`text-sm`) in px; the real width is only known after drawing. */
+const CHAR_WIDTH = 8;
+const LINE_HEIGHT = 18;
+const PIN_RADIUS = 7;
+
+/**
+ * The places whose names fit on a map of that width without covering another name or a pin: first the marked one, which
+ * always has its name, then those with a pin, in the given order.
+ */
+export function namedPlaces(
+  section: MapSection,
+  places: readonly MapPlace[],
+  mapWidth: number,
+  activeKey?: string,
+): ReadonlySet<string> {
+  const { width, height } = projectionOf(section);
+  const mapHeight = (mapWidth * height) / width;
+  const pins = places.filter(hasPin).map((place) => {
+    const { x, y } = labelOf(section, place);
+    return { key: place.key, x: x * mapWidth, y: y * mapHeight };
+  });
+  const taken: { left: number; right: number; top: number; bottom: number }[] = [];
+  const named = new Set<string>();
+  const rank = (place: MapPlace) => (place.key === activeKey ? 0 : hasPin(place) ? 1 : 2);
+  for (const place of places.toSorted((a, b) => rank(a) - rank(b))) {
+    const label = labelOf(section, place);
+    const textWidth = place.name.length * CHAR_WIDTH;
+    const start = { start: 0, middle: 0.5, end: 1 }[label.anchor];
+    const left = label.x * mapWidth + label.dx - start * textWidth;
+    const middle = label.y * mapHeight + label.down * LINE_HEIGHT;
+    const box = {
+      left,
+      right: left + textWidth,
+      top: middle - LINE_HEIGHT / 2,
+      bottom: middle + LINE_HEIGHT / 2,
+    };
+    const free =
+      taken.every(
+        (t) =>
+          box.right <= t.left || box.left >= t.right || box.bottom <= t.top || box.top >= t.bottom,
+      ) &&
+      pins.every(
+        (pin) =>
+          pin.key === place.key ||
+          pin.x + PIN_RADIUS <= box.left ||
+          pin.x - PIN_RADIUS >= box.right ||
+          pin.y + PIN_RADIUS <= box.top ||
+          pin.y - PIN_RADIUS >= box.bottom,
+      );
+    if (place.key !== activeKey && !free) continue;
+    named.add(place.key);
+    taken.push(box);
+  }
+  return named;
+}

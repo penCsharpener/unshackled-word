@@ -1,16 +1,29 @@
 import type { SidePanelMode } from "./sidePanel";
 
-/** The tools with verse data: Verweise (TSK), Grundtext, Satzbau, LXX, Ähnlich. */
+/** The study tools: Verweise (TSK), Grundtext, Satzbau, LXX, Ähnlich, Orte. */
 export type StudyTool = Exclude<SidePanelMode, "off">;
 
-/** Tools that list other passages. Ähnlich shows full texts: a side column has it for the active verse only. */
-export type PaneTool = "tsk" | "similar";
+/** The tools with content for each verse; Orte belongs to the whole chapter. */
+export type VerseTool = Exclude<StudyTool, "places">;
 
-export const isPaneTool = (tool: SidePanelMode): tool is PaneTool =>
+/** Tools that list other passages. Ähnlich shows full texts: a side column has it for the active verse only. */
+export type PassageTool = "tsk" | "similar";
+
+/** The tools of the right column. */
+export type PaneTool = PassageTool | "places";
+
+export const isPassageTool = (tool: SidePanelMode): tool is PassageTool =>
   tool === "tsk" || tool === "similar";
 
+export const isPaneTool = (tool: SidePanelMode): tool is PaneTool =>
+  tool === "places" || isPassageTool(tool);
+
+/** In a side column these stand in its pane, not in the rows of the verses. */
+export const standsInPane = (tool: SidePanelMode): tool is "similar" | "places" =>
+  tool === "similar" || tool === "places";
+
 /** The order of the tools under a verse, whatever the order they were switched on in. */
-export const INLINE_TOOL_ORDER: readonly StudyTool[] = [
+export const INLINE_TOOL_ORDER: readonly VerseTool[] = [
   "original",
   "lxx",
   "syntax",
@@ -34,7 +47,7 @@ export interface ReaderLayout {
 }
 
 const ROW_TOOLS: readonly StudyTool[] = ["original", "lxx", "syntax"];
-const PANE_TOOLS: readonly PaneTool[] = ["tsk", "similar"];
+const PANE_TOOLS: readonly PaneTool[] = ["tsk", "similar", "places"];
 
 /** Narrowest first. No component checks a width itself: a change of the layout is a change of this table. */
 export const READER_LAYOUTS: readonly [ReaderLayout, ...ReaderLayout[]] = [

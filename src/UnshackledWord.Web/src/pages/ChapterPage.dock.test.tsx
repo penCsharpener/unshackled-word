@@ -89,7 +89,7 @@ afterEach(() => {
 });
 
 describe("ChapterPage dock on small screens", () => {
-  it("has the chapter arrows and the four tools, each at least 44 px", async () => {
+  it("has the chapter arrows and the five tools, each at least 44 px", async () => {
     await openChapter(24);
     const bar = dock();
     expect(within(bar).getByRole("link", { name: /^Voriges Kapitel: / })).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe("ChapterPage dock on small screens", () => {
     const names = within(bar)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(["Verweise", "Grundtext", "Satzbau", "Ähnlich"]);
+    expect(names).toEqual(["Verweise", "Grundtext", "Satzbau", "Ähnlich", "Orte"]);
     for (const control of within(bar).getAllByRole("button")) {
       expect(control).toHaveClass("min-h-11", "min-w-11");
     }
@@ -150,7 +150,7 @@ describe("ChapterPage dock on small screens", () => {
       within(dialog)
         .getAllByRole("tab")
         .map((t) => t.textContent),
-    ).toEqual(["Wort", "Verweise", "Grundtext", "Satzbau", "Ähnlich"]);
+    ).toEqual(["Wort", "Verweise", "Grundtext", "Satzbau", "Ähnlich", "Orte"]);
   });
 
   it("opens on the tab of another tool and switches tabs", async () => {
@@ -221,7 +221,7 @@ describe("ChapterPage dock on small screens", () => {
     await userEvent.click(tool("Grundtext"));
     const dialog = await sheet();
     // five tools tabs and the two of the Grundtext
-    expect(within(dialog).getAllByRole("tab")).toHaveLength(7);
+    expect(within(dialog).getAllByRole("tab")).toHaveLength(8);
     const sub = within(dialog).getByRole("tablist", { name: "Text im Grundtext" });
     expect(
       within(sub)
@@ -236,7 +236,7 @@ describe("ChapterPage dock on small screens", () => {
         .getAllByRole("tab", { name: "Grundtext" })
         .map((t) => t.getAttribute("aria-selected")),
     ).toEqual(["true", "false"]);
-    expect(within(dock()).getAllByRole("button")).toHaveLength(4);
+    expect(within(dock()).getAllByRole("button")).toHaveLength(5);
   });
 
   it("has no LXX tab in the New Testament", async () => {

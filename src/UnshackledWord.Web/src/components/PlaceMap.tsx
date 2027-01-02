@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { type KeyboardEvent, memo } from "react";
+import { type KeyboardEvent, memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isInSection, type MapPlace, type MapSection, projectionOf } from "@/lib/bible/places";
+import {
+  hasPin,
+  isInSection,
+  labelOf,
+  type MapPlace,
+  type MapSection,
+  namedPlaces,
+  projectionOf,
+} from "@/lib/bible/places";
 
 export interface PlaceMapProps {
   /** Places outside the section are left out. Keep the objects stable: each marker is memoized on its own. */
@@ -15,8 +23,8 @@ export interface PlaceMapProps {
   onSelect?: (key: string) => void;
 }
 
-/** With more places only the marked one shows its name, the others have a tooltip. */
-const NAMES_MAX = 12;
+/** Width in px until the map is measured: that of the section "israel". */
+const FIRST_WIDTH = 320;
 
 const percent = (share: number) => `${share * 100}%`;
 
@@ -56,14 +64,12 @@ interface MarkerProps {
 
 /** Pin for an exact point, circle for a search area, only the name for a region or river. */
 const Marker = memo(function Marker({ place, section, active, named, onSelect }: MarkerProps) {
-  const { name, pointKind, latitude, radiusMeters } = place;
-  const { width, height, position, radii } = projectionOf(section);
+  const { name } = place;
+  const { width, height, position } = projectionOf(section);
   const { x, y } = position(place);
-  const pin = pointKind === "point" || pointKind === "settlement";
-  const end = x > 0.6;
-  const area = pointKind === "center" && radiusMeters ? radii(latitude, radiusMeters) : undefined;
-  // the name stands beside a pin, below a circle and in the middle of a region, away from the edges
-  const anchor = pin ? (end ? "end" : "start") : x > 0.8 ? "end" : x < 0.2 ? "start" : "middle";
+  const pin = hasPin(place);
+  const label = labelOf(section, place);
+  const { area } = label;
   const content = (
     <>
       <title>{name}</title>
@@ -100,11 +106,11 @@ const Marker = memo(function Marker({ place, section, active, named, onSelect }:
       {named && (
         <text
           x={percent(x)}
-          y={percent(area ? y + area.ry / height : y)}
-          dx={pin ? (end ? -12 : 12) : 0}
+          y={percent(label.y)}
+          dx={label.dx}
           dy={area ? "1.1em" : "0.35em"}
           lang="en"
-          textAnchor={anchor}
+          textAnchor={label.anchor}
           paintOrder="stroke"
           strokeLinejoin="round"
           className={`fill-fg stroke-4 stroke-map-land text-sm ${pin ? "" : "italic"} ${active ? "font-semibold" : ""}`}
@@ -141,10 +147,32 @@ export function PlaceMap({ places, section, label, activeKey, onSelect }: PlaceM
   const { t } = useTranslation();
   const { data: outlines, isError } = useQuery(outlinesQuery);
   const { width, height } = projectionOf(section);
-  const shown = places.filter((place) => isInSection(section, place));
+  const box = useRef<HTMLDivElement>(null);
+  const [mapWidth, setMapWidth] = useState(FIRST_WIDTH);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const measure = () => setMapWidth(element.offsetWidth || FIRST_WIDTH);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const shown = useMemo(
+    () => places.filter((place) => isInSection(section, place)),
+    [places, section],
+  );
+  const named = useMemo(
+    () => namedPlaces(section, shown, mapWidth, activeKey),
+    [section, shown, mapWidth, activeKey],
+  );
+  // the marked one is drawn last, above its neighbours
+  const drawn = shown.toSorted((a, b) => Number(a.key === activeKey) - Number(b.key === activeKey));
   return (
     <div className={section === "israel" ? "max-w-xs" : undefined}>
       <div
+        ref={box}
         aria-busy={!outlines && !isError}
         className="relative overflow-hidden rounded-md border border-border bg-map-water"
       >
@@ -156,13 +184,13 @@ export function PlaceMap({ places, section, label, activeKey, onSelect }: PlaceM
           aria-label={label}
           className="absolute inset-0 size-full"
         >
-          {shown.map((place) => (
+          {drawn.map((place) => (
             <Marker
               key={place.key}
               place={place}
               section={section}
               active={place.key === activeKey}
-              named={place.key === activeKey || shown.length <= NAMES_MAX}
+              named={named.has(place.key)}
               onSelect={onSelect}
             />
           ))}

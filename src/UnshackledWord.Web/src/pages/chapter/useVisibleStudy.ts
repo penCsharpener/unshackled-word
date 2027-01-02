@@ -206,7 +206,7 @@ export function useVisibleStudy({
   const queriesOf = (tool: StudyTool) =>
     tool === "syntax"
       ? [...syntax, ...originals]
-      : { tsk: references, original: originals, similar, lxx }[tool];
+      : { tsk: references, original: originals, similar, lxx, places: [] }[tool];
   const statusOf = (tool: StudyTool) => toolStatus(tool, queriesOf(tool), onlyHighlighted);
   const retry = (tool: StudyTool) => {
     for (const query of queriesOf(tool)) if (query.isError) void query.refetch();

@@ -13,6 +13,7 @@ import type {
   GetLxxChapterResponse,
   GetLxxWordResponse,
   GetPassageTextResponse,
+  GetPlacesChapterResponse,
   GetReaderStatusResponse,
   GetSimilarVersesResponse,
   GetSpeakerChapterResponse,
@@ -95,6 +96,8 @@ export const bibleApi = {
       `/speakers/chapter/${bookId}/${chapter}?level=${level}`,
       signal,
     ),
+  chapterPlaces: (bookId: number, chapter: number, signal?: AbortSignal) =>
+    api.get<GetPlacesChapterResponse>(`/places/chapter/${bookId}/${chapter}`, signal),
   /** Maintainer: sets the speaker of a range; with `dryRun` nothing is written and the answer is the preview. */
   saveSpeakerTags: (body: SaveSpeakerTagsRequest, dryRun = false, signal?: AbortSignal) =>
     api.put<GetSpeakerChapterResponse>(

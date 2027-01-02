@@ -44,7 +44,12 @@ import {
   useChapterWords,
   useNoBibleText,
 } from "@/lib/bible/queries";
-import { isPaneTool, type PaneTool } from "@/lib/bible/readerLayout";
+import {
+  isPaneTool,
+  isPassageTool,
+  type PassageTool,
+  standsInPane,
+} from "@/lib/bible/readerLayout";
 import { useReaderView } from "@/lib/bible/readerView";
 import { revealWord, wordElement } from "@/lib/bible/revealWord";
 import { useSpeakerSetting } from "@/lib/bible/speakerSetting";
@@ -206,6 +211,7 @@ function FlowChapterPage() {
     toggleWord,
     hoverWord,
     selectOriginal,
+    goToVerse,
     escapeKey,
     wordKeys,
   } = useWordControls({
@@ -512,7 +518,7 @@ function FlowChapterPage() {
     clearLinkSelection: link.clearSelection,
     nextTool: nextMode,
     /** A tap on the compact references under a verse: that verse becomes the active one, below 80rem the sheet opens on the tool. */
-    openRefs: (tool: PaneTool, verse: number) => {
+    openRefs: (tool: PassageTool, verse: number) => {
       words.close();
       activeVerse.select(verse);
       sheet.open(tool);
@@ -555,6 +561,7 @@ function FlowChapterPage() {
     signedIn,
     canRevise,
     selectOriginal,
+    onVerse: goToVerse,
     onNote: detailActions.note,
     link: { on: linkMode, setOn: link.setOn, selection: linkSelection, verseLink },
     searchIds: searchMarks.original,
@@ -849,7 +856,7 @@ function FlowChapterPage() {
                   active: sideMode,
                   onChange: changeSideMode,
                   children: toolHead(sideMode),
-                  pane: sideMode === "similar" && pane(sideMode),
+                  pane: standsInPane(sideMode) && pane(sideMode),
                 }
               : undefined
           }
@@ -859,7 +866,7 @@ function FlowChapterPage() {
               active: rightMode,
               onChange: (tool) => isPaneTool(tool) && side.setRightTool(tool),
               children: toolHead(rightMode),
-              pane: rightMode === "similar" && pane(rightMode),
+              pane: standsInPane(rightMode) && pane(rightMode),
             }
           }
           overlay={
@@ -1234,7 +1241,7 @@ function FlowChapterPage() {
                             linkSelection?.verse === v.verse ? linkSelection.keys : undefined
                           }
                         />
-                      ) : isPaneTool(tool) ? (
+                      ) : isPassageTool(tool) ? (
                         <VerseRefsCompact
                           key={tool}
                           tool={tool}

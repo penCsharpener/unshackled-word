@@ -17,4 +17,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2027-01-02)
 
-Done: 0048.1 and 0048.1f (0.33.0, 0.33.1); 0048.2 is open: the list in [10](10-hand-check.md) waits for the maintainer's ticks. 0048.3 to 0048.5 are done (0.33.3 to 0.33.7); next is 0048.5f. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap.
+Done: 0048.1 and 0048.1f (0.33.0, 0.33.1); 0048.2 is open: the list in [10](10-hand-check.md) waits for the maintainer's ticks. 0048.3 to 0048.5f are done (0.33.3 to 0.33.8); next is 0048.6. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap.

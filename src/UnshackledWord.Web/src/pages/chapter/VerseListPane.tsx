@@ -14,7 +14,7 @@ import { type ActiveVerseStore, useIsActiveVerse } from "@/lib/bible/activeVerse
 import { useLightTheme } from "@/lib/bible/lightSurfaces";
 import type { LxxForm } from "@/lib/bible/lxx";
 import type { OriginalSelectHandler } from "@/lib/bible/originalMark";
-import type { StudyTool } from "@/lib/bible/readerLayout";
+import type { VerseTool } from "@/lib/bible/readerLayout";
 import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { SyntaxHoverStore } from "@/lib/bible/syntaxHover";
 import type { BibleStructureBook, SimilarVerseHit, SyntaxTarget } from "@/lib/bible/types";
@@ -52,7 +52,7 @@ export interface VerseListContext {
 }
 
 interface RowProps {
-  tool: StudyTool;
+  tool: VerseTool;
   rowKey: number;
   chapter: number;
   verse: number;
@@ -193,7 +193,7 @@ const VerseListRow = memo(function VerseListRow({
 });
 
 export interface VerseListPaneProps {
-  tool: StudyTool;
+  tool: VerseTool;
   /** The verses of the visible pages or column; the same array while they stay. */
   verses: readonly VisibleVerse[];
   studies: ReadonlyMap<number, ChapterStudy>;

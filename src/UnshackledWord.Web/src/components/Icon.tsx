@@ -22,6 +22,10 @@ const ICON_PATHS = {
   text: ["M4 7V5h16v2M12 5v14M9 19h6"],
   tree: ["M12 4v5M12 9H6v5M12 9h6v5M6 14v6M18 14v6"],
   similar: ["M8 8h11v11H8zM5 15V5h10"],
+  place: [
+    "M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z",
+    "M12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z",
+  ],
   noteAdd: NOTE_ADD_ICON_PATHS,
   warning: ["M12 3 2 20h20L12 3Z", "M12 9v5M12 17h.01"],
 } as const;

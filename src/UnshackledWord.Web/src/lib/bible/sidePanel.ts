@@ -5,7 +5,7 @@ import { hasWriteRole } from "@/lib/auth/roles";
 import { BASE_LEVEL, bibleApi } from "./api";
 import type { ChapterRef, VerseSimilarVerses } from "./types";
 
-export type SidePanelMode = "tsk" | "original" | "syntax" | "lxx" | "similar" | "off";
+export type SidePanelMode = "tsk" | "original" | "syntax" | "lxx" | "similar" | "places" | "off";
 
 export const SIDE_PANEL_MODES: readonly SidePanelMode[] = [
   "tsk",
@@ -13,6 +13,7 @@ export const SIDE_PANEL_MODES: readonly SidePanelMode[] = [
   "syntax",
   "lxx",
   "similar",
+  "places",
   "off",
 ];
 const MODES = SIDE_PANEL_MODES;
@@ -32,14 +33,16 @@ export function sidePanelModes(
 
 /**
  * Next state of the `G` shortcut while the content is shown under each verse: TSK → Grundtext → Satzbau → Septuaginta → Ähnliche Verse → off → TSK (notes have
- * their own overlay, `N`); the LXX and Satzbau steps are skipped where they are not available.
+ * their own overlay, `N`); the LXX and Satzbau steps are skipped where they are not available, and Orte belongs to no verse.
  */
 export function nextSidePanelMode(
   mode: SidePanelMode,
   lxxAvailable = true,
   syntaxAvailable = true,
 ): SidePanelMode {
-  const modes = sidePanelModes(lxxAvailable, syntaxAvailable);
+  const modes: readonly SidePanelMode[] = sidePanelModes(lxxAvailable, syntaxAvailable).filter(
+    (m) => m !== "places",
+  );
   return modes[(modes.indexOf(mode) + 1) % modes.length] ?? "tsk";
 }
 
@@ -90,6 +93,8 @@ export const sidePanelKeys = {
     ["bible", "chapterLxx", bookId, chapter, ...(isMaintainer ? ["maintainer"] : [])] as const,
   /** MACULA syntax of a chapter (roadmap 0033.5f). */
   syntax: (bookId: number, chapter: number) => ["bible", "chapterSyntax", bookId, chapter] as const,
+  /** Places of a chapter with their locations (roadmap 0048.5f). */
+  places: (bookId: number, chapter: number) => ["bible", "chapterPlaces", bookId, chapter] as const,
   /** All (up to 30) similar verses of one verse, for "Mehr anzeigen". */
   similarOfVerse: (hebRefId: number) => ["bible", "similarVersesOfVerse", hebRefId] as const,
 };
@@ -143,6 +148,13 @@ export const chapterSyntaxQuery = (bookId: number, chapter: number) =>
   queryOptions({
     queryKey: sidePanelKeys.syntax(bookId, chapter),
     queryFn: ({ signal }) => bibleApi.syntaxChapter(bookId, chapter, signal),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+export const chapterPlacesQuery = (bookId: number, chapter: number) =>
+  queryOptions({
+    queryKey: sidePanelKeys.places(bookId, chapter),
+    queryFn: ({ signal }) => bibleApi.chapterPlaces(bookId, chapter, signal),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

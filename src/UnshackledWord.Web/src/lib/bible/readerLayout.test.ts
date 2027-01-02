@@ -46,8 +46,8 @@ describe("readerLayout", () => {
   });
 
   it("offers all five tools on the left, or shares them between two columns", () => {
-    expect(at(80).left).toEqual(["original", "lxx", "syntax", "tsk", "similar"]);
+    expect(at(80).left).toEqual(["original", "lxx", "syntax", "tsk", "similar", "places"]);
     expect(at(120).left).toEqual(["original", "lxx", "syntax"]);
-    expect(at(120).right).toEqual(["tsk", "similar"]);
+    expect(at(120).right).toEqual(["tsk", "similar", "places"]);
   });
 });

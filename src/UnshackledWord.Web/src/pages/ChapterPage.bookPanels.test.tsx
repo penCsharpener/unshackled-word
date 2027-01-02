@@ -317,7 +317,7 @@ describe("side panels of the book view", () => {
       within(left())
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["Grundtext", "Satzbau", "Verweise", "Ähnlich"]);
+    ).toEqual(["Grundtext", "Satzbau", "Verweise", "Ähnlich", "Orte"]);
   });
 
   it("has no panel below 80rem", async () => {

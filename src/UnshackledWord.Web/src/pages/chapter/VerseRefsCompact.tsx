@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/Button";
 import { VerseSidePanel } from "@/components/VerseSidePanel";
 import { bookAbbreviation, bookName } from "@/lib/bible/books";
-import type { PaneTool } from "@/lib/bible/readerLayout";
+import type { PassageTool } from "@/lib/bible/readerLayout";
 import type { BibleStructureBook, CrossReference, VerseSimilarVerses } from "@/lib/bible/types";
 import { shownReferences, type TskTools } from "./VerseReferences";
 
@@ -19,7 +19,7 @@ interface Target {
 }
 
 export interface VerseRefsCompactProps {
-  tool: PaneTool;
+  tool: PassageTool;
   verse: number;
   books?: BibleStructureBook[];
   /** `tsk`: all references of the verse (absent = none); the switches of `tsk` filter them. */
@@ -28,7 +28,7 @@ export interface VerseRefsCompactProps {
   /** `similar`: the verse with its hits (absent = none). */
   similar?: VerseSimilarVerses;
   /** A tap on a link or the count: makes the verse the active one and opens the study sheet on the tool. Stable. */
-  onOpen: (tool: PaneTool, verse: number) => void;
+  onOpen: (tool: PassageTool, verse: number) => void;
 }
 
 /**

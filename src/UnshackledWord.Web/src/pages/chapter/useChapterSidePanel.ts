@@ -19,6 +19,8 @@ import {
   type ReaderSide,
   readerColumns,
   type StudyTool,
+  standsInPane,
+  type VerseTool,
 } from "@/lib/bible/readerLayout";
 import { effectiveTool, nextTool, useReaderSettings } from "@/lib/bible/readerSettings";
 import {
@@ -465,6 +467,8 @@ export function useChapterSidePanel({
         lxx: [lxx],
         similar: [similar],
         tsk: [crossReferences],
+        // `ChapterPlaces` loads its data and shows the status itself
+        places: [],
       }[tool],
       onlyHighlighted,
     );
@@ -475,6 +479,7 @@ export function useChapterSidePanel({
       lxx: () => lxx.refetch(),
       syntax: () => Promise.all([syntax.refetch(), originals.refetch()]),
       original: () => originals.refetch(),
+      places: () => undefined,
     }[tool]();
   /** The content can be shown: the chapter data its tool needs has arrived. */
   const isReady = (tool: StudyTool) =>
@@ -490,11 +495,11 @@ export function useChapterSidePanel({
   );
   /**
    * Tools shown in the rows of the verses, once their data is there, in the order of the rows. With columns the tool of
-   * each column; only Ähnlich stands in a pane for the active verse there.
+   * each column; Ähnlich and Orte stand in a pane there.
    */
-  const rowTools: readonly StudyTool[] = hasColumn
-    ? columnTools.filter((tool) => tool !== "similar" && isReady(tool))
-    : inlineTools.filter(isReady);
+  const rowTools: readonly VerseTool[] = hasColumn
+    ? columnTools.filter((tool): tool is VerseTool => !standsInPane(tool) && isReady(tool))
+    : inlineTools.filter((tool): tool is VerseTool => isReady(tool));
 
   const readyKey = rowTools.join(" ");
   // The rows change twice while the data of a tool is still loading: with the switch and when the data arrives

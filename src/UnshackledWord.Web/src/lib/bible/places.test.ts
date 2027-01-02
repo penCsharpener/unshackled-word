@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import basemap from "@/assets/maps/basemap.json";
-import { type MapPlace, mapSectionOf, projectionOf } from "./places";
+import { type MapPlace, mapSectionOf, namedPlaces, projectionOf } from "./places";
 
 const at = (longitude: number, latitude: number, radiusMeters?: number): MapPlace => ({
   key: "x",
@@ -42,5 +42,25 @@ describe("outlines", () => {
     for (const path of [basemap.land, basemap.lakes, basemap.rivers]) {
       expect(path).toMatch(/^M[\dMlz -]+$/);
     }
+  });
+});
+
+describe("namedPlaces", () => {
+  const at = (key: string, longitude: number, latitude: number, pointKind = "point") =>
+    ({ key, name: `Place ${key}`, longitude, latitude, pointKind }) as MapPlace;
+  const names = (places: MapPlace[], width: number, active?: string) =>
+    [...namedPlaces("israel", places, width, active)].sort();
+
+  it("leaves out a name that would cover another name or a pin, and always names the marked place", () => {
+    const places = [at("a", 35, 32), at("b", 35, 32.05), at("c", 35, 33)];
+    expect(names(places, 320)).toEqual(["a", "c"]);
+    expect(names(places, 320, "b")).toEqual(["b", "c"]);
+    expect(names([at("a", 35, 32), at("b", 35.3, 32)], 320)).toEqual(["b"]);
+  });
+
+  it("names more places on a wider map, those with a pin before a region", () => {
+    const places = [at("r", 35.1, 32.1, "region"), at("a", 35, 32)];
+    expect(names(places, 320)).toEqual(["a"]);
+    expect(names(places, 1600)).toEqual(["a", "r"]);
   });
 });

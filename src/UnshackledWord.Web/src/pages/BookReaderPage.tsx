@@ -750,7 +750,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     wordLabel,
     tagStore,
   ]);
-  const { tskTools, renderSheetTool } = useStudyViews({
+  const { tskTools, pane, renderSheetTool } = useStudyViews({
     side,
     chapter: ref,
     chapterLabel,
@@ -761,6 +761,7 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
     signedIn,
     canRevise,
     selectOriginal: controls.selectOriginal,
+    onVerse: controls.goToVerse,
     onNote: detailActions.note,
     hasColumn: false,
     inlineSwitch: false,
@@ -1404,14 +1405,19 @@ export function BookReaderPage({ books, chapterRef: ref }: BookReaderPageProps) 
         signedIn={signedIn}
         canRevise={canRevise}
       />
-      <VerseListPane
-        tool={tool}
-        verses={visible}
-        studies={study.studies}
-        active={marked}
-        context={listContext}
-        onSelect={panel.select}
-      />
+      {tool === "places" ? (
+        // of the chapter in the address, also where the next one begins on the page
+        pane(tool)
+      ) : (
+        <VerseListPane
+          tool={tool}
+          verses={visible}
+          studies={study.studies}
+          active={marked}
+          context={listContext}
+          onSelect={panel.select}
+        />
+      )}
       {/* below the list, which alone is light while it shows colour tags */}
       <LightSurfacesContext value={false}>
         {tool === "syntax" && side.syntax.data && (

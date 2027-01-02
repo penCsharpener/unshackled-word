@@ -14,7 +14,7 @@ export interface TabsProps {
   onChange: (key: string) => void;
   /** Prefix of the tab and panel ids (unique per page). */
   idPrefix?: string;
-  /** Less padding, and the tabs grow to fill the row, so a short list is in view on a narrow phone instead of scrolling (it still scrolls where even that is too wide). */
+  /** Less padding, no gap, and the tabs grow to fill the row, so a short list is in view on a narrow phone instead of scrolling (it still scrolls where even that is too wide). */
   fit?: boolean;
   /** Tabs at least 44 px high on touch screens. */
   touch?: boolean;
@@ -68,7 +68,7 @@ export function Tabs({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex min-w-0 gap-1 overflow-x-auto border-b border-border pb-1"
+        className={`flex min-w-0 overflow-x-auto border-b border-border pb-1 ${fit ? "" : "gap-1"}`}
       >
         {tabs.map((tab) => {
           const selected = tab.key === active;
@@ -87,7 +87,7 @@ export function Tabs({
               aria-controls={`${idPrefix}-panel-${tab.key}`}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.key)}
-              className={`whitespace-nowrap shrink-0 ${fit ? "grow px-1!" : ""} ${touch ? "pointer-coarse:min-h-11" : ""} aria-selected:bg-surface-muted aria-selected:font-semibold aria-selected:text-accent`}
+              className={`whitespace-nowrap shrink-0 ${fit ? "grow px-0.5!" : ""} ${touch ? "pointer-coarse:min-h-11" : ""} aria-selected:bg-surface-muted aria-selected:font-semibold aria-selected:text-accent`}
             >
               {tab.label}
             </Button>

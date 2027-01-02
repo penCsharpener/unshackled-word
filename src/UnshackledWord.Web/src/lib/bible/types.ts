@@ -217,6 +217,22 @@ export interface PlaceLocation {
   sourceUrl: string;
 }
 
+/** A place of a chapter with its verses in the counting of the reader */
+export interface ChapterPlace {
+  id: string;
+  /** English */
+  name: string;
+  verses: number[];
+  location: PlaceLocation;
+}
+
+export interface GetPlacesChapterResponse {
+  bibleBookId: number;
+  chapter: number;
+  /** In the order of their first verse */
+  places: ChapterPlace[];
+}
+
 export interface OriginalReading {
   stepWordId: number;
   language: OriginalLanguage;

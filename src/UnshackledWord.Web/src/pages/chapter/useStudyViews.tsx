@@ -9,6 +9,7 @@ import type { SpeakerSetting } from "@/lib/bible/speakerSetting";
 import type { SpeakerStore } from "@/lib/bible/speakers";
 import type { BibleStructureBook, ChapterRef } from "@/lib/bible/types";
 import type { WordSelectionStore } from "@/lib/bible/wordSelection";
+import { ChapterPlaces } from "./ChapterPlaces";
 import { MaculaFooter } from "./MaculaFooter";
 import { StudyToolHead } from "./StudyToolHead";
 import type { useChapterSidePanel } from "./useChapterSidePanel";
@@ -31,6 +32,8 @@ export interface StudyViewsOptions {
   canRevise: boolean;
   /** Stable. */
   selectOriginal: OriginalSelectHandler;
+  /** A verse chosen in "Orte": it becomes the active one and comes into view. Stable. */
+  onVerse: (verse: number, inSheet: boolean) => void;
   /** Note on a verse; absent = no note buttons. Stable. */
   onNote?: (verse: number) => void;
   /** Link mode of the TSK panel; absent where references cannot be placed on words. */
@@ -64,6 +67,7 @@ export function useStudyViews({
   signedIn,
   canRevise,
   selectOriginal,
+  onVerse,
   onNote,
   link,
   searchIds,
@@ -99,8 +103,20 @@ export function useStudyViews({
         linkMode={link && { checked: link.on, onChange: link.setOn }}
       />
     );
-  const pane = (tool: PaneTool, inSheet = false) =>
-    ref && (
+  const pane = (tool: PaneTool, inSheet = false) => {
+    if (!ref) return null;
+    if (tool === "places") {
+      return (
+        <ChapterPlaces
+          bookId={ref.bookId}
+          chapter={ref.chapter}
+          chapterLabel={chapterLabel}
+          onVerse={onVerse}
+          inSheet={inSheet}
+        />
+      );
+    }
+    return (
       <VerseStudyPane
         tool={tool}
         activeVerse={activeVerse}
@@ -120,11 +136,12 @@ export function useStudyViews({
         inSheet={inSheet}
       />
     );
+  };
   /** What the study sheet shows for a tool: its head with the options and status, then the content for the verse. */
   const renderSheetTool = (tool: StudyTool, verse: number) =>
     ref && (
       <>
-        {inlineSwitch && (
+        {inlineSwitch && tool !== "places" && (
           <Switch
             checked={side.inlineTools.includes(tool)}
             onCheckedChange={(on) => side.setInline(tool, on)}
@@ -133,7 +150,8 @@ export function useStudyViews({
             {t("bible.inline.show")}
           </Switch>
         )}
-        {toolHead(tool)}
+        {/* Orte has neither options nor a status of its own there */}
+        {tool !== "places" && toolHead(tool)}
         {isPaneTool(tool)
           ? pane(tool, true)
           : (side.isReady(tool) || (tool === "original" && side.germanOriginal)) && (
