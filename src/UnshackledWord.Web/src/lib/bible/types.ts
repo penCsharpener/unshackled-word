@@ -204,7 +204,7 @@ export interface NamedEntity {
 /** Where a place lies in one verse, by OpenBible.info (CC BY 4.0) */
 export interface PlaceLocation {
   certainty: "secure" | "disputed" | "unknown";
-  /** Secure places, and unknown ones whose point could not be taken over */
+  /** Secure places, and unknown ones whose point could not be taken over; absent when the point only stands for a region (Judea) */
   modernName?: string;
   /** longitude, latitude and pointKind come together, for secure places only */
   longitude?: number;

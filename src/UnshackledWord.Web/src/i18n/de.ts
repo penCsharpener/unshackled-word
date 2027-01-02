@@ -1963,6 +1963,8 @@ export const de = {
     place: {
       today: "Heute",
       within: "Im Umkreis von {{distance}} um",
+      inside: "In",
+      approximate: "Ungefähre Lage bekannt",
       disputed: "Lage umstritten.",
       suggestions: "Vorschläge",
       unknown: "Lage unbekannt",

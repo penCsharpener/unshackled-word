@@ -32,12 +32,15 @@ function LocationText({ location }: { location: Location }) {
   if (certainty !== "disputed" && modernName) {
     return (
       <>
-        <span className="text-fg-muted">{t("bible.place.today")}: </span>
+        <span className="text-fg-muted">
+          {pointKind === "settlement" ? t("bible.place.inside") : `${t("bible.place.today")}:`}{" "}
+        </span>
         <span lang="en">{modernName}</span>
       </>
     );
   }
-  if (certainty !== "disputed") return t("bible.place.unknown");
+  if (certainty === "secure") return t("bible.place.approximate");
+  if (certainty === "unknown") return t("bible.place.unknown");
   const names = [...new Set(candidates.map((c) => c.modernName))].slice(0, CANDIDATES_MAX);
   return (
     <>

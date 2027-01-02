@@ -29,6 +29,8 @@ Below the existing line "Ort: …":
 |---|---|---|
 | `secure` | "Heute: Barada" and button "Karte anzeigen" | "Today: Barada", "Show map" |
 | `secure`, search area | "Im Umkreis von 50 km um Nippur", because the modern name is only its middle | "Within 50 km of Nippur" |
+| `secure`, somewhere in a settlement | "In Jerusalem" (Water Gate) | "In Jerusalem" |
+| `secure` without a modern name: the point stands for a region (Judea, Egypt) or lies only beside the place | "Ungefähre Lage bekannt" | "Approximate location known" |
 | `disputed` | "Lage umstritten. Vorschläge: …" (up to three names) | "Location disputed. Suggestions: …" |
 | `unknown` | "Lage unbekannt" | "Location unknown" |
 

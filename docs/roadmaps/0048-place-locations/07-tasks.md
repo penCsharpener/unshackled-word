@@ -18,4 +18,4 @@ A row with `f` is the frontend of the backend row with the same number; the back
 | 0048.5 | Chapter endpoint with verses mapped to reader counting | 0048.3 | The places of Josua 15 come with their verses; a chapter whose counting differs from the English one returns the reader's verse numbers |
 | 0048.5f | Study tool "Orte" with `ChapterPlaces`; render-count test for the list | 0048.4f, 0048.5 | In Apostelgeschichte 13 a reader sees the stations on the map, chooses one in the list and jumps to its verse; choosing re-renders only the two affected entries |
 | | **Finish** | | |
-| 0048.6 | Review; `architecture.md`, `decisions-features.md`, `Components.md`, roadmap status | all | Findings are fixed or listed in the index; the network log of word detail and study tool shows only requests to our own host |
+| 0048.6 | **Done.** Review; `architecture.md`, `decisions-features.md`, `Components.md`, roadmap status | all | Findings are fixed or listed in the index; the network log of word detail and study tool shows only requests to our own host |

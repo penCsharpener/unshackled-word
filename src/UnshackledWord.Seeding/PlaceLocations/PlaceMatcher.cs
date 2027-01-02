@@ -36,8 +36,8 @@ public sealed record PlaceSkip(StepPlace Step, int Verse, PlaceSkipReason Reason
 /// </summary>
 public static partial class PlaceMatcher
 {
-    /// <summary>Raise it with every change of the rule: the next run of the step then imports again although the files are the same.</summary>
-    public const int RuleVersion = 1;
+    /// <summary>Raise it with every change of the matching or of what is stored: the next run of the step then imports again although the files are the same.</summary>
+    public const int RuleVersion = 2;
 
     public static (List<PlaceMatch> Matches, List<PlaceSkip> Skips) Match(IReadOnlyList<StepPlace> stepPlaces, IReadOnlyList<GeoAncientPlace> places)
     {

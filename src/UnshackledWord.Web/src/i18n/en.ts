@@ -1945,6 +1945,8 @@ export const en: Translation = {
     place: {
       today: "Today",
       within: "Within {{distance}} of",
+      inside: "In",
+      approximate: "Approximate location known",
       disputed: "Location disputed.",
       suggestions: "Suggestions",
       unknown: "Location unknown",

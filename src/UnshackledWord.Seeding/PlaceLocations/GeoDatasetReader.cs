@@ -14,6 +14,7 @@ public static partial class GeoDatasetReader
     private const string StepSource = "s3b25cf";
     private const string OpenStreetMap = "osm";
     private const int MaxNameLength = 100;
+    private const int MaxTypeLength = 50;
 
     public static Dictionary<string, GeoModernLocation> ReadModern(IEnumerable<string> lines, ICollection<string> errors)
     {
@@ -72,7 +73,7 @@ public static partial class GeoDatasetReader
         var verses = Items(root, "verses").Select(v => int.Parse(Text(v, "sort") ?? "", NumberStyles.None, CultureInfo.InvariantCulture)).ToHashSet();
         var identifications = Items(root, "identifications").Select(i => ParseIdentification(id, i, modern, errors)).ToList();
 
-        return new GeoAncientPlace(id, Name(root), Checked(root, "url_slug", UrlSlug()), Items(root, "types").Select(t => t.GetString()).FirstOrDefault(),
+        return new GeoAncientPlace(id, Name(root), Checked(root, "url_slug", UrlSlug()), Items(root, "types").Select(t => t.GetString()).FirstOrDefault(t => t?.Length <= MaxTypeLength),
             StepNames(root), verses, identifications);
     }
 
@@ -94,7 +95,8 @@ public static partial class GeoDatasetReader
             return new GeoIdentification(score, null, null);
         }
 
-        return new GeoIdentification(score, location.Name, ParsePoint(placeId, resolution, location, errors));
+        // "<" in, ">" around, "along", "on", "near"; absent when the place is the location itself
+        return new GeoIdentification(score, location.Name, ParsePoint(placeId, resolution, location, errors), Text(resolution, "modifier") is not null);
     }
 
     private static GeoPoint? ParsePoint(string placeId, JsonElement resolution, GeoModernLocation location, ICollection<string> errors)

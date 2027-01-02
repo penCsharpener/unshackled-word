@@ -64,6 +64,12 @@ public class GeoDatasetReaderTests
         _errors.ShouldHaveSingleItem();
     }
 
+    // "Judea": the point of Jerusalem stands for the region around it
+    [Fact]
+    public void A_modifier_says_that_the_modern_location_is_not_the_place_itself() =>
+        Read(Modern("m39ac0b", Wikidata), Ancient(Resolution("representative point", extra: ""","modifier":">" """)))
+            .ShouldHaveSingleItem().Identifications.ShouldHaveSingleItem().OnlyReference.ShouldBeTrue();
+
     [Fact]
     public void Broken_lines_and_unsafe_ids_are_reported_and_skipped()
     {

@@ -26,7 +26,7 @@ Download the two files by raw URL at the pinned commit, not the repository.
 | OpenStreetMap data in it | ODbL 1.0 (share-alike for databases) | Not stored |
 | Images | differs per image | Not used |
 
-What that means for points: every location names the origin of its coordinates (`coordinates_source`). Of the 1,596 locations 938 come from Wikidata, 198 from DAAHL, 113 from MEGA-Jordan, 84 from GeoNames and 51 from OpenStreetMap. The importer drops the point when the origin is `osm`, and when it is a computed representative point of an OpenStreetMap shape. This affects 19 of the 1,014 matched places, among them Sodom, Azekah and Zarephath.
+What that means for points: every location names the origin of its coordinates (`coordinates_source`). Of the 1,596 locations 938 come from Wikidata, 198 from DAAHL, 113 from MEGA-Jordan, 84 from GeoNames and 51 from OpenStreetMap. The importer drops the point when the origin is `osm`, and when it is a computed representative point of an OpenStreetMap shape. This affects 15 of the 1,017 matched places, among them Azekah; four of them are disputed and have no stored point anyway (details in [04](04-matching.md)).
 
 The other origins have terms of their own, which the dataset does not repeat. We rely on the publisher's CC BY 4.0 statement for them. This is a reading of the licence texts, not legal advice.
 

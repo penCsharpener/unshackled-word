@@ -62,6 +62,7 @@ A throwaway script compared the STEP file in `temp/SeedData/Step` with the datas
 | Several candidates, rival claim, contradiction | 43 | 39 (19, 16, 4) |
 | secure, disputed, unknown | 614, 364, 17 + 19 dropped | 618, 371, 17 + 11 dropped |
 
-- The cause of the difference in "no candidate lists the verse" was not found; the script is not in the repository.
+- The cause of the difference in "no candidate lists the verse" was not found; the script is not in the repository. The review (0048.6) checked the result with a second script: the STEP file gives the same 8,407 pairs, and the dataset lists the verse for each of the 6,969 matches.
 - Dropped points: the importer finds 15 matched places with an OpenStreetMap point, not 19. Four of them are disputed. They have no stored point anyway and stay `disputed`, because `unknown` would hide the dispute. Sodom is not among the 15: its point lies in a shape drawn by OpenBible.info, not in one from OpenStreetMap.
+- Rule version 2 (0048.6) gives the same matches. It changes only which modern name is stored, see "Modern name" in [05](05-data-model-and-api.md).
 - Moab is the largest gap: its 160 pairs have no candidate, because the dataset links `Moab@Gen.36.35`, STEP uses `Moab@Gen.19.37b`, and the dataset name is "Moab 1".

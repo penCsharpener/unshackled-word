@@ -10,11 +10,12 @@ GeoImports (one row per import)
 ```
 
 - `GeoPlaces`: `Id` varchar(10) PK (dataset id, such as `aea17b7`), `Name`, `UrlSlug`, `Type`, `Certainty` (`secure`, `disputed`, `unknown`), `ModernName`, `Longitude`, `Latitude`, `PointKind` (`point`, `settlement`, `center`, `region`), `RadiusMeters`. Check constraint: coordinates are set only when `Certainty` is `secure`.
+- Modern name: the dataset often names only a location in or beside the place (`modifier` of the resolution), such as Jerusalem for Judea or Ain Shams for Egypt. For a `settlement` and a `center` that name is kept, because the text says "In …" or "Im Umkreis von …". For a `point` or `region` `ModernName` stays empty (67 places).
 - `GeoPlaceCandidates`: `GeoPlaceId`, `Position`, `ModernName`, `Score`. No coordinates.
 - `GeoPlaceVerses`: `StepStrongs` varchar(20), `HebRefId` (reader counting), `GeoPlaceId`, `LxxRefId` (English counting). Primary key `StepStrongs`, `HebRefId`, `LxxRefId`; index on `HebRefId`. An English verse that spans two reader verses gives two rows.
 - `GeoImports`: `Commit`, `ImportedAt`, number of matches and count per skip reason.
 
-`StepStrongs` has no foreign key, because a new STEP import replaces the lexicon rows. Only places with a match are stored: about 1,014 places and 6,860 verse rows. A place whose point was dropped for its OpenStreetMap origin is stored as `unknown` with `ModernName`, so the reader still gets the name.
+`StepStrongs` has no foreign key, because a new STEP import replaces the lexicon rows. Only places with a match are stored: 1,017 places and 6,971 verse rows. A secure place whose point was dropped for its OpenStreetMap origin is stored as `unknown` with `ModernName`, so the reader still gets the name.
 
 ## Import step `place-locations`
 

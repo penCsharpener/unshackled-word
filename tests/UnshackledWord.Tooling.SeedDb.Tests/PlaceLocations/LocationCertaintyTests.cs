@@ -35,6 +35,21 @@ public class LocationCertaintyTests
     public void An_osm_point_is_dropped_and_the_modern_name_stays() =>
         LocationCertainty.Classify([At(1000, "Sarepta", osm: true)]).ShouldBe(new GeoLocation(GeoCertainties.Unknown, "Sarepta", null, PointDropped: true));
 
+    // otherwise Judea would be "today: Jerusalem"; for a settlement and a search area the reader is told that the place lies in or near it
+    [Theory]
+    [InlineData(GeoPointKinds.Region, false, null)]
+    [InlineData(GeoPointKinds.Point, false, null)]
+    [InlineData(GeoPointKinds.Settlement, false, "Jerusalem")]
+    [InlineData(GeoPointKinds.Center, false, "Jerusalem")]
+    [InlineData(GeoPointKinds.Settlement, true, null)]
+    public void A_location_the_place_only_lies_near_does_not_name_it(string kind, bool osm, string? expected)
+    {
+        var location = LocationCertainty.Classify([new GeoIdentification(900, "Jerusalem", new GeoPoint(35, 32, kind, null, osm), OnlyReference: true)]);
+
+        location.Certainty.ShouldBe(osm ? GeoCertainties.Unknown : GeoCertainties.Secure);
+        location.ModernName.ShouldBe(expected);
+    }
+
     // no point would be stored anyway, and "unknown" would hide the candidates' dispute
     [Fact]
     public void A_disputed_place_with_an_osm_point_stays_disputed() =>

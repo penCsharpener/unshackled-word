@@ -52,6 +52,19 @@ describe("PlaceLocation", () => {
     expect(container).toHaveTextContent("Im Umkreis von 500 m um Nippur");
   });
 
+  it("says that a place lies in a settlement, and gives no name where the point stands for a region", () => {
+    const gate: Location = { ...nineveh, modernName: "Jerusalem", pointKind: "settlement" };
+    const { container, rerender } = render(<PlaceLocation location={gate} compact />);
+    expect(container).toHaveTextContent(/^In Jerusalem$/);
+    rerender(
+      <PlaceLocation
+        location={{ ...nineveh, modernName: undefined, pointKind: "region" }}
+        compact
+      />,
+    );
+    expect(container).toHaveTextContent(/^Ungefähre Lage bekannt$/);
+  });
+
   it("opens a region on OpenStreetMap without a marker", () => {
     render(<PlaceLocation location={{ ...nineveh, pointKind: "region" }} />);
     expect(screen.getByRole("link", { name: "Auf OpenStreetMap öffnen" })).toHaveAttribute(

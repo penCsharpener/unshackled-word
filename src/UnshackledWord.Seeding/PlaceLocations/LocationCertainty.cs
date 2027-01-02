@@ -28,9 +28,13 @@ public static class LocationCertainty
         }
 
         return point.IsOpenStreetMap
-            ? new GeoLocation(GeoCertainties.Unknown, best.ModernName, null, PointDropped: true)
-            : new GeoLocation(GeoCertainties.Secure, best.ModernName, point);
+            ? new GeoLocation(GeoCertainties.Unknown, best.OnlyReference ? null : best.ModernName, null, PointDropped: true)
+            : new GeoLocation(GeoCertainties.Secure, NameOf(best, point), point);
     }
+
+    // The reader is told that a place lies in a settlement or near the centre of a search area. Any other point would pass Jerusalem off as today's Judea.
+    private static string? NameOf(GeoIdentification best, GeoPoint point) =>
+        best.OnlyReference && point.Kind is not (GeoPointKinds.Settlement or GeoPointKinds.Center) ? null : best.ModernName;
 
     /// <summary>The proposed locations by name, best first; one the votes speak against (score 0 or less) is left out.</summary>
     public static IEnumerable<(string ModernName, int Score)> Candidates(IReadOnlyList<GeoIdentification> identifications) =>

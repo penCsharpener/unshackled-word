@@ -17,4 +17,18 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2027-01-02)
 
-Done: 0048.1 and 0048.1f (0.33.0, 0.33.1); 0048.2 is open: the list in [10](10-hand-check.md) waits for the maintainer's ticks. 0048.3 to 0048.5f are done (0.33.3 to 0.33.8); next is 0048.6. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap.
+Done: all rows except 0048.2 (0.33.0 to 0.33.9). **0048.2 is open:** the list in [10](10-hand-check.md) waits for the maintainer's ticks. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap; the three components.
+
+### Found in the review (0048.6)
+
+- Fixed: regions were shown with the name of the point that stands for them, such as "Heute: Jerusalem" for Judea and "Heute: Ain Shams" for Egypt. They now say "Ungefähre Lage bekannt", and a gate of Jerusalem says "In Jerusalem" ([05](05-data-model-and-api.md), [06](06-map-and-ui.md)). The step `place-locations` has to run once more in every installation that imported with 0.33.0 to 0.33.8.
+- Fixed: an overlong `type` in the dataset would have stopped the import; it is now left out.
+
+### Deviations from the plan
+
+- 6,969 matches instead of about 6,860, 618 secure places instead of 614; the cause is not known, the matches were checked against the dataset ([04](04-matching.md)).
+- 15 places with an OpenStreetMap point instead of 19. Four of them stay `disputed` instead of `unknown`, because `unknown` would hide the dispute; no point is stored either way.
+- Moab has no location in any of its 160 verses, because neither id nor name leads to "Moab 1". An exception in the rule is for the maintainer to decide.
+- A search area reads "Im Umkreis von … um …" instead of "Heute: …"; `candidates` is empty for a secure place; names on the map that would cover another name or a pin are left out.
+- Suggestions of a disputed place are names of the dataset, also where a suggestion means only the area around that location.
+- Not tested: starting the step from `/edit/setup` in the browser, which needs an admin login. It ran from the SeedDb CLI.

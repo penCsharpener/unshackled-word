@@ -5,6 +5,8 @@
 - **Sample:** A: 20 of the 59 STEP places with several dataset places. B: 20 matches where the names differ only by a number or "Mount". C: 20 matches drawn from all 6,969. Each group is drawn by a hash of place and verse, not picked by hand.
 - **Columns:** STEP name with its Strong's number; dataset name with a link to its page; verse in English counting (the reader's counting in brackets where it differs); position as the app will show it (modern name, kind of point and coordinates, or the candidates of a disputed place).
 
+- **Since 0.33.9** the app shows no modern name for a region whose point only stands for it (Syria, Egypt: "Ungefähre Lage bekannt"). The names below are those of the dataset; the matches are the same.
+
 ## The Moab gap
 
 Moab is not in the sample because it has no match at all: its 160 pairs have no candidate. The dataset links `Moab@Gen.36.35`, STEP uses `Moab@Gen.19.37b`, and the dataset name is "Moab 1", so neither the id nor the name leads there. The rule was left unchanged; whether such a case gets an exception is the maintainer's decision.
@@ -81,5 +83,5 @@ Moab is not in the sample because it has no match at all: its 160 pairs have no 
 | [ ] | 56 | Fish_Gate (H1709G) | [Fish Gate](https://www.openbible.info/geo/ancient/a6057f5/fish-gate) | Nehemiah 3:3 | Jerusalem; settlement; [31.777, 35.234](https://www.openstreetmap.org/?mlat=31.777&mlon=35.234#map=10/31.777/35.234) | |
 | [ ] | 57 | East_Gate (H4217G) | [East Gate](https://www.openbible.info/geo/ancient/a4e8401/east-gate) | Nehemiah 3:29 | Jerusalem; settlement; [31.777, 35.234](https://www.openstreetmap.org/?mlat=31.777&mlon=35.234#map=10/31.777/35.234) | |
 | [ ] | 58 | Edom (H0123G) | [Edom](https://www.openbible.info/geo/ancient/a2735ff/edom) | Ezekiel 32:29 | Buseira; region; [30.746, 35.604](https://www.openstreetmap.org/?mlat=30.746&mlon=35.604#map=10/30.746/35.604) | |
-| [ ] | 59 | Gabbatha (G1042) | [Gabbatha](https://www.openbible.info/geo/ancient/aec23b1/gabbatha) | John 19:13 | Herod’s palace in Jerusalem; center, radius 0 km; [31.776, 35.228](https://www.openstreetmap.org/?mlat=31.776&mlon=35.228#map=10/31.776/35.228) | |
+| [ ] | 59 | Gabbatha (G1042) | [Gabbatha](https://www.openbible.info/geo/ancient/aec23b1/gabbatha) | John 19:13 | Herod’s palace in Jerusalem; center, radius 500 m; [31.776, 35.228](https://www.openstreetmap.org/?mlat=31.776&mlon=35.228#map=10/31.776/35.228) | |
 | [ ] | 60 | Laodicea (G2993) | [Laodicea](https://www.openbible.info/geo/ancient/a83fb1e/laodicea) | Colossians 4:16 | Laodicea on the Lycus; point; [37.836, 29.108](https://www.openstreetmap.org/?mlat=37.836&mlon=29.108#map=10/37.836/29.108) | |

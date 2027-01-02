@@ -6,7 +6,10 @@ public sealed class PlaceLocationResponse
     /// <summary>secure, disputed or unknown.</summary>
     public string Certainty { get; set; } = default!;
 
-    /// <summary>Today's name; set for a secure place, and for an unknown one whose point could not be taken over.</summary>
+    /// <summary>
+    /// Today's name; for <c>settlement</c> the settlement the place lies in, for <c>center</c> the middle of the search area. Also set for an unknown place
+    /// whose point could not be taken over. Absent for a secure place whose point only stands for a region (Judea) or an approximate location.
+    /// </summary>
     public string? ModernName { get; set; }
 
     /// <summary>Only for a secure place, together with <see cref="Latitude"/> and <see cref="PointKind"/>.</summary>
