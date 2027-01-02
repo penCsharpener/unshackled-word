@@ -17,7 +17,9 @@ B and A together are the plan. The map takes places and a section as input and k
 
 ## Basemap asset
 
-A small script clips and simplifies Natural Earth once. Its output is committed as a static file with a note on origin and version, and loaded only when a map opens. Modern borders and modern city names are left out.
+A small script clips and simplifies Natural Earth once. Its output is committed as a static file with a note on origin and version, and loaded only when a map opens. Modern borders and modern city names are left out, and so are reservoirs and canals.
+
+Result: `src/UnshackledWord.Web/src/assets/maps/basemap.json` (64 kB, 29 kB gzipped; finer inside the section "Israel"), made by `src/UnshackledWord.Web/scripts/build-basemap.py`, which names the source files with their hashes. Origin and licence also stand in the file itself.
 
 ## Word detail
 
