@@ -11,6 +11,7 @@ using UnshackledWord.Seeding.PrintLayouts;
 using UnshackledWord.Seeding.OpenScriptures;
 using UnshackledWord.Seeding.RevisionSeed;
 using UnshackledWord.Seeding.SBL;
+using UnshackledWord.Seeding.PlaceLocations;
 using UnshackledWord.Seeding.Speakers;
 using UnshackledWord.Seeding.StatisticalRestorationGnt;
 using UnshackledWord.Seeding.StepBible;
@@ -74,6 +75,8 @@ public static class SeedCatalog
         Step("speakers", SetupGroups.Other, SetupSources.Assets, typeof(SpeakerSeedRunner), ["books"], ["Speakers", "SpeakerSourceNames"], wired: true, rerunnable: true),
         // who says which STEP word (roadmap 0041.3): about 35 MB, pinned commits, cached in temp/SeedData/Speakers; rebuilt after every STEP word import; re-runnable so corrected names or merges apply (writes nothing when unchanged)
         Step("speaker-source", SetupGroups.Other, SetupSources.Download, typeof(SpeakerSourceImporter), ["step-text", "speakers"], ["SpeakerSourceWords", "SpeakerImports"], sourceHost: GithubHost, wired: true, rerunnable: true),
+        // where the places of the Bible lie (roadmap 0048.1): about 15 MB of OpenBible.info, pinned commit, joined to the STEP places per verse; re-runnable so a new commit, STEP file or matching rule applies (writes nothing when unchanged)
+        Step("place-locations", SetupGroups.Other, SetupSources.Download, typeof(PlaceLocationImporter), ["step-lexicon", "elb1871-text"], ["GeoPlaces", "GeoPlaceCandidates", "GeoPlaceVerses", "GeoImports"], sourceHost: GithubHost, wired: true, rerunnable: true),
         // our own speaker tags, run items and app speakers (roadmap 0041.9); the files may hold only their header, the import is idempotent
         Step("speaker-tags-seed", SetupGroups.Other, SetupSources.Assets, typeof(SpeakerTagSeedRunner), ["speaker-source"], ["SpeakerWordTags", "SpeakerRunItems"], wired: true, note: SetupNotes.NothingToImport),
         // the approved and proposed German Strong's texts of the repo seed (roadmap 0036); keyed by Strong's key, so no STEP data is needed; the file may be missing or empty

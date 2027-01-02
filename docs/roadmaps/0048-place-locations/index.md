@@ -16,4 +16,4 @@ Folder roadmap (see the `roadmap-folder` skill): open only the file you need.
 
 ## Status (2027-01-02)
 
-Plan only, nothing implemented. Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap.
+In progress: 0048.1 done (0.33.0). Written without an interview: the defaults in 02 are assumptions until the maintainer confirms them. Confirmed 2027-01-02: own SVG map without a new dependency, plus a link to OpenStreetMap.

@@ -81,6 +81,13 @@ public static class ServiceCollectionExtensions
             client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
         });
         services.AddScoped<UnshackledWord.Seeding.Speakers.SpeakerSourceImporter>();
+        services.TryAddScoped<UnshackledWord.Application.Features.PlaceLocations.IGeoPlaceRepository, UnshackledWord.Infrastructure.PlaceLocations.GeoPlaceRepository>();
+        services.AddHttpClient<UnshackledWord.Seeding.PlaceLocations.PlaceLocationDownloader>(client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(10);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("UnshackledWord-SeedDb");
+        });
+        services.AddScoped<UnshackledWord.Seeding.PlaceLocations.PlaceLocationImporter>();
         services.AddScoped<UnshackledWord.Seeding.StrongsGerman.StrongsGermanSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.GrammarForms.GrammarFormAdditionsSeedRunner>();
         services.AddScoped<UnshackledWord.Seeding.Derived.GrammarFormsRebuildRunner>();

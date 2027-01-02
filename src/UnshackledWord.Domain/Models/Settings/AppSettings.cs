@@ -25,6 +25,7 @@ public sealed class DatabaseSeedSettings
     public SweteSettings Swete { get; set; } = default!;
     public MaculaSettings Macula { get; set; } = new();
     public SpeakerSourceSettings Speakers { get; set; } = new();
+    public PlaceLocationSettings PlaceLocations { get; set; } = new();
     public StrongsDictionarySettings StrongsDictionary { get; set; } = new();
 
     /// <summary>
@@ -170,4 +171,21 @@ public sealed class SpeakerSourceSettings
     public string GlyssenCommit { get; set; } = string.Empty;
 
     public string GlyssenPath { get; set; } = "GlyssenCharacters/Resources/CharacterVerse.txt";
+}
+
+/// <summary>
+/// Download of roadmap 0048.1: the place list of OpenBible.info (CC BY 4.0) from a pinned commit, cached in <c>temp/SeedData/Geocoding</c>, never part
+/// of the repo.
+/// </summary>
+public sealed class PlaceLocationSettings
+{
+    public string RawBaseUrl { get; set; } = "https://raw.githubusercontent.com";
+
+    public string Repo { get; set; } = "openbibleinfo/Bible-Geocoding-Data";
+
+    /// <summary>Full commit hash. Changing it downloads and imports again.</summary>
+    public string Commit { get; set; } = string.Empty;
+
+    public string AncientPath { get; set; } = "data/ancient.jsonl";
+    public string ModernPath { get; set; } = "data/modern.jsonl";
 }

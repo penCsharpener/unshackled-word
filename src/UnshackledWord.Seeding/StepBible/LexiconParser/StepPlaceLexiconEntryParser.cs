@@ -57,6 +57,8 @@ public sealed class StepPlaceLexiconEntryParser : IStepLexiconParserStrategy<ILe
     private void ProcessFirstLine(PlaceRecord entry, string[] parts)
     {
         entry.Entity = ParsePlace(parts[0])!;
+        entry.UniqueName = UniqueNameOf(parts[0]);
+        entry.OpenBibleName = parts.Length > 1 ? parts[1].Split('=')[0].Trim() : string.Empty;
         // entry.Tribe = parts.Length > 6 ? parts[6] : null;
         entry.Note = parts.Length > 7 ? parts[7].Trim('#') : null;
         entry.Type = parts.Length > 8 ? parts[8] : null;
@@ -71,6 +73,11 @@ public sealed class StepPlaceLexiconEntryParser : IStepLexiconParserStrategy<ILe
             entry.FormStrongs.Add(strongs);
         }
 
+        if (parts.Length > 4)
+        {
+            entry.AllReferences.UnionWith(parts[4].ParseBibleReferences());
+        }
+
         if (entry.OriginalSpelling is not null || parts.Length < 5)
         {
             return;
@@ -80,6 +87,15 @@ public sealed class StepPlaceLexiconEntryParser : IStepLexiconParserStrategy<ILe
         entry.OriginalSpelling = hebParts.Length > 1 ? hebParts[1] : null;
         entry.StepBibleLink = "";
         entry.References = parts[4].ParseBibleReferences().Distinct().ToArray();
+    }
+
+    // "Dan@Gen.14.14-Amo=H1835": name and first reference; names can contain a hyphen, so only the part after the '@' is cut
+    private static string UniqueNameOf(string placeText)
+    {
+        var key = placeText.Split('=')[0].Trim();
+        var range = key.IndexOf('-', key.IndexOf('@') + 1);
+
+        return range < 0 ? key : key[..range];
     }
 
     private BibleEntity ParsePlace(string placeText)

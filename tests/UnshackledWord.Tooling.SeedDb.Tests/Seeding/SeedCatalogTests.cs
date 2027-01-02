@@ -9,10 +9,10 @@ namespace UnshackledWord.Tooling.SeedDb.Tests.Seeding;
 public class SeedCatalogTests
 {
     [Fact]
-    public void Has_36_steps_with_unique_keys()
+    public void Has_37_steps_with_unique_keys()
     {
-        SeedCatalog.Steps.Count.ShouldBe(36);
-        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(36);
+        SeedCatalog.Steps.Count.ShouldBe(37);
+        SeedCatalog.Steps.Select(s => s.Key).Distinct().Count().ShouldBe(37);
         SeedCatalog.Steps.ShouldAllBe(s => SetupGroups.All.Contains(s.Group));
     }
 
@@ -24,12 +24,12 @@ public class SeedCatalogTests
     }
 
     [Fact]
-    public void The_derived_group_has_library_runners_and_only_speaker_steps_composition_macula_and_stats_views_are_rerunnable()
+    public void The_derived_group_has_library_runners_and_only_speaker_steps_places_composition_macula_and_stats_views_are_rerunnable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Derived).ToList();
         steps.Select(s => s.Key).ShouldBe(["verse-similarity", "strongs-links", "grammar-forms", "strongs-composition", "stats-views"]);
         steps.ShouldAllBe(s => s.Runner != null && s.Runner.Namespace == "UnshackledWord.Seeding.Derived");
-        SeedCatalog.Steps.Where(s => s.Rerunnable).Select(s => s.Key).ShouldBe(["speakers", "speaker-source", "strongs-composition", "macula", "stats-views"]);
+        SeedCatalog.Steps.Where(s => s.Rerunnable).Select(s => s.Key).ShouldBe(["speakers", "speaker-source", "place-locations", "strongs-composition", "macula", "stats-views"]);
         SeedCatalog.Find("stats-views")!.Tables.Select(t => t.Name).ShouldBe(["DqWordFacts", "StatsStrongsRenderings", "StatsStrongs", "StatsGermanLemma", "StatsGermanForms", "StatsVocabRenderings"]);
     }
 
@@ -100,7 +100,7 @@ public class SeedCatalogTests
     [Fact]
     public void The_cli_runs_the_runners_in_catalog_order()
     {
-        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(35);
+        SeedCatalog.Steps.Where(s => s.Runner is not null).Count().ShouldBe(36);
         SeedCatalog.Steps.Where(s => s.Runner is null).Select(s => s.Key).ShouldBe(["books"]);
     }
 
@@ -108,14 +108,14 @@ public class SeedCatalogTests
     public void Other_steps_have_a_library_runner_and_only_sbl_is_resumable()
     {
         var steps = SeedCatalog.Steps.Where(s => s.Group == SetupGroups.Other).ToList();
-        steps.Count.ShouldBe(20);
+        steps.Count.ShouldBe(21);
         foreach (var step in steps)
         {
             step.Runner.ShouldNotBeNull(step.Key);
             step.Runner!.Namespace!.StartsWith("UnshackledWord.Seeding.").ShouldBeTrue(step.Key);
         }
 
-        steps.Where(s => s.Resumable).Select(s => s.Key).ShouldBe(["sbl", "lxx-tags", "composition-seed", "speakers", "speaker-source", "speaker-tags-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "color-layers-seed", "revision-seed"], ignoreOrder: true);
+        steps.Where(s => s.Resumable).Select(s => s.Key).ShouldBe(["sbl", "lxx-tags", "composition-seed", "speakers", "speaker-source", "place-locations", "speaker-tags-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "color-layers-seed", "revision-seed"], ignoreOrder: true);
         steps.Where(s => s.Note is not null).Select(s => s.Key).ShouldBe(["tsk-curation", "print-layouts-seed", "lxx-tags", "composition-seed", "speaker-tags-seed", "strongs-german-seed", "grammar-additions-seed", "grammar-glosses-seed", "color-layers-seed", "revision-seed"], ignoreOrder: true);
     }
 

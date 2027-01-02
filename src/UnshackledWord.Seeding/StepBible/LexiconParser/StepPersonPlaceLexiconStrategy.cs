@@ -11,19 +11,13 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
     private readonly IFileService _fileService;
     private readonly IStepPersonPlaceRepository _repo;
     private readonly ILogger<StepPersonPlaceLexiconStrategy> _logger;
-    private readonly StepLexiconStrategyFactory _factory;
 
     public StepPersonPlaceLexiconStrategy(IFileService fileService, IStepPersonPlaceRepository repo, ILogger<StepPersonPlaceLexiconStrategy> logger)
     {
         _fileService = fileService;
         _repo = repo;
         _logger = logger;
-        _factory = new StepLexiconStrategyFactory();
     }
-
-    // every record starts with "$========== KIND" and ends at the next line starting with '$'; the column descriptions
-    // at the head of each section have no space after the '=' and "EXCLUDED OTHER" records are left out on purpose
-    private const string RecordStart = "$========== ";
 
     public async Task SaveToDatabase(string filePath, CancellationToken token = default)
     {
@@ -45,7 +39,7 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
             lines.Add(line);
         };
 
-        var entities = GetEntitiesFromFile(lines).ToList();
+        var entities = StepNameRecordReader.Read(lines).ToList();
         if (entities.Count == 0)
         {
             throw new InvalidOperationException($"No person, place or other record found in '{filePath}': has the TIPNR format changed?");
@@ -109,69 +103,4 @@ public sealed class StepPersonPlaceLexiconStrategy : IFileParserStrategy
 
     private static IEnumerable<StepNameFormDbo> Forms(string kind, IEnumerable<List<string>> entries) =>
         entries.SelectMany((strongs, index) => strongs.Distinct().Select(x => new StepNameFormDbo { Kind = kind, LexiconId = index + 1, Strongs = x }));
-
-    private IEnumerable<ILexiconEntry<BibleEntity>> GetEntitiesFromFile(IEnumerable<string> lines)
-    {
-        var entryLines = new List<(LineType LineType, string Line)>();
-        var recordType = LineType.None;
-
-        foreach (var line in lines)
-        {
-            if (line.StartsWith('$'))
-            {
-                if (recordType is not LineType.None && entryLines.Count > 0)
-                {
-                    yield return _factory.GetLexiconStrategy(recordType).Parse(entryLines);
-                }
-
-                recordType = GetRecordType(line);
-                entryLines = [];
-                continue;
-            }
-
-            if (recordType is LineType.None)
-            {
-                continue;
-            }
-
-            var lineType = entryLines.Count == 0 ? LineType.First : GetLineType(line);
-            if (lineType is not LineType.None)
-            {
-                entryLines.Add((lineType, line));
-            }
-        }
-
-        if (recordType is not LineType.None && entryLines.Count > 0)
-        {
-            yield return _factory.GetLexiconStrategy(recordType).Parse(entryLines);
-        }
-    }
-
-    private static LineType GetRecordType(string line)
-    {
-        if (!line.StartsWith(RecordStart))
-        {
-            return LineType.None;
-        }
-
-        return line[RecordStart.Length..] switch
-        {
-            var s when s.StartsWith("PERSON") => LineType.AnnouncePerson,
-            var s when s.StartsWith("PLACE") => LineType.AnnouncePlace,
-            var s when s.StartsWith("OTHER") => LineType.AnnounceOther,
-            _ => LineType.None,
-        };
-    }
-
-    // "– Named", "– Greek", "– Spelled" … all carry a form of the name; "– Total" only sums them up
-    private static LineType GetLineType(string line) => line switch
-    {
-        _ when line.StartsWith("– Total") => LineType.None,
-        _ when line.StartsWith('–') => LineType.Named,
-        _ when line.StartsWith("@Briefest=") => LineType.Briefest,
-        _ when line.StartsWith("@Brief=") => LineType.Brief,
-        _ when line.StartsWith("@Short=") => LineType.Short,
-        _ when line.StartsWith("@Article=") => LineType.Article,
-        _ => LineType.None,
-    };
 }

@@ -17,6 +17,10 @@ public sealed class StepGithubDownloader : IFileDownloader
         _fileService = fileService;
     }
 
+    /// <summary>Where the STEP names file (TIPNR) is cached; the file is there after <c>step-lexicon</c> ran.</summary>
+    public string PersonPlaceFilePath => _fileService.Combine(_options.DatabaseSeeding.SolutionTempPath, "SeedData", "Step",
+        _fileService.GetFileName(_options.DatabaseSeeding.StepBibleData.PersonPlaceFile).Replace("%20", " "));
+
     public async Task<List<string>> DownloadFileAsync(CancellationToken token = default)
     {
         EnsurePath();
@@ -50,9 +54,7 @@ public sealed class StepGithubDownloader : IFileDownloader
         }
 
         var personPlaceFileUrl = $"{stepOptions.GithubRepoUrl}{stepOptions.PersonPlaceFile}";
-        var personPlaceFileName = _fileService.GetFileName(personPlaceFileUrl).Replace("%20", " ");
-        var personPlaceSavePath = _fileService.Combine(seedDataPath, "Step", personPlaceFileName);
-        dictionary[personPlaceFileUrl] = personPlaceSavePath;
+        dictionary[personPlaceFileUrl] = PersonPlaceFilePath;
 
         var versificationFileUrl = $"{stepOptions.GithubRepoUrl}{stepOptions.VersificationFile}";
         var versificationFileName = _fileService.GetFileName(versificationFileUrl).Replace("%20", " ");

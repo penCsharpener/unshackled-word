@@ -50,3 +50,18 @@ Kinds of point among the secure places: 368 points, 154 representative points of
 ## How this was measured
 
 A throwaway script compared the STEP file in `temp/SeedData/Step` with the dataset. Its 1,006 places equal the count in the dev database, which was read only. The counts are the target for the importer; small differences from reference parsing are fine, large ones are not. Nobody has checked matches by hand yet, see task 0048.2.
+
+## Result of the importer (2027-01-02, dev database, rule version 1)
+
+| | Script above | Importer |
+|---|---|---|
+| Pairs of STEP place and verse | 8,423 | 8,407 |
+| Matched | 6,860 | 6,969, in 4,719 reader verses |
+| STEP places with a match, dataset places | 949, 1,014 | 950, 1,017 |
+| No candidate lists the verse, no candidate at all, names differ | 1,082, 211, 227 | 958, 208, 233 |
+| Several candidates, rival claim, contradiction | 43 | 39 (19, 16, 4) |
+| secure, disputed, unknown | 614, 364, 17 + 19 dropped | 618, 371, 17 + 11 dropped |
+
+- The cause of the difference in "no candidate lists the verse" was not found; the script is not in the repository.
+- Dropped points: the importer finds 15 matched places with an OpenStreetMap point, not 19. Four of them are disputed. They have no stored point anyway and stay `disputed`, because `unknown` would hide the dispute. Sodom is not among the 15: its point lies in a shape drawn by OpenBible.info, not in one from OpenStreetMap.
+- Moab is the largest gap: its 160 pairs have no candidate, because the dataset links `Moab@Gen.36.35`, STEP uses `Moab@Gen.19.37b`, and the dataset name is "Moab 1".
