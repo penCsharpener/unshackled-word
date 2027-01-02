@@ -1939,6 +1939,14 @@ export const en: Translation = {
       noPrevious: "No previous chapter",
       noNext: "No next chapter",
     },
+    place: {
+      today: "Today",
+      disputed: "Location disputed.",
+      suggestions: "Suggestions",
+      unknown: "Location unknown",
+      openStreetMap: "Open on OpenStreetMap",
+      source: "Source: OpenBible.info (CC BY 4.0)",
+    },
     wordDetail: {
       recent: "Recent",
       previousWord: "Previous word",

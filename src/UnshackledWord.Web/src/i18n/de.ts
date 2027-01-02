@@ -1957,6 +1957,14 @@ export const de = {
       noPrevious: "Kein voriges Kapitel",
       noNext: "Kein nächstes Kapitel",
     },
+    place: {
+      today: "Heute",
+      disputed: "Lage umstritten.",
+      suggestions: "Vorschläge",
+      unknown: "Lage unbekannt",
+      openStreetMap: "Auf OpenStreetMap öffnen",
+      source: "Quelle: OpenBible.info (CC BY 4.0)",
+    },
     wordDetail: {
       recent: "Zuletzt",
       previousWord: "Voriges Wort",

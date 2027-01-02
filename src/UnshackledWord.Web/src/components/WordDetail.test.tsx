@@ -443,6 +443,28 @@ describe("WordDetail", () => {
       }
     });
 
+    it("says where a place lies, but not in the summary (roadmap 0048.3f)", () => {
+      const [first] = full.readings;
+      if (!first) throw new Error("no reading");
+      const entity = {
+        kind: "place" as const,
+        name: "Zemaraim",
+        brief: "a city",
+        location: {
+          certainty: "disputed" as const,
+          candidates: [{ modernName: "Ras et Tahuneh", score: 400 }],
+          sourceUrl: "https://www.openbible.info/geo/ancient/a811a10/zemaraim",
+        },
+      };
+      const detail = { ...full, readings: [{ ...first, entity }] };
+      setup({ detail });
+      expect(screen.getByText(/Lage umstritten/)).toHaveTextContent("Vorschläge: Ras et Tahuneh");
+      cleanup();
+      setup({ detail, view: "summary" });
+      expect(screen.getByText("Ort:")).toBeInTheDocument();
+      expect(screen.queryByText(/Lage umstritten/)).toBeNull();
+    });
+
     it("shows the Septuagint words after the form, in every reading but not in the summary (roadmap 0043.4f)", () => {
       const lxx = { source: "macula" as const, items: [{ greek: "ἀρχῇ", strongs: "G0746" }] };
       const [first] = full.readings;

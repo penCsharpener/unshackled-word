@@ -1,0 +1,81 @@
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import i18n from "@/i18n";
+import type { PlaceLocation as Location } from "@/lib/bible/types";
+import { PlaceLocation } from "./PlaceLocation";
+
+const sourceUrl = "https://www.openbible.info/geo/ancient/a70fd5d/nineveh";
+const nineveh: Location = {
+  certainty: "secure",
+  modernName: "Nineveh",
+  longitude: 43.1528,
+  latitude: 36.3594,
+  pointKind: "point",
+  candidates: [],
+  sourceUrl,
+};
+const candidate = (modernName: string, score: number) => ({ modernName, score });
+
+beforeEach(async () => {
+  await i18n.changeLanguage("de");
+});
+
+describe("PlaceLocation", () => {
+  it("names a secure place and links the map and the source in a new tab", () => {
+    const { container } = render(<PlaceLocation location={nineveh} />);
+    expect(container).toHaveTextContent("Heute: Nineveh");
+    const map = screen.getByRole("link", { name: "Auf OpenStreetMap öffnen" });
+    expect(map).toHaveAttribute(
+      "href",
+      "https://www.openstreetmap.org/?mlat=36.3594&mlon=43.1528#map=13/36.3594/43.1528",
+    );
+    const source = screen.getByRole("link", { name: "Quelle: OpenBible.info (CC BY 4.0)" });
+    expect(source).toHaveAttribute("href", sourceUrl);
+    for (const link of [map, source]) {
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link.getAttribute("rel")).toContain("noreferrer");
+    }
+  });
+
+  it("opens a region on OpenStreetMap without a marker", () => {
+    render(<PlaceLocation location={{ ...nineveh, pointKind: "region" }} />);
+    expect(screen.getByRole("link", { name: "Auf OpenStreetMap öffnen" })).toHaveAttribute(
+      "href",
+      "https://www.openstreetmap.org/#map=8/36.3594/43.1528",
+    );
+  });
+
+  it("names up to three different suggestions of a disputed place, without a map link", () => {
+    const candidates = [
+      candidate("Ras et Tahuneh", 400),
+      candidate("Ras et Tahuneh", 300),
+      candidate("Khirbet es Samra", 200),
+      candidate("Ras ez Zeimara", 100),
+      candidate("Fourth", 50),
+    ];
+    const { container } = render(
+      <PlaceLocation location={{ certainty: "disputed", candidates, sourceUrl }} />,
+    );
+    expect(container).toHaveTextContent(
+      "Lage umstritten. Vorschläge: Ras et Tahuneh, Khirbet es Samra, Ras ez Zeimara",
+    );
+    expect(container).not.toHaveTextContent("Fourth");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("says that a location is unknown, but gives the name when only the point is missing", () => {
+    const unknown: Location = { certainty: "unknown", candidates: [], sourceUrl };
+    const { container, rerender } = render(<PlaceLocation location={unknown} />);
+    expect(container).toHaveTextContent("Lage unbekannt");
+    rerender(<PlaceLocation location={{ ...unknown, modernName: "Tel Azeqa" }} />);
+    expect(container).toHaveTextContent("Heute: Tel Azeqa");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("shows only the text when compact, in English too", async () => {
+    await i18n.changeLanguage("en");
+    const { container } = render(<PlaceLocation location={nineveh} compact />);
+    expect(container).toHaveTextContent(/^Today: Nineveh$/);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});

@@ -22,6 +22,7 @@ import { Button, buttonClasses } from "./Button";
 import { EditionList } from "./EditionList";
 import { Icon } from "./Icon";
 import { LxxEquivalentLine } from "./LxxEquivalentLine";
+import { PlaceLocation } from "./PlaceLocation";
 import { ScriptureText } from "./ScriptureText";
 import { SpeakerName } from "./SpeakerName";
 
@@ -233,6 +234,7 @@ function ReadingExtras({
         </p>
       )}
       {reading.entity && <EntityLine entity={reading.entity} />}
+      {reading.entity?.location && <PlaceLocation location={reading.entity.location} />}
       {reading.morphemes && reading.morphemes.length > 0 && (
         <div className="mt-3 text-sm">
           <h3 className="text-fg-muted">{t("bible.wordDetail.field.morphemes")}</h3>
