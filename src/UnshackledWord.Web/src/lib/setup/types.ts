@@ -38,6 +38,7 @@ export const SETUP_STEP_KEYS = [
   "composition-seed",
   "speakers",
   "speaker-source",
+  "place-locations",
   "speaker-tags-seed",
   "strongs-german-seed",
   "revision-seed",

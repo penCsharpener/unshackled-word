@@ -258,6 +258,19 @@ export const FAKE_CATALOG: readonly FakeStepSpec[] = [
     ],
   ),
   spec(
+    "place-locations",
+    "other",
+    "download",
+    ["step-lexicon", "elb1871-text"],
+    [
+      { name: "GeoPlaces", rows: 1017 },
+      { name: "GeoPlaceCandidates", rows: 2128 },
+      { name: "GeoPlaceVerses", rows: 6971 },
+      { name: "GeoImports", rows: 1 },
+    ],
+    { rerunnable: true },
+  ),
+  spec(
     "speaker-tags-seed",
     "other",
     "assets",

@@ -278,6 +278,11 @@ export const en: Translation = {
         name: "Glyssen",
         text: "Speaker data and names from Glyssen, MIT licence, © SIL and Faith Comes By Hearing. Licence text:",
       },
+      places: {
+        name: "Bible Geocoding Data (OpenBible.info)",
+        text: "The locations of the Bible places come from OpenBible.info, licence CC BY 4.0. The data was changed: only part of the places and details is used, they are matched to the STEP places verse by verse, and coordinates from OpenStreetMap are left out. It is loaded during setup, not redistributed and not under CC0. Available at",
+        licence: "Licence CC BY 4.0",
+      },
       stepLexicon: {
         name: "STEP lexicon (STEPBible.org, Tyndale House)",
         text: "The English lexicon texts on the Strong's pages come from the STEP Bible data, licence CC BY 4.0. They are downloaded during setup and not redistributed.",
@@ -3281,6 +3286,7 @@ export const en: Translation = {
       "composition-seed": "Word composition (seed)",
       speakers: "Speakers",
       "speaker-source": "Who speaks (source data)",
+      "place-locations": "Locations of places (OpenBible.info)",
       "speaker-tags-seed": "Speaker tags (seed)",
       "color-layers-seed": "Colour layers (seed)",
       "strongs-german-seed": "German Strong's texts (seed)",

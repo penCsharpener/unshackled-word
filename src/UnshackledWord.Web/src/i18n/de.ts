@@ -280,6 +280,11 @@ export const de = {
         name: "Glyssen",
         text: "Sprecherangaben und -namen aus Glyssen, MIT-Lizenz, © SIL and Faith Comes By Hearing. Lizenztext:",
       },
+      places: {
+        name: "Bible Geocoding Data (OpenBible.info)",
+        text: "Die Lage der biblischen Orte stammt von OpenBible.info, Lizenz CC BY 4.0. Die Daten wurden geändert: nur ein Teil der Orte und Angaben übernommen, den STEP-Orten Vers für Vers zugeordnet, Koordinaten aus OpenStreetMap weggelassen. Sie werden beim Einrichten geladen, nicht weitergegeben und stehen nicht unter CC0. Verfügbar unter",
+        licence: "Lizenz CC BY 4.0",
+      },
       stepLexicon: {
         name: "STEP-Lexikon (STEPBible.org, Tyndale House)",
         text: "Die englischen Lexikontexte auf den Strong-Seiten stammen aus den STEP-Bible-Daten, Lizenz CC BY 4.0. Sie werden beim Einrichten geladen und nicht weitergegeben.",
@@ -3321,6 +3326,7 @@ export const de = {
       "composition-seed": "Wortbildung (Seed)",
       speakers: "Sprecher",
       "speaker-source": "Wer spricht (Quelldaten)",
+      "place-locations": "Lage der Orte (OpenBible.info)",
       "speaker-tags-seed": "Sprecher-Markierungen (Seed)",
       "color-layers-seed": "Farbebenen (Seed)",
       "strongs-german-seed": "Deutsche Strong-Texte (Seed)",

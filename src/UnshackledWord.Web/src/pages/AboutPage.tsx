@@ -19,6 +19,11 @@ const SOURCES = [
     licence: "https://creativecommons.org/licenses/by/4.0/",
   },
   { key: "glyssen", href: "/licenses/Glyssen-MIT.txt" },
+  {
+    key: "places",
+    href: "https://github.com/openbibleinfo/Bible-Geocoding-Data",
+    licence: "https://creativecommons.org/licenses/by/4.0/",
+  },
   { key: "stepLexicon", href: "https://www.stepbible.org" },
   { key: "strongsGerman", href: "https://creativecommons.org/licenses/by-sa/4.0/" },
   { key: "ebGaramond", href: "/licenses/EBGaramond-OFL.txt" },
